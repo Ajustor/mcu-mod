@@ -6893,6 +6893,10 @@ final class DuoScenes {
 			pause(8);
 			shot("b_seized");
 			check("and down again", until(80, () -> otherY() < -59.9));
+			server("low low");
+			await("low");
+			double low = Double.parseDouble(read("low"));
+			check("held half a block off the ground, " + low + " at the lowest", low > 0.4 && low < 0.7);
 		} else {
 			check("seized", until(60, () -> me().y > -59.6));
 			int held = 0;
@@ -6909,9 +6913,10 @@ final class DuoScenes {
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
 			place(STEVE, "minecraft:overworld", "60.5 -60 -4.5 0 0");
 			pause(25);
+			server("hangs hanging");
 			tap(Keys.SECONDARY);
-			until(40, () -> otherY() > -59.6);
-			pause(8);
+			// A claw only holds him for a second and a half: a slow game would see him up there when he is already down again.
+			check("he hangs from a claw", until(60, () -> Files.exists(file("hanging"))));
 			tap(Keys.SECONDARY);
 			check("he is seen flying away", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null && other(mc).getZ() < -8)));
 			shot("c_thrown");
@@ -6967,28 +6972,29 @@ final class DuoScenes {
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
 			place(STEVE, "minecraft:overworld", "60.5 -60 -1.8 0 5");
 			pause(20);
+			lost(); // whatever it was before
 			signal("strike", "");
 			server("damage Tony 6 minecraft:player_attack by Steve");
-			until(40, () -> bar()[0] < bar()[1]);
-			pause(5);
-			until(40, () -> Math.abs(bar()[1] - bar()[0] - 4) < 0.1);
-			check("a third off a blow: " + (bar()[1] - bar()[0]), Math.abs(bar()[1] - bar()[0] - 4) < 0.1);
+			boolean felt = until(40, () -> bar()[0] < bar()[1]);
+			float blow = lost();
+			check("a third off a blow: " + blow, felt && Math.abs(blow - 4) < 0.1);
 			await("seen_parry");
 			server("heal");
 			pause(20);
 			server("damage Tony 6 minecraft:player_explosion by Steve");
-			until(40, () -> bar()[0] < bar()[1]);
-			pause(5);
-			until(40, () -> bar()[1] - bar()[0] > 3.9);
-			check("nothing off a blast, which is no blow: " + (bar()[1] - bar()[0]), bar()[1] - bar()[0] > 3.9);
+			felt = until(40, () -> bar()[0] < bar()[1]);
+			blow = lost();
+			check("nothing off a blast, which is no blow: " + blow, felt && blow > 3.9);
 			pause(15);
 			server("heal");
 			ctx.getInput().holdKey(Keys.SLOT_6);
 			pause(15);
+			check("his guard is up", until(40, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).ability().equals(com.mcumod.phases.octopus.Octopus.GUARD.toString()))));
 			signal("guards", "");
 			server("damage Tony 6 minecraft:player_attack by Steve");
 			pause(20); // on purpose: a blow that got through would show by then
-			check("nothing through the guard: " + bar()[0], bar()[0] == bar()[1]);
+			blow = lost();
+			check("nothing through the guard: " + bar()[0] + ", " + blow + " lost", bar()[0] == bar()[1] && blow == 0);
 			await("seen_guard");
 			ctx.getInput().releaseKey(Keys.SLOT_6);
 		} else {
@@ -7023,6 +7029,14 @@ final class DuoScenes {
 		}
 		meet("over");
 		if (!host) leave();
+	}
+
+	/** What blows have taken from Tony since the last time, as the server has it: his arms mend him, a heart every four seconds, and his bar alone would say less. */
+	private float lost() {
+		String report = "lost_" + reports++;
+		server("lost " + report);
+		await(report);
+		return Float.parseFloat(read(report));
 	}
 
 	private double otherY() {

@@ -23,14 +23,19 @@ import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.gear.GearSlot;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -119,17 +124,26 @@ class OctopusPathScenes extends HeroScenes {
 		float once = hurt();
 		check("a claw hurts as a good sword does (" + once + ")", once > 8 && once < 16);
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
-		List<Integer> struck = new ArrayList<>();
-		for (int t = 0; t < 60; t++) { // as fast as one can
-			if (t % 3 == 0) tap(Keys.PRIMARY, 0);
-			else ctx.waitTicks(1);
+		server(p -> toughen(first(p)));
+		Blows blows = new Blows();
+		long slowest = 0; // between two times the key is pressed
+		for (long now = 0, pressed = -3; now < 60 || blows.arms.size() < 5 && now < 120; now = blows.time()) { // as fast as one can
+			if (now - pressed >= 3) {
+				slowest = Math.max(slowest, now - pressed);
+				pressed = now;
+				tap(Keys.PRIMARY, 0);
+			} else ctx.waitTicks(1);
 			look(60, 12, 6, 1.2, -1.2);
-			for (int arm : arms(ArmMode.STRIKE)) if (struck.isEmpty() || struck.getLast() != arm) struck.add(arm);
-			if (t == 34) shot("ba_strikes");
 		}
-		ctx.waitTicks(12); // on purpose: the last claw goes back
-		check("pressed again and again, each in its turn: " + struck, struck.size() >= 5 && struck.stream().distinct().count() == 4);
-		check("and each of them hurts (" + (hurt() - once) / once + ")", hurt() - once > 4.5 * once);
+		String sent = blows.sent.toString();
+		boolean steady = blows.isSteady(11, 11 + slowest + 5); // and what a key takes to be heard
+		tap(Keys.PRIMARY, 2);
+		shot("ba_strikes"); // not among those that are timed: the game waits for it
+		check("the last claw goes back", soon(40, this::idle));
+		blows.stop();
+		check("pressed again and again, each in its turn: " + blows.arms, blows.arms.size() >= 5 && blows.inTurn());
+		check("the next one as soon as it may, pressed every " + slowest + " ticks at worst: " + sent, steady);
+		check("and each of them hurts: " + blows.lost + ", " + once + " for one", blows.lost.size() == blows.arms.size() && blows.lost.stream().allMatch(one -> Math.abs(one - once) < 0.1));
 		husk(X, -8, "NoAI:1b");
 		tap(Keys.PRIMARY, 14);
 		check("eight blocks are too far", hurt() == 0);
@@ -369,28 +383,29 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		look(62, 6, 15, -3, 0);
 		Film film = Film.start(ctx, "octopus_walk_8");
-		double from = playerZ(), last = y(), pace = 0, jolt = 0, lowest = 99, highest = 0;
-		int fewest = 4;
-		boolean carried = true;
+		double from = playerZ();
+		boolean carried = true, wall = false, hole = false;
 		ctx.getInput().holdKey(Keys.FORWARD);
-		for (int t = 0; t < 130; t++) {
+		Ride ride = new Ride(ctx);
+		for (int t = 0; t < 130; t = ride.ticks()) {
 			look(62, 6, 15, -3, 0);
 			film.roll(1);
-			double now = y();
-			jolt = Math.max(jolt, Math.abs(now - last - pace));
-			pace = now - last;
-			last = now;
-			lowest = Math.min(lowest, now - y);
-			highest = Math.max(highest, now - y);
-			fewest = Math.min(fewest, planted());
 			carried &= lifted();
-			if (t == 45) shot("ga_over_a_wall");
-			if (t == 80) shot("gb_over_a_hole");
+			if (!wall && t >= 45) {
+				wall = true;
+				shot("ga_over_a_wall");
+			}
+			if (!hole && t >= 80) {
+				hole = true;
+				shot("gb_over_a_hole");
+			}
 		}
+		ride.stop();
 		ctx.getInput().releaseKey(Keys.FORWARD);
 		film.roll(15).stop();
+		double lowest = ride.lowest - y, highest = ride.highest - y;
 		check("walked " + (from - playerZ()) + " blocks, between " + lowest + " and " + highest, carried && from - playerZ() > 22 && lowest > 6.5 && highest < 11.5);
-		check("without a jolt (" + jolt + "), " + fewest + " claws at least on the ground", jolt < 0.08 && fewest >= 1);
+		check("without a jolt (" + ride.jolt + "), " + ride.fewest + " claws at least on the ground", ride.jolt < 0.08 && ride.fewest >= 1);
 		double stopped = playerZ();
 		ctx.waitTicks(20); // on purpose: they must not go on
 		check("and stopped where they stopped", Math.abs(playerZ() - stopped) < 0.1);
@@ -767,22 +782,120 @@ class OctopusPathScenes extends HeroScenes {
 
 	// ------------------------------------------------------------------------------------------------ helpers
 
-	/** How it felt: the greatest change of pace from one tick to the next, as the game of the player has it. */
-	private record Ride(double jolt) {
+	/**
+	 * How it felt, at every tick of the game of the player: several may go by between two looks of a scene, and their steps together would pass
+	 * for a jolt.
+	 */
+	private static final class Ride {
+
+		private static volatile Ride now;
+		private static boolean registered;
+
+		private final ClientGameTestContext ctx;
+		private int ticks, fewest = ArmChain.ARMS;
+		/** The last height and pace, the greatest change of pace from one tick to the next, and between which heights it was. */
+		private double last, pace, jolt, lowest, highest;
+
+		Ride(ClientGameTestContext ctx) {
+			this.ctx = ctx;
+			ctx.runOnClient(mc -> {
+				if (!registered) ClientTickEvents.END_CLIENT_TICK.register(Ride::tick);
+				registered = true;
+				last = lowest = highest = mc.player.getY();
+				now = this;
+			});
+		}
+
+		private static void tick(Minecraft mc) {
+			Ride ride = now;
+			if (ride == null || mc.player == null || mc.isPaused()) return;
+			ride.ticks++;
+			double y = mc.player.getY();
+			ride.jolt = Math.max(ride.jolt, Math.abs(y - ride.last - ride.pace));
+			ride.pace = y - ride.last;
+			ride.last = y;
+			ride.lowest = Math.min(ride.lowest, y);
+			ride.highest = Math.max(ride.highest, y);
+			ride.fewest = Math.min(ride.fewest, planted(mc));
+		}
+
+		int ticks() {
+			return ctx.computeOnClient(mc -> ticks);
+		}
+
+		void stop() {
+			ctx.runOnClient(mc -> now = null);
+		}
 	}
 
 	private Ride ride(int ticks, net.minecraft.client.KeyMapping key) {
 		ctx.getInput().holdKey(key);
-		double last = y(), pace = 0, jolt = 0;
-		for (int t = 0; t < ticks; t++) {
-			ctx.waitTicks(1);
-			double now = y();
-			jolt = Math.max(jolt, Math.abs(now - last - pace));
-			pace = now - last;
-			last = now;
-		}
+		Ride ride = new Ride(ctx);
+		while (ride.ticks() < ticks) ctx.waitTicks(1);
+		ride.stop();
 		ctx.getInput().releaseKey(key);
-		return new Ride(jolt);
+		return ride;
+	}
+
+	/** Every claw that is sent, and everything the husks lose, at the tick of the server it happens. */
+	private final class Blows {
+
+		private static volatile OctopusPathScenes.Blows now;
+		private static boolean registered;
+
+		private final List<Integer> arms = new CopyOnWriteArrayList<>();
+		private final List<Float> lost = new CopyOnWriteArrayList<>();
+		private final List<Long> sent = new CopyOnWriteArrayList<>();
+		private final long[] since = new long[ArmChain.ARMS];
+		private long from;
+		private float had;
+
+		Blows() {
+			sp.getServer().runOnServer(s -> {
+				if (!registered) ServerTickEvents.END_SERVER_TICK.register(Blows::tick);
+				registered = true;
+				from = s.overworld().getGameTime();
+				had = lost(s);
+				now = this;
+			});
+		}
+
+		private static void tick(MinecraftServer server) {
+			Blows all = now;
+			if (all == null || server.getPlayerList().getPlayers().isEmpty()) return;
+			ArmsState state = server.getPlayerList().getPlayers().getFirst().getAttached(OctopusArms.STATE);
+			for (int i = 0; state != null && i < ArmChain.ARMS; i++) {
+				var order = state.arm(i);
+				if (order.mode() != ArmMode.STRIKE || order.since() == all.since[i]) continue;
+				all.since[i] = order.since();
+				all.arms.add(i);
+				all.sent.add(order.since() - all.from);
+			}
+			float lost = lost(server);
+			if (lost != all.had) all.lost.add(lost - all.had);
+			all.had = lost;
+		}
+
+		/** Ticks since it began. */
+		long time() {
+			return sp.getServer().computeOnServer(s -> s.overworld().getGameTime() - from);
+		}
+
+		/** No arm again before the three others. */
+		boolean inTurn() {
+			for (int i = 0; i + ArmChain.ARMS <= arms.size(); i++) if (arms.subList(i, i + ArmChain.ARMS).stream().distinct().count() < ArmChain.ARMS) return false;
+			return true;
+		}
+
+		/** From one to the next, never sooner nor later than that. */
+		boolean isSteady(long soonest, long latest) {
+			for (int i = 1; i < sent.size(); i++) if (sent.get(i) - sent.get(i - 1) < soonest || sent.get(i) - sent.get(i - 1) > latest) return false;
+			return true;
+		}
+
+		void stop() {
+			sp.getServer().runOnServer(s -> now = null);
+		}
 	}
 
 	private double y() {
@@ -862,11 +975,13 @@ class OctopusPathScenes extends HeroScenes {
 	}
 
 	private int planted() {
-		return ctx.computeOnClient(mc -> {
-			int n = 0;
-			for (int i = 0; i < ArmChain.ARMS; i++) if (ArmsView.isPlanted(mc.player, i)) n++;
-			return n;
-		});
+		return ctx.computeOnClient(OctopusPathScenes::planted);
+	}
+
+	private static int planted(Minecraft mc) {
+		int n = 0;
+		for (int i = 0; i < ArmChain.ARMS; i++) if (ArmsView.isPlanted(mc.player, i)) n++;
+		return n;
 	}
 
 	void husk(double x, double z, String more) {
@@ -881,7 +996,17 @@ class OctopusPathScenes extends HeroScenes {
 
 	/** What all of them have lost. */
 	float hurt() {
-		return sp.getServer().computeOnServer(s -> (float) s.overworld().getEntities(EntityTypes.HUSK, e -> true).stream().mapToDouble(e -> e.getMaxHealth() - e.getHealth()).sum());
+		return sp.getServer().computeOnServer(OctopusPathScenes::lost);
+	}
+
+	private static float lost(MinecraftServer server) {
+		return (float) server.overworld().getEntities(EntityTypes.HUSK, e -> true).stream().mapToDouble(e -> e.getMaxHealth() - e.getHealth()).sum();
+	}
+
+	/** Bears more claws than any computer has the time to send. */
+	private static void toughen(LivingEntity one) {
+		one.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+		one.setHealth(1000);
 	}
 
 	private float warden() {
