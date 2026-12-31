@@ -158,6 +158,9 @@ public class MindScreen extends Screen {
 		on.color = mind.on ? settings.assistant.color : 0;
 		choose.active = whole && !busy;
 		test.active = whole && !busy && !mind.model.isBlank();
+		test.color = test.active ? settings.assistant.color : 0;
+		test.ink = test.active ? Sheet.INK : Sheet.SOFT;
+		choose.ink = choose.active ? Sheet.INK : Sheet.SOFT;
 	}
 
 	@Override

@@ -57,7 +57,7 @@ public final class Autopilot {
 	private static final double NEAR = 26, HOP = 40;
 	/** So close to it is there. */
 	private static final double THERE = 1.6, CLOSE_ENOUGH = 14;
-	private static final int BLOCKS = 40_000;
+	private static final int BLOCKS = 60_000;
 	/** Of a tick, for looking for the way. */
 	private static final long PATIENCE = 2_500_000;
 	/** Ticks without getting any further before another way is looked for, and how many times. */
@@ -74,6 +74,10 @@ public final class Autopilot {
 	private static Leg leg;
 	private static AirSearch search;
 	private static List<Cell> path;
+	/** How the place is reached from the open, once that is known. */
+	private static List<Cell> in;
+	/** It is the way in that is looked for, from its end. */
+	private static boolean backwards;
 	private static int next, still, tries, ticks, looks;
 	private static boolean arrives, ends;
 	private static double best;
@@ -125,7 +129,8 @@ public final class Autopilot {
 		goal = null;
 		leg = null;
 		search = null;
-		path = null;
+		path = in = null;
+		backwards = false;
 		speed = Vec3.ZERO;
 		next = still = tries = ticks = looks = 0;
 		arrives = ends = false;
@@ -214,10 +219,27 @@ public final class Autopilot {
 		Level level = player.level();
 		boolean roofed = level.dimensionType().hasCeiling(), under = !roofed && level.getHeight(Heightmap.Types.MOTION_BLOCKING, player.getBlockX(), player.getBlockZ()) > player.getY() + 1;
 		double left = goal.from(player.getX(), player.getZ());
-		if (left < NEAR && isLoaded(level, goal.x(), goal.z())) look(player, true, end(level));
+		if (left < NEAR && isLoaded(level, goal.x(), goal.z())) {
+			if (roofed || goal.y() >= level.getHeight(Heightmap.Types.MOTION_BLOCKING, goal.x(), goal.z()) || !goal.height() || !entrance(level)) look(player, true, end(level));
+		}
 		else if (roofed) look(player, false, hop(player, goal.height() ? goal.y() : player.getBlockY()));
 		else if (under) look(player, false, open(level));
 		else leg = Leg.CRUISE;
+	}
+
+	/** Something is above the place: whoever is in there finds the way out sooner than anybody outside finds the way in. @return whether it can be looked for */
+	private static boolean entrance(Level level) {
+		Grid grid = new LevelGrid(level);
+		for (int up : new int[] {0, 1, -1, 2}) for (int[] aside : new int[][] {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+			Cell from = new Cell(goal.x() + aside[0], goal.y() + up, goal.z() + aside[1]);
+			if (grid.at(from.x(), from.y(), from.z()) == Grid.SHUT) continue;
+			arrives = true;
+			backwards = true;
+			search = new AirSearch(grid, from, open(level), BLOCKS);
+			leg = Leg.SEARCH;
+			return true;
+		}
+		return false;
 	}
 
 	private static void look(LocalPlayer player, boolean arrives, Goal to) {
@@ -225,6 +247,7 @@ public final class Autopilot {
 		Cell from = new Cell(player.getBlockX(), Mth.floor(player.getY() + 0.05), player.getBlockZ());
 		if (grid.at(from.x(), from.y(), from.z()) == Grid.SHUT && grid.at(from.x(), from.y() + 1, from.z()) != Grid.SHUT) from = new Cell(from.x(), from.y() + 1, from.z());
 		Autopilot.arrives = arrives;
+		backwards = false;
 		search = new AirSearch(grid, from, to, BLOCKS);
 		leg = Leg.SEARCH;
 	}
@@ -280,7 +303,22 @@ public final class Autopilot {
 		State state = search.state();
 		while (state == State.SEARCHING && System.nanoTime() < until) state = search.step(40);
 		if (state == State.SEARCHING) return Vec3.ZERO;
+		if (backwards) {
+			backwards = false;
+			in = state == State.FOUND ? search.path().reversed() : null;
+			if (in == null) look(player, true, end(player.level())); // shut in: as near as can be
+			else {
+				Cell door = in.getFirst();
+				look(player, false, goal((x, y, z) -> new Cell(x, y, z).from(door) <= 1, (x, y, z) -> new Cell(x, y, z).from(door)));
+			}
+			return Vec3.ZERO;
+		}
 		if (state == State.NONE) {
+			if (in != null) {
+				in = null;
+				look(player, true, end(player.level()));
+				return Vec3.ZERO;
+			}
 			// Already as near as can be, or shut in.
 			if (arrives) close(player);
 			else again(player);
@@ -307,7 +345,15 @@ public final class Autopilot {
 		}
 		if (next >= path.size()) {
 			tries = 0;
-			if (arrives) close(player);
+			if (in != null) {
+				// At the door, or as near to it as one gets.
+				boolean there = here.distanceTo(at(in.getFirst())) < 3;
+				path = in;
+				in = null;
+				next = 0;
+				arrives = true;
+				if (!there) look(player, true, end(player.level()));
+			} else if (arrives) close(player);
 			else decide(player);
 			return Vec3.ZERO;
 		}
@@ -379,6 +425,7 @@ public final class Autopilot {
 
 	private static void again(LocalPlayer player) {
 		still = 0;
+		in = null;
 		best = Double.MAX_VALUE;
 		if (++tries > TRIES) {
 			AssistantClient.tell(Line.PILOT_STUCK.with());
@@ -409,7 +456,7 @@ public final class Autopilot {
 		if (goal == null || mc.player == null) return;
 		Assistant who = ClientSettings.get().assistant;
 		Component text = Component.translatable("hud.mcu.autopilot", goal.name(), distance(goal.from(mc.player.getX(), mc.player.getZ())));
-		int w = mc.font.width(text) + 24, x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 + 44;
+		int w = mc.font.width(text) + 24, x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 - 48;
 		Sheet.plate(g, x, y, w, 14, 0xB0111B26, 4, 0);
 		StoryHud.arrow(g, x + 9, y + 7, StoryHud.bearing(mc.player, new StoryProgress.Place(goal.world(), goal.x(), goal.z())), who.color);
 		g.text(mc.font, text, x + 18, y + 3, Sheet.WHITE, false);

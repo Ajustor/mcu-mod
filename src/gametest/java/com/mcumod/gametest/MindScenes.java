@@ -14,6 +14,7 @@ import com.mcumod.client.gui.MindScreen;
 import com.mcumod.client.gui.AssistantScreen;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -160,14 +161,17 @@ final class MindScenes extends HeroScenes {
 
 	private void press(String key) {
 		String label = ctx.computeOnClient(mc -> net.minecraft.network.chat.Component.translatable(key).getString());
-		ctx.runOnClient(mc -> {
-			for (Object child : mc.gui.screen().children()) if (child instanceof AbstractWidget widget && widget.getMessage().getString().equals(label)) {
-				mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(widget.getX() + 3, widget.getY() + 3, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
-				return;
-			}
-			McuMod.LOGGER.warn("[mind] nothing says {}", label);
+		double[] at = ctx.computeOnClient(mc -> {
+			for (Object child : mc.gui.screen().children()) if (child instanceof AbstractWidget widget && widget.getMessage().getString().equals(label))
+				return new double[] {(widget.getX() + widget.getWidth() / 2.0) * mc.getWindow().getGuiScale(), (widget.getY() + widget.getHeight() / 2.0) * mc.getWindow().getGuiScale()};
+			return null;
 		});
-		ctx.waitTicks(2);
+		check("there is \"" + label + "\"", at != null);
+		if (at == null) return;
+		ctx.getInput().setCursorPos(at[0], at[1]);
+		ctx.waitTicks(1);
+		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(1);
 	}
 
 	private void screen(String address) {
@@ -200,7 +204,7 @@ final class MindScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		shot("d_far");
 		ctx.runOnClient(mc -> mc.setScreenAndShow(null));
-		ctx.waitTicks(3);
+		check("closed", until(20, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
 		check("the key is not among the settings", !settings().contains("sk-secret"));
 		ctx.runOnClient(mc -> {
 			MindKey.set("");

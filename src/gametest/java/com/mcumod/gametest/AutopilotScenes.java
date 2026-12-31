@@ -181,14 +181,16 @@ final class AutopilotScenes extends HeroScenes {
 		shot("b_hall");
 	}
 
-	/** A shaft, then a gallery with a bend. */
+	/** Into a gallery with a bend at the foot of a shaft, all in one hill; then out of it again. */
 	private void mine() {
-		int deep = -60;
-		box(330, deep, 0, 331, y - 1, 1, Blocks.AIR);
-		box(330, deep, 0, 332, deep + 2, 24, Blocks.AIR);
-		box(330, deep, 22, 350, deep + 2, 24, Blocks.AIR);
-		box(329, deep - 1, -1, 351, deep - 1, 25, Blocks.STONE);
-		suit(Phase1Suits.MARK_III, 349, deep, 23);
+		box(326, y, -4, 356, y + 24, 28, Blocks.STONE);
+		box(330, y, 0, 331, y + 24, 1, Blocks.AIR);
+		box(330, y, 0, 332, y + 2, 24, Blocks.AIR);
+		box(330, y, 22, 350, y + 2, 24, Blocks.AIR);
+		suit(Phase1Suits.MARK_III, 300, y, 60);
+		says("cap sur 349 " + y + " 23", "Cap sur");
+		arrives("down into the mine", 349, 23, 1200);
+		check("at the bottom of it", playerY() < y + 1);
 		says("va à 300 0", "Cap sur");
 		arrives("out of the mine", 300, 0, 1200);
 	}

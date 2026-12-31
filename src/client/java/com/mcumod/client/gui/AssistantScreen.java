@@ -1,5 +1,6 @@
 package com.mcumod.client.gui;
 
+import com.mcumod.client.assistant.mind.Mind;
 import com.mcumod.client.assistant.Assistant;
 import com.mcumod.client.assistant.voice.Dictionary;
 import com.mcumod.client.assistant.voice.Listener;
@@ -232,7 +233,7 @@ public class AssistantScreen extends Screen {
 		Component below = Listener.failed() ? Component.translatable("settings.mcu.microphone_error") : Listener.loading() ? Component.translatable("settings.mcu.listening_loading")
 				: Listener.testing() && !Listener.heard().isEmpty() ? Component.translatable("settings.mcu.heard", Listener.heard()) : null;
 		if (below != null) g.text(font, font.plainSubstrByWidth(below.getString(), WIDTH - FIELDS - 10), fields(), y + 7, Listener.failed() ? Sheet.REFUSED : Sheet.INK, false);
-		Sheet.paragraph(g, font, Component.translatable("settings.mcu.privacy"), left() + 14, y + 19, WIDTH - 24, 20, Sheet.SOFT);
+		Sheet.paragraph(g, font, Component.translatable(Mind.isOn() ? "settings.mcu.privacy_mind" : "settings.mcu.privacy"), left() + 14, y + 19, WIDTH - 24, 20, Sheet.SOFT);
 	}
 
 	/** Also when another screen takes its place. */

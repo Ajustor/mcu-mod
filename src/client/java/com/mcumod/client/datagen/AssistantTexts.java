@@ -217,10 +217,12 @@ final class AssistantTexts {
 		McuTranslations.add("settings.mcu.heard", "Heard: %s", "Entendu : %s");
 		McuTranslations.add("settings.mcu.privacy", "The microphone opens only with a helmet or glasses, near a base that hears you, or for this test. What you say stays on this computer.",
 				"Le micro n'est ouvert qu'avec casque ou lunettes, près d'une base qui vous entend, ou pour ce test. Ce que vous dites reste sur cet ordinateur.");
+		McuTranslations.add("settings.mcu.privacy_mind", "The microphone opens only with a helmet, glasses, a base nearby or this test. What is no order goes to the language model you chose.",
+				"Le micro n'est ouvert qu'avec casque, lunettes, base proche ou pour ce test. Ce qui n'est pas un ordre va au modèle de langage que vous avez choisi.");
 		McuTranslations.add("settings.mcu.players", "Players…", "Joueurs…");
 		McuTranslations.add("settings.mcu.mind", "Conversation", "Conversation");
 		McuTranslations.add("settings.mcu.mind_open", "Talk…", "Discuter…");
-		McuTranslations.add("settings.mcu.mind_state", "Conversation", "Conversation");
+		McuTranslations.add("settings.mcu.mind_state", "State", "État");
 		McuTranslations.add("settings.mcu.mind_on", "On: it answers whatever you say", "Allumée : il répond à tout");
 		McuTranslations.add("settings.mcu.mind_off", "Off: orders only", "Éteinte : les ordres seulement");
 		McuTranslations.add("settings.mcu.mind_preset", "On this PC", "Sur ce PC");
