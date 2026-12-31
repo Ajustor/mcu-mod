@@ -586,7 +586,7 @@ final class DuoScenes {
 		for (String suit : new String[]{"mark3", "mark10"}) {
 			onStage("fly_" + suit, suit);
 			if (host) {
-				place(TONY, "minecraft:overworld", "61.5 -60 -4.5 90 0");
+				sent("61.5 -60 -4.5 90 0");
 				for (int i = 0; i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
 					pause(12);
 					tap(Keys.JUMP);
@@ -600,7 +600,7 @@ final class DuoScenes {
 			if (!host) shot("m_hover_" + suit);
 			meet("shot_" + suit);
 			if (host) {
-				place(TONY, "minecraft:overworld", "67.5 -59 -4.5 90 0");
+				sent("67.5 -59 -4.5 90 0");
 				pause(6);
 			}
 			meet("go_" + suit);
@@ -620,7 +620,7 @@ final class DuoScenes {
 			for (String way : new String[]{"level", "climb", "dive", "turn"}) {
 				meet("fast_" + suit + way);
 				if (host) {
-					place(TONY, "minecraft:overworld", (way.equals("turn") ? "66.5" : "72.5") + (way.equals("climb") ? " -59 -4.5 90 -35" : way.equals("dive") ? " 0 -4.5 90 35" : " -58 -4.5 90 0"));
+					sent((way.equals("turn") ? "66.5" : "72.5") + (way.equals("climb") ? " -59 -4.5 90 -35" : way.equals("dive") ? " 0 -4.5 90 35" : " -58 -4.5 90 0"));
 					ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
 					pause(6);
 				}
@@ -688,7 +688,7 @@ final class DuoScenes {
 			meet("pull_" + kit + arm);
 			if (host) {
 				if (arm == HumanoidArm.LEFT) ctx.getInput().pressKey(options -> options.keySwapOffhand);
-				place(TONY, "minecraft:overworld", "69.5 -59 -4.5 90 0");
+				sent("69.5 -59 -4.5 90 0");
 				pause(8);
 			}
 			meet("pull_go_" + kit + arm);
@@ -713,7 +713,7 @@ final class DuoScenes {
 		String hand = arm.getSerializedName();
 		meet("spin_" + hand);
 		if (host) {
-			place(TONY, "minecraft:overworld", "75.5 -59 -4.5 90 0");
+			sent("75.5 -59 -4.5 90 0");
 			pause(8);
 		}
 		meet("spin_go_" + hand);
@@ -5608,6 +5608,13 @@ final class DuoScenes {
 	/** Sent together at the next tick: a server throws out whoever sends too many commands. */
 	private void server(String what) {
 		orders.add(what);
+	}
+
+	/** Tony is put there by the server, and his own game has heard of it. */
+	private void sent(String where) {
+		place(TONY, "minecraft:overworld", where);
+		String[] to = where.split(" ");
+		check("Tony is where he is sent, " + where, until(100, () -> me().distanceTo(new Vec3(Double.parseDouble(to[0]), Double.parseDouble(to[1]), Double.parseDouble(to[2]))) < 0.5));
 	}
 
 	private void place(String player, String dimension, String where) {
