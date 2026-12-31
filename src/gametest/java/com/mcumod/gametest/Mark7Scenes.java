@@ -81,6 +81,8 @@ final class Mark7Scenes extends HeroScenes {
 	/** Looked at every tick of the server: the pieces there were, those that flew by themselves, and the tick each was first worn on. */
 	private static volatile int least, most, flown, tick;
 	private static final Map<SuitPiece, Integer> WORN = new TreeMap<>();
+	/** Where they were when the last of them was, for the server; far below if that was on the ground. */
+	private static volatile double shut = Double.NaN;
 	private static final Set<SuitCarrier> CARRIERS = new HashSet<>();
 	/** Looked at every tick of the client: what one is, one thing after the other, and what went wrong. */
 	private static final List<String> SEEN = new ArrayList<>(), WRONG = new ArrayList<>();
@@ -179,6 +181,7 @@ final class Mark7Scenes extends HeroScenes {
 		if (server.getPlayerList().getPlayers().isEmpty()) return;
 		ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
 		for (SuitPiece piece : SuitPiece.values()) if (has(p, piece)) WORN.putIfAbsent(piece, tick);
+		if (WORN.size() == SUIT && Double.isNaN(shut)) shut = p.onGround() ? Double.NEGATIVE_INFINITY : p.getY();
 	}
 
 	private static boolean has(Player p, SuitPiece piece) {
@@ -244,6 +247,7 @@ final class Mark7Scenes extends HeroScenes {
 			least = most = pieces;
 			flown = tick = 0;
 			WORN.clear();
+			shut = Double.NaN;
 		});
 		ctx.runOnClient(mc -> {
 			SEEN.clear();
@@ -426,7 +430,7 @@ final class Mark7Scenes extends HeroScenes {
 
 	private void falls() {
 		ready();
-		drop(150);
+		drop(180); // on a slow line they fall some thirty blocks more before the pod is there
 		float hp = life();
 		watch(SUIT);
 		call();
@@ -442,7 +446,8 @@ final class Mark7Scenes extends HeroScenes {
 		call();
 		check("a shorter fall: it hurries", until(20, () -> pace() > 1f));
 		ends("a shorter fall");
-		check("a shorter fall: done before the ground" + state(hp), laid() == 1f && flies() && life() >= hp);
+		// The suit is shut eight ticks before the ground, and holds them from when their game hears of it: on a line slower than that they are down by then.
+		check("a shorter fall: done before the ground, at " + (shut - y) + state(hp), laid() == 1f && shut > y + 2 && (flies() || Rough.ON) && life() >= hp);
 		whole("a shorter fall", SUIT, UP);
 		lands();
 
