@@ -642,9 +642,11 @@ final class DuoScenes {
 					if (i > 5 && i % 2 == 0) shot((host ? "h_" : "m_") + "fast_" + suit + "_" + way + "_" + i);
 				}
 				if (host) {
+					double up = ctx.computeOnClient(mc -> mc.player.getY()) - y;
+					Path seen = file("seen_" + suit + way);
+					until(12, () -> Files.exists(seen)); // the other one sees less of it on a slow line: he flies on a little for them
 					ctx.getInput().releaseKey(Keys.FORWARD);
 					ctx.getInput().releaseKey(Keys.SPRINT);
-					double up = ctx.computeOnClient(mc -> mc.player.getY()) - y;
 					check(suit + " " + way + ": goes where one looks (" + up + " blocks up)", way.equals("climb") ? up > 3 : way.equals("dive") ? up < -3 : Math.abs(up) < 0.5);
 					ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 				}
@@ -655,6 +657,7 @@ final class DuoScenes {
 					lean = Math.max(lean, now[1]);
 					roll = Math.max(roll, now[2]);
 				}
+				if (!host) signal("seen_" + suit + way, "");
 				check(suit + " " + way + ": stretched out (" + lean + ")", lean > enough);
 				if (way.equals("turn")) check(suit + ": banks into a right turn (" + roll + ")", roll > 12f);
 			}
