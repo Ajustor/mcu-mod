@@ -41,7 +41,7 @@ src/gametest/java/com/mcumod/gametest/Keys.java            all
 src/gametest/java/com/mcumod/gametest/Played.java           all
 src/gametest/java/com/mcumod/gametest/Heard.java            all
 src/gametest/java/com/mcumod/gametest/TestPower.java        stark
-src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight leaving fastmoves branches:spider_acrobat branches:spider_weaver
+src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight leaving fastmoves panther branches:spider_acrobat branches:spider_weaver
 src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreate:*
 src/gametest/java/com/mcumod/gametest/QuietVoiceChat.java   voices
 src/gametest/java/com/mcumod/gametest/Trajectories.java     compile

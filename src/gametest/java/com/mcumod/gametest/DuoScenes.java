@@ -551,8 +551,9 @@ final class DuoScenes {
 			if (!host && (i == 5 || i == film - 1)) shot("m_" + name + (i == 5 ? "_a" : "_b"));
 		}
 		check(name + ": the arms move (" + arms + ")", arms > 0.6f);
-		pause(25);
-		check(name + ": and come back down (" + body()[0] + ")", body()[0] < 0.05f);
+		// Tony lets go of the key in his own time, and the other one hears of it later still.
+		boolean down = until(80, () -> body()[0] < 0.05f);
+		check(name + ": and come back down (" + body()[0] + ")", down);
 	}
 
 	private void quiet() {
