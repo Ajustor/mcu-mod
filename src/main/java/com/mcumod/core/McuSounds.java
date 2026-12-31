@@ -42,6 +42,12 @@ public final class McuSounds {
 	/** Over the ash of the dark world. A loop, asked for by its biome. */
 	public static final SoundEvent SVARTALF_WIND = add("svartalf_wind");
 
+	/** A ship that comes down behind the temple of Morag, until it stands there. */
+	public static final SoundEvent KORATH_SHIP = add("korath_ship");
+	/** The rifles of Korath and of his men, theirs higher; and his, while it lights up. */
+	public static final SoundEvent KORATH_SHOT = add("korath_shot");
+	public static final SoundEvent KORATH_CHARGE = add("korath_charge");
+
 	private McuSounds() {
 	}
 
