@@ -5662,7 +5662,8 @@ final class DuoScenes {
 		stands();
 		check("both see his ship", ship);
 		double[] steps = comeDown();
-		check("it slides on this screen (" + steps[0] + " blocks in a tick)", steps[0] > 1 && steps[0] < 5);
+		// Three and a half at its fastest, far away; twice that at the tick when the server puts the clock of this game right.
+		check("it slides on this screen (" + steps[0] + " blocks in a tick)", steps[0] > 1 && steps[0] < 3.5 * (2.2 + Rough.leap()));
 		check("he and five of his are seen from high up (" + steps[2] + ", " + steps[3] + ")", steps[2] > 14 && steps[3] == 1 + MalekithRules.escort(2));
 		check("they come down without a jump (" + steps[1] + " blocks in a tick)", steps[1] > 0.1 && steps[1] < 1);
 		shot("a_landed");
