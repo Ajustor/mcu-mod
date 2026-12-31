@@ -352,8 +352,8 @@ class BranchScenes extends HeroScenes {
 		for (int i = 0; i < 3; i++) summonHusk(57.5 + 3 * i, -6 - i % 2, 100);
 		ctx.waitTicks(3);
 		tap(Keys.SECONDARY, 6);
+		check("the slam throws the shield", soon(20, () -> !holds(Phase1Items.VIBRANIUM_SHIELD)));
 		shot("74_volley");
-		check("the slam throws the shield", !holds(Phase1Items.VIBRANIUM_SHIELD));
 		ctx.waitTicks(60);
 		check("which comes back", until(100, () -> holds(Phase1Items.VIBRANIUM_SHIELD)));
 		check("after three of them", sp.getServer().computeOnServer(s -> husks(s.getPlayerList().getPlayers().getFirst()).stream().filter(e -> e.getHealth() < 100).count() == 3));
@@ -1344,9 +1344,9 @@ class BranchScenes extends HeroScenes {
 		combo(Keys.ULTIMATE);
 		combined(Keys.ULTIMATE);
 		check("one press is enough", channels(Artillery.SALVO));
-		ctx.waitTicks(8);
-		shot("83_gathers");
+		ctx.waitTicks(8); // on purpose: it gathers for twenty ticks
 		check("nothing leaves while it gathers", zombies() == before && missiles() == 0);
+		shot("83_gathers");
 		ctx.waitTicks(25);
 		shot("83_fires_first_person");
 		float after = zombies();

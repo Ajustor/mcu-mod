@@ -159,8 +159,9 @@ final class ControlScenes extends HeroScenes {
 		hands(shield, null);
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
 		throwHeld(5);
+		boolean gone = soon(20, () -> !holds(shield)); // before the picture: on a slow line it is back by then
 		shot("ct_shield_in_the_air");
-		check("thrown at nothing", flew(1) && !holds(shield));
+		check("thrown at nothing", flew(1) && gone);
 		check("and back", until(100, () -> holds(shield)));
 
 		// At a block a bare hand digs in less than a second.
@@ -280,8 +281,9 @@ final class ControlScenes extends HeroScenes {
 		check("nor the right button", flew(0) && holds(hammer));
 		float hp = health();
 		throwHeld(4);
+		boolean gone = soon(20, () -> !holds(hammer)); // before the picture: on a slow line it is back by then
 		shot("ct_hammer");
-		check("the left one does", flew(1) && !holds(hammer));
+		check("the left one does", flew(1) && gone);
 		check("it strikes and comes back", until(100, () -> holds(hammer)) && health() < hp);
 		clearTargets();
 

@@ -1514,7 +1514,7 @@ final class DuoScenes {
 		if (!host) ctx.getInput().releaseKey(options -> options.keyShift);
 		pause(120);
 		shot("s_together_in_asgard");
-		check("the server agrees", agrees(host ? TONY : STEVE));
+		check("the server agrees", agreeSoon(host ? TONY : STEVE));
 		meet("arrived");
 		place(STEVE, "mcu:asgard", "0.5 71 213.4 0 -10");
 		pause(20);
@@ -1597,7 +1597,7 @@ final class DuoScenes {
 			pause(110);
 		}
 		check("far together (" + from.distanceTo(me()) + ")", seated() && from.distanceTo(me()) > 60 && players(here()) == 2);
-		check("the server agrees", agrees(host ? TONY : STEVE));
+		check("the server agrees", agreeSoon(host ? TONY : STEVE));
 		meet("flown");
 		// The pilot leaves: the other one takes over.
 		if (host) {
@@ -4843,7 +4843,7 @@ final class DuoScenes {
 			ctx.getInput().pressKey(InputConstants.KEY_RETURN);
 			pause(20);
 			shot("c_tony_allowed_steve");
-			check("Steve is on the list", base("tell")[3].equals("true"));
+			check("Steve is on the list", soon(() -> base("tell")[3].equals("true")));
 			ctx.runOnClient(mc -> mc.gui.screen().onClose());
 			signal("allowed", "");
 			await("steve_switched");

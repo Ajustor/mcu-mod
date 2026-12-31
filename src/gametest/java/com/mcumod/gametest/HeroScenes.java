@@ -101,9 +101,9 @@ class HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 2);
 		hp = health();
 		ctx.getInput().holdKey(Keys.ULTIMATE);
-		ctx.waitTicks(12);
-		shot("10d_unibeam_charge");
+		ctx.waitTicks(12); // on purpose: it charges for twenty-five ticks
 		check("unibeam waits for its charge", health() == hp);
+		shot("10d_unibeam_charge");
 		ctx.waitTicks(17);
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT)); // from behind, the body hides the beam
 		ctx.waitTicks(4);
@@ -433,8 +433,8 @@ class HeroScenes {
 		double before = playerY();
 		float own = ownHealth();
 		tap(Keys.UTILITY, 8);
+		check("hammer flight lifts", soon(20, () -> playerY() > before + 2));
 		shot("13e_hammer_flight");
-		check("hammer flight lifts", playerY() > before + 2);
 		ctx.waitTicks(60);
 		boolean down = until(200, () -> test(Entity::onGround));
 		check("no fall damage after hammer flight", down && ownHealth() >= own);
@@ -621,8 +621,8 @@ class HeroScenes {
 		check("smash hurts", health() < hp);
 		double before = playerY();
 		tap(Keys.UTILITY, 10);
+		check("leap", soon(20, () -> playerY() > before + 3));
 		shot("14e_leap");
-		check("leap", playerY() > before + 3);
 		ctx.waitTicks(60);
 		server(HulkAbilities::calm);
 		check("and shrinks the same way", soon(40, () -> !transformed() && test(p -> p.getScale() > 1.05f && p.getScale() < 1.5f)));
