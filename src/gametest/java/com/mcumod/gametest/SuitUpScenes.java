@@ -288,6 +288,18 @@ final class SuitUpScenes extends HeroScenes {
 		ctx.waitTicks(40);
 		seen("taken off by hand", 0);
 		bare();
+		send(3, new Vec3(3, 0.6, -4), SuitPart.values());
+		ctx.waitTicks(2);
+		watch();
+		soon(120, () -> {
+			goAtOnce();
+			return wears(SuitPart.values());
+		});
+		goAtOnce();
+		ctx.waitTicks(40);
+		seen("out of the air, on and gone from there in one word of the server", 8);
+		shut("out of the air, on and gone from there in one word of the server");
+		bare();
 		watch();
 		carrier(Phase1Suits.MARK_V);
 		until(120, () -> wears(SuitPart.values()));
@@ -341,6 +353,22 @@ final class SuitUpScenes extends HeroScenes {
 		}
 		seen("a visor that changes its mind", 0);
 		shut("a visor that changes its mind");
+	}
+
+	/** As after a moment without a word from the server: that a piece is on, and that it is no longer in the air, are heard at the same tick. */
+	private void goAtOnce() {
+		doll(p -> {
+			List<FlyingSuitPiece> there = p.level().getEntitiesOfClass(FlyingSuitPiece.class, p.getBoundingBox().inflate(8), piece -> piece.getItem().isEmpty());
+			if (there.isEmpty()) return;
+			try {
+				var tells = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("detectEquipmentUpdates");
+				tells.setAccessible(true);
+				tells.invoke(p);
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+			there.forEach(Entity::discard);
+		});
 	}
 
 	private void carrier(SuitDefinition suit) {
