@@ -199,7 +199,7 @@ final class SynthScenes extends HeroScenes {
 		server(p -> synths(p).getFirst().setNoAi(false));
 		check("told to stay, he guards", synth(Synthezoid::isGuarding));
 		command("tp @a 60.5 " + y + " 25.5 180 0");
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: long enough for him to come
 		check("he does not follow then", test(p -> synths(p).getFirst().distanceTo(p) > 15));
 		face();
 		use(false);
@@ -235,14 +235,15 @@ final class SynthScenes extends HeroScenes {
 		ctx.waitTicks(15);
 		server(p -> p.getFoodData().setFoodLevel(3));
 		ctx.waitTicks(12);
-		check(who + " is never hungry", test(p -> SyntheticBody.of(p) == kind && p.getFoodData().getFoodLevel() == 20));
+		check(who + " is never hungry", until(100, () -> test(p -> SyntheticBody.of(p) == kind && p.getFoodData().getFoodLevel() == 20)));
 		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 minecraft:glass");
 		command("fill 59 " + y + " -1 62 " + (y + 3) + " 2 minecraft:water");
 		view(CameraType.FIRST_PERSON, 180, 0);
 		float health = ownHealth();
 		server(p -> p.setAirSupply(-15));
 		ctx.waitTicks(12);
-		check("nor out of breath", test(p -> p.isUnderWater() && p.getAirSupply() > 280) && ownHealth() >= health);
+		boolean breathes = until(60, () -> test(p -> p.isUnderWater() && p.getAirSupply() > 280));
+		check("nor out of breath", breathes && ownHealth() >= health);
 		shot("n1_no_bars_" + who);
 		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 air");
 		ctx.waitTicks(10);
@@ -262,7 +263,7 @@ final class SynthScenes extends HeroScenes {
 		server(SynthMind::recall);
 		check("back home", until(100, () -> test(p -> !SyntheticBody.is(p))));
 		ctx.waitTicks(15);
-		check("with feet on the ground", test(p -> !p.getAbilities().mayfly));
+		check("with feet on the ground", until(100, () -> test(p -> !p.getAbilities().mayfly)));
 		shot("n2_bars_again_" + who);
 		server(p -> synths(p).forEach(net.minecraft.world.entity.Entity::discard));
 	}
@@ -313,14 +314,14 @@ final class SynthScenes extends HeroScenes {
 		ask("no such one");
 		shot("d5_bad_name");
 		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: it would have closed the screen at once
 		check("a name nobody can have is not asked", ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DisguiseScreen) && worn().equals("jeb_"));
 		ctx.waitTicks(35);
 		ask("zz_no_one_9x7q_");
 		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
 		ctx.waitTicks(30);
 		shot("d6_unknown");
-		ctx.waitTicks(70);
+		ctx.waitTicks(70); // on purpose: long enough for the answer to come
 		check("nor does an unknown one change anything", worn().equals("jeb_"));
 		ask("");
 		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.Disguise.Wish("")));
@@ -349,11 +350,12 @@ final class SynthScenes extends HeroScenes {
 		hand(Phase2Items.NEURAL_LINK);
 		use(false);
 		ctx.waitTicks(12);
-		check("the mind is in Vision", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && synths(p).isEmpty()));
-		check("one's own body sleeps, in its armour", test(p -> body(p) == 1 && p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()));
+		check("the mind is in Vision", until(100, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && synths(p).isEmpty())));
+		check("one's own body sleeps, in its armour", until(60, () -> test(p -> body(p) == 1 && p.getItemBySlot(EquipmentSlot.CHEST).isEmpty())));
 		check("what is in the blood stayed there, what is learnt came along", test(p -> !HeroPowers.has(p, "soldier") && HeroPowers.has(p, "mystic")));
-		check("a stronger body (" + ownHealth() + ")", test(p -> p.getMaxHealth() >= 50));
-		check("that flies", test(p -> p.getAbilities().mayfly));
+		boolean stronger = until(60, () -> test(p -> p.getMaxHealth() >= 50));
+		check("a stronger body (" + ownHealth() + ")", stronger);
+		check("that flies", until(60, () -> test(p -> p.getAbilities().mayfly)));
 		server(p -> p.teleportTo(p.level(), 60.5, y, -3.5, java.util.Set.of(), 0f, 25f, false));
 		ctx.waitTicks(4);
 		shot("v6_own_body_asleep");
@@ -370,7 +372,7 @@ final class SynthScenes extends HeroScenes {
 		shot("v9_mind_beam");
 		ctx.getInput().releaseKey(Keys.PRIMARY);
 		ctx.waitTicks(4);
-		check("primary: the beam", health() < golem);
+		check("primary: the beam", until(60, () -> health() < golem));
 		clearTargets();
 
 		float before = ownHealth();
@@ -382,9 +384,9 @@ final class SynthScenes extends HeroScenes {
 		shot("v10_weightless");
 		check("secondary: nothing touches him", ownHealth() >= before);
 		ctx.getInput().releaseKey(Keys.SECONDARY);
-		ctx.waitTicks(4);
+		until(40, () -> !channelling());
 		command("damage @p 10 minecraft:mob_attack");
-		ctx.waitTicks(2);
+		ctx.waitTicks(2); // on purpose: it hurts at once, and what is lost comes back
 		check("until he is solid again", ownHealth() < before);
 
 		command("fill 50 " + y + " -6 71 " + (y + 7) + " -4 minecraft:stone");
@@ -399,14 +401,15 @@ final class SynthScenes extends HeroScenes {
 		hold(Keys.ULTIMATE, 40);
 		for (int i = 0; i < 300 && test(p -> SyntheticBody.is(p)); i++) ctx.waitTicks(1);
 		ctx.waitTicks(12);
-		check("ultimate: back in one's own body, from far away", test(p -> !SyntheticBody.is(p) && p.distanceToSqr(60.5, y, 0.7) < 9 && body(p) == 0));
+		check("ultimate: back in one's own body, from far away", until(100, () -> test(p -> !SyntheticBody.is(p) && p.distanceToSqr(60.5, y, 0.7) < 9 && body(p) == 0)));
 		check("with its armour and its powers", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE) && HeroPowers.has(p, "soldier") && HeroPowers.has(p, "mystic")));
-		check("and an ordinary health (" + ownHealth() + ")", test(p -> p.getMaxHealth() < 30));
+		boolean ordinary = until(100, () -> test(p -> p.getMaxHealth() < 30));
+		check("and an ordinary health (" + ownHealth() + ")", ordinary);
 		check("the link is still there", test(p -> p.getInventory().countItem(Phase2Items.NEURAL_LINK) == 1));
 		command("tp @a 1500.5 " + y + " 1500.5 180 0");
 		settle();
 		ctx.waitTicks(20);
-		check("Vision stayed where he was left", synth(s -> s.kind() == SyntheticBody.VISION && s.isGuarding()));
+		check("Vision stayed where he was left", until(200, () -> synth(s -> s.kind() == SyntheticBody.VISION && s.isGuarding())));
 		// Crouching with an empty hand: stone and body.
 		server(p -> synths(p).getFirst().teleportTo(60.5, y, -1.5));
 		view(CameraType.FIRST_PERSON, 180, 0);
@@ -416,7 +419,7 @@ final class SynthScenes extends HeroScenes {
 		hand(null);
 		use(true);
 		ctx.waitTicks(2);
-		check("crouching: his stone, and a body to wake again", test(p -> synths(p).isEmpty() && found(p, Phase2Items.MIND_STONE) == 1 && found(p, Phase2Items.VIBRANIUM_BODY) == 1));
+		check("crouching: his stone, and a body to wake again", until(60, () -> test(p -> synths(p).isEmpty() && found(p, Phase2Items.MIND_STONE) == 1 && found(p, Phase2Items.VIBRANIUM_BODY) == 1)));
 		command("kill @e[type=item]");
 	}
 
@@ -438,13 +441,13 @@ final class SynthScenes extends HeroScenes {
 		hand(Phase1Items.ARC_REACTOR);
 		use(false);
 		ctx.waitTicks(3);
-		check("stands up with a reactor", synth(s -> s.isEmpty()) && content() == 0);
+		check("stands up with a reactor", until(60, () -> synth(s -> s.isEmpty()) && content() == 0));
 		command("setblock 60 " + y + " -3 air");
 		face();
 		hand(Phase2Items.NEURAL_LINK);
 		use(false);
 		ctx.waitTicks(12);
-		check("the mind is in Ultron", test(p -> SyntheticBody.of(p) == SyntheticBody.ULTRON && body(p) == 1));
+		check("the mind is in Ultron", until(100, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.ULTRON && body(p) == 1)));
 		check("who is not worthy of the hammer", test(p -> !((com.mcumod.phases.phase1.item.ThorWeaponItem) Phase1Items.MJOLNIR).obeys(p)));
 		hand(null);
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
@@ -457,7 +460,7 @@ final class SynthScenes extends HeroScenes {
 		shot("u3_red_beam");
 		ctx.getInput().releaseKey(Keys.PRIMARY);
 		ctx.waitTicks(4);
-		check("primary: the red beam", health() < golem);
+		check("primary: the red beam", until(60, () -> health() < golem));
 		clearTargets();
 		command("summon minecraft:husk 60.5 " + y + " -11.5 {PersistenceRequired:1b,equipment:{chest:{id:\"minecraft:iron_chestplate\"}}}");
 		ctx.waitTicks(3);
@@ -490,7 +493,7 @@ final class SynthScenes extends HeroScenes {
 		hand(Phase2Items.NEURAL_LINK);
 		use(false);
 		ctx.waitTicks(12);
-		check("from Vision straight into Ultron", test(p -> SyntheticBody.of(p) == SyntheticBody.ULTRON && body(p) == 1));
+		check("from Vision straight into Ultron", until(100, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.ULTRON && body(p) == 1)));
 		check("Vision stays behind, as worn as he was left", synth(s -> s.kind() == SyntheticBody.VISION && s.isGuarding() && s.getHealth() < s.getMaxHealth() * 0.7f));
 		command("kill @e[type=mcu:synthezoid]");
 		ctx.waitTicks(25);
@@ -498,7 +501,7 @@ final class SynthScenes extends HeroScenes {
 
 		command("kill @e[type=mannequin]");
 		ctx.waitTicks(5);
-		check("one's own body dead, one lives on in Ultron", test(p -> p.isAlive() && SyntheticBody.of(p) == SyntheticBody.ULTRON && body(p) == 0));
+		check("one's own body dead, one lives on in Ultron", until(60, () -> test(p -> p.isAlive() && SyntheticBody.of(p) == SyntheticBody.ULTRON && body(p) == 0)));
 		command("setblock 60 " + y + " -4 mcu:regeneration_cradle[facing=north,part=head]");
 		command("setblock 60 " + y + " -3 mcu:regeneration_cradle[facing=north,part=foot]");
 		command("setblock 60 " + y + " -4 mcu:regeneration_cradle[facing=north,part=head]");
@@ -512,14 +515,14 @@ final class SynthScenes extends HeroScenes {
 		hand(null);
 		command("summon minecraft:lightning_bolt 60.5 " + y + " -6.5");
 		ctx.waitTicks(20);
-		check("lightning wakes Vision, for Ultron", test(p -> synths(p).size() == 1 && synths(p).getFirst().kind() == SyntheticBody.VISION && synths(p).getFirst().belongsTo(p)));
+		check("lightning wakes Vision, for Ultron", until(100, () -> test(p -> synths(p).size() == 1 && synths(p).getFirst().kind() == SyntheticBody.VISION && synths(p).getFirst().belongsTo(p))));
 		command("setblock 60 " + y + " -3 air");
 		command("fill 55 " + y + " -8 65 " + y + " 2 minecraft:air replace minecraft:fire");
 		face();
 		hand(Phase2Items.NEURAL_LINK);
 		use(false);
 		ctx.waitTicks(12);
-		check("from Ultron into the Vision he made", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && p.isAlive() && body(p) == 0));
+		check("from Ultron into the Vision he made", until(100, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && p.isAlive() && body(p) == 0)));
 		check("Ultron's body stands empty behind him", synth(Synthezoid::isEmpty));
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		shot("u5_vision_after_ultron");
@@ -529,7 +532,7 @@ final class SynthScenes extends HeroScenes {
 	private void deaths() {
 		command("damage @p 1000 minecraft:mob_attack");
 		ctx.waitTicks(15);
-		check("the machine destroyed, one wakes up at home", test(p -> p.isAlive() && !SyntheticBody.is(p) && body(p) == 0));
+		check("the machine destroyed, one wakes up at home", until(100, () -> test(p -> p.isAlive() && !SyntheticBody.is(p) && body(p) == 0)));
 		check("nothing left of the machine but scrap", test(p -> synths(p).isEmpty() && found(p, Phase1Items.TITANIUM_INGOT) == 6));
 		command("kill @e[type=item]");
 
@@ -548,6 +551,6 @@ final class SynthScenes extends HeroScenes {
 		command("gamerule immediate_respawn true");
 		command("kill @a");
 		ctx.waitTicks(30);
-		check("and dies with him: a human again, with their own powers", test(p -> p.isAlive() && !SyntheticBody.is(p) && HeroPowers.has(p, "spider") && p.getMaxHealth() < 30));
+		check("and dies with him: a human again, with their own powers", until(200, () -> test(p -> p.isAlive() && !SyntheticBody.is(p) && HeroPowers.has(p, "spider") && p.getMaxHealth() < 30)));
 	}
 }

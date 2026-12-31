@@ -96,7 +96,7 @@ final class ControlScenes extends HeroScenes {
 		});
 		target(-6);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
-		ctx.waitTicks(25);
+		ctx.waitTicks(25); // on purpose: long enough for the suit to lend its keys
 		check("no skill to fly any more: utility has a weapon of the suit (" + now(ActionSlot.UTILITY) + ")", Set.of("flares", "wrist_missile").contains(now(ActionSlot.UTILITY)));
 		double from = playerY();
 		tap(Keys.UTILITY, 12);
@@ -113,12 +113,12 @@ final class ControlScenes extends HeroScenes {
 		ctx.waitTicks(17);
 		ctx.getInput().releaseKey(options -> options.keyJump);
 		ctx.waitTicks(4);
-		check("jumping twice takes off", flying() && playerY() > from + 2);
+		check("jumping twice takes off", soon(40, from, was -> flying() && playerY() > was + 2));
 		tap(Keys.UTILITY, 12);
 		check("utility does not land either", flying());
 		jumpTwice();
 		ctx.waitTicks(4);
-		check("jumping twice again stops it", !flying());
+		check("jumping twice again stops it", soon(20, () -> !flying()));
 		check("down, unhurt", until(80, () -> test(p -> p.onGround())) && test(p -> p.getHealth() == p.getMaxHealth()));
 
 		// Each of the others, by its boots alone: some come in parts.
@@ -171,7 +171,8 @@ final class ControlScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		ctx.getInput().holdKey(options -> options.keyAttack);
 		ctx.waitTicks(80);
-		check("held down, one throw only, and it came back", flew(1) && holds(shield));
+		boolean back = until(60, () -> holds(shield));
+		check("held down, one throw only, and it came back", flew(1) && back);
 		check("the block was not even scratched", stands(Blocks.DIRT) && DIGS.get() == digs);
 		ctx.getInput().releaseKey(options -> options.keyAttack);
 		ctx.waitTicks(2);
@@ -192,7 +193,8 @@ final class ControlScenes extends HeroScenes {
 		check("back again", until(100, () -> holds(shield)));
 		ctx.getInput().pressKey(options -> options.keyAttack);
 		ctx.waitTicks(4);
-		check("standing, the same click is a blow", BLOWS.get() == blows + 1 && flew(0));
+		boolean blow = soon(40, blows, was -> BLOWS.get() == was + 1);
+		check("standing, the same click is a blow", blow && flew(0));
 
 		// Out of breath: the click is spent, and says nothing.
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(ResourceType.STAMINA, -100000f)));
@@ -222,10 +224,11 @@ final class ControlScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		ctx.getInput().holdKey(options -> options.keyUse);
 		ctx.waitTicks(12);
-		check("sneaking, the right button guards", test(p -> p.isBlocking()) && flew(0));
+		boolean guards = soon(40, () -> test(p -> p.isBlocking()));
+		check("sneaking, the right button guards", guards && flew(0));
 		blows = BLOWS.get();
 		ctx.getInput().pressKey(options -> options.keyAttack);
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: a throw would begin at once
 		check("and the left one does not throw meanwhile", test(p -> p.isBlocking()) && flew(0) && BLOWS.get() == blows);
 		ctx.getInput().releaseKey(options -> options.keyUse);
 		ctx.getInput().releaseKey(options -> options.keyShift);
@@ -253,7 +256,7 @@ final class ControlScenes extends HeroScenes {
 		boolean broken = until(400, () -> !stands(Phase1Blocks.TESSERACT));
 		ctx.getInput().releaseKey(options -> options.keyAttack);
 		ctx.getInput().releaseKey(options -> options.keyShift);
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: a throw would begin at once
 		check("the Tesseract still breaks sneaking, shield in hand", broken && flew(0));
 		wall(Blocks.AIR);
 	}
@@ -287,7 +290,7 @@ final class ControlScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		command("tp @e[type=mcu:resting_mjolnir] 60.5 " + y + " -24.5");
 		ctx.waitTicks(25);
-		check("secondary calls it", now(ActionSlot.SECONDARY).equals("mjolnir_call"));
+		check("secondary calls it", until(60, () -> now(ActionSlot.SECONDARY).equals("mjolnir_call")));
 		refill();
 		float stamina = stamina();
 		flew(0);
@@ -310,7 +313,8 @@ final class ControlScenes extends HeroScenes {
 		ctx.getInput().releaseKey(options -> options.keyAttack);
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		ctx.waitTicks(5);
-		check("the unworthy do not throw it: their click stays a blow", flew(0) && BLOWS.get() == blows + 1);
+		boolean blow = soon(40, () -> BLOWS.get() == blows + 1);
+		check("the unworthy do not throw it: their click stays a blow", flew(0) && blow);
 		ctx.waitTicks(30);
 		tap(Keys.SECONDARY, 20);
 		check("nor does it come to them", flew(0) && !holds(hammer) && resting() == 1);

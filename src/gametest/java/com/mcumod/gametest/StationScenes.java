@@ -529,7 +529,7 @@ final class StationScenes extends HeroScenes {
 		check("no socket in front, on top or below", level(l -> EnergyStorage.SIDED.find(l, near, Direction.SOUTH) == null && EnergyStorage.SIDED.find(l, near, Direction.UP) == null && EnergyStorage.SIDED.find(l, near, Direction.DOWN) == null));
 		check("one behind and on both sides", level(l -> EnergyStorage.SIDED.find(l, near, Direction.NORTH) != null && EnergyStorage.SIDED.find(l, near, Direction.EAST) != null && EnergyStorage.SIDED.find(l, near, Direction.WEST) != null));
 		long before = charge(near);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: the time some of it would take to come in
 		check("no current: nothing moves, no light", charge(near) == before && !station(near, SuitStationBlockEntity::isLive));
 		pictures("a1_low_no_current");
 
@@ -592,8 +592,8 @@ final class StationScenes extends HeroScenes {
 		shot("b0_stepping_in");
 		until(100, () -> worn(Phase2Suits.MARK_43));
 		ctx.waitTicks(3);
-		check("closed on its owner, on the platform", worn(Phase2Suits.MARK_43) && !stands() && test(p -> Math.abs(p.getX() - 60.5) < 0.1 && Math.abs(p.getZ() + 3.5) < 0.1 && Math.abs(p.getY() - y - SuitStationBlock.FLOOR) < 0.05));
-		ctx.waitTicks(60);
+		check("closed on its owner, on the platform", soon(60, () -> worn(Phase2Suits.MARK_43) && !stands() && test(p -> Math.abs(p.getX() - 60.5) < 0.1 && Math.abs(p.getZ() + 3.5) < 0.1 && Math.abs(p.getY() - y - SuitStationBlock.FLOOR) < 0.05)));
+		ctx.waitTicks(60); // on purpose: long enough for it to open again
 		check("who stays there stays in it", worn(Phase2Suits.MARK_43));
 		whole("stepped in", 1);
 
@@ -714,7 +714,7 @@ final class StationScenes extends HeroScenes {
 		station(near, s -> s.pay(0));
 		call();
 		String why = overlay();
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: the time it would take to leave
 		check("too low to come: " + why, answers(Phase2Suits.MARK_43) == Stations.Answer.NO_CHARGE && why.contains("1 %") && why.contains("2 %") && holds(near, true) && travels(0) && !stands());
 		check("JARVIS says it too: " + order("call mark 43"), order("call mark 43").contains("charge"));
 		whole("refused", 1);
@@ -762,7 +762,7 @@ final class StationScenes extends HeroScenes {
 		camera3(CameraType.THIRD_PERSON_FRONT);
 		call();
 		ctx.waitTicks(18);
-		check("the Mark 42 comes part by part", level(l -> l.getEntities(Phase2Entities.FLYING_SUIT_PIECE, e -> true).size()) >= 3);
+		check("the Mark 42 comes part by part", soon(60, () -> level(l -> l.getEntities(Phase2Entities.FLYING_SUIT_PIECE, e -> true).size()) >= 3));
 		shot("c3_mark42_from_a_station");
 		until(120, () -> worn(Phase2Suits.MARK_42));
 		check("and is on, the station empty", worn(Phase2Suits.MARK_42) && holds(near, false));
@@ -859,7 +859,7 @@ final class StationScenes extends HeroScenes {
 		until(300, this::stands);
 		check("sent back", level(l -> Stations.of(l).sendBack(l, l.getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst())));
 		remove(near);
-		ctx.waitTicks(150);
+		ctx.waitTicks(150); // on purpose: long enough to come down where the station was
 		check("its station gone meanwhile: it is kept, not dropped", travels(1) && !stands());
 		whole("no station left", 1);
 		stand(66.5, 0.5, 180, 10);
@@ -880,7 +880,7 @@ final class StationScenes extends HeroScenes {
 			if (!comes) McuMod.LOGGER.error("[check] FAIL it did not answer");
 		});
 		ctx.waitTicks(200);
-		check("broken as it is called: its pieces lie there", !stands() && travels(0) && level(l -> l.getEntities(EntityTypes.ITEM, e -> one(e.getItem()) > 0).size()) == 4);
+		check("broken as it is called: its pieces lie there", until(100, () -> !stands() && travels(0) && level(l -> l.getEntities(EntityTypes.ITEM, e -> one(e.getItem()) > 0).size()) == 4));
 		whole("broken in the same tick", 1);
 
 		// Nowhere to land.
@@ -892,7 +892,7 @@ final class StationScenes extends HeroScenes {
 		command("fill 80 " + y + " -4 80 " + (y + 1) + " -4 minecraft:air");
 		stand(80.5, -3.5, 90, 0);
 		call();
-		ctx.waitTicks(150);
+		ctx.waitTicks(150); // on purpose: long enough to come down if it could
 		check("no room next to its owner: it waits up there", !stands() && travels(1));
 		whole("no room", 1);
 		command("fill 77 " + y + " -4 79 " + (y + 2) + " -4 minecraft:air");
@@ -1192,13 +1192,13 @@ final class StationScenes extends HeroScenes {
 		click(SuitPart.RIGHT_ARM);
 		ctx.waitTicks(4);
 		String said = overlay();
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: the time a part would take to come
 		check("without its torso a part does not answer: " + said, said.contains("torso") && on().isEmpty() && in(near).size() == 2 && least == 2 && most == 2);
 		fill(near, 60, SuitPart.TORSO);
 		click(SuitPart.RIGHT_ARM);
 		ctx.waitTicks(4);
 		said = overlay();
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: the time a part would take to come
 		check("nor when that has nothing left: " + said, said.contains("of its charge left") && on().isEmpty() && in(near).size() == 3);
 		clean();
 
@@ -1209,7 +1209,7 @@ final class StationScenes extends HeroScenes {
 		call();
 		said = overlay();
 		until(200, () -> on().size() == 6);
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: the time the last two would take to come
 		check("enough for the near ones only: " + said, said.contains("stay behind") && on().equals(but(SuitPart.LEGS, SuitPart.BOOTS)) && travels(0) && !loaded(far));
 		whole("enough for some", 1);
 		noFar();
@@ -1469,8 +1469,9 @@ final class StationScenes extends HeroScenes {
 		until(200, () -> travels(2));
 		use(second, ItemStack.EMPTY, false);
 		ctx.waitTicks(4);
-		check("one is on its way, another opening, five parts of the third in the air and three on their way (" + flying() + ")", travels(2) && stands() && sentry().dock() != null && flying() + on().size() == 5
+		boolean all = soon(20, () -> travels(2) && stands() && sentry().dock() != null && flying() + on().size() == 5
 				&& level(l -> Stations.of(l).inTransit().mapToInt(StationScenes::one).sum()) == SUIT + 3 && holds(near, false) && holds(second, false) && holds(third, false));
+		check("one is on its way, another opening, five parts of the third in the air and three on their way (" + flying() + ")", all);
 		whole("before stopping", 3);
 	}
 

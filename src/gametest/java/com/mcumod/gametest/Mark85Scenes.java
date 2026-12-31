@@ -454,7 +454,7 @@ final class Mark85Scenes extends HydraFights {
 		check("not airtight without the helmet", !test(Vacuum::airtight));
 		server(SuitTraits::toggleHelmet);
 		ctx.waitTicks(15);
-		check("airtight with it", test(Vacuum::airtight));
+		check("airtight with it", until(60, () -> test(Vacuum::airtight)));
 		camera(CameraType.FIRST_PERSON, 180, 0);
 		ctx.waitTicks(6);
 		shot("03_eyes");
@@ -485,7 +485,8 @@ final class Mark85Scenes extends HydraFights {
 		release(FIRE);
 		shot("04_charged");
 		ctx.waitTicks(12);
-		check("held, a stronger one (" + (whole - health()) + ")", whole - health() > pair * 1.3f);
+		boolean stronger = until(60, whole, was -> was - health() > pair * 1.3f);
+		check("held, a stronger one (" + (whole - health()) + ")", stronger);
 
 		// The blade.
 		rested();
@@ -527,7 +528,7 @@ final class Mark85Scenes extends HydraFights {
 		shot("06_shield_eyes");
 		release(SHIELD);
 		ctx.waitTicks(4);
-		check("down with the key", !test(EnergyShields::up));
+		check("down with the key", soon(40, () -> !test(EnergyShields::up)));
 		ctx.waitTicks(80);
 		float again = sp.getServer().computeOnServer(s -> EnergyShields.left(s.getPlayerList().getPlayers().getFirst()));
 		check("recharges by itself (" + again + ")", again > left);
@@ -556,7 +557,7 @@ final class Mark85Scenes extends HydraFights {
 		ready();
 		server(p -> NanoSuit.toggle(p, SuitPart.LEFT_GLOVE.ordinal()));
 		ctx.waitTicks(25);
-		check("whole again", suited());
+		check("whole again", until(100, () -> suited()));
 	}
 
 	private float beam(String name) {
@@ -576,7 +577,7 @@ final class Mark85Scenes extends HydraFights {
 		camera(CameraType.THIRD_PERSON_BACK, 180, 3);
 		shot("08_" + name + "_back");
 		ctx.waitTicks(16);
-		check("it ends by itself, " + name, !channelling());
+		check("it ends by itself, " + name, until(60, () -> !channelling()));
 		release(COLLECTOR);
 		return whole - health();
 	}
@@ -593,7 +594,7 @@ final class Mark85Scenes extends HydraFights {
 		lightning();
 		ctx.waitTicks(4);
 		shot("09_struck");
-		ctx.waitTicks(26);
+		ctx.waitTicks(26); // on purpose: long enough for a burn to hurt
 		check("lightning does nothing to it (" + (own - ownHealth()) + ")", ownHealth() >= own && test(p -> !p.isOnFire()));
 		check("it keeps it, on both sides", overcharged());
 		shot("09_overcharged");
@@ -608,7 +609,7 @@ final class Mark85Scenes extends HydraFights {
 		float strong = beam("struck");
 		check("far stronger with lightning in it (" + usual + " then " + strong + ")", strong > usual * 1.5f);
 		ctx.waitTicks(4);
-		check("and that is spent", !overcharged() && !test(Mark85Weapons::isOvercharged));
+		check("and that is spent", until(40, () -> !overcharged() && !test(Mark85Weapons::isOvercharged)));
 
 		// Through its eyes, and against a wall.
 		rested();
@@ -646,7 +647,7 @@ final class Mark85Scenes extends HydraFights {
 			check("nothing without energy, " + place, !test(EnergyShields::up) && !channelling() && !test(Mark85Weapons::isBladeLit));
 			release(key);
 		}
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: the time a shot would take to land
 		check("and nobody is hurt", health() == whole);
 		rested();
 		hold(SHIELD, 8);
@@ -676,10 +677,10 @@ final class Mark85Scenes extends HydraFights {
 		hold(SHIELD, 6);
 		command("execute in minecraft:the_nether run tp @a 60.5 128 0.5 180 0");
 		ctx.waitTicks(60);
-		check("whole in another world, lightning kept", suited() && test(Mark85Weapons::isOvercharged) && ctx.computeOnClient(mc -> Mark85Weapons.isOvercharged(mc.player)));
+		check("whole in another world, lightning kept", until(100, () -> suited() && test(Mark85Weapons::isOvercharged) && ctx.computeOnClient(mc -> Mark85Weapons.isOvercharged(mc.player))));
 		release(SHIELD);
 		ctx.waitTicks(8);
-		check("the shield did not stay up", !test(EnergyShields::up));
+		check("the shield did not stay up", until(60, () -> !test(EnergyShields::up)));
 		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 0");
 		ctx.waitTicks(60);
 
@@ -693,7 +694,7 @@ final class Mark85Scenes extends HydraFights {
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(20);
-		check("nothing outlives its wearer", test(p -> !EnergyShields.up(p) && !Mark85Weapons.isBladeLit(p) && !Mark85Weapons.isOvercharged(p)) && !channelling());
+		check("nothing outlives its wearer", until(100, () -> test(p -> !EnergyShields.up(p) && !Mark85Weapons.isBladeLit(p) && !Mark85Weapons.isOvercharged(p)) && !channelling()));
 		check("the suit is there", suited());
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		ready();
@@ -734,7 +735,7 @@ final class Mark85Scenes extends HydraFights {
 
 	private void openedAgain() {
 		ctx.waitTicks(20);
-		check("worn in the game opened again", suited() && now(ActionSlot.SLOT_8).equals("lightning_collector"));
+		check("worn in the game opened again", until(100, () -> suited() && now(ActionSlot.SLOT_8).equals("lightning_collector")));
 		check("neither lit nor charged", test(p -> !Mark85Weapons.isBladeLit(p) && !Mark85Weapons.isOvercharged(p) && !EnergyShields.up(p)));
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		ready();

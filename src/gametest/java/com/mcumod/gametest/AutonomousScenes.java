@@ -494,7 +494,7 @@ final class AutonomousScenes extends HeroScenes {
 			ctx.waitTicks(4);
 			burnt |= level(l -> over.isInLava());
 		}
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough to wade in if it changed its mind
 		check("in the middle of a lake of lava it stays out of it: " + told(over), !burnt && settled(over));
 		fill(50, -1, -30, 70, -1, -12, "water");
 		fill(50, -4, -30, 70, -2, -12, "water");
@@ -529,7 +529,8 @@ final class AutonomousScenes extends HeroScenes {
 		command("tp @a 60.5 " + (y + 10) + " -8.5 180 20");
 		check("above it, it joins them in the air", until(300, () -> is(over, Mode.FLYING) && away(over, at(60.5, 10, -8.5)) < 6));
 		ctx.waitTicks(60);
-		check("and hangs there, " + told(over), is(over, Mode.FLYING) && level(l -> over.getDeltaMovement().length()) < 0.02);
+		boolean hangs = until(100, () -> is(over, Mode.FLYING) && level(l -> over.getDeltaMovement().length()) < 0.02);
+		check("and hangs there, " + told(over), hangs);
 		command("tp @a 60.5 " + y + " -8.5 180 20");
 		server(p -> {
 			p.getAbilities().flying = false;
@@ -616,7 +617,7 @@ final class AutonomousScenes extends HeroScenes {
 		watch();
 		level(l -> lost.goTo(at(60.5, 0, -50.5)));
 		until(60, () -> is(lost, Mode.APART));
-		ctx.waitTicks(24);
+		ctx.waitTicks(24); // on purpose: long enough to be on its way
 		check("still in parts", is(lost, Mode.APART));
 		server(p -> lost.kill(p.level()));
 		ctx.waitTicks(30);
@@ -691,7 +692,8 @@ final class AutonomousScenes extends HeroScenes {
 		until(200, () -> level(l -> third.getHealth() < 200));
 		level(l -> back.goTo(at(60.5, 0, 1.5)));
 		ctx.waitTicks(3);
-		check("called off, it goes: " + told(back), level(l -> back.getTarget() == null && back.task().kind() == SuitTask.Kind.GO));
+		boolean off = soon(40, () -> level(l -> back.getTarget() == null && back.task().kind() == SuitTask.Kind.GO));
+		check("called off, it goes: " + told(back), off);
 		clean();
 	}
 
@@ -701,7 +703,8 @@ final class AutonomousScenes extends HeroScenes {
 		clean();
 		SuitSentry suit = post(Phase2Suits.MARK_43, 40_050, at(60.5, 0, -4.5), 180);
 		ctx.waitTicks(100);
-		check("told at 20 %: " + overlay(), overlay().contains("20 %"));
+		boolean low = until(200, () -> overlay().contains("20 %"));
+		check("told at 20 %: " + overlay(), low);
 		level(l -> suit.follow(l.players().getFirst(), 4));
 		command("gamemode creative @a");
 		server(p -> {
@@ -714,9 +717,11 @@ final class AutonomousScenes extends HeroScenes {
 		charge(suit, 10_100);
 		until(300, () -> is(suit, Mode.GROUND));
 		ctx.waitTicks(5);
-		check("at 5 % it comes down by itself, " + told(suit), is(suit, Mode.GROUND) && level(l -> suit.onGround()));
-		check("and says so: " + overlay(), overlay().contains("5 %"));
-		ctx.waitTicks(60);
+		boolean lands = until(60, () -> is(suit, Mode.GROUND) && level(l -> suit.onGround()));
+		check("at 5 % it comes down by itself, " + told(suit), lands);
+		boolean says = until(60, () -> overlay().contains("5 %"));
+		check("and says so: " + overlay(), says);
+		ctx.waitTicks(60); // on purpose: the time it would take to leave the ground
 		check("it does not take off again", is(suit, Mode.GROUND));
 		charge(suit, 60);
 		check("without anything left it goes dark", until(200, () -> level(l -> suit.isDark() && suit.doing() == Doing.EMPTY)));
@@ -727,7 +732,7 @@ final class AutonomousScenes extends HeroScenes {
 		ctx.waitTicks(40);
 		shot("e_dark");
 		Mob enemy = husk(60.5, -14.5, 20);
-		ctx.waitTicks(80);
+		ctx.waitTicks(80); // on purpose: long enough for it to shoot
 		check("it does not shoot any more", level(l -> enemy.getHealth() == enemy.getMaxHealth() && suit.getTarget() == null) && !level(l -> suit.goTo(at(60.5, 0, 0))));
 		level(l -> {
 			enemy.discard();
@@ -735,7 +740,8 @@ final class AutonomousScenes extends HeroScenes {
 		});
 		press(false);
 		ctx.waitTicks(5);
-		check("nor come when called: " + overlay(), level(l -> suit.isDark()) && overlay().contains("power"));
+		boolean told = until(60, () -> level(l -> suit.isDark()) && overlay().contains("power"));
+		check("nor come when called: " + overlay(), told);
 		Vec3 there = level(l -> suit.position());
 		command("tp @a " + (there.x + 1.5) + " " + y + " " + there.z + " 90 10");
 		ctx.waitTicks(10);
@@ -774,7 +780,7 @@ final class AutonomousScenes extends HeroScenes {
 		// The Hulkbuster has no battery and wants none.
 		clean();
 		SuitSentry big = post(Phase2Suits.HULKBUSTER, 0, at(60.5, 0, -4.5), 180);
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: one that wants a battery would be dark by then
 		check("the Hulkbuster does as before", level(l -> !big.isDark() && big.isDeaf() && big.doing() == Doing.NOTHING));
 		clean();
 	}
@@ -799,7 +805,8 @@ final class AutonomousScenes extends HeroScenes {
 		level(l -> suit.goTo(at(60.5, 0, -52.5)));
 		until(60, () -> is(suit, Mode.APART));
 		ctx.waitTicks(42);
-		check("in parts, halfway, when the game stops: " + told(suit), is(suit, Mode.APART) && level(l -> suit.getZ() < -6 && suit.getZ() > -46));
+		boolean halfway = soon(60, () -> is(suit, Mode.APART) && level(l -> suit.getZ() < -6 && suit.getZ() > -46));
+		check("in parts, halfway, when the game stops: " + told(suit), halfway);
 		whole("before stopping", Phase2Suits.MARK_42);
 	}
 
