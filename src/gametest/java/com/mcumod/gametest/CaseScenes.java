@@ -255,10 +255,6 @@ final class CaseScenes extends HeroScenes {
 		ctx.getInput().pressKey(options -> options.keyUse);
 	}
 
-	private float life() {
-		return ctx.computeOnClient(mc -> mc.player.getHealth());
-	}
-
 	private boolean worn() {
 		return test(p -> on(p) == SUIT);
 	}
@@ -342,11 +338,16 @@ final class CaseScenes extends HeroScenes {
 		watch();
 		use();
 		ctx.waitTicks(HALF);
-		float hp = life();
-		server(p -> p.hurtServer(p.level(), p.damageSources().generic(), 4f));
+		// Of the whole bar: each piece that closes makes it longer, and what is left in it as well.
+		float[] left = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			float before = p.getHealth() / p.getMaxHealth();
+			p.hurtServer(p.level(), p.damageSources().generic(), 4f);
+			return new float[]{before, p.getHealth() / p.getMaxHealth()};
+		});
 		use();
 		tap(Keys.SLOT_5, 2);
-		check("one can be hurt meanwhile", life() < hp);
+		check("one can be hurt meanwhile", left[1] < left[0] && soon(20, () -> Math.abs(ctx.computeOnClient(mc -> mc.player.getHealth() / mc.player.getMaxHealth()) - left[1]) < 0.01f));
 		check("neither the case nor the key does anything meanwhile", busy() && test(p -> !SuitCarrierItem.isLoaded(p.getMainHandItem())));
 		check("worn all the same", until(60, this::worn));
 		ctx.waitTicks(15);
