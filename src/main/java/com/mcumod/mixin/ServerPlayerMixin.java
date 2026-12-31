@@ -25,7 +25,7 @@ public class ServerPlayerMixin {
 	/** Several times in a tick when the server has fallen behind, or the line has: each step they took is said, and none may be left out. */
 	@Inject(method = "setKnownMovement", at = @At("TAIL"))
 	private void mcu$steps(Vec3 way, CallbackInfo ci) {
-		if (way.lengthSqr() > 0) SpiderTactics.steps((ServerPlayer) (Object) this, way);
+		SpiderTactics.steps((ServerPlayer) (Object) this, way);
 	}
 
 	@Inject(method = "getTabListDisplayName", at = @At("HEAD"), cancellable = true)

@@ -156,6 +156,7 @@ public class WebTrap extends Entity {
 		}
 		// Going fast it would be on the other side already.
 		if (through) e.teleportTo(e.getX() - across.x * side, e.getY(), e.getZ() - across.z * side);
+		else if (e instanceof ServerPlayer) e.teleportTo(e.getX(), e.getY(), e.getZ()); // the steps his game has already taken beyond it do not count
 		int ticks = SpiderGadgets.hold(e instanceof Player, HOLDS);
 		SpiderAbilities.bind(player, e, ticks);
 		e.syncVelocity = true;
