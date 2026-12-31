@@ -64,8 +64,8 @@ final class Doll {
 		LINES.get(doll).outboundMessages().clear();
 		for (Vec3 at : steps) {
 			doll.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(at, false, false));
-			if (doll.position().distanceTo(at) > 0.01 && !doll.hasAttached(McuAttachments.WEBBED)) return false;
 			doll.connection.handleClientTickEnd(ServerboundClientTickEndPacket.INSTANCE);
+			if (doll.position().distanceTo(at) > 0.01 && !doll.hasAttached(McuAttachments.WEBBED)) return false;
 		}
 		return true;
 	}
