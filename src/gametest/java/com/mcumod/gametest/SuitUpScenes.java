@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -309,7 +310,10 @@ final class SuitUpScenes extends HeroScenes {
 		shut("mark44");
 		ctx.waitTicks(60);
 		bare();
-		visorTurnsBack();
+		visorTurnsBack(Phase1Suits.MARK_III);
+		bare();
+		visorTurnsBack(Phase1Suits.MARK_I);
+		mask();
 		cut();
 	}
 
@@ -320,16 +324,38 @@ final class SuitUpScenes extends HeroScenes {
 	}
 
 	/** Told to open, then to shut before it is open. */
-	private void visorTurnsBack() {
-		wear(Phase1Suits.MARK_III);
+	private void visorTurnsBack(SuitDefinition suit) {
+		wear(suit);
 		ctx.waitTicks(60);
 		watch();
-		for (int[] step : new int[][]{{1, 3}, {0, 2}, {1, 12}, {0, 30}}) {
+		for (int[] step : new int[][]{{1, 3}, {0, 2}, {1, 18}, {0, 30}}) {
 			mask(step[0] == 1);
 			ctx.waitTicks(step[1]);
 		}
-		seen("a visor that changes its mind", 0);
-		shut("a visor that changes its mind");
+		seen("the visor of the " + suit.id() + " changes its mind", 0);
+		shut("the visor of the " + suit.id() + " changes its mind");
+	}
+
+	/** The front of the Mark I lifts from the brow, and the rest of the helmet stays around the head: shut, on its way and open, from all around. */
+	private void mask() {
+		for (int[] from : new int[][]{{0, 0}, {42, 0}, {90, 0}, {35, 1}}) {
+			String way = "m_mark1_" + from[0] + (from[1] == 0 ? "" : "_up");
+			camera(from[0], 1.9, from[1] == 0 ? 1.8 : 3, 1.68, 38);
+			ctx.waitTicks(20);
+			shot(way + "_1shut");
+			mask(true);
+			until(12, () -> open(Plate.VISOR) > 0.4f);
+			shot(way + "_2half");
+			ctx.waitTicks(20);
+			shot(way + "_3open");
+			if (from[0] == 0) check("the front of the Mark I is up, and nothing else of it opens", open(Plate.VISOR) == 1f && open(Plate.NAPE) == 0f && wears(SuitPart.HELMET));
+			mask(false);
+		}
+	}
+
+	private float open(Plate plate) {
+		return ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p.getGameProfile().name().equals(Doll.NAME)).map(p -> BodyAnim.plates(p, 0f)).filter(Objects::nonNull)
+				.map(plates -> plates.open()[plate.ordinal()]).findFirst().orElse(0f));
 	}
 
 	private void carrier(SuitDefinition suit) {

@@ -27,6 +27,14 @@ class FlyingSuitsTest {
 	}
 
 	@Test
+	void onlyTheOneMadeInACaveHasNothingInItsHelmet() {
+		assertTrue(Phase1Suits.MARK_I.crude() && Phase1Suits.MARK_I.isPowered());
+		for (SuitDefinition suit : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_II, Phase1Suits.MARK_III, Phase1Suits.MARK_V, Phase1Suits.MARK_VII, Phase2Suits.MARK_42, Phase2Suits.HULKBUSTER)) {
+			assertFalse(suit.crude(), suit.id());
+		}
+	}
+
+	@Test
 	void theOthersStayOnTheGround() {
 		for (SuitDefinition suit : List.of(Phase1Suits.MARK_I, Phase1Suits.MARK_V, Phase2Suits.CLOAK)) {
 			assertFalse(suit.flies(), suit.id());

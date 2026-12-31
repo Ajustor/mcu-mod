@@ -6,6 +6,7 @@ import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilitySource;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CastResult;
+import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.assist.Scan;
@@ -13,6 +14,7 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitTask;
+import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
@@ -251,6 +253,7 @@ public final class Orders {
 
 	private static Line.Said fly(ServerPlayer player, boolean up) {
 		if (player.getAbilities().flying == up) return Line.ALREADY.with();
+		if (up && !player.getAbilities().mayfly && HoverFlight.isGrounded(player, PlayerCaster.resources(player))) return Line.NO_ENERGY.with();
 		return after(cast(player, IronManAbilities.HOVER, ActionSlot.UTILITY), (up ? Line.FLYING : Line.LANDING).with());
 	}
 

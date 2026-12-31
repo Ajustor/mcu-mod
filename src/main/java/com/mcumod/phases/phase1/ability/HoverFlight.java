@@ -35,7 +35,8 @@ import net.minecraft.world.entity.player.Player;
  * <p>
  * Allowed when: survival/adventure, reactor installed, boots of a suit that {@code flies} (all but the Mark I and
  * the Mark V), ARC_ENERGY left and not overheated. Losing any condition in the air cuts the thrusters and
- * gives a few seconds of slow falling. In survival/adventure the suit owns {@code mayfly}: another mod granting
+ * gives a few seconds of slow falling. A reactor fills up all the time, so that there is always a crumb in it: it is enough for whoever is up
+ * already, nobody takes off on it ({@link #ARC_TO_START}). In survival/adventure the suit owns {@code mayfly}: another mod granting
  * survival flight would be overridden.
  */
 public final class HoverFlight {
@@ -44,6 +45,10 @@ public final class HoverFlight {
 	public static final float ARC_PER_TICK = 1.5f;
 	/** Per-tick heat while flying (cooling -0.4 → net +0.15/tick: overheats after ~33 s of continuous flight). */
 	public static final float HEAT_PER_TICK = 0.55f;
+	/** Energy it takes to leave the ground, a twentieth of the gauge: four seconds of flight on the first reactor. */
+	public static final float ARC_TO_START = 50f;
+	/** The same while still falling for want of it: more than the reactor gives back on the way down, but not than what a friend can give. */
+	public static final float ARC_TO_RESTART = 250f;
 	private static final int SLOW_FALL_TICKS = 80;
 	/** The Mark II ices up from this height, in about four seconds, and only thaws well below. */
 	public static final int ICING_HEIGHT = 200, THAW_HEIGHT = 160;
@@ -84,6 +89,10 @@ public final class HoverFlight {
 	private static final Map<UUID, Source> CARRIED = new HashMap<>();
 	/** Fell for want of what it takes to start: what comes back on the way down is for the next take-off, not to bounce on. */
 	private static final Set<UUID> SPENT = new HashSet<>();
+	/** The same for those whose suit let them down. */
+	private static final Set<UUID> DRY = new HashSet<>();
+	/** Know that their suit has not enough left to fly. Forgotten once it has plenty again: between two shots it may lack it many times. */
+	private static final Set<UUID> TOLD = new HashSet<>();
 
 	/** What air leaves of the speed each tick (vanilla). */
 	public static final double DRAG = 0.91;
@@ -101,6 +110,8 @@ public final class HoverFlight {
 			ICED.clear();
 			CARRIED.clear();
 			SPENT.clear();
+			DRY.clear();
+			TOLD.clear();
 		});
 	}
 
@@ -184,7 +195,9 @@ public final class HoverFlight {
 
 	private static void tell(ServerPlayer player) {
 		// Told while standing too: one's own game then shows the take-off without waiting for the server.
-		boolean may = !player.isSpectator() && player.getAbilities().mayfly, suit = may && IronManAbilities.canHover(player);
+		boolean may = !player.isSpectator() && player.getAbilities().mayfly;
+		// Boots without energy carry nobody: whoever is still up has something else.
+		boolean suit = may && IronManAbilities.canHover(player) && (player.isCreative() || canFly(player, PlayerCaster.resources(player)));
 		Source other = may && !suit ? otherSource(player, player.getAttachedOrCreate(McuAttachments.RESOURCES)) : null;
 		if (other == null) CARRIED.remove(player.getUUID());
 		else CARRIED.put(player.getUUID(), other);
@@ -203,8 +216,10 @@ public final class HoverFlight {
 		}
 		ice(player, period);
 
+		if (!FallGuard.isFalling(player)) DRY.remove(player.getUUID());
 		ServerPlayerCaster caster = new ServerPlayerCaster(player);
 		ResourcePool pool = caster.resources();
+		if (pool.get(ResourceType.ARC_ENERGY) >= ARC_TO_RESTART) TOLD.remove(player.getUUID());
 		boolean suit = canFly(player, pool);
 		Source other = suit ? null : otherSource(player, pool);
 		if (abilities.flying && other != null) {
@@ -226,6 +241,14 @@ public final class HoverFlight {
 		if (allowed == abilities.mayfly) return;
 		if (!allowed && abilities.flying && !player.onGround() && !ICED.contains(player.getUUID())) {
 			player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SLOW_FALL_TICKS, 0, false, false, true));
+		}
+		if (!allowed && isGrounded(player, pool)) {
+			boolean falls = abilities.flying && !player.onGround();
+			if (falls) {
+				FallGuard.untilLanding(player);
+				DRY.add(player.getUUID());
+			}
+			if (TOLD.add(player.getUUID()) || falls) player.sendOverlayMessage(Component.translatable("message.mcu.no_thrust", Math.round(100 * ARC_TO_START / ResourceType.ARC_ENERGY.max())));
 		}
 		// A few seconds are not enough from up there, and what is held is lost more easily than what is worn.
 		Source last = CARRIED.get(player.getUUID());
@@ -259,9 +282,26 @@ public final class HoverFlight {
 	}
 
 	public static boolean canFly(ServerPlayer player, ResourcePool pool) {
-		return IronManAbilities.canHover(player)
-				&& !ICED.contains(player.getUUID())
-				&& pool.get(ResourceType.ARC_ENERGY) > 0f
-				&& !pool.isSaturated(ResourceType.OVERHEAT);
+		return isAble(player, pool) && hasThrust(player, pool);
+	}
+
+	/** Their suit would fly, had it the energy. */
+	public static boolean isGrounded(ServerPlayer player, ResourcePool pool) {
+		return isAble(player, pool) && !hasThrust(player, pool);
+	}
+
+	/** The boots are there and nothing is wrong with them, whatever is left to run on. */
+	static boolean isAble(ServerPlayer player, ResourcePool pool) {
+		return IronManAbilities.canHover(player) && !ICED.contains(player.getUUID()) && !pool.isSaturated(ResourceType.OVERHEAT);
+	}
+
+	private static boolean hasThrust(ServerPlayer player, ResourcePool pool) {
+		boolean already = player.getAbilities().flying && !CARRIED.containsKey(player.getUUID());
+		return lifts(pool.get(ResourceType.ARC_ENERGY), already, DRY.contains(player.getUUID()) && FallGuard.isFalling(player));
+	}
+
+	/** Whether that much energy is enough for a suit. @param already it carries its wearer; spent: they fall because it no longer could */
+	static boolean lifts(float left, boolean already, boolean spent) {
+		return left > 0f && (already || left >= (spent ? ARC_TO_RESTART : ARC_TO_START));
 	}
 }

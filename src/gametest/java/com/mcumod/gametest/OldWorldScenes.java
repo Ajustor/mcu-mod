@@ -51,6 +51,9 @@ final class OldWorldScenes extends HeroScenes {
 	/** What is looked at with the world, or the player, it was made for: it is made again for another. */
 	private static final List<String> COMPARED = List.of("BreachFx.of", "DomeVeil.KNOWN", "DomeVeil.last", "DomeVeil.level", "DomeView.of", "DomeView.SHOWN", "PortalCrossing.lastPlayer");
 
+	/** Places, not things of a world: where they are in every one of them. */
+	private static final List<String> SAME = List.of("Aether.LIGHTS");
+
 	private OldWorldScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
 	}
@@ -134,6 +137,7 @@ final class OldWorldScenes extends HeroScenes {
 		List<String> found = remembered("core", "phases");
 		lookIn(McuCore.COMBOS, "ComboTracker", found);
 		lookIn(McuCore.PIPELINE.channels(), "ChannelTracker", found);
+		found.removeAll(SAME);
 		return found;
 	}
 

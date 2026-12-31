@@ -1,6 +1,7 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.compat.voicechat.HelmetVoicesClient;
 import com.mcumod.client.hud.HelmetHud;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.assist.Assistants;
@@ -8,6 +9,7 @@ import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.ReactorCells;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.gear.Gear;
@@ -23,6 +25,8 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
@@ -54,6 +58,7 @@ final class HelmetScenes extends HeroScenes {
 		}
 		reactor();
 		helmet();
+		first();
 		glasses();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
@@ -172,6 +177,47 @@ final class HelmetScenes extends HeroScenes {
 		if (gauges()) McuMod.LOGGER.info("[check] still closed here; open on the server: {}", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
 		check("no gauges with the helmet open", !gauges());
 		shot("d_open");
+	}
+
+	/** The Mark I, out of a cave: a box of iron on the head, with nobody in it but its wearer. Its front lifts, the rest stays on. */
+	private void first() {
+		server(p -> {
+			reset(p);
+			p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with(HeroProfile.IRON_MAN));
+			dress(p, Phase1Suits.MARK_I);
+			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 600));
+		});
+		view(CameraType.FIRST_PERSON, 180, 0);
+		command("execute at @p run summon husk ~ ~ ~-7 {NoAI:1b,Silent:1b}");
+		ctx.waitTicks(60); // on purpose: a visor would have come on by then, and seen the husk
+		check("the Mark I is on, and shut", test(p -> SuitTraits.isFaceShut(p)));
+		check("there is nothing to read in it, and nobody to talk to", !gauges() && HelmetHud.threats() == 0 && ctx.computeOnClient(mc -> HelmetHud.target() == null && !Assistants.available(mc.player))
+				&& test(p -> !Assistants.available(p)));
+		check("nor does it change a voice", ctx.computeOnClient(mc -> HelmetVoicesClient.closed(mc.player) == null));
+		shot("g_mark1");
+		server(p -> Gear.set(p, GearSlot.FACE, new ItemStack(Phase1Items.piece(Phase3Suits.SMART_GLASSES, SuitPiece.HELMET))));
+		check("smart glasses work in there as anywhere", until(40, () -> gauges() && HelmetHud.threats() == 1));
+		ctx.waitTicks(15);
+		shot("h_mark1_glasses");
+		server(p -> Gear.set(p, GearSlot.FACE, ItemStack.EMPTY));
+		command("kill @e[type=husk]");
+		ctx.waitTicks(10);
+		tap(Keys.HELMET, 5);
+		shot("i_mark1_lifting");
+		check("opened with the same key as the others", until(20, () -> test(p -> !SuitTraits.isFaceShut(p))));
+		ctx.waitTicks(20);
+		shot("i_mark1_open");
+		ctx.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+		ctx.waitTicks(5);
+		shot("j_mark1_inventory");
+		ctx.setScreen(() -> null);
+		ctx.runOnClient(mc -> mc.options.fov().set(40));
+		view(CameraType.THIRD_PERSON_FRONT, 180, 0);
+		ctx.waitTicks(10);
+		shot("k_mark1_open");
+		tap(Keys.HELMET, 30);
+		shot("k_mark1_shut");
+		ctx.runOnClient(mc -> mc.options.fov().set(70));
 	}
 
 	/** Everything that may be on the screen at once, as large as it gets. */

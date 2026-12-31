@@ -23,7 +23,7 @@ final class OpenSuitModel extends Model<OpenSuitModel.Opening> {
 
 	static final String SHELL = "shell", VISOR = "visor", NAPE = "nape", RIGHT = "right_door", LEFT = "left_door", UPPER = "upper", LOWER = "lower", FRONT = "front", BACK = "back";
 	/** How far each goes, in radians. */
-	private static final float UP = 1.22f, BEHIND = 1.05f, WIDE = 1.75f, SHELLS = 1.95f;
+	private static final float UP = 1.22f, UP_AT_THE_BROW = 2.5f, BEHIND = 1.05f, WIDE = 1.75f, SHELLS = 1.95f;
 	/** Pixels the mask is pushed out before it goes over the brow, then above it; the doors, not to rub on the arms. */
 	private static final float CLEAR = 1.5f, ABOVE = 1.1f, OUT = 0.9f;
 
@@ -136,8 +136,12 @@ final class OpenSuitModel extends Model<OpenSuitModel.Opening> {
 		limb.getChild(LOWER).visible = under;
 	}
 
-	/** Out of its frame, then up and over the brow. */
+	/** Out of its frame, then up and over the brow; straight up if that is where it hangs. */
 	private static void visor(ModelPart visor, float open) {
+		if (visor.getInitialPose().y() == SuitCut.BROW) {
+			visor.xRot = -UP_AT_THE_BROW * open;
+			return;
+		}
 		float turn = -UP * open, out = CLEAR * Mth.sin(Math.min(1f, open) * Mth.PI) + ABOVE * open;
 		visor.xRot = turn;
 		visor.y += out * Mth.sin(turn);

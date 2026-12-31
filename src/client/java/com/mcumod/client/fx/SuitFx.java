@@ -7,6 +7,7 @@ import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
@@ -60,7 +61,9 @@ public final class SuitFx {
 			CastFxHandler.sound(level, p, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1f, 1.2f);
 		});
 		CastFxHandler.add(SuitWeapons.OPEN_HELMET, (level, p) -> {
-			if (p.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem helmet && helmet.suit().isPowered()) CastFxHandler.sound(level, p, McuSounds.HELMET, 1f, 1f);
+			SuitDefinition suit = p.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem helmet ? helmet.suit() : null;
+			if (suit != null && suit.crude()) CastFxHandler.sound(level, p, SoundEvents.IRON_DOOR_OPEN, 0.8f, 0.6f); // a hinge that nobody oiled
+			else if (suit != null && suit.isPowered()) CastFxHandler.sound(level, p, McuSounds.HELMET, 1f, 1f);
 			else CastFxHandler.sound(level, p, SoundEvents.IRON_TRAPDOOR_OPEN, 0.7f, 1.7f); // no motor in a costume
 		});
 		CastFxHandler.add(SuitWeapons.WRIST_LASERS, (level, p) -> lasers(level, p, 13, 0.1f, 12));

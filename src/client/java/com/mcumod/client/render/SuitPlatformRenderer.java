@@ -154,7 +154,7 @@ public class SuitPlatformRenderer implements BlockEntityRenderer<SuitPlatformBlo
 		if (shell == null) return;
 		// Its lamps go out as the platform wakes up; those of whoever has it on come up by themselves.
 		int lit = Math.round(255 * Mth.clamp(1f - state.t / 8f, 0f, 1f)) << 24 | 0xFFFFFF;
-		suits.computeIfAbsent(id, PlatformPlates::new).draw(load, state.t, pieces, state.ownEyes, (piece, lining, part, at) -> {
+		suits.computeIfAbsent(id, one -> new PlatformPlates(one, SuitArmorRenderer.isCrude(one))).draw(load, state.t, pieces, state.ownEyes, (piece, lining, part, at) -> {
 			pose.pushPose();
 			pose.mulPose(at);
 			collector.submitModelPart(part, pose, lining ? SuitArmorRenderer.LINED : shell, state.lightCoords, OverlayTexture.NO_OVERLAY, null);

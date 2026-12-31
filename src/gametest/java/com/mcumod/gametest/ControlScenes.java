@@ -121,6 +121,8 @@ final class ControlScenes extends HeroScenes {
 		check("jumping twice again stops it", !flying());
 		check("down, unhurt", until(80, () -> test(p -> p.onGround())) && test(p -> p.getHealth() == p.getMaxHealth()));
 
+		empty();
+
 		// Each of the others, by its boots alone: some come in parts.
 		for (SuitDefinition suit : List.of(Phase1Suits.PROTOTYPE_RIG, Phase1Suits.MARK_II, Phase2Suits.MARK_42, Phase2Suits.HULKBUSTER, Phase3Suits.MARK_39, Phase3Suits.MARK_45,
 				Phase3Suits.MARK_46, Phase3Suits.MARK_47, Phase3Suits.MARK_50, Phase3Suits.MARK_85)) check("the boots of " + suit.id() + " fly", boots(suit));
@@ -138,6 +140,45 @@ final class ControlScenes extends HeroScenes {
 		check("the Mark I still jumps with utility", playerY() > from + 1);
 		check("and does not fly", test(p -> !p.getAbilities().mayfly));
 		ctx.waitTicks(60);
+	}
+
+	/** A reactor that has run out: it fills up all the time, and what comes back at once is no reason to stay in the air. */
+	private void empty() {
+		energy(30);
+		until(30, () -> test(p -> !p.getAbilities().mayfly) && ctx.computeOnClient(mc -> !mc.player.getAbilities().mayfly));
+		jumpTwice();
+		ctx.waitTicks(4); // on purpose: they must not have taken off by then
+		check("with less than a twentieth, nobody leaves the ground", !flying() && test(p -> !p.getAbilities().mayfly) && ctx.computeOnClient(mc -> !mc.player.getAbilities().mayfly));
+		shot("ct_no_thrust");
+		energy(80);
+		until(80, () -> test(p -> p.onGround()) && ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly));
+		jumpTwice();
+		check("with a little more, they do", soon(10, this::flying));
+		command("tp @a ~ " + (y + 40) + " ~");
+		ctx.waitTicks(5);
+		energy(0.01f);
+		check("at nothing, the thrusters go out", until(30, () -> !flying() && test(p -> !p.getAbilities().mayfly && !p.onGround())));
+		boolean again = false;
+		int asked = 0;
+		double from = playerY();
+		while (asked < 120 && playerY() > y + 6) { // then no more, or they would hop as soon as they are down
+			jumpTwice();
+			again |= test(p -> p.getAbilities().flying || p.getAbilities().mayfly);
+			asked++;
+		}
+		check("jumping twice again and again on the way down, " + asked + " times over " + Math.round(from - playerY()) + " blocks: they fall", asked > 5 && !again && soon(100, () -> test(p -> p.onGround())));
+		check("unhurt all the same", test(p -> p.getHealth() == p.getMaxHealth()));
+		command("gamemode creative @a");
+		energy(0);
+		ctx.waitTicks(15); // on purpose: long enough for the suit to have a look at it
+		check("whoever is in creative needs none", test(p -> p.getAbilities().mayfly));
+		command("gamemode survival @a");
+		refill();
+		check("and with a full reactor they may fly again", until(30, () -> test(p -> p.getAbilities().mayfly)));
+	}
+
+	private void energy(float left) {
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, left)));
 	}
 
 	private boolean boots(SuitDefinition suit) {

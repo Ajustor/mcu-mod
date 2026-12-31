@@ -100,6 +100,8 @@ public final class BodyAnim {
 	private long turned = Long.MIN_VALUE / 2;
 	/** Null until first seen, like the Hulk. */
 	private Boolean open;
+	/** The helmet on their head, or the last one, is plain iron: see {@link SuitDefinition#crude}. */
+	private boolean crude;
 	private double moved = Long.MIN_VALUE / 2;
 	/** When the Mark 50 as a whole began to spread, and to flow back. */
 	private long formed = Long.MIN_VALUE / 2;
@@ -392,6 +394,7 @@ public final class BodyAnim {
 			ThorFlightFx.takeOff(level, player);
 		}
 		flew = flying;
+		if (player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem helmet) crude = helmet.suit().crude();
 		boolean opened = player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
 		if (open != null && open != opened) visor(opened, time);
 		open = opened;
@@ -539,9 +542,9 @@ public final class BodyAnim {
 
 	/** It changes its way, from wherever it is by then. */
 	private void visor(boolean opens, long time) {
-		float now = open == null ? 0f : PlateSequence.visor(open, (float) (time - moved)), back = 0f;
-		for (float t = 0f; t <= PlateSequence.OPEN; t += 0.25f) {
-			if (Math.abs(PlateSequence.visor(opens, t) - now) < Math.abs(PlateSequence.visor(opens, back) - now)) back = t;
+		float now = lifted(time), back = 0f;
+		for (float t = 0f; t <= (crude ? PlateSequence.HEAVES : PlateSequence.OPEN); t += 0.25f) {
+			if (Math.abs(visor(opens, t) - now) < Math.abs(visor(opens, back) - now)) back = t;
 		}
 		moved = time - back;
 	}
@@ -643,7 +646,12 @@ public final class BodyAnim {
 	}
 
 	private float lifted(long time) {
-		return open == null ? 0f : PlateSequence.visor(open, (float) (time - moved));
+		return open == null ? 0f : visor(open, (float) (time - moved));
+	}
+
+	/** How far up the front of the helmet they have on is, that long after it began to move. */
+	private float visor(boolean opens, float t) {
+		return crude ? PlateSequence.heavyVisor(opens, t) : PlateSequence.visor(opens, t);
 	}
 
 	private static boolean goesOver(Item item) {
@@ -746,7 +754,7 @@ public final class BodyAnim {
 			plates.coming()[i] = Math.min(0f, frame.since[i]);
 		}
 		if (anim.open == null || !plated(player, SuitPiece.HELMET)) return plates;
-		float t = (float) (player.level().getGameTime() - anim.moved + partial), up = PlateSequence.visor(anim.open, t), eyes = PlateSequence.eyes(anim.open, t);
+		float t = (float) (player.level().getGameTime() - anim.moved + partial), up = anim.visor(anim.open, t), eyes = PlateSequence.eyes(anim.open, t);
 		if (up <= 0f && eyes >= 1f) return plates;
 		if (plates == null) plates = SuitPlates.shut(true);
 		plates.visor(up, eyes);

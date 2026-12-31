@@ -97,6 +97,9 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	/** Its lamps are veins that light up with the energy kept (Black Panther), not eyes and repulsors always on. */
 	private final boolean veins;
 
+	/** Its helmet opens from the brow, see {@link SuitCut}. */
+	private final boolean crude;
+
 	private SuitArmorRenderer(SuitDefinition suit, EntityRendererProvider.Context context) {
 		String suitId = suit.id();
 		this.texture = McuMod.id("textures/entity/suit/" + suitId + ".png");
@@ -135,7 +138,8 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 		this.wide = isWide(suit);
 		plated = suit.equipMode().isPlated();
-		lining = new OpenSuitModel(SuitCut.lining(context.bakeLayer(LINING), wide), true);
+		crude = suit.crude();
+		lining = new OpenSuitModel(SuitCut.lining(context.bakeLayer(LINING), wide, crude), true);
 		CURRENT.put(suitId, this);
 	}
 
@@ -291,10 +295,15 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		ModelLayerRegistry.registerModelLayer(LINING, SuitModelLoader::loadLining);
 	}
 
+	static boolean isCrude(String id) {
+		SuitArmorRenderer suit = CURRENT.get(id);
+		return suit != null && suit.crude;
+	}
+
 	private OpenSuitModel opened(EquipmentSlot slot) {
 		HumanoidModel<HumanoidRenderState> closed = models.get(slot);
 		if (closed == null) return null;
-		return opened.computeIfAbsent(slot, s -> new OpenSuitModel(SuitCut.open(closed.root(), s == EquipmentSlot.FEET, wide), false));
+		return opened.computeIfAbsent(slot, s -> new OpenSuitModel(SuitCut.open(closed.root(), s == EquipmentSlot.FEET, wide, crude), false));
 	}
 
 	/** Far bigger than whoever is in it. */

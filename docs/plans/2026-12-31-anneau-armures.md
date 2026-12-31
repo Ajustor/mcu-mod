@@ -33,6 +33,7 @@ Demandé par l'auteur le 31 décembre 2026. À faire après la 1.11.1, avant la 
 - Mêmes droits qu'aujourd'hui : seulement ses propres armures.
 
 ## 4. Trois corrections demandées par l'auteur
+Faites, et sorties dès la 1.11.1 : elles étaient petites.
 - **Réacteur à 0** : on ne vole plus. En l'air, l'armure s'éteint et l'on tombe.
 - **Mark I sans JARVIS** : ni voix, ni ordres, ni affichage sur la visière. Elle a été faite dans une grotte.
 - **Casque de la Mark I** : il s'ouvre, comme ceux des premières armures ; il ne disparaît plus en entier.
@@ -43,4 +44,4 @@ Demandé par l'auteur le 31 décembre 2026. À faire après la 1.11.1, avant la 
 - Rangés, on ne les voit plus, seul reste le harnais sur le dos ; ils ne protègent ni ne creusent plus. Frapper, saisir ou se soulever les ressort.
 
 ## 6. Ordre
-Les corrections d'abord, puis les stations et JARVIS (la plateforme s'en sert aussitôt), puis l'anneau et son animation, puis scènes, captures et GIF.
+Les stations et JARVIS d'abord (la plateforme s'en sert aussitôt), puis l'anneau et son animation, puis scènes, captures et GIF.
