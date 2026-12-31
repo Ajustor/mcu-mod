@@ -1176,6 +1176,7 @@ class BranchScenes extends HeroScenes {
 		check("one target is locked once", channels(Artillery.BARRAGE) && locks() == 1);
 		check("nothing leaves meanwhile", missiles() == 0 && zombies() == 500);
 		shot("81_locked");
+		afterTheReactor();
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(3);
 		check("twelve missiles leave (" + missiles() + ")", missiles() == 12);

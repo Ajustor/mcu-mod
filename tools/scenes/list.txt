@@ -198,7 +198,7 @@ crowd:far                   300   18  finished  mystic   -
 crowd:behind                300    6  finished  mystic   entityculling
 places                      300   12  -         mystic   -
 portal                      300   20  -         mystic   -
-portal:meadow               300    3  -         mystic   -
+portal:meadow               300    1  -         mystic   -
 ravine                      420   29  -         mystic   -
 
 story                       300   32  finished  story    -

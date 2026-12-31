@@ -653,7 +653,7 @@ final class StationScenes extends HeroScenes {
 		ctx.waitTicks(200);
 		long[] to = regained();
 		double rate = (to[0] - from[0]) / (double) (to[1] - from[1]);
-		check("worn by Iron Man it regains " + rate + " FE/t", rate >= 4 && rate <= 6);
+		check("worn by Iron Man it regains " + rate + " FE/t", rate >= 16 && rate <= 18); // full in ten minutes
 		clean();
 	}
 

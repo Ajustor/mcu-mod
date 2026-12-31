@@ -199,6 +199,9 @@ final class JarvisScenes extends HeroScenes {
 		suitUp(Phase2Suits.MARK_42);
 		drain(); // it says so by itself, once
 		drain();
+		// What the reactor gives back at once is enough for that: asked before it does.
+		afterTheReactor();
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(com.mcumod.core.abilities.ResourceType.ARC_ENERGY, 0)));
 		expect("send my suit away", "cannot spare the energy", 4);
 		check("still worn", wears(Phase2Suits.MARK_42));
 	}

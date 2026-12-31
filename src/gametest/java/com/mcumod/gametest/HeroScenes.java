@@ -544,6 +544,12 @@ class HeroScenes {
 		check("only one of them", test(p -> p.getInventory().countItem(Phase1Items.MJOLNIR) == 1) && resting() == 0);
 	}
 
+	/** Waits until the reactor has just given its share: there is a moment before the next one hides what is spent. */
+	void afterTheReactor() {
+		int period = com.mcumod.phases.phase1.Phase1SuitRules.PERIOD;
+		for (int i = 0; i < period && !test(p -> p.level().getServer().getTickCount() % period == 1); i++) ctx.waitTicks(1);
+	}
+
 	boolean until(int ticks, java.util.function.BooleanSupplier done) {
 		for (int t = 0; t < ticks; t += 5) {
 			if (done.getAsBoolean()) return true;

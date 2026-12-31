@@ -330,7 +330,11 @@ final class NaniteScenes extends HeroScenes {
 		float before = ownHealth();
 		fly();
 		command("tp @a ~ " + (y + 45) + " ~");
-		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 0.01f)));
+		// With their own reactor it never does: on the first one, put in its place.
+		server(p -> {
+			p.setAttached(McuAttachments.ARC_REACTOR, 0);
+			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 0.01f));
+		});
 		check(name() + ": out of power, the thrusters go out", soon(40, () -> test(p -> !p.getAbilities().flying && !p.getAbilities().mayfly && energy(p) == 0f)));
 		float store = nanites();
 		check(name() + ": the nanites go to the legs", soon(200, () -> told(Need.FALL)) && soon(20, this::still) && test(p -> !p.onGround())
@@ -350,6 +354,7 @@ final class NaniteScenes extends HeroScenes {
 		// paid for costs more than three.
 		check(name() + ": landed without power, " + (before - ownHealth()) + " of damage, " + (store - nanites()) + " nanites, " + state,
 				ownHealth() == before && nanites() > store - MENDED - 0.01f && !again[0]);
+		server(p -> p.setAttached(McuAttachments.ARC_REACTOR, ArcReactor.NANOTECH.ordinal()));
 	}
 
 	private static float energy(ServerPlayer p) {
