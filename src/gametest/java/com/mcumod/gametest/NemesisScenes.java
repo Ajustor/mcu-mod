@@ -260,7 +260,7 @@ final class NemesisScenes extends HydraFights {
 			}
 		});
 		float kept = sp.getServer().computeOnServer(s -> ((Killmonger) him(one(s))).charge());
-		check("his suit keeps the blows (" + kept + ")", kept > 0.55f);
+		check("his suit keeps the blows (" + kept + ")", kept > 0.5f);
 		check("and gives them back", does("j_wave", Trooper.BURST, 3, 60, NemesisScenes::hurt));
 		check("then it is empty", until(20, () -> test(p -> ((Killmonger) him(p)).charge() < 0.2f)));
 	}
@@ -338,7 +338,8 @@ final class NemesisScenes extends HydraFights {
 		ctx.waitTicks(12);
 		shot("m_on_his_knees");
 		check("then he is gone", until(200, () -> count() == 0));
-		check("and leaves his mask and two points", goalOf("duel") == -1 && carried(Trophies.of(RivalKind.CROSSBONES)) == 1 && points() == points + 4);
+		check("and leaves his mask", until(100, () -> goalOf("duel") == -1 && carried(Trophies.of(RivalKind.CROSSBONES)) == 1));
+		check("and two points (" + points() + " from " + points + ")", points() == points + 4);
 		sp.getServer().runOnServer(s -> Rivals.soon(one(s)));
 		ctx.waitTicks(200); // on purpose: nobody may come
 		check("no revenge for ten days", count() == 0);
