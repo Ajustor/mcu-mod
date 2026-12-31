@@ -3,6 +3,7 @@ package com.mcumod.client.gui;
 import com.mcumod.McuMod;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.progression.HeroPath;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import net.minecraft.client.Minecraft;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * The common look of the screens and of the ability bar: a workshop sheet, plain, with two corners cut off. Greys for what
@@ -134,11 +136,18 @@ public final class Sheet {
 		return Math.ceilDiv(font.split(text, width * whole / step).size() * 10 * step, whole);
 	}
 
+	/** On one line, cut short with an ellipsis when it would not fit. */
+	public static String fit(Font font, Component text, int width) {
+		String all = text.getString();
+		return font.width(all) <= width ? all : font.plainSubstrByWidth(all, width - font.width("…")).stripTrailing() + "…";
+	}
+
 	/** The colour of the hero an ability belongs to; grey for that of an object. */
 	public static int color(AbilityId ability) {
 		SkillNode node = SkillTree.forAbility(ability);
 		HeroPath path = node == null ? null : HeroPath.byId(node.path());
-		return path == null ? SOFT : path.color();
+		Player player = Minecraft.getInstance().player;
+		return path == null ? SOFT : (player == null ? path : path.as(HeroPowers.serum(player))).color();
 	}
 
 	/** Text on a plate, dark on the colour: the one thing to press on a sheet. */
@@ -152,6 +161,8 @@ public final class Sheet {
 
 		/** 0: outlined. */
 		public int color;
+		/** Of the text, when outlined. */
+		public int ink = INK;
 
 		public Press(int x, int y, int w, int h, Component text, int color, OnPress onPress) {
 			super(x, y, w, h, text, onPress, DEFAULT_NARRATION);
@@ -168,7 +179,7 @@ public final class Sheet {
 			plate(g, getX(), getY(), width, height, isHoveredOrFocused() ? HOVER : WELL, 4, 0);
 			frame(g, getX(), getY(), width, height, isHoveredOrFocused() ? WHITE : EDGE, 4, 0);
 			String text = font.plainSubstrByWidth(getMessage().getString(), width - 6);
-			g.text(font, text, getX() + (width - font.width(text)) / 2, getY() + (height - 8) / 2, INK, false);
+			g.text(font, text, getX() + (width - font.width(text)) / 2, getY() + (height - 8) / 2, ink, false);
 		}
 	}
 }

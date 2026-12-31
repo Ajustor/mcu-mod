@@ -79,8 +79,8 @@ final class HydraBasePlan {
 	private static final Block GREY = Blocks.CONCRETE.pick(DyeColor.GRAY), PALE = Blocks.CONCRETE.pick(DyeColor.LIGHT_GRAY), BLACK = Blocks.CONCRETE.pick(DyeColor.BLACK),
 			RED = Blocks.CONCRETE.pick(DyeColor.RED), GREEN = Blocks.DYED_TERRACOTTA.pick(DyeColor.GREEN), BAGS = Blocks.PACKED_MUD, GLASS = Blocks.STAINED_GLASS.pick(DyeColor.LIGHT_BLUE);
 
-	/** What the rest of the mod and the tests want to know of it, on the sketch. */
-	record Drawn(Faced faced, Kind kind, int yard, BlockPos transmitter, BlockPos chest, Layout layout, List<BlockPos> way, BlockPos cell, BlockPos shaftTop, BlockPos shaftFoot, BlockPos door) {
+	/** What the rest of the mod and the tests want to know of it, on the sketch. @param told what its radio knows: the same, from there and turned */
+	record Drawn(Faced faced, Kind kind, int yard, BlockPos transmitter, BlockPos chest, Layout layout, Layout told, List<BlockPos> way, BlockPos cell, BlockPos shaftTop, BlockPos shaftFoot, BlockPos door) {
 	}
 
 	/** The blocks of the mod it is made of: a test has none of them. */
@@ -651,7 +651,7 @@ final class HydraBasePlan {
 		List<Layout.Stand> stands = List.of(new Layout.Stand(Post.Guard.RIFLEMAN, yard.getFirst(), 4, yard), new Layout.Stand(Post.Guard.RIFLEMAN, under.getFirst(), 4, under),
 				new Layout.Stand(Post.Guard.RIFLEMAN, to(a * 13 - a, DECK, TOWER_Z), 1, List.of()), new Layout.Stand(Post.Guard.OFFICER, to(3, low, -11), 3, List.of()),
 				new Layout.Stand(Post.Guard.HEAVY, to(-7, ROOMS, 4), 3, List.of()));
-		BlockPos cell = to(-9, low, held());
+		BlockPos cell = HydraBaseRooms.cell(held()).above(f);
 		List<BlockPos> way = List.of(to(-6, low, held()), to(-5, low, 4), to(-2, low, 4), to(1, low, 3), to(1, low + 4, -3), to(-1, low + 4, -3), to(-1, ROOMS, 3), to(0, ROOMS, 6), to(0, ROOMS, 12), to(0, 0, 17),
 				new BlockPos(0, s.feet(0, 24), 24), new BlockPos(0, s.feet(0, 30), 30));
 
@@ -672,6 +672,6 @@ final class HydraBasePlan {
 
 		BlockPos door = new BlockPos(0, f + ROOMS, FRONT);
 		Layout onSketch = new Layout(BlockPos.ZERO, stands, List.of(new Post.Cache(chest, "hydra_base")), lamps, sirens, light);
-		return new Drawn(s, kind, f, transmitter, chest, onSketch, way, cell, new BlockPos(SHAFT_X + 1, shaft, SHAFT_Z), new BlockPos(SHAFT_X, f + CELLARS, SHAFT_Z), door);
+		return new Drawn(s, kind, f, transmitter, chest, onSketch, layout, way, cell, new BlockPos(SHAFT_X + 1, shaft, SHAFT_Z), new BlockPos(SHAFT_X, f + CELLARS, SHAFT_Z), door);
 	}
 }

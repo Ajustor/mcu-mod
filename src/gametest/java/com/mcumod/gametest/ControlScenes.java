@@ -23,6 +23,7 @@ import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -96,10 +97,10 @@ final class ControlScenes extends HeroScenes {
 		target(-6);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		ctx.waitTicks(25);
-		check("no skill to fly any more, and utility is free", now(ActionSlot.UTILITY).isEmpty());
+		check("no skill to fly any more: utility has a weapon of the suit (" + now(ActionSlot.UTILITY) + ")", Set.of("flares", "wrist_missile").contains(now(ActionSlot.UTILITY)));
 		double from = playerY();
 		tap(Keys.UTILITY, 12);
-		check("utility does nothing in a suit", !flying() && Math.abs(playerY() - from) < 0.01);
+		check("utility lifts nobody in a suit", !flying() && Math.abs(playerY() - from) < 0.01);
 		float hp = health();
 		tap(Keys.PRIMARY, 8);
 		check("while primary fires", health() < hp);
@@ -323,30 +324,28 @@ final class ControlScenes extends HeroScenes {
 	private void keys() {
 		Item hammer = Phase1Items.MJOLNIR;
 		thor();
-		// PRIMARY, SECONDARY, UTILITY, ULTIMATE, then N, H and J behind the fifth.
+		// PRIMARY, SECONDARY, UTILITY, ULTIMATE, then the fifth.
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, McuCodecs.HERO_PROGRESS.parse(JsonOps.INSTANCE, JsonParser.parseString("""
 				{"xp": {"thor": 5000, "iron_man": 5000}, "ranks": {"hover_assist": 1, "mjolnir_throw": 1},
-				 "loadout": ["", "", "", "", "", "mcu:hover_assist", "mcu:shield_throw_basic", "mcu:mjolnir_throw"]}""")).getOrThrow()));
+				 "loadout": ["", "", "mcu:shield_throw_basic", "mcu:mjolnir_throw", "mcu:hover_assist"]}""")).getOrThrow()));
 		hands(hammer, null);
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
-		check("no dead key left of an old save: slot 6 is back to what comes with it (" + now(ActionSlot.SLOT_6) + ")", now(ActionSlot.SLOT_6).equals("heimdall_call") && now(ActionSlot.SLOT_7).isEmpty()
-				&& test(p -> HeroPowers.progress(p).assigned(ActionSlot.SLOT_6).isEmpty() && HeroPowers.progress(p).assigned(ActionSlot.SLOT_7).isEmpty()));
-		tap(Keys.SLOT_6, 4);
-		tap(Keys.SLOT_7, 4);
-		tap(Keys.SLOT_8, 12);
+		check("no dead key left of an old save: the fifth is back to what comes with it (" + now(ActionSlot.SLOT_5) + ")", now(ActionSlot.SLOT_5).equals("heimdall_call")
+				&& test(p -> HeroPowers.progress(p).assigned(ActionSlot.SLOT_5).isEmpty() && HeroPowers.progress(p).assigned(ActionSlot.UTILITY).isEmpty()));
+		tap(Keys.SLOT_5, 4);
+		tap(Keys.ULTIMATE, 12);
 		check("the key that threw the hammer throws nothing", flew(0) && holds(hammer));
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(20);
 		command("tp @e[type=mcu:resting_mjolnir] 60.5 " + y + " -14.5");
-		ctx.waitTicks(25);
-		check("it is the one that calls it", now(ActionSlot.SLOT_8).equals("mjolnir_call") && now(ActionSlot.SECONDARY).isEmpty());
-		tap(Keys.SLOT_8, 2);
+		check("it is the one that calls it", until(40, () -> now(ActionSlot.ULTIMATE).equals("mjolnir_call") && now(ActionSlot.SECONDARY).isEmpty()));
+		tap(Keys.ULTIMATE, 2);
 		check("and it comes", until(100, () -> holds(hammer)));
 
 		// The screen offers the call, and never a throw.
 		server(p -> {
 			HeroPowers.grantPath(p, "soldier");
-			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_8, ""));
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.ULTIMATE, ""));
 		});
 		ctx.waitTicks(4);
 		ctx.setScreen(SkillScreen::new);
@@ -354,16 +353,15 @@ final class ControlScenes extends HeroScenes {
 		ctx.runOnClient(mc -> ((SkillScreen) mc.gui.screen()).select("thor"));
 		click(s -> s.centre("mjolnir_throw"), InputConstants.MOUSE_BUTTON_LEFT);
 		shot("ct_screen_hammer");
-		click(s -> s.centre(ActionSlot.SLOT_6), InputConstants.MOUSE_BUTTON_LEFT);
-		ctx.waitTicks(4);
-		check("the screen puts the call on a key", on(ActionSlot.SLOT_6, "mjolnir_call"));
+		click(s -> s.centre(ActionSlot.SLOT_5), InputConstants.MOUSE_BUTTON_LEFT);
+		check("the screen puts the call on a key", until(20, () -> on(ActionSlot.SLOT_5, "mjolnir_call")));
 		ctx.runOnClient(mc -> ((SkillScreen) mc.gui.screen()).select("soldier"));
 		click(s -> s.centre("shield_throw_basic"), InputConstants.MOUSE_BUTTON_LEFT);
 		shot("ct_screen_shield");
-		click(s -> s.centre(ActionSlot.SLOT_7), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre(ActionSlot.SECONDARY), InputConstants.MOUSE_BUTTON_LEFT); // the one with nothing on it
 		hover(s -> s.centre("shield_throw_basic"));
-		tap(Keys.SLOT_8, 4);
-		check("but not the shield", test(p -> HeroPowers.progress(p).assigned(ActionSlot.SLOT_7).isEmpty() && HeroPowers.progress(p).assigned(ActionSlot.SLOT_8).isEmpty()));
+		tap(Keys.ULTIMATE, 4);
+		check("but not the shield", test(p -> HeroPowers.progress(p).assigned(ActionSlot.SECONDARY).isEmpty() && HeroPowers.progress(p).assigned(ActionSlot.ULTIMATE).isEmpty()));
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(3);
 	}
@@ -402,8 +400,7 @@ final class ControlScenes extends HeroScenes {
 	}
 
 	private String now(ActionSlot slot) {
-		return sp.getServer().computeOnServer(s -> McuCore.INPUT_ROUTER.resolve(
-				new PlayerCaster(s.getPlayerList().getPlayers().getFirst()), slot).map(g -> g.ability().path()).orElse(""));
+		return sp.getServer().computeOnServer(s -> Reserve.now(s.getPlayerList().getPlayers().getFirst(), slot));
 	}
 
 	/** In front of the eyes, sneaking or not. */

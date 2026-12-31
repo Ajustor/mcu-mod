@@ -11,6 +11,8 @@ import com.mcumod.core.phase.ModPhases;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.McuCommands;
 import com.mcumod.core.zone.FrozenZones;
+import com.mcumod.phases.FiveKeys;
+import com.mcumod.phases.McuTabs;
 import com.mcumod.phases.StartingPower;
 import com.mcumod.phases.phase1.Phase1Module;
 import com.mcumod.phases.phase2.Phase2Module;
@@ -50,6 +52,8 @@ public final class McuMod implements ModInitializer {
 		// Phases in chronological order. Phase 2+ modules are appended here as they ship.
 		ModPhases.bootstrap(List.of(new Phase1Module(), new Phase2Module(), new Phase3Module()));
 		StoryModule.register();
+		com.mcumod.phases.side.Sides.register();
+		com.mcumod.phases.contract.Contracts.register();
 		InvasionModule.register();
 		UltronModule.register();
 		WakandaModule.register();
@@ -58,9 +62,15 @@ public final class McuMod implements ModInitializer {
 		OutriderModule.register();
 		ThanosModule.register();
 		StarkModule.register();
+		com.mcumod.phases.octopus.OctopusModule.register();
+		com.mcumod.phases.loki.LokiModule.register();
+		com.mcumod.phases.skull.SkullModule.register();
+		com.mcumod.phases.combo.TeamCombos.register(); // after whoever may refuse a blow
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotor.register();
+		McuTabs.register(); // after every item
 		McuConfig.load();
 		StartingPower.register();
+		FiveKeys.register();
 	}
 
 	public static Identifier id(String path) {

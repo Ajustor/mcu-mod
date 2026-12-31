@@ -63,6 +63,7 @@ final class LokiFights extends HydraFights {
 			case "walk" -> twice(ctx, LokiFights::new, LokiFights::ways, null);
 			case "gear" -> twice(ctx, LokiFights::new, LokiFights::gear, LokiFights::gearAgain);
 			case "world" -> landscape(ctx);
+			case "path" -> LokiPathScenes.play(ctx);
 			default -> twice(ctx, LokiFights::new, LokiFights::act, LokiFights::actAgain);
 		}
 	}
@@ -713,7 +714,7 @@ final class LokiFights extends HydraFights {
 		command("summon minecraft:husk 60.5 " + y + " -7.5");
 		check("a husk is after the player", within(60, p -> p.level().getEntities(EntityTypes.HUSK, e -> true).stream().anyMatch(h -> h.getTarget() == p)));
 		int daggers = carried(StoryItems.LOKI_DAGGER);
-		tap(Keys.SLOT_6, 4);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 4);
 		check("a double stands there", test(p -> shadows(p).size() == 1));
 		check("and one is hidden", test(p -> p.getAttachedOrElse(McuAttachments.STEALTH, false)));
 		check("the husk goes for the double", within(30, p -> p.level().getEntities(EntityTypes.HUSK, e -> true).stream().allMatch(h -> h.getTarget() instanceof Mannequin)));
@@ -772,7 +773,7 @@ final class LokiFights extends HydraFights {
 		});
 		ctx.waitTicks(410); // its rest
 		server(this::fill);
-		tap(Keys.SLOT_6, 3);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 3);
 		check("a last double", test(p -> shadows(p).size() == 1));
 	}
 

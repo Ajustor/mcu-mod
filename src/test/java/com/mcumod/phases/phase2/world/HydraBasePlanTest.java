@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mcumod.core.world.Ground;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -57,6 +59,7 @@ class HydraBasePlanTest {
 		LOOKS.put("shaft", HydraBasePlanTest::byTheShaft);
 		LOOKS.put("people", HydraBasePlanTest::people);
 		LOOKS.put("cell", HydraBasePlanTest::cell);
+		LOOKS.put("rooms", HydraBasePlanTest::rooms);
 		LOOKS.put("loot", HydraBasePlanTest::loot);
 		LOOKS.put("hanging", HydraBasePlanTest::hanging);
 		LOOKS.put("lamp", HydraBasePlanTest::lamp);
@@ -143,6 +146,45 @@ class HydraBasePlanTest {
 			if (bar == null) wrong.add("a hole at " + z + " +" + up);
 		}
 		if (doors.stream().noneMatch(door -> on(base, door).distManhattan(on(base, base.cell())) == 2)) wrong.add("no door to him");
+	}
+
+	/** Whoever receives there, whoever comes from another room and whoever is held for a contract: all where one gets on foot, and out again. */
+	@Test
+	void thereIsRoomForThoseWhoCameLater() {
+		right("rooms");
+	}
+
+	private static void rooms(Walks.Laid laid, HydraBasePlan.Drawn base, Set<BlockPos> been, List<String> wrong) {
+		BlockPos host = HydraBaseRooms.HOST.above(base.yard());
+		for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (!been.contains(on(base, host.offset(x, 0, z)))) wrong.add("no room around whoever receives: " + x + ", " + z);
+		for (Layout.Stand one : base.layout().stands()) if (one.at().closerThan(host, 2)) wrong.add("on the feet of " + one.guard());
+		if (!been.contains(on(base, HydraBaseRooms.ENTRY.above(base.yard())))) wrong.add("the way in he looks at");
+		for (BlockPos room : HydraBaseRooms.INSIDE) if (!been.contains(on(base, room.above(base.yard())))) wrong.add("the room at " + room);
+		int free = 0;
+		for (int door : HydraBasePlan.DOORS) {
+			BlockPos cell = HydraBaseRooms.cell(door).above(base.yard());
+			if (!been.contains(on(base, cell))) wrong.add("the cell at " + door);
+			if (!cell.closerThan(base.cell(), 3)) free++;
+		}
+		if (free != 2) wrong.add(free + " cells without anybody");
+	}
+
+	/** Found again from what the radio knows, in those that stand already as well. */
+	@Test
+	void theRoomsTurnWithThePlace() {
+		for (Rotation turn : Rotation.values()) for (Mirror mirror : List.of(Mirror.NONE, Mirror.FRONT_BACK)) for (double slope : new double[] {0, 0.2, -0.2}) for (HydraBasePlan.Kind kind : HydraBasePlan.Kind.values()) {
+			HydraBasePlan.Drawn base = HydraBasePlan.draw(new Sketch(Ground.measure((x, z) -> (int) Math.round((x + z) * slope), Ground.Cover.GRASS), 5, turn, mirror), kind, parts());
+			Function<BlockPos, BlockPos> there = at -> base.faced().turned(at.above(base.yard()));
+			HydraBaseRooms rooms = HydraBaseRooms.of(base.faced().turned(base.transmitter()), base.told());
+			String name = turn + " " + mirror + " " + slope + " " + kind;
+			assertEquals(there.apply(HydraBaseRooms.HOST), rooms.host(), name);
+			assertEquals(java.util.Arrays.stream(HydraBaseRooms.INSIDE).map(there).toList(), rooms.inside(), name);
+			assertEquals(1, rooms.cells().stream().filter(base.faced().turned(base.cell())::equals).count(), name);
+			double look = Math.toRadians(rooms.facing());
+			BlockPos in = there.apply(HydraBaseRooms.ENTRY).subtract(rooms.host());
+			assertEquals(1, (-Math.sin(look) * in.getX() + Math.cos(look) * in.getZ()) / Math.hypot(in.getX(), in.getZ()), 1e-3, "looks at whoever comes in, " + name);
+		}
+		assertNull(HydraBaseRooms.of(BlockPos.ZERO, null));
 	}
 
 	@Test

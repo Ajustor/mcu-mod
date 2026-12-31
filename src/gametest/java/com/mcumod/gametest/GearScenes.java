@@ -192,7 +192,7 @@ final class GearScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		reactors();
 
-		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_7, "mcu:time_stop")));
+		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_5, "mcu:time_stop")));
 		command("gamerule keep_inventory true");
 		die();
 		check("kept with keep_inventory", worn(GearSlot.NECK, Phase2Items.EYE_OF_AGAMOTTO) && seen(Phase2Items.EYE_OF_AGAMOTTO));
@@ -238,7 +238,7 @@ final class GearScenes extends HeroScenes {
 	}
 
 	private boolean keyOnClient() {
-		return ctx.computeOnClient(mc -> HeroPowers.progress(mc.player).assigned(ActionSlot.SLOT_7).equals("mcu:time_stop"));
+		return ctx.computeOnClient(mc -> HeroPowers.progress(mc.player).assigned(ActionSlot.SLOT_5).equals("mcu:time_stop"));
 	}
 
 	private int carried() {

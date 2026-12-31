@@ -3,6 +3,7 @@ package com.mcumod.phases.phase2.stone;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
+import com.mcumod.phases.side.Sides;
 import java.util.Comparator;
 import java.util.UUID;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -38,8 +39,13 @@ public final class MindControl {
 	}
 
 	public static void sway(Mob mob, Player master, int ticks) {
-		mob.setAttached(McuAttachments.SWAYED, new Sway(master.getUUID(), mob.level().getGameTime() + ticks));
+		bend(mob, master, ticks);
 		mob.setPersistenceRequired();
+	}
+
+	/** The same for a moment: nothing of it is left afterwards, and the creature may go as the others do. */
+	public static void bend(Mob mob, Player master, int ticks) {
+		mob.setAttached(McuAttachments.SWAYED, new Sway(master.getUUID(), mob.level().getGameTime() + ticks));
 		forget(mob);
 	}
 
@@ -58,6 +64,7 @@ public final class MindControl {
 		if (master == null) return true;
 		if (target.getUUID().equals(master) || master.equals(masterOf(target))) return false;
 		if (target instanceof OwnableEntity pet && pet.getOwnerReference() != null && pet.getOwnerReference().getUUID().equals(master)) return false;
+		if (one.level().getPlayerByUUID(master) instanceof Player player && Sides.areComrades(target, player)) return false;
 		return target instanceof Enemy || quarrel(one, master, target);
 	}
 
@@ -99,7 +106,7 @@ public final class MindControl {
 	}
 
 	/** Some creatures keep their target in their memory, others in a field. */
-	private static void aim(Mob mob, LivingEntity target) {
+	public static void aim(Mob mob, LivingEntity target) {
 		if (mob.getTarget() != target) mob.setTarget(target);
 		if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target);
 	}

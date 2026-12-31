@@ -16,8 +16,7 @@ final class Keys {
 
 	private static final Options GAME = Minecraft.getInstance().options;
 	static final KeyMapping PRIMARY = McuKeyMappings.key(ActionSlot.PRIMARY), SECONDARY = McuKeyMappings.key(ActionSlot.SECONDARY), UTILITY = McuKeyMappings.key(ActionSlot.UTILITY),
-			ULTIMATE = McuKeyMappings.key(ActionSlot.ULTIMATE), SLOT_5 = McuKeyMappings.key(ActionSlot.SLOT_5), SLOT_6 = McuKeyMappings.key(ActionSlot.SLOT_6),
-			SLOT_7 = McuKeyMappings.key(ActionSlot.SLOT_7), SLOT_8 = McuKeyMappings.key(ActionSlot.SLOT_8);
+			ULTIMATE = McuKeyMappings.key(ActionSlot.ULTIMATE), SLOT_5 = McuKeyMappings.key(ActionSlot.SLOT_5);
 	static final KeyMapping SKILLS = McuKeyMappings.skillsKey(), GEAR = McuKeyMappings.gearKey(), HELMET = named("key.mcu.helmet"), JOURNAL = McuKeyMappings.journalKey();
 
 	static final KeyMapping FORWARD = GAME.keyUp, BACK = GAME.keyDown, RIGHT = GAME.keyRight, JUMP = GAME.keyJump, SNEAK = GAME.keyShift, SPRINT = GAME.keySprint;

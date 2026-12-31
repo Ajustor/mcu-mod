@@ -8,6 +8,7 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.energy.EnergyDomes;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase3.entity.GrownPebble;
 import java.util.HashSet;
 import java.util.Map;
@@ -230,7 +231,7 @@ public final class AntTactics {
 			Vec3 middle = way.target().getBoundingBox().getCenter();
 			level.sendParticles(ParticleTypes.CRIT, middle.x, middle.y, middle.z, 14, 0.15, 0.3, 0.15, 0.35);
 			level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.5f);
-			Combat.burn(way.target(), level, player.damageSources().playerAttack(player), HeroPowers.damage(player, AntAbilities.PATH, PASS_DAMAGE) * (way.target() instanceof Player ? PLAYERS : 1));
+			TeamCombos.later(player, PASS, () -> Combat.burn(way.target(), level, player.damageSources().playerAttack(player), HeroPowers.damage(player, AntAbilities.PATH, PASS_DAMAGE) * (way.target() instanceof Player ? PLAYERS : 1)));
 		}
 	}
 
@@ -242,7 +243,7 @@ public final class AntTactics {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return AntAbilities.free(player) && !PymSize.isGiant(player) && !(player instanceof ServerPlayer one && isPassing(one));
+			return AntAbilities.free(player) && !player.isPassenger() && !PymSize.isGiant(player) && !(player instanceof ServerPlayer one && isPassing(one));
 		}
 
 		@Override

@@ -41,6 +41,13 @@ public final class UnderSuit {
 		player.setAttached(McuAttachments.UNDER_SUIT, contents(player).with(piece.ordinal(), stack));
 	}
 
+	/** Out of there: whoever asks has it now. */
+	public static ItemStack take(ServerPlayer player, SuitPiece piece) {
+		ItemStack under = get(player, piece);
+		set(player, piece, ItemStack.EMPTY);
+		return under;
+	}
+
 	/** A piece that closes over whatever is worn already. */
 	public static boolean goesOver(ItemStack stack) {
 		return stack.getItem() instanceof MarkSuitPieceItem piece && switch (piece.equipMode()) {

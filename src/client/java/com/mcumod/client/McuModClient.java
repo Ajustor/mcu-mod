@@ -48,6 +48,7 @@ public final class McuModClient implements ClientModInitializer {
 			if (renderer instanceof AvatarRenderer avatar) {
 				helper.register(new ArcReactorLayer(avatar));
 				helper.register(new HulkLayer(avatar, context));
+				helper.register(new com.mcumod.client.render.skull.RedFaceLayer(avatar, context));
 				helper.register(new CloakLayer(avatar));
 				helper.register(new com.mcumod.client.render.SuitLimbsLayer(avatar, context));
 				helper.register(new com.mcumod.client.render.CaseLayer(avatar));
@@ -91,6 +92,7 @@ public final class McuModClient implements ClientModInitializer {
 		StoryClient.register();
 		com.mcumod.client.render.energy.EnergyClient.register();
 		com.mcumod.client.render.WakandanRenderer.register();
+		com.mcumod.client.render.contract.ErrandView.register();
 		InvasionClient.register();
 		com.mcumod.client.render.ultron.UltronView.register();
 		com.mcumod.client.render.dormammu.DormammuView.register();
@@ -100,6 +102,9 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.thanos.ThanosView.register();
 		com.mcumod.client.render.stark.ReactorAim.register();
 		com.mcumod.client.render.stark.NewElementGlow.register();
+		com.mcumod.client.render.octopus.OctopusClient.register();
+		com.mcumod.client.render.loki.LokiPathClient.register();
+		com.mcumod.client.render.skull.SkullClient.register();
 		com.mcumod.client.render.ParticleAcceleratorRenderer.register();
 		if (FabricLoader.getInstance().isModLoaded("create")) ArcMotorClient.register();
 		if (HelmetVoicesClient.PRESENT) HelmetVoicesClient.register();
@@ -108,11 +113,13 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.anim.HammerSpinView.register();
 		com.mcumod.client.anim.MatterView.register();
 		CastFxHandler.register();
+		com.mcumod.client.fx.ComboFx.register();
 		ChannelFx.register();
 		BeamRenderer.register();
 		DynamicLights.register();
 		BodyAnim.register();
 		com.mcumod.client.anim.FastFlight.register();
 		com.mcumod.client.anim.SpiderMotion.register();
+		com.mcumod.client.anim.ShoulderView.register();
 	}
 }

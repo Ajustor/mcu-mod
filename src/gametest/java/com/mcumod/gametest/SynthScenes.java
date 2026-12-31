@@ -280,7 +280,7 @@ final class SynthScenes extends HeroScenes {
 
 	private void ask(String who) {
 		ctx.setScreen(() -> null);
-		tap(Keys.SLOT_8, 6);
+		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 6);
 		check("slot 8: whose looks?", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DisguiseScreen)));
 		ctx.getInput().typeChars(who);
 		ctx.waitTicks(3);

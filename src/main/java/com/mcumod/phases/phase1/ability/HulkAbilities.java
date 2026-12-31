@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import java.util.ArrayList;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase1.entity.HulkRock;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.abilities.AbilityContext;
@@ -137,6 +138,10 @@ public final class HulkAbilities {
 			grow();
 			aftershocks();
 		});
+		Renunciation.ends(PATH, player -> {
+			SHOCKS.removeIf(shock -> shock.player() == player);
+			player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES).setEnabled(RAGE, false));
+		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SHOCKS.clear());
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer player && HeroPowers.has(player, PATH)) anger(player, taken * RAGE_PER_DAMAGE);
@@ -175,6 +180,11 @@ public final class HulkAbilities {
 
 	private static float damage(Player player, float base) {
 		return HeroPowers.damage(player, PATH, base) * (1f + temper(player));
+	}
+
+	/** What his fists do in the middle of a ground smash. */
+	public static float smash(Player player) {
+		return damage(player, 14f);
 	}
 
 	/** Rage one has to have before changing. */
@@ -302,7 +312,7 @@ public final class HulkAbilities {
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			Vec3 center = player.position().add(new Vec3(player.getLookAngle().x, 0, player.getLookAngle().z).normalize().scale(1.5));
 			Combat.shockwave(player, player.damageSources().playerAttack(player), center, 7.5,
-					damage(player, 14f), 1.3, e -> { });
+					smash(player), 1.3, e -> { });
 			level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y + 0.3, center.z, 12, 2.5, 0.2, 2.5, 0);
 			if (HeroPowers.rank(player, AFTERSHOCK) > 0) SHOCKS.add(new Shock(player, level, center, level.getGameTime() + AFTER));
 			return true;

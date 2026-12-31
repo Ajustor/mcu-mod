@@ -1,0 +1,10 @@
+{
+  "side": "shield",
+  "giver": "nick_fury",
+  "kind": "sabotage",
+  "rank": 1,
+  "where": "mcu:hydra_outpost",
+  "met": [{"who": "mcu:hydra_heavy"}, {"who": "mcu:hydra_rifleman", "count": 2, "each": 1}, {"who": "mcu:hydra_rifleman", "count": 3, "each": 1, "wave": 1}],
+  "experience": 240,
+  "rewards": [{"item": "mcu:circuit", "count": 3}, {"item": "mcu:raw_vibranium", "count": 2}]
+}

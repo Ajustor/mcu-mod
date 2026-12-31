@@ -62,14 +62,18 @@ def classes(known):
     for (at, names), (end, _) in zip(marks, marks[1:] + [(len(source), None)]):
         for made in set(re.findall(r'\b(\w+(?:Scenes|Fights))\b', source[at:end])):
             plays.setdefault(made, set()).update(s['name'] for s in known.values() if not s['local'] and s['name'].split(':')[0] in names)
-    # A class that only another one starts.
-    for file in (ROOT / TESTS).glob('*.java'):
-        if file.stem in SAME or file.stem not in plays:
+    # A class that only another one starts, which may be started by another one itself. In order: not every system lists files by name.
+    others, left = sorted(f.stem for f in (ROOT / TESTS).glob('*Scenes.java')), sorted(plays)
+    while left:
+        name = left.pop(0)
+        file = ROOT / TESTS / f'{name}.java'
+        if name in SAME or not file.exists():
             continue
         text = file.read_text(encoding='utf-8')
-        for other in (ROOT / TESTS).glob('*Scenes.java'):
-            if other.stem not in plays and other.stem not in SAME and re.search(rf'\b{other.stem}\b', text):
-                plays.setdefault(other.stem, set()).update(plays[file.stem])
+        for other in others:
+            if other not in plays and other not in SAME and re.search(rf'\b{other}\b', text):
+                plays[other] = set(plays[name])
+                left.append(other)
     return plays
 
 
@@ -183,7 +187,8 @@ MEANT = re.compile(r'//.*\bon purpose: \w+')
 def added(base):
     """The lines of the scenes that are new or changed since then: {path: numbers}. What is not committed yet counts."""
     lines, path = {}, None
-    for line in git('diff', '--unified=0', '--no-color', '--no-ext-diff', base, '--', f'{TESTS}*.java').splitlines():
+    # Not the default algorithm: where much was added, it takes old lines that merely moved down for new ones.
+    for line in git('diff', '--diff-algorithm=histogram', '--unified=0', '--no-color', '--no-ext-diff', base, '--', f'{TESTS}*.java').splitlines():
         if line.startswith('+++ '):
             path = line[6:]
         elif line.startswith('@@'):

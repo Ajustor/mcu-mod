@@ -117,16 +117,16 @@ class HeroScenes {
 		// Mark I flamethrower, reached through the loadout.
 		server(p -> {
 			dress(p, Phase1Suits.MARK_I); // sealed again: the Mark VII does not need it, and it is gone
-			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_8, IronManAbilities.FLAMETHROWER.toString()));
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).assign(ActionSlot.SLOT_5, IronManAbilities.FLAMETHROWER.toString()));
 		});
 		refill();
 		target(-4);
 		view(CameraType.THIRD_PERSON_BACK, 180, 4);
 		hp = health();
-		ctx.getInput().holdKey(Keys.SLOT_8);
+		ctx.getInput().holdKey(Keys.SLOT_5);
 		ctx.waitTicks(16);
-		shot("10f_flamethrower_assigned_to_slot_8");
-		ctx.getInput().releaseKey(Keys.SLOT_8);
+		shot("10f_flamethrower_assigned_to_slot_5");
+		ctx.getInput().releaseKey(Keys.SLOT_5);
 		ctx.waitTicks(5);
 		check("flamethrower on an assigned key hurts at every pulse (" + (hp - health()) + ")", health() < hp - 7);
 	}
@@ -140,10 +140,10 @@ class HeroScenes {
 		server(p -> HeroPowers.grantPath(p, "soldier"));
 		tabs("11c_skills_iron_man_and_soldier", "iron_man,soldier");
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS,
-				HeroPowers.progress(p).assign(ActionSlot.SLOT_8, IronManAbilities.REPULSOR.toString())));
+				HeroPowers.progress(p).assign(ActionSlot.SLOT_5, IronManAbilities.REPULSOR.toString())));
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("soldier")));
 		tabs("11d_skills_soldier", "soldier");
-		check("keys of a lost path are ignored", test(p -> new com.mcumod.core.abilities.PlayerCaster(p).assigned(ActionSlot.SLOT_8).isEmpty()));
+		check("keys of a lost path are ignored", test(p -> new com.mcumod.core.abilities.PlayerCaster(p).assigned(ActionSlot.SLOT_5).isEmpty()));
 		tap(Keys.SKILLS, 3);
 		check("the key of the skills opens their screen", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SkillScreen));
 		ctx.setScreen(() -> null);
@@ -165,24 +165,24 @@ class HeroScenes {
 		check("the key of the skills opens the screen", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SkillScreen));
 		click(s -> s.centre("repulsor_shot"), InputConstants.MOUSE_BUTTON_LEFT);
 		shot("50a_picked");
-		click(s -> s.centre(ActionSlot.SLOT_6), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre(ActionSlot.SLOT_5), InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(4);
-		shot("50b_on_N");
-		check("two clicks put it on slot 6", on(ActionSlot.SLOT_6, "repulsor_shot"));
+		shot("50b_on_the_fifth");
+		check("two clicks put it on slot 5", on(ActionSlot.SLOT_5, "repulsor_shot"));
 		hover(s -> s.centre("repulsor_shot"));
-		tap(Keys.SLOT_8, 4);
-		check("hovering and pressing slot 8 moves it there", on(ActionSlot.SLOT_8, "repulsor_shot") && !on(ActionSlot.SLOT_6, "repulsor_shot"));
-		shot("50c_on_J");
+		tap(Keys.UTILITY, 4);
+		check("hovering and pressing the third key moves it there", on(ActionSlot.UTILITY, "repulsor_shot") && !on(ActionSlot.SLOT_5, "repulsor_shot"));
+		shot("50c_on_the_third");
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(5);
 		float hp = health();
-		tap(Keys.SLOT_8, 6);
-		check("slot 8 fires", health() < hp);
-		check("and primary does no longer", now(ActionSlot.PRIMARY).isEmpty());
+		tap(Keys.UTILITY, 6);
+		check("the third key fires", health() < hp);
+		check("and the first takes what had no key of its own", now(ActionSlot.PRIMARY).equals("hand_lasers"));
 		ctx.runOnClient(mc -> {
 			for (var key : mc.options.keyMappings) {
 				if (key.getName().startsWith("key.mcu.")) continue;
-				for (ActionSlot slot : ActionSlot.values()) {
+				for (ActionSlot slot : ActionSlot.keys()) {
 					if (key.same(Keys.of(slot))) McuMod.LOGGER.info("[check] note: {} shares its key with {}", slot, key.getName());
 				}
 				if (key.same(com.mcumod.client.input.McuKeyMappings.gearKey())) McuMod.LOGGER.info("[check] note: gear shares its key with {}", key.getName());
@@ -195,17 +195,19 @@ class HeroScenes {
 		ctx.waitTicks(3);
 		drag(ActionSlot.PRIMARY, ActionSlot.SECONDARY);
 		check("dragged onto a used key, both are exchanged", does(ActionSlot.SECONDARY, "repulsor_shot") && does(ActionSlot.PRIMARY, "micro_missiles"));
-		drag(ActionSlot.SLOT_7, ActionSlot.PRIMARY);
-		check("a weapon of the suit that is no skill moves too", does(ActionSlot.PRIMARY, "hand_lasers") && does(ActionSlot.SLOT_7, "micro_missiles"));
-		click(s -> s.centre(ActionSlot.SLOT_8), InputConstants.MOUSE_BUTTON_LEFT);
-		click(s -> s.centre("repulsor_shot"), InputConstants.MOUSE_BUTTON_LEFT);
-		ctx.waitTicks(4);
-		check("the key first, then the skill", does(ActionSlot.SLOT_8, "repulsor_shot"));
+		drag(ActionSlot.UTILITY, ActionSlot.PRIMARY);
+		check("a weapon of the suit that is no skill moves too", does(ActionSlot.PRIMARY, "hand_lasers") && does(ActionSlot.UTILITY, "micro_missiles"));
 		shot("50d_rearranged");
-		click(s -> s.centre(ActionSlot.SLOT_8), InputConstants.MOUSE_BUTTON_RIGHT);
+		undress(); // to have a key that does nothing
+		click(s -> s.centre(ActionSlot.ULTIMATE), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre("repulsor_shot"), InputConstants.MOUSE_BUTTON_LEFT);
+		check("the key first, then the skill", until(20, () -> on(ActionSlot.ULTIMATE, "repulsor_shot")));
+		server(p -> dress(p, Phase1Suits.MARK_VII));
+		check("there it is with the suit", until(20, () -> does(ActionSlot.ULTIMATE, "repulsor_shot")));
+		click(s -> s.centre(ActionSlot.ULTIMATE), InputConstants.MOUSE_BUTTON_RIGHT);
 		click(s -> s.centre(ActionSlot.PRIMARY), InputConstants.MOUSE_BUTTON_RIGHT);
 		ctx.waitTicks(4);
-		check("right-click gives the keys back to the suit", does(ActionSlot.PRIMARY, "repulsor_shot") && does(ActionSlot.SLOT_7, "hand_lasers")
+		check("right-click gives the keys back to the suit", does(ActionSlot.PRIMARY, "repulsor_shot") && does(ActionSlot.UTILITY, "hand_lasers")
 				&& does(ActionSlot.SECONDARY, "micro_missiles"));
 
 		// The Mark VII has no flamethrower: the choice is kept, and told apart.
@@ -216,14 +218,13 @@ class HeroScenes {
 		shot("50e_needs_another_suit");
 		check("the suit keeps the key meanwhile", on(ActionSlot.SECONDARY, "flamethrower") && does(ActionSlot.SECONDARY, "micro_missiles"));
 		click(s -> s.centre("flamethrower"), InputConstants.MOUSE_BUTTON_LEFT);
-		click(s -> s.centre(ActionSlot.SLOT_6), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre(ActionSlot.UTILITY), InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(4);
-		tap(Keys.SLOT_6, 4);
-		shot("50f_told_why");
+		check("another key falls back on what had none", on(ActionSlot.UTILITY, "flamethrower") && does(ActionSlot.UTILITY, "hand_lasers"));
 		server(p -> dress(p, Phase1Suits.MARK_I));
 		ctx.waitTicks(5);
-		check("with a Mark I it works", does(ActionSlot.SLOT_6, "flamethrower"));
+		check("with a Mark I it works", does(ActionSlot.UTILITY, "flamethrower"));
 
 		// A bought skill of another hero takes a key of the suit, which gets its own in return, or finds room on the side.
 		server(p -> {
@@ -272,8 +273,7 @@ class HeroScenes {
 	}
 
 	private String now(ActionSlot slot) {
-		return sp.getServer().computeOnServer(s -> com.mcumod.core.McuCore.INPUT_ROUTER.resolve(
-				new com.mcumod.core.abilities.PlayerCaster(s.getPlayerList().getPlayers().getFirst()), slot).map(g -> g.ability().path()).orElse(""));
+		return sp.getServer().computeOnServer(s -> Reserve.now(s.getPlayerList().getPlayers().getFirst(), slot));
 	}
 
 	private boolean does(ActionSlot slot, String ability) {
@@ -1006,7 +1006,7 @@ class HeroScenes {
 	/** Wearing it: the key of slot 8 sends it off, then steers it, whatever else has been learnt for that key. */
 	void sendAway(String learnt) {
 		view(CameraType.FIRST_PERSON, 90, 12); // west
-		press(key(com.mcumod.core.abilities.ActionSlot.SLOT_8), 2);
+		press(Reserve.key(ctx, ActionSlot.SLOT_8), 2);
 		check("the key of slot 8 sends the Mark 42 off, " + learnt + " learnt", until(40, () -> mark42Away() != null && test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty())));
 		until(200, () -> sp.getServer().computeOnServer(s -> !mark42Away().isBusy()));
 		steers("the same key steers it", true);
@@ -1017,7 +1017,7 @@ class HeroScenes {
 		view(CameraType.FIRST_PERSON, west ? 90 : -90, 12);
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
 		double x = sp.getServer().computeOnServer(s -> mark42Away().getX());
-		press(key(com.mcumod.core.abilities.ActionSlot.SLOT_8), 2);
+		press(Reserve.key(ctx, ActionSlot.SLOT_8), 2);
 		check(what, until(200, () -> (x - sp.getServer().computeOnServer(s -> mark42Away().getX())) * (west ? 1 : -1) > 3));
 	}
 
@@ -1027,7 +1027,7 @@ class HeroScenes {
 		refill();
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
 		ctx.waitTicks(2);
-		press(key(com.mcumod.core.abilities.ActionSlot.SLOT_5), 2);
+		press(key(ActionSlot.SLOT_5), 2);
 		check("called, the Mark 42 is back", until(400, () -> mark42Away() == null && test(p -> !p.getAttachedOrElse(McuAttachments.REMOTE_SUIT, false))));
 	}
 
@@ -1058,7 +1058,7 @@ class HeroScenes {
 			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(com.mcumod.phases.phase3.ability.NanoSuit.NANITES, 100));
 		});
 		ctx.waitTicks(2);
-		press(key(slot), 1);
+		press(slot.isKey() ? key(slot) : Reserve.key(ctx, slot), 1);
 		boolean made = until(40, out);
 		ItemStack chest = new ItemStack(Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.MARK_85, SuitPiece.CHEST));
 		server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest.copy()));

@@ -100,7 +100,7 @@ public final class Phase3Items {
 	private Phase3Items() {
 	}
 
-	/** Everything with a flat icon, in creative tab order. */
+	/** Everything with a flat icon. */
 	public static List<Item> all() {
 		return List.of(HEART_SHAPED_ELIXIR, SPIDER_JAR, WEB_SHOOTERS, PYM_PARTICLES, NANO_HOUSING, RAW_URU, URU_INGOT, GROOT_BRANCH, OXYGEN_TANK, REACTOR_STORE, REACTOR_COIL, REACTOR_TRICKLE, MARK_85_HOUSING, ENERGY_CONDENSER);
 	}

@@ -4,9 +4,11 @@ import com.mcumod.McuMod;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.item.Illusion;
+import com.mcumod.phases.story.item.InsigniaItem;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.DroneFactoryFeature;
 import com.mcumod.phases.story.world.GlassTowerFeature;
+import com.mcumod.phases.story.world.Hosts;
 import com.mcumod.phases.story.world.HydraBlocks;
 import com.mcumod.phases.story.world.HydraFortressFeature;
 import com.mcumod.phases.story.world.HydraLaboratoryFeature;
@@ -48,6 +50,9 @@ public final class StoryModule {
 		Speech.register();
 		StoryCommands.register();
 		Illusion.register();
+		InsigniaItem.register();
+		com.mcumod.phases.side.Vows.register();
+		Hosts.register();
 	}
 
 	private static void type(String name, MapCodec<? extends Feature> codec) {

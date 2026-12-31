@@ -1,8 +1,9 @@
-"""Everything drawn for the first act of the story: HYDRA's guns, S.H.I.E.L.D., Nick Fury, the transmitter. HYDRA's soldiers: hydra_bodies.py.
+"""Everything drawn for the first act of the story: the guns, the transmitter, what is left behind. Those who hold them: hydra_bodies.py and shield_bodies.py.
 
-Entity textures are 128 x 64: the body of a player on the left (one arm and one leg, mirrored), the parts of TrooperRenderer on the right.
+soldier() is for the entities that still have the body of a player (the keeper of Tonsberg, the apprentices of Kamar-Taj, gen_wakanda.py): 128 x 64, one arm and one leg, mirrored, what they wear on the right.
 Usage: python tools/gen_hydra.py
 """
+import math
 import sys
 from pathlib import Path
 
@@ -70,8 +71,6 @@ def soldier(look):
             face, i, j = hit
             if j >= 8 or face == "bottom":
                 return shade(cloth(look["gloves"], x, y, 7), 1.2 if j == 8 else 1)
-            if look.get("badge") and face == "right" and 2 <= j <= 4:
-                return rgba(look["badge"] if (i, j) != (1, 3) else "#101114")
             return cloth(look.get("sleeve", look["suit"]), x, y, 7)
         hit = LEG(x, y)
         if hit:
@@ -103,32 +102,6 @@ def soldier(look):
             return rgba(RED) if hit[0] in ("left", "right") and hit[1] == 2 and hit[2] in (1, 2) else metal(look.get("plate", STEEL), x, y, hit[2])
         return CLEAR
     return px
-
-
-def fury(face, i, j):
-    skin, beard = "#6B4530", "#2B2725"
-    if face == "front":
-        if j == 4 and i in (5, 6) or j == 3 and i in (4, 5, 6, 7) or j == 5 and i in (5, 6):
-            return "#0F0F11"                       # the patch, on his left eye
-        if j == 2 and i in (3, 4) or j == 1 and i == 2:
-            return "#0F0F11"                       # its strap
-        if j == 6 and i in (2, 5) or j == 7 and 2 <= i <= 5 or j == 5 and i in (2, 5):
-            return beard
-    if face == "right" and j == 0 or face == "left" and j == 4 or face == "back" and j == 3:
-        return "#0F0F11"
-    return skin if not (face == "front" and j in (3, 4, 5, 6)) else None
-
-
-def roll_neck(face, i, j):
-    return ("#25272C" if j > 1 else "#30333A") if face == "front" and 2 <= i <= 5 and j != 9 else None
-
-
-def vest(face, i, j):
-    if face in ("front", "back") and 1 <= i <= 6 and j < 8:
-        if face == "front" and (i, j) in ((5, 2), (6, 2), (5, 3)):
-            return "#E6EAEE"
-        return "#2A3140" if j % 4 != 3 else "#1D222D"
-    return None
 
 
 def grandfather(face, i, j):
@@ -170,8 +143,6 @@ def tunic(edge, under):
 
 def entities():
     looks = {
-        "shield_agent": dict(skin="#D2A283", eyes="#4A3524", hair="#3B2A20", suit="#1E2736", boots="#14161A", gloves="#14161A", chest=vest, badge="#DDE3EA"),
-        "nick_fury": dict(skin="#6B4530", eyes="#2A1A10", face=fury, suit="#1A1A1D", boots="#101012", gloves="#17171A", chest=roll_neck, coat="#1A1A1D"),
         "tonsberg_keeper": dict(skin="#C99A7C", eyes="#4F6F86", face=grandfather, suit="#5A4330", boots="#2B211A", gloves="#C99A7C", chest=jersey, coat="#4B3727", trousers="#33302E", belt="#2A1C12", buckle="#B08D45"),
         "apprentice_0": dict(skin="#A9744F", eyes="#2E1D12", hair="#17120F", suit="#B7552B", boots="#3A2A20", gloves="#6B4630", chest=tunic("#7A2F1B", "#E3D3B4"), coat="#B7552B", trousers="#5B3A28", belt="#7A2F1B", buckle="#7A2F1B"),
         "apprentice_1": dict(skin="#E0B594", eyes="#46603F", hair="#7A4A26", suit="#C9A24A", boots="#3A2A20", gloves="#6B4630", chest=tunic("#8A5A20", "#F0E6CF"), coat="#C9A24A", trousers="#6A5230", belt="#8A5A20", buckle="#8A5A20"),
@@ -248,6 +219,30 @@ def icons():
         if 4 <= y <= 7 and 4 < x < 11:
             return rgba("#A8E07A") if y in (5, 6) and x in (6, 7, 9) else rgba("#35502B")
         return rgba("#C23A35") if y in (10, 11) and x in (5, 6) else rgba("#D8DDE2") if y in (10, 11) and x in (9, 10) else rgba("#24272C")
+
+    def insignia(x, y):
+        """A round badge: a head without a face over six arms that curl, all of it red on black."""
+        u, v = (x - 15.5) / 14.5, (y - 15.5) / 14.5
+        r, m = math.hypot(u, v), abs(u)
+        if r > 1.03:
+            return CLEAR
+        if r > 0.93:
+            return rgba("#1B1C20")
+        light = 1.12 - 0.28 * (y / 32)
+        if r > 0.80:
+            return shade(rgba("#8E959E"), light * (1.1 if u + v < 0 else 0.8))
+        red = shade(rgba("#C0272F"), light)
+        if (m / 0.27) ** 2 + ((v + 0.30) / 0.33) ** 2 < 1 or m < 0.17 and -0.1 < v < 0.14:
+            return red
+        # The arms leave the neck, go down and outwards, and end in a hook.
+        for out, low, bend in ((0.55, 0.02, 0.17), (0.40, 0.33, 0.15), (0.13, 0.56, 0.12)):
+            if m < out and abs(v - (low - 0.02 + (low - 0.02) * 0.4 * (m / out - 1))) < 0.062 and m > 0.08:
+                return red
+            d = math.hypot(m - out, v - low + bend)
+            if abs(d - bend) < 0.062 and m > out - 0.03:
+                return red
+        return shade(rgba("#17181C"), 1 + 0.5 * max(0, -v) + 0.1 * noise(x, y, 5))
+    write_png(TEX / "item" / "hydra_insignia.png", 32, 32, insignia)
     write_png(TEX / "item" / "tesseract_cell.png", 16, 16, cell)
     write_png(TEX / "item" / "fury_pager.png", 16, 16, pager)
 
@@ -320,6 +315,9 @@ def loot():
     body("hydra_rifleman", [item("mcu:tesseract_cell", 1, 0, 1), item("minecraft:iron_nugget", 1, 0, 4)], "mcu:hydra_rifle", 0.08)
     body("hydra_heavy", [item("mcu:tesseract_cell", 1, 1, 2), item("minecraft:iron_ingot", 1, 0, 3)], "mcu:hydra_cannon", 0.15)
     body("hydra_officer", [item("mcu:tesseract_cell", 1, 0, 2), item("minecraft:emerald", 1, 0, 2)], "mcu:hydra_pistol", 0.25)
+    # They fall back, and leave no more than an officer.
+    for baron in ("strucker", "zemo"):
+        body(baron, [item("mcu:tesseract_cell", 1, 0, 2), item("minecraft:emerald", 1, 0, 2)], "mcu:hydra_pistol", 0.25)
     body("red_skull", [item("mcu:red_skull_pistol"), item("mcu:tesseract"), item("mcu:tesseract_cell", 1, 4, 8), item("minecraft:diamond", 1, 3, 6)])
 
 

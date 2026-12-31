@@ -1,6 +1,9 @@
 package com.mcumod.phases.story.entity;
 
 import java.util.UUID;
+import com.mcumod.phases.phase2.stone.MindControl;
+import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.item.StoryItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -10,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -30,7 +34,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Agents of S.H.I.E.L.D.: they shoot whatever is hostile, HYDRA first, and never a player. Those who guard a place of theirs let everybody
+ * Agents of S.H.I.E.L.D.: they shoot whatever is hostile, HYDRA first, and no player who is not of HYDRA. Those who guard a place of theirs let everybody
  * in as well, but answer whoever hits them, for as long as it lasts.
  */
 public class ShieldAgent extends Trooper {
@@ -40,6 +44,8 @@ public class ShieldAgent extends Trooper {
 	/** One who was brought back: goes home after that long. 0 for those who stay. */
 	private int leaves;
 	private boolean guard;
+	/** The one who struck them, as long as they answer. */
+	private LivingEntity answered;
 	/** The player who called for help, or null: gone with them. */
 	private UUID caller;
 
@@ -64,6 +70,7 @@ public class ShieldAgent extends Trooper {
 		targetSelector.addGoal(1, new HurtByTargetGoal(this, Player.class));
 		targetSelector.addGoal(1, new Answer());
 		targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, HydraAgent.class, true));
+		targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
 		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, true, (e, level) -> e instanceof Enemy));
 	}
 
@@ -73,19 +80,25 @@ public class ShieldAgent extends Trooper {
 		setHomeTo(post, radius);
 	}
 
-	/** Only the player who hit them, only them, and not for ever nor to the end of the world. */
+	/** Only the player who hit them, only them, and not for ever nor to the end of the world. Their target is not asked for: whether it may be one is asked here. */
+	private boolean minds(LivingEntity by) {
+		return guard && by instanceof Player player && !Sides.areComrades(this, player) && (by == getLastHurtByMob() || by == answered) && tickCount - getLastHurtByMobTimestamp() < GRUDGE && by.blockPosition().closerThan(getHomePosition(), CHASE);
+	}
+
 	private final class Answer extends HurtByTargetGoal {
 		Answer() {
 			super(ShieldAgent.this);
 		}
 
-		private boolean minds(LivingEntity by) {
-			return guard && by instanceof Player && tickCount - getLastHurtByMobTimestamp() < GRUDGE && by.blockPosition().closerThan(getHomePosition(), CHASE);
-		}
-
 		@Override
 		public boolean canUse() {
 			return minds(getLastHurtByMob()) && super.canUse();
+		}
+
+		@Override
+		public void start() {
+			answered = getLastHurtByMob();
+			super.start();
 		}
 
 		@Override
@@ -96,6 +109,7 @@ public class ShieldAgent extends Trooper {
 		@Override
 		public void stop() {
 			super.stop();
+			answered = null;
 			setLastHurtByMob(null);
 		}
 	}
@@ -103,6 +117,7 @@ public class ShieldAgent extends Trooper {
 	/** In the place of somebody who has just come to. */
 	static ShieldAgent freed(ServerLevel level, Trooper from) {
 		ShieldAgent agent = new ShieldAgent(StoryEntities.SHIELD_AGENT, level);
+		agent.looksLike(from);
 		agent.snapTo(from.getX(), from.getY(), from.getZ(), from.getYRot(), 0);
 		agent.setYHeadRot(from.getYHeadRot());
 		agent.setYBodyRot(from.yBodyRot);
@@ -172,6 +187,25 @@ public class ShieldAgent extends Trooper {
 	@Override
 	public boolean isHydra() {
 		return false;
+	}
+
+	@Override
+	public Side side() {
+		return Side.SHIELD;
+	}
+
+	/** A player called this one: their comrades are not to be shot for them, whichever side they are on. */
+	@Override
+	protected boolean considersEntityAsAlly(Entity other) {
+		if (super.considersEntityAsAlly(other)) return true;
+		return caller != null && MindControl.masterOf(this) == null && level().getPlayerByUUID(caller) instanceof Player by && Sides.areComrades(other, by);
+	}
+
+	/** Of the players, only those their side is after, and whoever struck one who guards a place; none for those who came to help one. */
+	@Override
+	public boolean canAttack(LivingEntity target) {
+		if (target instanceof Player player && MindControl.masterOf(this) == null && (caller != null || !Sides.areFoes(this, player) && !minds(player))) return false;
+		return super.canAttack(target);
 	}
 
 	@Override

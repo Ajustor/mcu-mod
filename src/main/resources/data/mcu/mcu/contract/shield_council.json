@@ -1,0 +1,10 @@
+{
+  "side": "shield",
+  "giver": "nick_fury",
+  "kind": "target",
+  "rank": 2,
+  "where": "wild",
+  "met": [{"who": "mcu:hydra_officer", "count": 2}, {"who": "mcu:hydra_heavy", "count": 2, "each": 1}, {"who": "mcu:hydra_rifleman", "count": 4, "each": 2}],
+  "experience": 400,
+  "rewards": [{"item": "mcu:vibranium_ingot", "count": 3}, {"item": "mcu:advanced_circuit"}]
+}

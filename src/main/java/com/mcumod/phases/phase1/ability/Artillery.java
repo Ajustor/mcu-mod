@@ -15,6 +15,7 @@ import com.mcumod.core.combat.Combat;
 import com.mcumod.core.energy.EnergyDomes;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPart;
+import com.mcumod.phases.combo.Fan;
 import com.mcumod.phases.phase1.entity.MicroMissile;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
@@ -116,6 +117,8 @@ public final class Artillery {
 
 	/** Where the unibeam of this player ends. */
 	public static Vec3 beamEnd(Player player) {
+		Vec3 shield = Fan.end(player);
+		if (shield != null) return shield;
 		return pierces(player) ? Combat.lookThrough(player, IronManAbilities.UNIBEAM_RANGE) : Combat.lookEnd(player, IronManAbilities.UNIBEAM_RANGE);
 	}
 

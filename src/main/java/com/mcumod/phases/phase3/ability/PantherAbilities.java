@@ -13,6 +13,8 @@ import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.McuMod;
+import com.mcumod.phases.combo.GivenBack;
+import com.mcumod.phases.combo.TeamCombos;
 import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -113,12 +115,24 @@ public final class PantherAbilities {
 	}
 
 	static void store(ServerPlayer player, float damage) {
+		store(player, damage, KINETIC.max());
+	}
+
+	/** @param most energy it may take of that blow @return how much it offered to keep, whether or not there was room left for it */
+	public static float store(ServerPlayer player, float damage, float most) {
 		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
-		if (!suited(player) || !pool.isEnabled(KINETIC) || damage <= 0f) return;
+		if (!suited(player) || !pool.isEnabled(KINETIC) || damage <= 0f) return 0f;
 		float before = pool.get(KINETIC);
-		player.setAttached(McuAttachments.RESOURCES, pool.add(KINETIC, damage * PER_DAMAGE * (1f + 0.2f * HeroPowers.rank(player, WEAVE) + VibraniumWeave.worn(player)) * PantherTactics.kept(player)));
+		float kept = Math.min(most, damage * PER_DAMAGE * (1f + 0.2f * HeroPowers.rank(player, WEAVE) + VibraniumWeave.worn(player)) * PantherTactics.kept(player));
+		player.setAttached(McuAttachments.RESOURCES, pool.add(KINETIC, kept));
 		glow(player);
 		if (before < KINETIC.max() && kinetic(player) >= KINETIC.max()) player.sendOverlayMessage(Component.translatable("message.mcu.kinetic_full"));
+		return kept;
+	}
+
+	/** There is enough in the suit to be worth letting out. */
+	public static boolean canBurst(Player player) {
+		return suited(player) && kinetic(player) >= MIN_BURST;
 	}
 
 	/** Batched every period. */
@@ -170,7 +184,7 @@ public final class PantherAbilities {
 		}
 		POUNCING.remove(player);
 		LivingEntity prey = touched.getFirst();
-		prey.hurtServer(player.level(), player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, wears(player, SuitPiece.CHEST) ? 9f : 6f));
+		TeamCombos.later(player, POUNCE, () -> prey.hurtServer(player.level(), player.damageSources().playerAttack(player), HeroPowers.damage(player, PATH, wears(player, SuitPiece.CHEST) ? 9f : 6f)));
 		if (!prey.isAlive()) PantherTactics.killed(player, POUNCE_COST);
 		Combat.knock(prey, player.getLookAngle(), 0.9, 0.3);
 		player.setDeltaMovement(player.getDeltaMovement().multiply(0.2, 0, 0.2).add(0, 0.35, 0));
@@ -213,14 +227,14 @@ public final class PantherAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return suited(player) && kinetic(player) >= MIN_BURST;
+			return canBurst(player);
 		}
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			float ratio = kinetic(player) / KINETIC.max();
 			Combat.shockwave(player, player.damageSources().playerAttack(player), player.position(), 3.5 + 3 * ratio,
-					HeroPowers.damage(player, PATH, 3f + 7f * ratio), 0.6 + ratio, e -> { });
+					HeroPowers.damage(player, PATH, 3f + 7f * ratio), 0.6 + ratio, e -> { }, e -> GivenBack.gave(player, e));
 			PantherTactics.shelter(player, level, 3.5 + 3 * ratio);
 			player.setAttached(McuAttachments.RESOURCES, player.getAttachedOrCreate(McuAttachments.RESOURCES).with(KINETIC, 0f));
 			return true;

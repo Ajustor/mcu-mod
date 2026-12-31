@@ -3,6 +3,8 @@ package com.mcumod.phases.phase1.entity;
 import com.mcumod.core.McuSounds;
 import com.mcumod.core.entity.ReturningWeapon;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.combo.ChargedWeb;
+import com.mcumod.phases.combo.Gong;
 import com.mcumod.phases.phase1.ability.SpinMotion;
 import com.mcumod.phases.phase1.ability.SpunThrow;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
@@ -26,6 +28,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 
 /**
  * Mjolnir or Stormbreaker in flight. Each target struck is also hit by a small arc of lightning (more with Chain Lightning).
@@ -101,6 +105,22 @@ public class ThrownMjolnir extends ReturningWeapon {
 	@Override
 	protected int maxOutboundTicks() {
 		return strength().ticks();
+	}
+
+	@Override
+	protected void onHitEntity(EntityHitResult hit) {
+		if (Gong.rings(this, hit.getEntity())) {
+			comeBack();
+			return;
+		}
+		if (!level().isClientSide()) ChargedWeb.struck(this, hit.getEntity().position());
+		super.onHitEntity(hit);
+	}
+
+	@Override
+	protected void onHitBlock(BlockHitResult hit) {
+		if (!level().isClientSide()) ChargedWeb.struck(this, hit.getLocation());
+		super.onHitBlock(hit);
 	}
 
 	@Override

@@ -77,9 +77,9 @@ final class VormirScenes extends HeroScenes {
 		}));
 		ctx.runOnClient(mc -> ClientPlayNetworking.send(DestinationPayload.realm(McuMod.id("vormir"))));
 		ctx.waitTicks(5);
-		ctx.getInput().holdKey(Keys.SLOT_6);
+		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		check("the Bifrost leads to Vormir", until(500, this::here));
-		ctx.getInput().releaseKey(Keys.SLOT_6);
+		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		ctx.waitTicks(130);
 		check("on firm ground, unhurt (" + playerZ() + ")", test(p -> p.onGround() && Math.abs(p.getY() - VormirPlan.FOOT) < 1.6 && p.getHealth() >= p.getMaxHealth() - 1));
 		check("the wolf came along", test(p -> p.level().getEntities(EntityTypes.WOLF, w -> w.isAlive()).size() == 1));

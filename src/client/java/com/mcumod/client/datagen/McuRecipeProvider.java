@@ -19,6 +19,7 @@ import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.stark.StarkBlocks;
+import com.mcumod.phases.octopus.OctopusItems;
 import com.mcumod.phases.stark.StarkItems;
 import com.mcumod.phases.story.item.StoryItems;
 import java.util.List;
@@ -118,6 +119,19 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.define('C', Items.COPPER_INGOT).define('L', Items.GLASS_PANE).define('R', Items.REDSTONE)
 						.define('P', Phase1Items.PALLADIUM_INGOT).define('#', StarkItems.CIRCUIT)
 						.unlockedBy("has_palladium", has(Phase1Items.PALLADIUM_INGOT)), "repulsor_emitter");
+				// Four arms, then a harness to hold them.
+				save(shaped(RecipeCategory.COMBAT, OctopusItems.MECHANICAL_ARM)
+						.pattern("TRT").pattern(" P ").pattern("T#T")
+						.define('T', Phase1Items.TITANIUM_INGOT).define('R', Items.REDSTONE).define('#', StarkItems.CIRCUIT).define('P', Items.PISTON)
+						.unlockedBy("has_circuit", has(StarkItems.CIRCUIT)), "mechanical_arm");
+				save(shaped(RecipeCategory.COMBAT, OctopusItems.HARNESS)
+						.pattern("L L").pattern("T#T").pattern("LTL")
+						.define('T', Phase1Items.TITANIUM_INGOT).define('L', Items.LEATHER).define('#', StarkItems.ADVANCED_CIRCUIT)
+						.unlockedBy("has_advanced_circuit", has(StarkItems.ADVANCED_CIRCUIT)), "arm_harness");
+				save(shaped(RecipeCategory.COMBAT, OctopusItems.ARMS)
+						.pattern("A A").pattern(" H ").pattern("A A")
+						.define('A', OctopusItems.MECHANICAL_ARM).define('H', OctopusItems.HARNESS)
+						.unlockedBy("has_mechanical_arm", has(OctopusItems.MECHANICAL_ARM)), "octopus_arms");
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.PLATFORM)
 						.pattern("TGT").pattern("I#I").pattern("BWB")
 						.define('T', Items.PISTON).define('G', Items.GLASS).define('I', Items.IRON_INGOT)

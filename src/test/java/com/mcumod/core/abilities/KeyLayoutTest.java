@@ -39,6 +39,7 @@ class KeyLayoutTest {
 		router.register(0, (c, slot) -> Optional.ofNullable(suit.get(slot)).map(id -> new AbilityProvider.Grant(id, AbilitySource.SUIT, 1)));
 		// Only the player's choices matter here.
 		caster = (AbilityCaster) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{AbilityCaster.class}, (proxy, method, args) -> {
+			if (method.getName().equals("isCrouching")) return false;
 			if (!method.getName().equals("assigned")) throw new UnsupportedOperationException(method.getName());
 			String id = progress.assigned((ActionSlot) args[0]);
 			return id.isEmpty() ? Optional.empty() : Optional.of(AbilityId.parse(id));

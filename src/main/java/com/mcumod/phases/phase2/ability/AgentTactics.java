@@ -8,6 +8,7 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.energy.EnergyShot;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.phase2.entity.ShieldTurret;
 import com.mcumod.phases.phase2.item.Phase2Items;
@@ -75,6 +76,11 @@ public final class AgentTactics {
 		registry.register(new Icer());
 		registry.register(new Execution());
 		registry.register(new Turret());
+		Renunciation.ends(AgentAbilities.PATH, player -> {
+			MARKS.values().removeIf(mark -> mark.by().equals(player.getUUID()));
+			ShieldTurret.pack(player);
+			if (AgentAbilities.isHidden(player)) AgentAbilities.reveal(player);
+		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> CLOUDS.removeIf(AgentTactics::drift));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			CLOUDS.clear();

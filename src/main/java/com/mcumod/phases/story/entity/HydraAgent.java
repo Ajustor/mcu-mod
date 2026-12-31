@@ -1,6 +1,7 @@
 package com.mcumod.phases.story.entity;
 
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.side.Side;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mcumod.phases.story.world.Garrison;
 import com.mcumod.phases.story.world.TransmitterBlockEntity;
@@ -80,8 +81,8 @@ public class HydraAgent extends Trooper implements Enemy {
 		if (!level.isClientSide()) think();
 	}
 
-	/** Not {@code registerGoals}: the rank is not known yet when that is called. */
-	private void think() {
+	/** Not {@code registerGoals}: the rank is not known yet when that is called. Nothing of a subclass is either. */
+	protected void think() {
 		goalSelector.addGoal(0, new FloatGoal(this));
 		goalSelector.addGoal(1, new RaiseGoal());
 		if (rank == Rank.OFFICER) goalSelector.addGoal(1, new CallGoal());
@@ -154,6 +155,11 @@ public class HydraAgent extends Trooper implements Enemy {
 	@Override
 	public boolean isHydra() {
 		return true;
+	}
+
+	@Override
+	public Side side() {
+		return Side.HYDRA;
 	}
 
 	@Override
@@ -251,8 +257,8 @@ public class HydraAgent extends Trooper implements Enemy {
 		public void tick() {
 			LivingEntity target = getTarget();
 			if (target != null) getLookControl().setLookAt(target, 30, 30);
-			if (--left != 0 || target == null || radio() == null) return;
-			radio().alarm().raise((ServerLevel) level(), target.blockPosition());
+			if (--left != 0 || !(target instanceof Player player) || radio() == null) return;
+			radio().alarm().raise((ServerLevel) level(), player);
 		}
 	}
 

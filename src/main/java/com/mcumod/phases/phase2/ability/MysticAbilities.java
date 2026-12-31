@@ -19,6 +19,8 @@ import com.mcumod.core.portal.PortalMark;
 import com.mcumod.core.portal.Tilt;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.zone.FrozenZones;
+import com.mcumod.phases.Renunciation;
+import com.mcumod.phases.phase2.entity.MirrorImage;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
@@ -86,6 +88,10 @@ public final class MysticAbilities {
 		registry.register(new Nova());
 		registry.register(new Bands());
 		MysticTactics.register(registry);
+		Renunciation.ends(PATH, player -> {
+			SlingPortal.close(player.getUUID());
+			MirrorImage.dismiss(player.getUUID());
+		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				!(entity instanceof ServerPlayer player && blockedByRunes(player, source)) && !MysticTactics.covered(entity, source));
 	}

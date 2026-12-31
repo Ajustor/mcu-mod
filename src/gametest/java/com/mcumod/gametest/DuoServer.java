@@ -39,9 +39,20 @@ public final class DuoServer implements DedicatedServerModInitializer {
 
 	static final String AND = " && ";
 	private static final UUID OWNER = new UUID(0, 42);
+	/** Those who were there for a contract: see "crew". */
+	private static final java.util.Set<UUID> CREW = new java.util.HashSet<>();
 	/** The charging station of its story, and the fewest and the most parts its suit had at the end of a tick. */
 	private static final BlockPos STATION = new BlockPos(60, -60, -4);
 	private static int least = 8, most = 8;
+	/** What the blows since somebody asked have taken from Tony, and what he had before the last one. His bar would say less: his arms mend him. */
+	private static float lost, had;
+	/** What to tell once Steve hangs from a claw that can throw him; and whether one has him. */
+	private static String hangs;
+	private static boolean held;
+	/** For how many ticks he has been off the ground there, and how low he was once he was where they hold him. */
+	private static int up;
+	private static double low;
+	private static String holds = "";
 	/** The first and the last tick of the server at the end of which Tony held the button that turns Mjolnir, the last time he did. */
 	private static int turnedFrom, turnedTo;
 	/** How much the last Mjolnir in flight had been spun before it left. */
@@ -94,11 +105,47 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				bruises += taken;
 			}
 		});
+		if ("octopus".equals(System.getenv("MCU_DUO_STORY"))) arms();
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
 					for (String what : StringArgumentType.getString(context, "what").split(AND)) act(context.getSource().getServer(), what);
 					return 1;
 				}))));
+	}
+
+	/** What only the server knows at the moment it happens, for the story of the arms. */
+	private static void arms() {
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> {
+			if (!isTony(victim)) return true;
+			had = victim.getHealth();
+			com.mcumod.McuMod.LOGGER.info("[check] note: {} for Tony, who looks to {} and holds {}, tick {}", amount, victim.getYRot(), holds, victim.level().getGameTime());
+			return true;
+		});
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
+			if (isTony(victim)) lost += had - victim.getHealth();
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+			ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+			if (tony == null || steve == null) return;
+			long now = steve.level().getGameTime();
+			if (held != com.mcumod.phases.octopus.ClawGrab.isHeld(steve)) {
+				held = !held;
+				if (held) up = 0;
+				com.mcumod.McuMod.LOGGER.info("[check] note: Steve {} at {}, tick {}, going {}", held ? "is seized" : "is let go", steve.position(), now, steve.getDeltaMovement());
+			}
+			if (held && (up > 0 || steve.getY() > -59.95) && ++up >= 8) low = Math.min(up == 8 ? 9 : low, steve.getY() + 60);
+			String does = tony.getAttachedOrElse(McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).ability();
+			if (!does.equals(holds)) com.mcumod.McuMod.LOGGER.info("[check] note: Tony holds {} after {}, tick {}", does, holds, now);
+			holds = does;
+			if (hangs == null || !held || steve.getY() < -59.8 || !tony.getAttachedOrCreate(McuAttachments.COOLDOWNS).isReady(com.mcumod.phases.octopus.Octopus.GRAB.toString(), now)) return;
+			com.mcumod.McuMod.LOGGER.info("[check] note: Steve hangs at {}, tick {}", steve.position(), now);
+			DuoScenes.signal(hangs, "");
+			hangs = null;
+		});
+	}
+
+	private static boolean isTony(net.minecraft.world.entity.Entity one) {
+		return one instanceof ServerPlayer p && p.getPlainTextName().equals("Tony");
 	}
 
 	/** Pieces in the platform, and on Tony. */
@@ -124,7 +171,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	}
 
 	/** Turns a player into that hero, at full level and with what they carry. */
-	private static void kit(ServerPlayer p, String path) {
+	static void kit(ServerPlayer p, String path) {
 		p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
 		p.setAttached(McuAttachments.SUIT_LOCK, SuitLock.NONE);
 		p.setAttached(McuAttachments.STEALTH, false);
@@ -196,6 +243,23 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			heal(p);
 			return;
 		}
+		if (path.equals("skull") || path.equals("masked")) { // the flawed serum; or that and the arms, on the path of Loki
+			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
+			if (path.equals("masked")) {
+				HeroPowers.grantPath(p, "loki");
+				HeroScenes.maxOut(p, "loki");
+				com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(com.mcumod.phases.octopus.OctopusItems.ARMS));
+				HeroPowers.grantPath(p, "octopus");
+				HeroScenes.maxOut(p, "octopus");
+			}
+			HeroPowers.inject(p, com.mcumod.core.progression.Serum.FLAWED);
+			HeroPowers.addXp(p, com.mcumod.core.progression.Serum.PATH, 1_000_000);
+			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).buy(com.mcumod.core.progression.SkillTree.get(com.mcumod.phases.skull.SkullPath.COMMANDER)));
+			HeroScenes.maxOut(p, com.mcumod.core.progression.Serum.PATH);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(path.equals("skull") ? com.mcumod.phases.story.item.StoryItems.SKULL_PISTOL : com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER));
+			heal(p);
+			return;
+		}
 		if (path.equals("thor")) p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(1000));
 		HeroPowers.grantPath(p, path);
 		HeroScenes.maxOut(p, path);
@@ -207,11 +271,14 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			}
 			case "thor" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
 			case "hulk", "spider" -> { }
+			case "octopus" -> com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(com.mcumod.phases.octopus.OctopusItems.ARMS));
+			case "loki" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER));
 			case "ant_man" -> {
 				for (SuitPiece piece : SuitPiece.values()) {
 					p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, piece)));
 				}
 			}
+			case "panther" -> HeroScenes.dress(p, com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER);
 			case "agent" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.WIDOW_BITE));
 			default -> act(p.level().getServer(), "suit " + p.getGameProfile().name());
 		}
@@ -311,6 +378,33 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				golem.discard();
 				tony.setPos(where);
 				DuoScenes.signal(words[1], lost.toString());
+			}
+			case "fell" -> {
+				// The Red Skull, beaten by Tony alone.
+				var boss = new com.mcumod.phases.story.entity.RedSkull(com.mcumod.phases.story.entity.StoryEntities.RED_SKULL, home);
+				boss.snapTo(60.5, -60, -6.5, 0, 0);
+				home.addFreshEntity(boss);
+				boss.die(home.damageSources().playerAttack(server.getPlayerList().getPlayerByName("Tony")));
+				boss.discard();
+			}
+			case "crowned" -> {
+				// crowned <signal>: whether Tony, then Steve, has the challenge of the Red Skull
+				var challenge = server.getAdvancements().get(com.mcumod.McuMod.id("red_skull"));
+				StringBuilder said = new StringBuilder();
+				for (String name : new String[]{"Tony", "Steve"}) said.append(said.isEmpty() ? "" : " ").append(server.getPlayerList().getPlayerByName(name).getAdvancements().getOrStartProgress(challenge).isDone());
+				DuoScenes.signal(words[1], said.toString());
+			}
+			case "stab" -> {
+				// stab <signal>: what somebody loses to Tony behind their back, by what he holds, then by another power of his meanwhile
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+				var victim = new net.minecraft.world.entity.animal.golem.IronGolem(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, home);
+				victim.snapTo(tony.position().add(tony.getLookAngle().multiply(1, 0, 1).normalize().scale(2)), tony.getYRot(), 0);
+				victim.setYHeadRot(tony.getYRot());
+				float full = victim.getHealth();
+				victim.hurtServer(home, home.damageSources().playerAttack(tony), 10);
+				float held = full - victim.getHealth();
+				com.mcumod.core.combat.Combat.burn(victim, home, home.damageSources().playerAttack(tony), 10);
+				DuoScenes.signal(words[1], held + " " + (full - held - victim.getHealth()));
 			}
 			case "fresco" -> {
 				// fresco <signal>: puts a church of Tønsberg where there is none yet; the eye of its serpent, what opens, and the way one looks at it
@@ -756,6 +850,59 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					station.accept(tony.getUUID(), pieces);
 				}
 			}
+			case "later" -> ((net.minecraft.world.level.storage.ServerLevelData) home.getLevelData()).setGameTime(home.getGameTime() + Integer.parseInt(words[1])); // as if that long had gone by
+			case "join" -> {
+				// join <signal> <player> <side>: by their own choice, not as an operator says
+				String[] w = words[1].split(" ");
+				DuoScenes.signal(w[0], String.valueOf(com.mcumod.phases.side.Sides.join(server.getPlayerList().getPlayerByName(w[1]), com.mcumod.phases.side.Side.of(w[2]))));
+			}
+			case "troops" -> {
+				// troops <signal>: how many of S.H.I.E.L.D., of HYDRA, how many are after Tony, after Steve, and what contracts brought besides
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+				int[] n = new int[5];
+				StringBuilder who = new StringBuilder();
+				for (var e : home.getAllEntities()) {
+					if (!e.isAlive()) continue;
+					if (e instanceof com.mcumod.phases.story.entity.Trooper || e instanceof com.mcumod.phases.contract.entity.Crate || e instanceof com.mcumod.phases.contract.entity.FieldBeacon || e instanceof com.mcumod.phases.contract.entity.Captive)
+						who.append(' ').append(e.typeHolder().unwrapKey().orElseThrow().identifier().getPath()).append('@').append(e.blockPosition().toShortString().replace(" ", ""));
+					if (e instanceof com.mcumod.phases.contract.entity.Crate || e instanceof com.mcumod.phases.contract.entity.FieldBeacon || e instanceof com.mcumod.phases.contract.entity.Captive) n[4]++;
+					else if (e instanceof com.mcumod.phases.story.entity.Trooper one) {
+						n[one.side() == com.mcumod.phases.side.Side.HYDRA ? 1 : 0]++;
+						if (one.getTarget() != null && one.getTarget() == tony) n[2]++;
+						if (one.getTarget() != null && one.getTarget() == steve) n[3]++;
+					}
+				}
+				com.mcumod.McuMod.LOGGER.info("[check] note: troops{}", who);
+				DuoScenes.signal(words[1], n[0] + " " + n[1] + " " + n[2] + " " + n[3] + " " + n[4]);
+			}
+			case "crew" -> {
+				// crew <signal> remember|left: those who are there for Tony's contract, and how many of them are left once it is over
+				String[] w = words[1].split(" ");
+				var job = com.mcumod.phases.contract.Contracts.of(server.getPlayerList().getPlayerByName("Tony"));
+				if (w[1].equals("remember")) {
+					CREW.clear();
+					if (job != null) job.roster().people().forEach(one -> CREW.add(one.id()));
+					DuoScenes.signal(w[0], String.valueOf(CREW.size()));
+				} else DuoScenes.signal(w[0], String.valueOf(CREW.stream().filter(id -> home.getEntity(id) != null).count()));
+			}
+			case "foes" -> {
+				// foes <signal> count|slay: those who are there against Tony's contract, struck down by him
+				String[] w = words[1].split(" ");
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+				var job = com.mcumod.phases.contract.Contracts.of(tony);
+				int foes = 0;
+				if (job != null) for (var person : java.util.List.copyOf(job.roster().people())) {
+					if (!(home.getEntity(person.id()) instanceof com.mcumod.phases.story.entity.Trooper one) || !one.isAlive() || one.side() == job.contract().side() || one.wasExperienceConsumed()) continue; // those who wait for the rivals are not after him
+					foes++;
+					if (w[1].equals("slay")) one.hurtServer(home, home.damageSources().playerAttack(tony), 1000);
+				}
+				DuoScenes.signal(w[0], String.valueOf(foes));
+			}
+			case "rivals" -> {
+				// rivals met: each has been to see somebody of their own side who gives work
+				com.mcumod.phases.contract.Contracts.met(server.getPlayerList().getPlayerByName("Tony"), "nick_fury");
+				com.mcumod.phases.contract.Contracts.met(server.getPlayerList().getPlayerByName("Steve"), "zemo");
+			}
 			case "legion" -> {
 				// legion put|<signal>: Tony goes the way of the legion, with eight suits in their stations; then LegionScenes.report
 				if (words[1].equals("put")) {
@@ -769,6 +916,12 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					DuoScenes.signal(words[1], LegionScenes.report(home));
 				}
 			}
+			case "hangs" -> hangs = words[1]; // hangs <signal>: as soon as Steve is off the ground in a claw that can throw him
+			case "low" -> DuoScenes.signal(words[1], Double.toString(low)); // low <signal>: how far off the ground Steve was held, at the lowest
+			case "lost" -> { // lost <signal>: what blows have taken from Tony since the last time
+				DuoScenes.signal(words[1], Float.toString(lost));
+				lost = 0;
+			}
 			case "where" -> {
 				StringBuilder all = new StringBuilder();
 				for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -776,18 +929,6 @@ public final class DuoServer implements DedicatedServerModInitializer {
 							.append(p.getX()).append(' ').append(p.getY()).append(' ').append(p.getZ()).append('\n');
 				}
 				DuoScenes.signal(words[1], all.toString());
-			}
-			case "arrived" -> {
-				// arrived <signal> <player>: whether the server knows that they are where it sent them
-				String[] w = words[1].split(" ");
-				ServerPlayer who = server.getPlayerList().getPlayerByName(w[1]);
-				try {
-					var field = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("awaitingPositionFromClient");
-					field.setAccessible(true);
-					DuoScenes.signal(w[0], field.get(who.connection) == null ? "yes" : "no");
-				} catch (ReflectiveOperationException e) {
-					throw new IllegalStateException(e);
-				}
 			}
 			default -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), what);
 		}

@@ -3,6 +3,7 @@ package com.mcumod.phases.phase1.ability;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.item.ThrowableWeapon;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mcumod.phases.phase2.astral.Astral;
@@ -81,6 +82,7 @@ public final class HammerSpin {
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(HammerSpin::update));
+		Renunciation.ends(ThorAbilities.PATH, HammerSpin::stop);
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> stop(player));
 	}
 

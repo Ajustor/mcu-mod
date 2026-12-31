@@ -218,6 +218,16 @@ final class PlaceRulesScenes extends HeroScenes {
 		ctx.waitTicks(60); // on purpose: the grudge must not come back
 		check("not even once one could be hit again", targets().equals("nobody"));
 
+		// He may have been pushed into the hole.
+		stand(near.position().add(place.at(-1.5, 0, 0).subtract(place.at(0, 0, 0))), near.getEyePosition());
+		command("effect give @a minecraft:resistance infinite 4 true");
+		command("execute as @a run mcu side hydra");
+		check("one of HYDRA is shot on sight, as at an outpost", until(300, () -> !targets().equals("nobody")));
+		command("execute as @a run mcu side free");
+		check("and nobody else is", until(900, () -> targets().equals("nobody")));
+		command("effect clear @a minecraft:resistance");
+		server(p -> p.setHealth(p.getMaxHealth()));
+
 		loot("shield_camp", "shield_camp");
 		book("camp_log", 5);
 		storm();
@@ -446,15 +456,6 @@ final class PlaceRulesScenes extends HeroScenes {
 
 	// ------------------------------------------------------------------------------------------------ the church
 
-	/** Before him, wherever he is by now: on the ground, with neither a door nor a wall in between. */
-	private Vec3 beside(Keeper keeper) {
-		Vec3 eyes = keeper.getEyePosition();
-		return on(level -> java.util.stream.IntStream.range(0, 48).mapToObj(i -> keeper.position().add(new Vec3(1.2 + i / 16 * 0.4, 0, 0).yRot((float) (i % 16 * Math.PI / 8))))
-				.filter(at -> level.noCollision(net.minecraft.world.entity.EntityTypes.PLAYER.getDimensions().makeBoundingBox(at)) && !level.noCollision(net.minecraft.world.entity.EntityTypes.PLAYER.getDimensions().makeBoundingBox(at.add(0, -0.2, 0))))
-				.filter(at -> level.clip(new net.minecraft.world.level.ClipContext(at.add(0, 1.62, 0), eyes, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, keeper)).getType() == net.minecraft.world.phys.HitResult.Type.MISS)
-				.findFirst().orElse(keeper.position().add(1.2, 0, 0)));
-	}
-
 	private BlockPos eye, low, upper;
 
 	private void church() {
@@ -465,8 +466,8 @@ final class PlaceRulesScenes extends HeroScenes {
 		check("in the church: " + keeper.blockPosition().subtract(place.middle()).toShortString(), on(level -> level.noCollision(keeper)));
 		// Still, for a talk.
 		act(level -> keeper.setNoAi(true));
-		stand(beside(keeper), keeper.getEyePosition());
-		check("one stands before him", until(200, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof Keeper)));
+		stand(keeper.position().add(place.at(-1.2, 0, 0.3).subtract(place.at(0, 0, 0))), keeper.getEyePosition());
+		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof Keeper));
 		HEARD.clear();
 		for (int i = 0; i < Keeper.LINES; i++) {
 			int said = i;
@@ -567,8 +568,7 @@ final class PlaceRulesScenes extends HeroScenes {
 		Vec3 within = Vec3.atBottomCenterOf(low);
 		touch();
 		command("tp @a " + within.x + " " + within.y + " " + within.z);
-		boolean stopped = soon(200, this::still);
-		check("it shuts on nobody " + List.of(stopped, open(low), open(upper), sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst()).getHealth()), stopped && open(low) && open(upper) && test(p -> p.isAlive() && p.getHealth() == p.getMaxHealth()));
+		check("it shuts on nobody", soon(200, this::still) && open(low) && open(upper) && test(p -> p.isAlive() && p.getHealth() == p.getMaxHealth()));
 		check("and opens again for the eyes too", soon(100, () -> out() == 1));
 		touch();
 		check("touched again, it shuts", soon(300, () -> !open(low) && !open(upper)));

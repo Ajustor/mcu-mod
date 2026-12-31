@@ -1,0 +1,10 @@
+{
+  "side": "hydra",
+  "giver": "red_skull",
+  "kind": "sabotage",
+  "rank": 2,
+  "where": "mcu:shield_outpost",
+  "met": [{"who": "mcu:shield_agent", "count": 3, "each": 1}, {"who": "mcu:shield_senior_agent", "each": 1, "health": 2.0}, {"who": "mcu:shield_agent", "count": 4, "each": 1, "wave": 1}, {"who": "mcu:shield_senior_agent", "wave": 1, "health": 2.0}],
+  "experience": 400,
+  "rewards": [{"item": "mcu:vibranium_ingot", "count": 3}, {"item": "mcu:repulsor_emitter"}]
+}

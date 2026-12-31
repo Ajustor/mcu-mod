@@ -12,7 +12,7 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitTask.Doing;
 import com.mcumod.phases.phase2.gear.SuitReport;
 import com.mcumod.phases.stark.ward.Lent;
-import com.mcumod.phases.story.Stories;
+import com.mcumod.phases.story.StoryProgress;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -60,7 +60,7 @@ public final class HelmetHud {
 	private static LivingEntity target;
 	/** Ticks since the helmet closed, and since that target was found. */
 	private static int lit, locked;
-	private static StoryHud.Next next;
+	private static StoryProgress.Place next;
 	private static double speed;
 	private static Vec3 last = Vec3.ZERO;
 	private static final float[] CHARGE = new float[TREND];
@@ -131,7 +131,7 @@ public final class HelmetHud {
 		if (!helmet) return;
 		lit++;
 		for (LivingEntity threat : THREATS) if (SEEN.size() < 8 && player.hasLineOfSight(threat)) SEEN.add(threat);
-		if (!Stories.progress(player).quiet()) next = StoryHud.next(player);
+		next = StoryHud.place(player);
 	}
 
 	private static boolean threatens(LocalPlayer player, LivingEntity e) {

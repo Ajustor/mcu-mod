@@ -3,6 +3,7 @@ package com.mcumod.core.progression;
 import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -64,10 +65,38 @@ public final class HeroPowers {
 		return player.getAttachedOrElse(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
 	}
 
+	/** Which serum runs in this player. Says nothing of whether they are a super-soldier. Known of others by the server alone. */
+	public static Serum serum(Player player) {
+		return progress(player).serum();
+	}
+
+	/**
+	 * A super-soldier made by that very serum. On the game of a player, only of themselves: what others see of it is in
+	 * {@link com.mcumod.phases.skull.RedFace}.
+	 */
+	public static boolean has(Player player, Serum serum) {
+		return has(player, Serum.PATH) && serum(player) == serum;
+	}
+
+	/**
+	 * Drunk, or given: opens the path, or changes what made this super-soldier. They keep their level and are given their points
+	 * back. Ask {@link #refuses} first. Does nothing to whoever has that one already.
+	 */
+	public static void inject(ServerPlayer player, Serum serum) {
+		if (has(player, serum) || refuses(player, Serum.PATH)) return;
+		boolean changes = has(player, Serum.PATH);
+		HeroProgress before = progress(player);
+		player.setAttached(McuAttachments.HERO_PROGRESS, before.inject(serum));
+		grantPath(player, Serum.PATH);
+		if (changes) player.sendSystemMessage(Component.translatable("message.mcu.serum." + serum.id()).withStyle(ChatFormatting.GOLD));
+	}
+
 	/** Rank of a skill; bought ranks of a path the player no longer has do not count. */
 	public static int rank(Player player, String skillId) {
 		SkillNode node = SkillTree.get(skillId);
-		if (node == null || (!node.isInnate() && !has(player, node.path()))) return 0;
+		if (node == null) return 0;
+		// Anybody may throw a shield; the Tesseract only answers to those of the flawed serum.
+		if (!has(player, node.path())) return node.isInnate() && node.serum() != Serum.FLAWED ? node.maxRank() : 0;
 		return progress(player).rank(skillId);
 	}
 
@@ -124,8 +153,9 @@ public final class HeroPowers {
 		HeroProfile profile = profile(player);
 		if (profile.has(path) || refuses(player, path)) return;
 		player.setAttached(McuAttachments.HERO_PROFILE, profile.with(path));
+		if (path.equals(ThorAbilities.PATH)) player.removeAttached(McuAttachments.HAMMER_LAID_DOWN);
 		remember(player);
-		player.sendSystemMessage(Component.translatable("message.mcu.path_unlocked", pathName(path))
+		player.sendSystemMessage(Component.translatable("message.mcu.path_unlocked", pathName(player, path))
 				.withStyle(ChatFormatting.GOLD));
 	}
 
@@ -137,7 +167,7 @@ public final class HeroPowers {
 		player.setAttached(McuAttachments.HERO_PROGRESS, after);
 		int level = after.level(path);
 		if (level > before.level(path)) {
-			player.sendSystemMessage(Component.translatable("message.mcu.level_up", pathName(path), level)
+			player.sendSystemMessage(Component.translatable("message.mcu.level_up", pathName(player, path), level)
 					.withStyle(ChatFormatting.AQUA));
 			player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7f, 1.3f);
 		}
@@ -145,5 +175,11 @@ public final class HeroPowers {
 
 	public static Component pathName(String path) {
 		return Component.translatable("hero_path.mcu." + path);
+	}
+
+	/** As it is called for this player: a super-soldier of the flawed serum is no Captain America. */
+	public static Component pathName(Player player, String path) {
+		HeroPath known = HeroPath.byId(path);
+		return pathName(known == null ? path : known.as(serum(player)).id());
 	}
 }

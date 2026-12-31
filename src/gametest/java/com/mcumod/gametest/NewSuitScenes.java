@@ -93,7 +93,7 @@ final class NewSuitScenes extends HeroScenes {
 	}
 
 	private String now(ActionSlot slot) {
-		return sp.getServer().computeOnServer(s -> McuCore.INPUT_ROUTER.resolve(new PlayerCaster(s.getPlayerList().getPlayers().getFirst()), slot).map(g -> g.ability().path()).orElse(""));
+		return sp.getServer().computeOnServer(s -> Reserve.now(s.getPlayerList().getPlayers().getFirst(), slot));
 	}
 
 	private float stamina(ServerPlayer p) {
@@ -165,7 +165,7 @@ final class NewSuitScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 2);
 		refill();
 		float whole = health();
-		ctx.getInput().holdKey(Keys.SLOT_7);
+		ctx.getInput().holdKey(Reserve.key(ctx, ActionSlot.SLOT_7));
 		ctx.waitTicks(20);
 		float first = whole - health();
 		shot("c_beam_eyes");
@@ -176,7 +176,7 @@ final class NewSuitScenes extends HeroScenes {
 		look(CameraType.THIRD_PERSON_BACK, 150, 8);
 		look(CameraType.THIRD_PERSON_FRONT, 180, 8);
 		shot("c_beam");
-		ctx.getInput().releaseKey(Keys.SLOT_7);
+		ctx.getInput().releaseKey(Reserve.last(ActionSlot.SLOT_7));
 		check("the beam burns deeper with time (" + first + " then " + last + ")", first > 0 && last > first * 1.4f);
 		clearTargets();
 
@@ -200,27 +200,27 @@ final class NewSuitScenes extends HeroScenes {
 		wear(Phase3Suits.SPIDER_MAN);
 		ctx.waitTicks(12);
 		server(p -> maxOut(p, SpiderAbilities.PATH));
-		check("one key to choose, one to use", now(ActionSlot.SLOT_6).equals("gadget_switch") && now(ActionSlot.SLOT_7).equals("electric_web") && now(ActionSlot.SLOT_8).isEmpty());
+		check("one key to choose, one to use", now(ActionSlot.SLOT_7).equals("gadget_switch") && now(ActionSlot.SLOT_6).equals("electric_web") && now(ActionSlot.SLOT_8).isEmpty());
 
 		clearTargets();
 		golem(60.5, -7);
 		golem(63, -7);
 		view(CameraType.FIRST_PERSON, 180, 2);
 		refill();
-		tap(Keys.SLOT_7, 2);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 2);
 		shot("a_electric_web");
 		ctx.waitTicks(8);
 		check("the current holds and hurts both", golems(NewSuitScenes::webbed) == 2 && golems(e -> e.getHealth() < e.getMaxHealth()) == 2);
 
-		tap(Keys.SLOT_6, 6);
-		check("the next gadget", now(ActionSlot.SLOT_7).equals("web_grenade"));
+		tap(Reserve.key(ctx, ActionSlot.SLOT_7), 6);
+		check("the next gadget", now(ActionSlot.SLOT_6).equals("web_grenade"));
 		clearTargets();
 		golem(60.5, -7);
 		golem(62.5, -8);
 		view(CameraType.FIRST_PERSON, 180, 6);
 		refill();
 		ctx.waitTicks(20);
-		tap(Keys.SLOT_7, 5);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 5);
 		shot("b_grenade_flying");
 		ctx.waitTicks(9);
 		shot("b_grenade_open");
@@ -228,33 +228,33 @@ final class NewSuitScenes extends HeroScenes {
 		clearTargets();
 
 		// A wall, somebody behind it.
-		tap(Keys.SLOT_6, 6);
-		check("the last gadget", now(ActionSlot.SLOT_7).equals("scout_drone"));
+		tap(Reserve.key(ctx, ActionSlot.SLOT_7), 6);
+		check("the last gadget", now(ActionSlot.SLOT_6).equals("scout_drone"));
 		command("fill 55 " + y + " -8 66 " + (y + 5) + " -8 minecraft:stone_bricks");
 		husk(60.5, -12);
 		view(CameraType.FIRST_PERSON, 180, -5);
 		refill();
 		check("hidden so far", !scouted());
-		tap(Keys.SLOT_7, 30);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 30);
 		check("the drone is out", drones() == 1);
 		check("and shows who is behind the wall", scouted());
 		shot("c_drone");
 		command("tp @a 60.5 " + y + " -4.5 180 -20");
 		ctx.waitTicks(6);
 		shot("c_drone_close");
-		tap(Keys.SLOT_7, 40);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 40);
 		check("the same key calls it back", drones() == 0 && !scouted());
 		key(Keys.SNEAK, 1);
 		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3);
-		tap(Keys.SLOT_6, 4);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_7), 4);
 		ctx.getInput().releaseKey(Keys.SNEAK);
-		check("crouching goes back", now(ActionSlot.SLOT_7).equals("web_grenade"));
-		tap(Keys.SLOT_6, 4);
+		check("crouching goes back", now(ActionSlot.SLOT_6).equals("web_grenade"));
+		tap(Reserve.key(ctx, ActionSlot.SLOT_7), 4);
 
 		// Gone with its owner to another world, or without them.
 		refill();
-		tap(Keys.SLOT_7, 10);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_6), 10);
 		check("out again", drones() == 1);
 		command("execute in minecraft:the_nether run tp @a 60.5 128 0.5 180 0");
 		ctx.waitTicks(60);
@@ -353,14 +353,14 @@ final class NewSuitScenes extends HeroScenes {
 		server(p -> maxOut(p, SpiderAbilities.PATH));
 		sides("a_iron_spider");
 		check("webs, gadgets and legs, without a reactor", now(ActionSlot.PRIMARY).equals("web_shot") && now(ActionSlot.UTILITY).equals("web_swing")
-				&& now(ActionSlot.SLOT_7).equals("electric_web") && now(ActionSlot.SLOT_8).equals("spider_legs") && !test(p -> HeroPowers.has(p, IronManAbilities.PATH)));
+				&& now(ActionSlot.SLOT_6).equals("electric_web") && now(ActionSlot.SLOT_8).equals("spider_legs") && !test(p -> HeroPowers.has(p, IronManAbilities.PATH)));
 
 		// Struck by the four of them.
 		target(-2.2);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		refill();
 		float before = health();
-		tap(Keys.SLOT_8, 1);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_8), 1);
 		shot("b_strike_1");
 		ctx.waitTicks(2);
 		shot("b_strike_2");
@@ -371,7 +371,7 @@ final class NewSuitScenes extends HeroScenes {
 		sides("b_legs_out");
 		target(-2.2);
 		view(CameraType.FIRST_PERSON, 180, 5);
-		tap(Keys.SLOT_8, 1);
+		tap(Reserve.key(ctx, ActionSlot.SLOT_8), 1);
 		shot("b_strike_eyes");
 		ctx.waitTicks(20);
 
@@ -379,7 +379,7 @@ final class NewSuitScenes extends HeroScenes {
 		clearTargets();
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		refill();
-		ctx.getInput().holdKey(Keys.SLOT_8);
+		ctx.getInput().holdKey(Reserve.key(ctx, ActionSlot.SLOT_8));
 		ctx.waitTicks(16);
 		shot("c_guard");
 		float breath = sp.getServer().computeOnServer(s -> stamina(s.getPlayerList().getPlayers().getFirst()));
@@ -390,7 +390,7 @@ final class NewSuitScenes extends HeroScenes {
 		check("not from behind (" + lost + ")", lost > 0);
 		look(CameraType.FIRST_PERSON, 180, 0);
 		shot("c_guard_eyes");
-		ctx.getInput().releaseKey(Keys.SLOT_8);
+		ctx.getInput().releaseKey(Reserve.last(ActionSlot.SLOT_8));
 		ctx.waitTicks(4);
 		check("nor once lowered", blow(-3, 8) > 0);
 		clearTargets();

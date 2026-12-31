@@ -1,5 +1,9 @@
 package com.mcumod.phases.story.entity;
 
+import com.mcumod.phases.contract.Contracts;
+import com.mcumod.phases.side.Side;
+import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.side.Vows;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.world.Garrison;
 import com.mcumod.phases.story.world.Post;
@@ -51,6 +55,11 @@ public class NickFury extends Trooper {
 		return false;
 	}
 
+	@Override
+	public Side side() {
+		return Side.SHIELD;
+	}
+
 	/** Turns up behind that player. @return why not, or null */
 	public static String page(ServerPlayer player) {
 		ServerLevel level = player.level();
@@ -85,9 +94,15 @@ public class NickFury extends Trooper {
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+		if (Sides.side(player) == Side.HYDRA) {
+			if (player instanceof ServerPlayer spy) Stories.hear(spy, getDisplayName(), "story.mcu.nick_fury.hydra");
+			return InteractionResult.SUCCESS;
+		}
 		if (player instanceof ServerPlayer visitor) {
 			Stories.met(visitor, Post.SHIELD_OUTPOST.structure());
+			if (Vows.isBack(visitor)) Stories.hear(visitor, getDisplayName(), "story.mcu.nick_fury.back");
 			Stories.talk(visitor, ID, getDisplayName());
+			Contracts.met(visitor, ID);
 			Stories.lend(visitor, getDisplayName());
 			if (leaves > 0) leaves = Math.max(leaves, 600);
 		}

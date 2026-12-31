@@ -5,6 +5,8 @@ import com.mcumod.assistant.Orders;
 import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
+import com.mcumod.phases.Renunciation;
+import com.mcumod.phases.octopus.Octopus;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
@@ -58,6 +60,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(ThrowWeaponPayload.TYPE, ThrowWeaponPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStartPayload.TYPE, ChooseStartPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenStartPayload.TYPE, OpenStartPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RenounceRefusedPayload.TYPE, RenounceRefusedPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenDestinationsPayload.TYPE, OpenDestinationsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BifrostTravelPayload.TYPE, BifrostTravelPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldOpenPayload.TYPE, PortalWorldOpenPayload.CODEC);
@@ -75,6 +78,7 @@ public final class McuNetworking {
 		// Fabric runs play payload handlers on the server thread.
 		ServerPlayNetworking.registerGlobalReceiver(ActivateSlotPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
+			if (!payload.slot().isKey()) return; // the reserve is offered, never pressed
 			if (player.isAlive() && Astral.is(player)) {
 				Astral.key(player, McuCore.INPUT_ROUTER.resolve(new ServerPlayerCaster(player), payload.slot()).map(AbilityProvider.Grant::ability).orElse(null));
 				return;
@@ -92,8 +96,10 @@ public final class McuNetworking {
 						Component.translatable("skill.mcu." + caster.assigned(payload.slot()).get().path())));
 			}
 			explain(player, result);
+			Octopus.explain(player, payload.slot(), result);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ReleaseSlotPayload.TYPE, (payload, context) -> {
+			if (!payload.slot().isKey()) return;
 			Astral.released(context.player());
 			McuCore.PIPELINE.channels().release(new ServerPlayerCaster(context.player()), payload.slot());
 		});
@@ -112,7 +118,7 @@ public final class McuNetworking {
 			ServerPlayer player = context.player();
 			if (!player.isAlive() || player.isSpectator()) return;
 			if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
-			else player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
+			else if (!com.mcumod.phases.skull.RedFace.toggle(player)) player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ThrowWeaponPayload.TYPE, (payload, context) -> {
 			if (!Astral.is(context.player())) ThrowableWeapon.launch(context.player());
@@ -144,6 +150,7 @@ public final class McuNetworking {
 			case SkillActionPayload.ASSIGN -> {
 				if (payload.slot() < 0 || payload.slot() >= ActionSlot.values().length) return;
 				ActionSlot slot = ActionSlot.byOrdinal(payload.slot());
+				if (!slot.isKey()) return;
 				if (payload.id().isEmpty()) after = before.assign(slot, "");
 				else if (canAssign(player, payload.id())) {
 					after = KeyAssignment.put(McuCore.INPUT_ROUTER, new ServerPlayerCaster(player), before, slot, AbilityId.parse(payload.id()));
@@ -151,6 +158,10 @@ public final class McuNetworking {
 			}
 			case SkillActionPayload.RESPEC -> {
 				if (!HeroExperience.isFighting(player)) after = before.respec(payload.id());
+			}
+			case SkillActionPayload.RENOUNCE -> {
+				Renunciation.ask(player, payload.id());
+				return;
 			}
 			default -> {
 			}

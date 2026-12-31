@@ -135,11 +135,16 @@ public final class BeamRenderer {
 
 	/** Many thin threads at once, given by both their ends. */
 	public static void threads(PoseStack pose, SubmitNodeCollector out, List<Vec3> ends, int rgb, float width) {
+		threads(pose, out, ends, rgb, width, 1f);
+	}
+
+	/** @param strong 0 to 1 */
+	public static void threads(PoseStack pose, SubmitNodeCollector out, List<Vec3> ends, int rgb, float width, float strong) {
 		out.submitCustomGeometry(pose, GLOW, (p, vc) -> {
 			for (int i = 0; i + 1 < ends.size(); i += 2) {
 				if (ends.get(i).distanceToSqr(ends.get(i + 1)) < 1.0e-6) continue;
-				ribbon(p, vc, ends.get(i), ends.get(i + 1), width * 2.2f, argb(rgb, 0.45f));
-				ribbon(p, vc, ends.get(i), ends.get(i + 1), width, argb(rgb, 1f));
+				ribbon(p, vc, ends.get(i), ends.get(i + 1), width * 2.2f, argb(rgb, 0.45f * strong));
+				ribbon(p, vc, ends.get(i), ends.get(i + 1), width, argb(rgb, strong));
 			}
 		});
 	}

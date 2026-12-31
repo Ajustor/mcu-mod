@@ -55,8 +55,12 @@ class PortraitScenes extends HeroScenes {
 			for (var type : List.of(StoryEntities.HYDRA_RIFLEMAN, StoryEntities.HYDRA_HEAVY, StoryEntities.HYDRA_OFFICER, StoryEntities.RED_SKULL)) soldier(type);
 			return;
 		}
+		if ("agents".equals(Played.part())) {
+			agents();
+			return;
+		}
 		if ("story".equals(Played.part())) {
-			for (var type : List.of(StoryEntities.SHIELD_AGENT, StoryEntities.ENTHRALLED_AGENT, StoryEntities.NICK_FURY, StoryEntities.LOKI)) soldier(type);
+			leaders();
 			return;
 		}
 		boolean heroes = "heroes".equals(Played.part()); // without the suits of Stark
@@ -160,6 +164,164 @@ class PortraitScenes extends HeroScenes {
 			picture(name + (action == Trooper.NONE ? "" : "_aiming"));
 			server(p -> p.level().getEntities(type, e -> true).forEach(e -> e.discard()));
 		}
+	}
+
+	/** The four faces of the agents of S.H.I.E.L.D., what each of them may be doing, the one the scepter holds and the one who is tied up. */
+	private void agents() {
+		for (float yaw : new float[]{0, 180, 40, -40}) {
+			crowd(p -> {
+				for (int i = 0; i < Trooper.FACES; i++) stand(p, StoryEntities.SHIELD_AGENT, (i - 2) * 1.25, 0, yaw, i);
+				stand(p, StoryEntities.HYDRA_OFFICER, 2 * 1.25, 0, yaw, 0);
+			}, "agents_" + (int) yaw, 5, 2);
+		}
+		for (int action : new int[]{Trooper.AIM, Trooper.RADIO, Trooper.NONE}) {
+			crowd(p -> {
+				for (int i = 0; i < Trooper.FACES; i++) {
+					Trooper one = stand(p, StoryEntities.SHIELD_AGENT, (i - 1.5) * 1.6, 0, new float[]{0, 35, -60, 180}[i], i);
+					one.setLeftHanded(i % 2 == 1);
+					one.act(action);
+					if (action == Trooper.NONE) one.hurtTime = one.hurtDuration = 10;
+					if (action == Trooper.NONE) p.level().broadcastDamageEvent(one, p.level().damageSources().generic());
+				}
+			}, "agents_" + (action == Trooper.AIM ? "aiming" : action == Trooper.RADIO ? "radio" : "hurt"), action == Trooper.NONE ? 3 : 12, 2);
+		}
+		walk(StoryEntities.SHIELD_AGENT, "agents_walking");
+		for (int action : new int[]{Trooper.NONE, Trooper.DAZED}) crowd(p -> {
+			for (int i = 0; i < Trooper.FACES; i++) stand(p, StoryEntities.ENTHRALLED_AGENT, (i - 1.5) * 1.6, 0, new float[]{0, 35, -40, 180}[i], i).act(action);
+		}, "enthralled_" + action, 12, 2);
+		for (boolean bound : new boolean[]{true, false}) crowd(p -> {
+			for (int i = 0; i < Trooper.FACES; i++) {
+				var one = (com.mcumod.phases.contract.entity.Captive) stand(p, com.mcumod.phases.contract.ContractEntities.CAPTIVE_AGENT, (i - 1.5) * 1.6, 0, new float[]{0, 40, -60, 180}[i], i);
+				one.bind();
+				if (bound) continue;
+				one.free();
+				one.setNoAi(true);
+				one.act(i % 2 == 0 ? Trooper.AIM : Trooper.NONE);
+			}
+		}, bound ? "captive_bound" : "captive_free", 12, bound ? 14 : 2);
+		// One of each, as far as they must be told from each other, by day and by night.
+		for (String time : new String[]{"noon", "midnight"}) {
+			command("time set " + time);
+			ctx.runOnClient(mc -> mc.options.fov().set(70));
+			server(p -> {
+				reset(p);
+				stand(p, StoryEntities.SHIELD_AGENT, -1, -4, 0, 0);
+				stand(p, StoryEntities.ENTHRALLED_AGENT, 1, -4, 0, 0);
+			});
+			command("tp @a 60.5 " + y + " 7.3 180 0");
+			ctx.waitTicks(20);
+			picture("fifteen_blocks_" + time);
+			clear();
+			ctx.runOnClient(mc -> mc.options.fov().set(40));
+		}
+		command("time set noon");
+	}
+
+	/** The senior agent, Nick Fury, Loki and his double: turned around, their faces, what they may be doing, and as they walk. */
+	private void leaders() {
+		for (var type : List.of(StoryEntities.SHIELD_SENIOR_AGENT, StoryEntities.NICK_FURY, StoryEntities.LOKI)) {
+			String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+			crowd(p -> {
+				for (int i = 0; i < 4; i++) stand(p, type, (i - 1.5) * 1.6, 0, new float[]{0, 40, -90, 180}[i], 0);
+			}, name, 5, 2);
+			server(p -> {
+				reset(p);
+				stand(p, type, 0, 0, 0, 0);
+				stand(p, type, 1.1, 0.2, 35, 0);
+			});
+			command("tp @a 61 " + y + " -1.2 180 -2");
+			ctx.waitTicks(12);
+			picture(name + "_face");
+			clear();
+			walk(type, name + "_walking");
+		}
+		crowd(p -> {
+			stand(p, StoryEntities.SHIELD_AGENT, -2.4, 0, 0, 0);
+			stand(p, StoryEntities.SHIELD_SENIOR_AGENT, -0.8, 0, 0, 0);
+			stand(p, StoryEntities.SHIELD_SENIOR_AGENT, 0.8, 0, 180, 0);
+			stand(p, StoryEntities.SHIELD_AGENT, 2.4, 0, 180, 0);
+		}, "senior_and_agent", 5, 2);
+		crowd(p -> {
+			int[] actions = {Trooper.AIM, Trooper.RADIO, Trooper.AIM};
+			for (int i = 0; i < 3; i++) stand(p, StoryEntities.SHIELD_SENIOR_AGENT, (i - 1) * 1.7, 0, new float[]{35, 0, -60}[i], 0).act(actions[i]);
+		}, "senior_doing", 12, 2);
+		crowd(p -> {
+			for (int i = 0; i < 4; i++) stand(p, i % 2 == 0 ? StoryEntities.LOKI : StoryEntities.LOKI_DOUBLE, (i - 1.5) * 1.6, 0, i < 2 ? 0 : 180, 0);
+		}, "loki_and_double", 12, 2);
+		int[][] doing = {{Trooper.AIM, Trooper.WIND_UP, Trooper.LUNGE, Trooper.THROW}, {Trooper.SWAY, Trooper.SPLIT, Trooper.STAGGER, Trooper.BEAM}, {Trooper.CHARGE, Trooper.BURST, Trooper.DAZED, Trooper.AWAKEN}};
+		for (int row = 0; row < doing.length; row++) for (float yaw : new float[]{30, 150}) {
+			int[] actions = doing[row];
+			crowd(p -> {
+				for (int i = 0; i < 4; i++) stand(p, StoryEntities.LOKI, (i - 1.5) * 1.8, 0, yaw, 0).act(actions[i]);
+			}, "loki_doing_" + row + "_" + (int) yaw, 14, 2);
+		}
+		crowd(p -> {
+			var types = List.of(StoryEntities.SHIELD_SENIOR_AGENT, StoryEntities.NICK_FURY, StoryEntities.LOKI, StoryEntities.HYDRA_OFFICER);
+			for (int i = 0; i < 4; i++) stand(p, types.get(i), (i - 1.5) * 1.5, 0, 0, 0);
+		}, "lineup", 5, 2);
+		// Told from the others at twenty blocks.
+		ctx.runOnClient(mc -> mc.options.fov().set(70));
+		server(p -> {
+			reset(p);
+			for (int i = 0; i < 4; i++) stand(p, i == 1 ? StoryEntities.SHIELD_SENIOR_AGENT : StoryEntities.SHIELD_AGENT, (i - 1.5) * 1.8, -4, i == 3 ? 180 : 0, i);
+		});
+		command("tp @a 60.5 " + y + " 12.3 180 0");
+		ctx.waitTicks(20);
+		picture("twenty_blocks");
+		clear();
+		ctx.runOnClient(mc -> mc.options.fov().set(40));
+	}
+
+	/** @param x and back: from the middle of the picture, in blocks */
+	private Trooper stand(net.minecraft.server.level.ServerPlayer p, EntityType<? extends Trooper> type, double x, double back, float yaw, int face) {
+		Trooper one = type.create(p.level(), EntitySpawnReason.EVENT);
+		one.setUUID(new java.util.UUID(one.getUUID().getMostSignificantBits(), one.getUUID().getLeastSignificantBits() & -Trooper.FACES | face));
+		one.setNoAi(true);
+		one.setPos(60.5 + x, y, 0.5 - 4.2 + back);
+		one.setYRot(yaw);
+		one.setYHeadRot(yaw);
+		one.setYBodyRot(yaw);
+		p.level().addFreshEntity(one);
+		return one;
+	}
+
+	/** Four of them on their way: from the side, from behind and towards us. */
+	private void walk(EntityType<? extends Trooper> type, String name) {
+		view(CameraType.FIRST_PERSON, 180, 2);
+		List<Trooper> all = new java.util.ArrayList<>();
+		server(p -> {
+			reset(p);
+			for (int i = 0; i < 4; i++) all.add(stand(p, type, new double[]{-3.4, 2.6, 0.7, 2.2}[i], new double[]{0, -1.8, 0.6, -2.6}[i], new float[]{-90, 90, 180, 0}[i], i));
+		});
+		command("tp @a 60.5 " + y + " 2.8 180 7");
+		ctx.waitTicks(5);
+		for (int i = 0; i < 12; i++) {
+			server(p -> all.forEach(one -> {
+				double yaw = Math.toRadians(new float[]{-90, 90, 180, 0}[all.indexOf(one)]);
+				one.setNoAi(false);
+				one.getMoveControl().setWantedPosition(one.getX() - 3 * Math.sin(yaw), one.getY(), one.getZ() + 3 * Math.cos(yaw), 1);
+			}));
+			ctx.waitTicks(1);
+		}
+		picture(name);
+		clear();
+	}
+
+	private void crowd(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> who, String name, int ticks, int pitch) {
+		view(CameraType.FIRST_PERSON, 180, pitch);
+		server(p -> {
+			reset(p);
+			who.accept(p);
+		});
+		command("tp @a 60.5 " + y + " 2.8 180 " + (pitch + 5));
+		ctx.waitTicks(ticks);
+		picture(name);
+		clear();
+	}
+
+	private void clear() {
+		server(p -> p.level().getEntitiesOfClass(Trooper.class, p.getBoundingBox().inflate(40)).forEach(e -> e.discard()));
+		ctx.waitTicks(2);
 	}
 
 	private void picture(String name) {

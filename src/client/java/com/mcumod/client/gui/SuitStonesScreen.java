@@ -66,9 +66,9 @@ public class SuitStonesScreen extends Screen {
 			Component state = Component.translatable("screen.mcu.stone_" + (set ? "set" : carried ? "carried" : "missing"));
 			g.text(font, state, x + WIDTH - 10 - font.width(state), line + 7, set ? GOLD : carried ? Sheet.WHITE : Sheet.SOFT);
 		}
-		Component key = McuKeyMappings.key(ActionSlot.SLOT_6).getTranslatedKeyMessage();
 		g.centeredText(font, Component.translatable("screen.mcu.suit_stones_hint"), width / 2, y + HEIGHT - 28, Sheet.SOFT);
-		g.centeredText(font, Component.translatable("screen.mcu.suit_stones_key", key), width / 2, y + HEIGHT - 16, Sheet.SOFT);
+		McuKeyMappings.crouching(player, NanoGauntlet.ID).ifPresent(key -> g.centeredText(font,
+				Component.translatable("screen.mcu.suit_stones_key", key.getTranslatedKeyMessage()), width / 2, y + HEIGHT - 16, Sheet.SOFT));
 	}
 
 	private static void toggle(int stone) {
@@ -85,7 +85,7 @@ public class SuitStonesScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (McuKeyMappings.key(ActionSlot.SLOT_6).matches(event) || McuKeyMappings.key(ActionSlot.SLOT_5).matches(event)) {
+		if (McuKeyMappings.crouching(minecraft.player, NanoGauntlet.ID).filter(key -> key.matches(event)).isPresent() || McuKeyMappings.key(ActionSlot.SLOT_5).matches(event)) {
 			onClose();
 			return true;
 		}

@@ -65,6 +65,7 @@ public final class PantherTactics {
 
 	private static final Map<ServerPlayer, Hunt> HUNTS = new WeakHashMap<>();
 	private static final Map<LivingEntity, Wound> WOUNDS = new WeakHashMap<>();
+	private static boolean bleeding;
 
 	private PantherTactics() {
 	}
@@ -183,13 +184,23 @@ public final class PantherTactics {
 			// It neither pushes nor shields from the next blow.
 			Vec3 speed = victim.getDeltaMovement();
 			boolean told = victim.syncVelocity;
-			Combat.burn(victim, level, victim.damageSources().indirectMagic(wound.by(), wound.by()), victim instanceof Player ? 0.5f : 1f);
+			bleeding = true;
+			try {
+				Combat.burn(victim, level, victim.damageSources().indirectMagic(wound.by(), wound.by()), victim instanceof Player ? 0.5f : 1f);
+			} finally {
+				bleeding = false;
+			}
 			victim.damageCooldownTime = 0;
 			victim.setDeltaMovement(speed);
 			victim.syncVelocity = told;
 			level.sendParticles(new DustParticleOptions(0x8E0F1C, 1f), victim.getX(), victim.getY() + victim.getBbHeight() * 0.6, victim.getZ(), 8, victim.getBbWidth() * 0.25, 0.2, victim.getBbWidth() * 0.25, 0);
 		}
 		return now >= wound.until();
+	}
+
+	/** While an old wound bleeds: it is owed to its hunter, but it is no blow of theirs. */
+	public static boolean isBleeding() {
+		return bleeding;
 	}
 
 	/** Off the ground and off any wall, a hunter leaps once more. */

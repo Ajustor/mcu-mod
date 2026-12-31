@@ -1,0 +1,10 @@
+{
+  "side": "hydra",
+  "giver": "strucker",
+  "kind": "sabotage",
+  "rank": 0,
+  "where": "mcu:shield_outpost",
+  "met": [{"who": "mcu:shield_agent", "each": 1}, {"who": "mcu:shield_agent", "count": 2, "each": 1, "wave": 1}],
+  "experience": 120,
+  "rewards": [{"item": "mcu:titanium_ingot", "count": 4}, {"item": "mcu:tesseract_cell", "count": 3}]
+}
