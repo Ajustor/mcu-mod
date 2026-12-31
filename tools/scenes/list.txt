@@ -277,8 +277,13 @@ planets:nidavellir          300   13  finished  space    -
 planets:titan               300   13  finished  space    -
 titan                       540   27  finished  space    -
 svartalf:land               420    8  finished  space    -
-svartalf:monolith           480   16  finished  space    -
+svartalf:monolith           480   15  finished  space    -
 svartalf:wreck              360    7  finished  space    -
+malekith:arrival            600   18  finished  space    -
+malekith:phase1             600   14  finished  space    -
+malekith:phase2             720   20  finished  space    -
+malekith:defeat             720   19  finished  space    -
+malekith:leave              720   16  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   19  -         space    -

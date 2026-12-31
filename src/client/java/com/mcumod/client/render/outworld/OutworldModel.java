@@ -5,6 +5,7 @@ import com.mcumod.client.render.outworld.OutworldRenderer.State;
 import com.mcumod.client.render.outworld.Stance.Turn;
 import com.mcumod.phases.phase3.entity.Outworlder;
 import com.mcumod.phases.phase3.morag.Sakaaran;
+import com.mcumod.phases.phase3.svartalfheim.MalekithRules;
 import com.mcumod.phases.story.entity.Trooper;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -32,6 +33,10 @@ final class OutworldModel extends HumanoidModel<State> {
 	// Malekith has only his hands.
 	private static final Stance CASTS = new Stance(new Turn(-1.50f, -0.25f, 0.10f), new Turn(-0.40f, 0, -0.60f), Turn.NONE, 0, 0),
 			GATHERS = new Stance(new Turn(-2.3f, 0.50f, 0.60f), new Turn(-0.60f, -0.40f, 0), Turn.NONE, 0.5f, 0), SWEEPS = new Stance(new Turn(-1.25f, -0.90f, 0), new Turn(0.50f, 0, -0.60f), Turn.NONE, -0.45f, 0.15f);
+	// The same hand on its way back; both up, then down to the ground; closed on himself; both towards what he calls.
+	private static final Stance BACKHAND = new Stance(new Turn(-1.6f, -1.1f, 0), new Turn(-0.30f, 0, -0.30f), Turn.NONE, -0.6f, 0.05f), BACKSWEEP = new Stance(new Turn(-1.35f, 0.80f, 0.20f), new Turn(0.35f, 0, -0.40f), Turn.NONE, 0.45f, 0.15f),
+			LIFTS = new Stance(new Turn(-2.5f, 0.25f, 0.35f), new Turn(-2.5f, -0.25f, -0.35f), Turn.NONE, 0, -0.10f), PRESSES = new Stance(new Turn(-0.75f, 0.10f, 0.30f), new Turn(-0.75f, -0.10f, -0.30f), Turn.NONE, 0, 0.45f),
+			FOLDS = new Stance(new Turn(-0.95f, -0.75f, 0), new Turn(-0.95f, 0.75f, 0), Turn.NONE, 0, 0.20f), DRAWS = new Stance(new Turn(-1.75f, 0.35f, 0.15f), new Turn(-1.75f, -0.35f, -0.15f), Turn.NONE, 0, -0.12f);
 	private static final Stance BEATEN = new Stance(new Turn(-0.45f, 0, 0.15f), new Turn(-0.65f, 0, -0.10f), SABRE, 0, 0.45f);
 
 	private final Look look;
@@ -91,6 +96,15 @@ final class OutworldModel extends HumanoidModel<State> {
 		return switch (state.action) {
 			case Trooper.AIM -> rest.to(aimed(state.rifle), in);
 			case Outworlder.STRIKE -> Stance.blow(state.time, Outworlder.STRIKE_SIGN, Outworlder.STRIKE_LASTS, rest, raised(state.rifle), struck(state.rifle));
+			case MalekithRules.CUTS -> cuts(state, rest);
+			case MalekithRules.SINGULARITY -> rest.to(aimed(false), in);
+			case MalekithRules.WAVES, MalekithRules.UPHEAVAL -> {
+				int sign = state.action == MalekithRules.WAVES ? MalekithRules.WAVE_SIGN : MalekithRules.UPHEAVAL_SIGN;
+				yield state.time < sign ? rest.to(LIFTS, Stance.smooth(state.time / (sign * 0.6f))) : LIFTS.to(PRESSES, Stance.smooth((state.time - sign) / 5));
+			}
+			case MalekithRules.LANCES -> rest.to(LIFTS, Stance.smooth(state.time / 14));
+			case MalekithRules.BLINK -> rest.to(FOLDS, in);
+			case Trooper.AWAKEN -> rest.to(DRAWS, in * (1 - Stance.smooth((state.time - 48) / 12)));
 			case Trooper.STAGGER, Trooper.DAZED -> {
 				head.xRot = Mth.lerp(in, head.xRot, 0.6f);
 				yield rest.to(state.rifle ? LOWERED : BEATEN, in);
@@ -115,6 +129,17 @@ final class OutworldModel extends HumanoidModel<State> {
 		Stance to = gun ? AIMED : look == Look.DARK_ELF ? GUARD : look == Look.KORATH ? CROSSED : CASTS;
 		if (to == CROSSED || to == GUARD) return to;
 		return new Stance(to.right().plus(head.xRot, head.yRot, 0), to.left(), gun ? to.held().plus(head.xRot, head.yRot, 0) : to.held(), to.twist(), to.bend());
+	}
+
+	/** One blow after the other, each from the side where the last one ended. */
+	private Stance cuts(State state, Stance rest) {
+		int every = MalekithRules.CUT_AGAIN, count = MalekithRules.cuts(state.aether);
+		float since = Math.max(0, state.time - (MalekithRules.CUT_SIGN - every));
+		int row = (int) (since / every);
+		if (row >= count) return (count % 2 == 1 ? SWEEPS : BACKSWEEP).to(rest, Stance.smooth((since - count * every) / 10));
+		boolean out = row % 2 == 0;
+		Stance from = row == 0 ? rest : out ? BACKSWEEP : SWEEPS;
+		return Stance.blow(since - row * every, every, every * 2, from, out ? GATHERS : BACKHAND, out ? SWEEPS : BACKSWEEP);
 	}
 
 	private Stance raised(boolean gun) {

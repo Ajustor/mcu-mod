@@ -3,13 +3,13 @@ package com.mcumod.client.render.outworld;
 import com.mcumod.McuMod;
 import com.mcumod.client.render.SuitModelLoader;
 import com.mcumod.client.render.hela.Glow;
-import com.mcumod.phases.phase3.entity.Outworlder;
 import com.mcumod.phases.phase3.morag.Korath;
 import com.mcumod.phases.phase3.morag.MoragEntities;
 import com.mcumod.phases.phase3.morag.Sakaaran;
 import com.mcumod.phases.phase3.svartalfheim.DarkElf;
 import com.mcumod.phases.phase3.svartalfheim.Malekith;
 import com.mcumod.phases.phase3.svartalfheim.SvartalfEntities;
+import com.mcumod.phases.story.entity.Trooper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -23,7 +23,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 
 /** Korath and the soldiers of Morag, Malekith and his: bodies made like the suits, with pieces that move by themselves (tools/morag_bodies.py, svartalf_bodies.py). */
-public final class OutworldRenderer extends HumanoidMobRenderer<Outworlder, OutworldRenderer.State, OutworldModel> {
+public final class OutworldRenderer extends HumanoidMobRenderer<Trooper, OutworldRenderer.State, OutworldModel> {
 
 	/** Whose body, in which folder its pictures are, and how tall they stand beside a player. */
 	enum Look {
@@ -67,7 +67,7 @@ public final class OutworldRenderer extends HumanoidMobRenderer<Outworlder, Outw
 		}));
 	}
 
-	private static void register(EntityType<? extends Outworlder> type, Look look) {
+	private static void register(EntityType<? extends Trooper> type, Look look) {
 		ModelLayerRegistry.registerModelLayer(look.layer, () -> SuitModelLoader.loadMoving(look.id));
 		EntityRendererRegistry.register(type, context -> new OutworldRenderer(context, look));
 	}
@@ -77,6 +77,7 @@ public final class OutworldRenderer extends HumanoidMobRenderer<Outworlder, Outw
 		register(MoragEntities.SAKAARAN, Look.SAKAARAN);
 		register(SvartalfEntities.MALEKITH, Look.MALEKITH);
 		register(SvartalfEntities.DARK_ELF, Look.DARK_ELF);
+		DarkMatterRenderers.register();
 	}
 
 	@Override
@@ -85,7 +86,7 @@ public final class OutworldRenderer extends HumanoidMobRenderer<Outworlder, Outw
 	}
 
 	@Override
-	public void extractRenderState(Outworlder one, State state, float partialTick) {
+	public void extractRenderState(Trooper one, State state, float partialTick) {
 		super.extractRenderState(one, state, partialTick);
 		state.action = one.action();
 		state.time = one.actionTime() + partialTick;

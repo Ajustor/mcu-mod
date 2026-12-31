@@ -87,6 +87,7 @@ public final class SvartalfGenerator extends FlatLevelSource {
 				case POD -> Blocks.TINTED_GLASS.defaultBlockState();
 				case WINDOW -> Blocks.STAINED_GLASS.pick(DyeColor.GRAY).defaultBlockState();
 				case SHIP_LAMP -> Blocks.SEA_LANTERN.defaultBlockState();
+				case GLIM -> Blocks.SOUL_LANTERN.defaultBlockState();
 			};
 		}
 	}

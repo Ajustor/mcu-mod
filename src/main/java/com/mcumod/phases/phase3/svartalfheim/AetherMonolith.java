@@ -204,12 +204,14 @@ final class AetherMonolith {
 			if (z == HALL_SOUTH && side % 3 == 0 && side < 8 && f <= 12 - side) return f == 12 - side ? Mat.SIGN : f % 4 == 3 ? Mat.VEIN : f % 2 == 0 ? Mat.STONE : Mat.BRICK;
 			return f == 0 && side == 5 && z % 3 == 0 && hash(x, z, 75) < 0.6 ? Mat.CLOTH : Mat.AIR;
 		}
+		if (z >= ENTRY_NORTH && z < DOOR && side == ENTRY - 1 && (z == -19 || z == -13) && f == 0) return Mat.CANDLES;
 		if (z >= ENTRY_NORTH && z < DOOR && side == ENTRY && (z == -19 || z == -13) && f <= 5) return f == 5 ? Mat.SIGN : Mat.STONE;
 		if (side < SIDE_IN || z < SIDE_NORTH) return Mat.AIR;
 		if (x < 0) { // three of theirs, who stayed
 			boolean tomb = side >= 13 && side <= 16 && Math.floorMod(z, 3) != 0 && z > SIDE_NORTH && z < SIDE_SOUTH;
 			return tomb && f == 0 ? Mat.STONE : tomb && f == 1 && side < 16 && !(z < -18 && side < 15) ? Mat.SLAB : side == 17 && f == 0 && Math.floorMod(z, 3) == 1 ? Mat.CANDLES : Mat.AIR;
 		}
+		if (f == 0 && side == SIDE_OUT - 1 && (z == SIDE_NORTH + 1 || z == SIDE_SOUTH - 1)) return Mat.CANDLES;
 		// The nine worlds once more, one stone for each: theirs is the one in the middle.
 		if (side == 14 && z >= SIDE_NORTH + 1 && z <= SIDE_SOUTH - 1) {
 			int which = z + 17, tall = 3 - Math.abs(which);

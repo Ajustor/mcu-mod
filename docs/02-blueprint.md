@@ -625,6 +625,11 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Place du combat** : `Svartalfheim.FIELD`, au sud de la pierre ; `SvartalfPlan.FIELD` blocs autour sont plats et vides, sur `FIELD_HIGH` de haut.
 - **Éther** (`Aether`, réponses dans `AetherRules`) : l'autel ne donne que ce que `UniqueStones` dit libre, une orbe le reçoit. Perdu, il y revient, et la lumière de la salle avec lui, jamais sous les yeux de quelqu'un.
 - **Pour son gardien** : `Aether.onApproach` appelle quand quelqu'un arrive près de la pierre (à nouveau s'il est parti, mort ou déconnecté ; rien n'est sauvegardé), `Aether.guard` refuse l'Éther tant qu'il est debout.
+- **Combat de Malekith** (`AetherWatch`, sauvegardé avec ce monde ; scène `malekith`, `MCU_PART=arrival|phase1|phase2|defeat|leave`) : quatre moments, `COMES`, `FIGHT`, `FALLEN`, `LEAVES`, dont `WatchRules` (pur, testé) décide. Seul `FIGHT` reprend après un redémarrage ; tout autre moment s'efface, ceux qui en étaient aussi.
+  - **La pierre n'est jamais à lui** : `drawn` dit seulement qu'on la voit sur lui et plus sur l'autel (`Aether.shows`). `UniqueStones` continue de la dire à personne, il n'y a donc rien à perdre ni à doubler.
+  - `Malekith` est un `StoryBoss` ; `MalekithRules` (pur, testé) a tous les nombres et le chemin du vaisseau, dont un test vérifie qu'il ne traverse rien. `DarkCruiser` est au-dessus du terrain dès le début, seule son image vient de loin ; `Lift` fait descendre et remonter ceux qui sont dans sa lumière.
+  - `DarkSphere` attire : chaque jeu y attire son propre joueur, le serveur les autres. `DarkLance` montre sa marque, puis sort. Ni l'un ni l'autre, ni le vaisseau, ne sont enregistrés.
+  - Pour essayer : `/mcu malekith start|stop`, sur place, même s'il a déjà été battu. Vaisseau, lance et marques : `tools/dark_matter.py`.
 - **Sentinelle** (`Role.SENTINEL`, l'allure des gardes d'Asgard) : à l'arrivée, elle ouvre le choix de destinations.
 - Ciel, autel, butin et données du monde : `tools/gen_svartalfheim.py` ; le vent dans `tools/gen_sounds.py`.
 
@@ -819,6 +824,7 @@ Paquet `phases/thanos`, rendu `render/thanos`, textes `ThanosTexts` (missions de
 Paquets `phases/phase3/morag` (`Korath`, `Sakaaran`, `MoragEntities`) et `phases/phase3/svartalfheim` (`Malekith`, `DarkElf`, `SvartalfEntities`), rendu `render/outworld`, textes `OutworldTexts`, dessins `tools/morag_bodies.py` et `tools/svartalf_bodies.py` (aperçus `build/morag.png`, `build/svartalf.png`). Scène `portraits:outworld` : des images à regarder.
 
 - `Outworlder` : un `Trooper` qui n'est ni d'HYDRA ni du S.H.I.E.L.D. et ne connaît que les siens (`isKin`). Il marche, vise (`AIM`) et frappe (`STRIKE`, le coup porte à `STRIKE_SIGN`) quand on le lui dit ; il n'a ni cible ni butin, et n'apparaît nulle part de lui-même.
+- `OutworldSoldier` : un soldat qui se bat, à la lame (`StrikeGoal`) ou au fusil (`rifle()` : bouche du canon, temps de visée, portée, dégâts). Le tir part de la bouche de l'arme dessinée : `Barrel` la donne, et `BarrelTest` la compare au modèle.
 - Ce qui change à l'image est synchronisé : `Korath.draw` (lames en main, fusil dans le dos), `Malekith.setAether`, `DarkElf.arm` (fusil ou lame ; ces deux derniers sont enregistrés). Le casque d'un Sakaarien vient de son identifiant.
 - **Pièces mobiles** : le fichier d'un corps a une liste `moving`, faite par `tools/moving_bodies.py` et lue par `SuitModelLoader.loadMoving` : un nom, la partie qui la porte, un point d'attache. Les armes en sont, il n'y a donc pas d'objet à donner. Un fusil pend de la racine : il tourne seul, et `Stance` (pur et testé) amène la main gauche sous le canon.
 

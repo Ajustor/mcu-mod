@@ -308,4 +308,20 @@ class SvartalfPlanTest {
 		for (int s = 0; s < 24; s += 8) out |= (int) ((a >> s & 255) * (1 - t) + (b >> s & 255) * t) << s;
 		return out;
 	}
+
+	/** Enough of them to see where one goes, not enough to light it all. */
+	@Test
+	void aFewLowLightsStillBurnInTheWrecks() {
+		int lying = 0, standing = 0;
+		for (int x = -190; x < 130; x++) for (int z = -10; z < 230; z++) {
+			SvartalfPlan.Column column = SvartalfPlan.column(x, z);
+			for (int y = SvartalfPlan.LOWEST + 1; y <= column.top(); y++) if (column.at(y) == SvartalfPlan.Mat.GLIM) {
+				assertTrue(!column.at(y - 1).open(), "it stands on something");
+				if (x < 0) lying++;
+				else standing++;
+			}
+		}
+		assertTrue(lying >= 4 && lying <= 16, lying + " in the two that lie");
+		assertTrue(standing >= 2 && standing <= 6, standing + " in the one that stands");
+	}
 }

@@ -159,6 +159,7 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("infinity_gauntlet", vibranium, Phase2Items.INFINITY_GAUNTLET, AdvancementType.CHALLENGE, has(Phase2Items.INFINITY_GAUNTLET));
 		add("soul_stone", vibranium, Phase2Items.SOUL_STONE, AdvancementType.CHALLENGE, has(Phase2Items.SOUL_STONE));
 		AdvancementHolder dark = add("svartalfheim", vibranium, Items.BASALT, AdvancementType.TASK, ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(com.mcumod.phases.phase3.svartalfheim.Svartalfheim.KEY));
+		add("malekith", dark, Items.NETHERITE_SCRAP, AdvancementType.CHALLENGE, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance())); // see AetherWatch.beaten
 		add("aether", dark, Phase2Items.AETHER_VESSEL, AdvancementType.GOAL, has(Phase2Items.AETHER_VESSEL));
 	}
 

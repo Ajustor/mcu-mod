@@ -41,6 +41,7 @@ public final class McuSounds {
 
 	/** Over the ash of the dark world. A loop, asked for by its biome. */
 	public static final SoundEvent SVARTALF_WIND = add("svartalf_wind");
+	public static final SoundEvent DARK_SHIP = add("dark_ship"), DARK_MATTER = add("dark_matter");
 
 	private McuSounds() {
 	}

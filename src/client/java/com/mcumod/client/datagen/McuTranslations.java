@@ -640,6 +640,8 @@ final class McuTranslations {
 		add("message.mcu.aether_sealed", "The Aether goes into the orb", "L'Éther entre dans l'orbe");
 		add("message.mcu.aether_bare", "The Aether is on you: contain it, quickly", "L'Éther est sur vous : confinez-le, vite");
 		add("subtitles.mcu.svartalf_wind", "Wind over the ash", "Vent sur la cendre");
+		add("subtitles.mcu.dark_ship", "A ship of the Dark Elves passes", "Un vaisseau des Elfes noirs passe");
+		add("subtitles.mcu.dark_matter", "Dark matter opens", "La matière noire s'ouvre");
 		add("message.mcu.vormir_caught", "You wake up in the shallow water of Vormir", "Vous vous réveillez dans l'eau peu profonde de Vormir");
 		add("message.mcu.altar_nobody", "A soul for a soul. No tamed animal of yours is near", "Une âme pour une âme. Aucun animal apprivoisé par vous n'est près d'ici");
 		add("message.mcu.altar_price", "%s would die for good. Crouch and use the altar, empty-handed, to accept", "%s mourrait pour de bon. Accroupissez-vous et utilisez l'autel, mains vides, pour accepter");
@@ -1073,6 +1075,7 @@ final class McuTranslations {
 		advancement("infinity_gauntlet", "Perfectly Balanced", "Parfaitement équilibré", "Forge the Infinity Gauntlet in Nidavellir", "Forgez le gant de l'Infini à Nidavellir");
 		advancement("soul_stone", "A Soul for a Soul", "Une âme pour une âme", "Pay the price of the Soul Stone on Vormir", "Payez le prix de la pierre de l'Âme sur Vormir");
 		advancement("aether", "Older Than the Universe", "Plus ancien que l'univers", "Seal the Aether, under the split stone of the Dark Elves", "Confinez l'Éther, sous la pierre fendue des Elfes noirs");
+		advancement("malekith", "The Dark World", "Le monde des ténèbres", "Beat Malekith, who keeps the Aether", "Battez Malekith, le gardien de l'Éther");
 		advancement("svartalfheim", "Before There Was Light", "Avant la lumière", "Follow the Bifrost to the world of the Dark Elves", "Suivez le Bifrost jusqu'au monde des Elfes noirs");
 	}
 }
