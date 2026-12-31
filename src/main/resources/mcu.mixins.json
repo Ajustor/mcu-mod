@@ -18,6 +18,7 @@
 		"ConsumableMixin",
 		"AboardMixin",
 		"ShoulderMixin",
+		"CraftingMenuMixin",
 		"EntityUnloadMixin",
 		"MobMixin",
 		"NaturalSpawnerMixin",

@@ -152,7 +152,7 @@ public final class SuitModelLoader {
 	}
 
 	/** What a suit has besides a humanoid's limbs: one part of its file, around the origin. */
-	static LayerDefinition loadLimb(String id, String limb, boolean mirror) {
+	public static LayerDefinition loadLimb(String id, String limb, boolean mirror) {
 		JsonObject json = read("/assets/mcu/suit_models/" + id + ".json");
 		MeshDefinition mesh = new MeshDefinition();
 		int index = 0;

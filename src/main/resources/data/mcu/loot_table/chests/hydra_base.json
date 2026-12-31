@@ -12,6 +12,16 @@
    ]
   },
   {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "mcu:falcon_plans",
+     "weight": 1
+    }
+   ]
+  },
+  {
    "rolls": {
     "type": "minecraft:uniform",
     "min": 4,

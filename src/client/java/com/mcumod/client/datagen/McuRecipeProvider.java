@@ -132,6 +132,11 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("A A").pattern(" H ").pattern("A A")
 						.define('A', OctopusItems.MECHANICAL_ARM).define('H', OctopusItems.HARNESS)
 						.unlockedBy("has_mechanical_arm", has(OctopusItems.MECHANICAL_ARM)), "octopus_arms");
+				// Only for whoever has read the plans, see FalconPlans.
+				save(shaped(RecipeCategory.COMBAT, com.mcumod.phases.falcon.FalconItems.WINGS)
+						.pattern("TTT").pattern("EHE").pattern("T#T")
+						.define('T', Phase1Items.TITANIUM_INGOT).define('E', Phase1Items.REPULSOR_EMITTER).define('H', OctopusItems.HARNESS).define('#', StarkItems.ADVANCED_CIRCUIT)
+						.unlockedBy("has_falcon_plans", has(com.mcumod.phases.falcon.FalconItems.PLANS)), "falcon_wings");
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.PLATFORM)
 						.pattern("TGT").pattern("I#I").pattern("BWB")
 						.define('T', Items.PISTON).define('G', Items.GLASS).define('I', Items.IRON_INGOT)

@@ -102,6 +102,7 @@ public final class McuNetworking {
 			}
 			explain(player, result);
 			Octopus.explain(player, payload.slot(), result);
+			com.mcumod.phases.falcon.Falcon.explain(player, payload.slot(), result);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ReleaseSlotPayload.TYPE, (payload, context) -> {
 			if (!payload.slot().isKey()) return;

@@ -3,6 +3,7 @@
 Outputs:
     assets/mcu/suit_models/falcon_wings.json           boxes by part
     assets/mcu/textures/entity/suit/falcon_wings.png, _emissive.png
+    the same for redwing: the drone, "body", and "pistol", in a closed right hand
 Units are model pixels. The pack is around the neck, like a chestplate. A segment starts at its joint and goes towards -x, the right of whoever wears
 it; the left ones are the same in a mirror. INNER and MIDDLE are how long the first two are: the next joint is at their end.
 Usage: python tools/gen_falcon.py      -> build/falcon.png too: open, half open and folded
@@ -71,6 +72,25 @@ def worn():
     ]
 
 
+def redwing():
+    """The drone: a fuselage with an eye, swept wings, two fins, and a jet; its nose towards -z."""
+    dg, dr = seam(GREY), seam(RED)
+    hull = panel(GREY, top=[line(dg, (0, 2.5), (2, 2.5)), line(RED, (1, 3), (1, 7.5), 0.28), rect(DARK, 0.5, 0.5, 1.5, 2)], sides=[line(dg, (0, 0.8), (8, 0.8))], front=[("disc", DARK, 1, 0.75, 0.6), ("disc", CYAN, 1, 0.75, 0.32)], back=[("disc", DARK, 1, 0.75, 0.65), ("disc", CYAN, 1, 0.75, 0.42)])
+    wing = panel(RED, top=[line(dr, (0, 1), (5, 1)), rect(GREY, 0, 2, 5, 3), line(dr, (2.5, 0), (2.5, 2))], bottom=[line(dr, (0, 1), (5, 1))])
+    tip = panel(GREY, top=[rect(RED, 0, 0, 2.5, 0.7)])
+    return [Box("body", -1, -0.75, -4, 2, 1.5, 8, hull), Box("body", -0.5, -1.1, -1, 1, 0.5, 4, panel(DARK)), Box("body", -0.5, -0.4, -5, 1, 1, 1, panel(DARK, front=[("disc", CYAN, 0.5, 0.5, 0.3)])),
+            *pair("body", -5.8, -0.3, -1.4, 5, 0.5, 3, wing, rot=(0, 24, 0)), *pair("body", -8.0, -0.3, 0.8, 2.5, 0.5, 2, tip, rot=(0, 24, 0)),
+            *pair("body", -1.6, -2.2, 2.2, 0.5, 2, 1.5, panel(RED, sides=[line(dr, (0, 0.6), (1.5, 0.6))]), rot=(0, 0, -16))]
+
+
+def pistol():
+    """Short, square, its barrel along the arm and its magazine in front of the fist."""
+    dd = seam(DARK)
+    body = panel(DARK, around=[line(shade(DARK, 1.7), (0, 1), (1.5, 1), 0.08), line(dd, (0, 3), (1.5, 3)), line(dd, (0, 4.4), (1.5, 4.4))])
+    return [Box("pistol", -1.75, 8, -3.6, 1.5, 6, 1.5, body), Box("pistol", -1.5, 14, -3.35, 1, 1.5, 1, panel(STEEL, bottom=[("disc", DARK, 0.5, 0.5, 0.32)])),
+            Box("pistol", -1.5, 11.6, -2.2, 1, 1.5, 3, panel(STEEL, around=[line(seam(STEEL), (0, 0.7), (3, 0.7))])), Box("pistol", -1.5, 9, -2.2, 1, 1.5, 2, panel(DARK))]
+
+
 # Degrees around z of each segment from the one before; how far behind their joint they are, and one behind the other; how much of the blades is out.
 POSES = {"open": ((14, -6, -8), 0.0, 0.0, 1.0), "half": ((-28, 52, -40), 0.6, 0.5, 0.6), "folded": ((-86, 175, -177), 1.7, 1.15, 0.0)}
 ROOT = {"inner": 2.4, "middle": 2.4, "outer": 1.9}         # where the blades come out from under their cover
@@ -117,24 +137,29 @@ def preview(boxes):
     Image.fromarray(np.concatenate(rows)).save(g.ROOT / "build" / "falcon.png")
 
 
-def main():
-    g.PIVOTS.update({part: [(0, 0, 1)] for part in ("pack", *ROOT, *(f"{name}_blades" for name in ROOT))})
-    boxes = worn() + wings()
+def write(name, boxes):
     height, res = pack(boxes), g.PX * SCALE
-    g.paint_boxes(NAME, boxes)
+    g.paint_boxes(name, boxes)
     art = np.zeros((height * res, ATLAS_W * res, 4), np.uint8)
     for b in boxes:
         for face, area in b.faces().items():
             u, v, tex = int((area[0] + b.uv[0]) * res), int((area[1] + b.uv[1]) * res), b.tex[face]
             art[v:v + tex.shape[0], u:u + tex.shape[1]] = tex
     folder = ASSETS / "textures" / "entity" / "suit"
-    Image.fromarray(art).save(folder / f"{NAME}.png", optimize=True)
-    Image.fromarray(np.where((art == CYAN).all(-1)[..., None], art, 0).astype(np.uint8)).save(folder / f"{NAME}_emissive.png", optimize=True)
+    Image.fromarray(art).save(folder / f"{name}.png", optimize=True)
+    Image.fromarray(np.where((art == CYAN).all(-1)[..., None], art, 0).astype(np.uint8)).save(folder / f"{name}_emissive.png", optimize=True)
     parts = {}
     for b in boxes:
         parts.setdefault(b.part, []).append(b.to_json())
-    (ASSETS / "suit_models" / f"{NAME}.json").write_text(json.dumps({"texture_size": [ATLAS_W, height], "slots": {"chest": parts}}, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print(NAME, len(boxes), "boxes, atlas", ATLAS_W, "x", height)
+    (ASSETS / "suit_models" / f"{name}.json").write_text(json.dumps({"texture_size": [ATLAS_W, height], "slots": {"chest": parts}}, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(name, len(boxes), "boxes, atlas", ATLAS_W, "x", height)
+
+
+def main():
+    g.PIVOTS.update({part: [(0, 0, 1)] for part in ("pack", "body", "pistol", *ROOT, *(f"{name}_blades" for name in ROOT))})
+    boxes = worn() + wings()
+    write(NAME, boxes)
+    write("redwing", redwing() + pistol())
     preview(boxes)
 
 

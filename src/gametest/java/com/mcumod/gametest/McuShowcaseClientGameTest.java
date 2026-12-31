@@ -159,6 +159,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			BaseCreateScenes.play(ctx);
 			return;
 		}
+		if ("falcon".equals(Played.scene())) {
+			FalconScenes.play(ctx, Played.part("flight"));
+			return;
+		}
 		if ("octopus".equals(Played.scene())) {
 			OctopusScenes.play(ctx);
 			return;

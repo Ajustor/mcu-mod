@@ -26,6 +26,7 @@ d33fd9e48cb7c40a837742053201d689bc248a54 data/mcu/advancement/recipes/combat/bla
 e75c9563be16b9339d7885aa072ff669a468926b data/mcu/advancement/recipes/combat/captain_america_chestplate.json
 30e3879d7e0e058440edf5df9855de47e021d1c8 data/mcu/advancement/recipes/combat/captain_america_helmet.json
 78477accb988041f182188c502d45ae93481695e data/mcu/advancement/recipes/combat/captain_america_leggings.json
+b09fe8c8db2678ba198006055d8594439ec5def7 data/mcu/advancement/recipes/combat/falcon_wings.json
 f9587fec2849b1dc5e473e35e0b00fd0de4cc78b data/mcu/advancement/recipes/combat/icer.json
 3059ae4bd200117499037d18d008d9e97d7be1b5 data/mcu/advancement/recipes/combat/iron_spider_boots.json
 fb6f6092e02ba49d04998de4757984c924d277fa data/mcu/advancement/recipes/combat/iron_spider_chestplate.json
@@ -232,6 +233,7 @@ d4fd5ee7dbbdcec744a3407e32a7dbff6902ae4a data/mcu/recipe/captain_america_chestpl
 9e574318ccc3e24580b29e4aae5a4ecedc68b120 data/mcu/recipe/containment_orb.json
 24842b84d793d0a5b052a585631a3d631e1c1c45 data/mcu/recipe/energy_condenser.json
 78177d5a6b4e221acf54fd9853ce484e66c297e9 data/mcu/recipe/energy_condenser_from_star.json
+d9e4b88026b617d881ec8fffa2246344d8d83581 data/mcu/recipe/falcon_wings.json
 818e7cfbb579fc6eade7965f926c046f74da8a35 data/mcu/recipe/fury_pager.json
 549507cd03d572ba5f70e1b57160325397fc9cb7 data/mcu/recipe/gamma_serum.json
 563d79b83b663c4fdec21c6b45d58e26cc303464 data/mcu/recipe/gold_titanium_ingot.json

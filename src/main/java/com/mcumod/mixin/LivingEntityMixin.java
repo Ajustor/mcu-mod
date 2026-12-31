@@ -56,6 +56,12 @@ public abstract class LivingEntityMixin {
 		NanoGauntlet.broken((LivingEntity) (Object) this, broken);
 	}
 
+	/** The wings of the Falcon are no elytra. */
+	@Inject(method = "updateFallFlyingMovement", at = @At("HEAD"), cancellable = true)
+	private void mcu$falcon(Vec3 speed, CallbackInfoReturnable<Vec3> cir) {
+		if ((Object) this instanceof Player player && com.mcumod.phases.falcon.FalconFlight.glides(player)) cir.setReturnValue(com.mcumod.phases.falcon.FalconFlight.step(player, speed));
+	}
+
 	/** Hands that stick make a ladder of any wall. */
 	@Inject(method = "onClimbable", at = @At("HEAD"), cancellable = true)
 	private void mcu$wallCrawl(CallbackInfoReturnable<Boolean> cir) {

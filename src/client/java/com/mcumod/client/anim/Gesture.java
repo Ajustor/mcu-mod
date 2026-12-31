@@ -321,6 +321,10 @@ public enum Gesture {
 		put(LEAP, AntTactics.PASS);
 		put(BOTH, WaspAbilities.STING);
 		put(LEAP, WaspAbilities.DIVE);
+		put(BOTH, com.mcumod.phases.falcon.Falcon.GUNS);
+		put(POINT, com.mcumod.phases.falcon.Falcon.REDWING);
+		put(GUARD, com.mcumod.phases.falcon.Falcon.SHIELD);
+		put(TEMPLE, com.mcumod.phases.falcon.Falcon.JAM);
 	}
 
 	static Gesture of(String ability) {

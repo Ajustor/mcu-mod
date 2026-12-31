@@ -51,6 +51,8 @@ public final class McuTabs {
 			suits("ant_man", "wasp"), List.of("pym_particles"),
 			// Doctor Octopus
 			List.of("octopus_arms", "arm_harness", "mechanical_arm"),
+			// The Falcon
+			List.of("falcon_wings", "falcon_plans"),
 			// Loki
 			List.of("loki_helmet", "loki_dagger", "loki_grimoire", "loki_scepter", "loki_scepter_empty"),
 			// The others: Vision and Ultron, Hela, Thanos and his own, the Guardians in space

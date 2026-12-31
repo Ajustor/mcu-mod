@@ -26,6 +26,8 @@ public class EnergyShot extends ThrowableProjectile {
 
 	/** The way made during this tick, for the client to draw. */
 	public static BiConsumer<EnergyShot, Vec3> trail = (bolt, from) -> { };
+	/** Whose weapons do not answer for now: what they shoot never leaves. */
+	public static java.util.function.Predicate<LivingEntity> silenced = one -> false;
 	private static final int LIFE = 50;
 	private static final int PALE = 0x9FD8FF;
 	private static final EntityDataAccessor<Integer> COLOUR = SynchedEntityData.defineId(EnergyShot.class, EntityDataSerializers.INT);
@@ -59,7 +61,7 @@ public class EnergyShot extends ThrowableProjectile {
 		this.damage = damage;
 		entityData.set(COLOUR, colour);
 		entityData.set(BLAST, blast);
-		level.addFreshEntity(this);
+		if (!silenced.test(owner)) level.addFreshEntity(this);
 		return this;
 	}
 

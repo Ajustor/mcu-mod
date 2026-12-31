@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "mcu:advanced_circuit",
+    "E": "mcu:repulsor_emitter",
+    "H": "mcu:arm_harness",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TTT",
+    "EHE",
+    "T#T"
+  ],
+  "result": {
+    "id": "mcu:falcon_wings"
+  }
+}

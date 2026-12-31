@@ -1,6 +1,7 @@
 package com.mcumod.client.anim;
 
 import com.mcumod.core.network.FlightBoostPayload;
+import com.mcumod.phases.falcon.FalconFlight;
 import com.mcumod.phases.phase1.ability.FlightBoost;
 import com.mcumod.phases.phase1.ability.HoverFlight;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -33,7 +34,7 @@ public final class FastFlight {
 		ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {
 			if (minecraft.isPaused()) return;
 			LocalPlayer player = minecraft.player;
-			push(player, player != null && minecraft.options.keySprint.isDown() && isFast(player) && HoverFlight.isReady(player));
+			push(player, player != null && minecraft.options.keySprint.isDown() && (isFast(player) && HoverFlight.isReady(player) || FalconFlight.glides(player)));
 			if (player != null) steer(minecraft, player);
 		});
 	}

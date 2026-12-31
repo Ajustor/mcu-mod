@@ -5,6 +5,7 @@ Same look as the sheets: shaded shapes with a dark outline, on black. Coordinate
 import math
 
 import numpy as np
+import falcon
 import octopus
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -640,6 +641,7 @@ def draw():
     branches_of_the_runes(new)
     branches_of_the_reactor(new)
     octopus.arms(new)
+    falcon.icons(new)
     green_magic(new)
     branches_of_the_panther(new)
     branches_of_the_spider(new)
@@ -1029,6 +1031,7 @@ def things():
     for x, y in ((13.4, 12.6), (19.4, 18.6)):
         d.path([(x - 1, y - 1), (x + 1, y + 1)], 1.6, gold, flat=True, outline=.4)
     circuits(new)
+    falcon.things(new)
     return {name: d.image() for name, d in out.items()}
 
 

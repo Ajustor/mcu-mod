@@ -70,6 +70,11 @@ public final class FlightBoost {
 		else HELD.remove(player.getUUID());
 	}
 
+	/** Theirs is down: whatever carries them. */
+	public static boolean isHeld(ServerPlayer player) {
+		return HELD.contains(player.getUUID());
+	}
+
 	/** Every tick of one's own game. */
 	public static void own(Player player, boolean held) {
 		own = player == null ? 0 : next(own, held && canPush(player));

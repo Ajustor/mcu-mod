@@ -384,6 +384,7 @@ public class McuModelProvider extends FabricModelProvider {
 						TextureMapping.layer0(new Material(McuMod.id("item/thanos_blade_icon"))), items.modelOutput)))));
 		items.itemModelOutput.accept(OctopusItems.ARMS, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.specialModel(McuMod.id("item/octopus_arms_held"), new com.mcumod.client.render.octopus.ArmsItem.Unbaked()), // tools/gen_octopus.py
 				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(ModelTemplates.FLAT_ITEM.create(OctopusItems.ARMS, TextureMapping.layer0(OctopusItems.ARMS), items.modelOutput)))));
+		for (Item flat : List.of(com.mcumod.phases.falcon.FalconItems.PLANS, com.mcumod.phases.falcon.FalconItems.WINGS)) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM); // tools/drawn_icons/falcon.py
 		for (Item part : List.of(OctopusItems.MECHANICAL_ARM, OctopusItems.HARNESS)) items.generateFlatItem(part, ModelTemplates.FLAT_ITEM);
 		items.generateFlatItem(OutriderItems.AMPLIFIER, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(HelaItems.NECROSWORD, ItemModelUtils.plainModel(McuMod.id("item/necrosword"))); // tools/gen_hela.py

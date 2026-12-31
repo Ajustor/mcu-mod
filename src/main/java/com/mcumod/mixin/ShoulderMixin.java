@@ -3,6 +3,8 @@ package com.mcumod.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mcumod.phases.combo.ShoulderRide;
+import com.mcumod.phases.falcon.FalconFlight;
+import com.mcumod.phases.falcon.WingCatch;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -20,13 +22,14 @@ public class ShoulderMixin {
 	/** It asks whether what one rides is saved with the world: a player is, in a file of his own. */
 	@ModifyExpressionValue(method = "startRiding(Lnet/minecraft/world/entity/Entity;ZZ)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/EntityType;canSerialize()Z"))
 	private boolean mcu$carries(boolean saved, @Local(argsOnly = true) Entity vehicle) {
-		return saved || vehicle instanceof Player carrier && (Object) this instanceof Player rider && ShoulderRide.isBoarding(rider, carrier);
+		return saved || vehicle instanceof Player carrier && (Object) this instanceof Player rider && (ShoulderRide.isBoarding(rider, carrier) || WingCatch.boards(rider));
 	}
 
 	@Inject(method = "positionRider(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V", at = @At("HEAD"), cancellable = true)
 	private void mcu$onTheShoulder(Entity passenger, Entity.MoveFunction move, CallbackInfo ci) {
 		if (!((Object) this instanceof Player carrier) || !(passenger instanceof Player rider)) return;
-		Vec3 at = ShoulderRide.seat(carrier, rider);
+		// Caught in the air, they hang under the wings.
+		Vec3 at = FalconFlight.glides(carrier) ? carrier.position().add(0, -1.2, 0) : ShoulderRide.seat(carrier, rider);
 		move.accept(rider, at.x, at.y, at.z);
 		ci.cancel();
 	}

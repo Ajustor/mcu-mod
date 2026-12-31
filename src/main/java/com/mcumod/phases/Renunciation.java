@@ -134,7 +134,7 @@ public final class Renunciation {
 		for (GearSlot slot : GearSlot.values()) {
 			if (slot == GearSlot.REACTOR) continue;
 			ItemStack worn = Gear.get(player, slot);
-			if (!(worn.getItem() instanceof PathItem item && item.path().equals(path)) && !(path.equals(Octopus.PATH) && worn.is(OctopusItems.ARMS))) continue;
+			if (!(worn.getItem() instanceof PathItem item && item.path().equals(path)) && !(path.equals(Octopus.PATH) && worn.is(OctopusItems.ARMS)) && !(path.equals(com.mcumod.phases.falcon.Falcon.PATH) && worn.is(com.mcumod.phases.falcon.FalconItems.WINGS))) continue;
 			off.add(worn);
 			Gear.set(player, slot, ItemStack.EMPTY);
 		}

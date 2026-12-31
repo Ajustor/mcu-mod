@@ -490,6 +490,8 @@ public final class BodyAnim {
 			lean = (float) Math.toDegrees(Math.asin(Mth.clamp(up.dot(ahead), -1, 1)));
 			roll = (float) Math.toDegrees(Math.atan2(up.dot(new Vec3(-ahead.z, 0, ahead.x)), up.y));
 		}
+		boolean wings = com.mcumod.phases.falcon.FalconFlight.glides(player);
+		if (wings) air = fast = true; // the wings do the work: arms along the body, legs together
 		float[] right = air ? new float[]{fast ? 0.05f : 0.12f, 0f, fast ? 0.07f : 0.16f} : null; // along the body
 		float[] left = air ? new float[]{fast ? 0.05f : 0.12f, 0f, fast ? -0.07f : -0.16f} : null;
 		if (puller != null) {

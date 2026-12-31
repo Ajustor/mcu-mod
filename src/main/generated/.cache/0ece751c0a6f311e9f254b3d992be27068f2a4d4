@@ -138,6 +138,8 @@ ae1da096c7c3663c7c899e47ff42bce9eb4da5e7 assets/mcu/items/dwarven_brick.json
 c9c8bd7678cb349017caa34504d3ec2823985170 assets/mcu/items/energy_condenser.json
 c81a5e100df2f10e505d8363a78f8e8a174ef7f3 assets/mcu/items/eye_of_agamotto.json
 b00c42c96aeb84416b1a0df993339d41b3d3b608 assets/mcu/items/eye_of_agamotto_empty.json
+97d892d564532ba4f69144b55d4982255bb2de66 assets/mcu/items/falcon_plans.json
+cbedf005c177027a2cc2631e8742dd68d9a0b66e assets/mcu/items/falcon_wings.json
 90b818272e46e409b498c949de259fa7242da373 assets/mcu/items/flawed_serum.json
 092d8545594ac54e9b7f8a880b8e9fadf800fdc9 assets/mcu/items/fury_pager.json
 2aff6450189f87fdecca3538c61b55f5fa907e74 assets/mcu/items/gamma_serum.json
@@ -394,6 +396,8 @@ eb59ec1cef5098a4f76ec5fdcf331245407a2df0 assets/mcu/models/item/containment_orb.
 2bc650e5d63aea301bcc6e884de129978ebf6c88 assets/mcu/models/item/energy_condenser.json
 6c4b148767f0da8c2689e4c0e44f188adf484636 assets/mcu/models/item/eye_of_agamotto.json
 d791b728532b4d88bd417cddc0a31e120ec24753 assets/mcu/models/item/eye_of_agamotto_empty.json
+5e5aa5503381faa281a7dac8e69a2afb9b39bef3 assets/mcu/models/item/falcon_plans.json
+f19c8b4dcd4ecf34de7c63f0099a75c390ddd7ea assets/mcu/models/item/falcon_wings.json
 e749054c42a75891ded48e8ecf3a7c996bf13203 assets/mcu/models/item/flawed_serum.json
 d3b4c1dbf5de58156c6ef84c468181b923bdd08b assets/mcu/models/item/fury_pager.json
 a511c950ff73bc8351c436f08999a48f0b9daab9 assets/mcu/models/item/gamma_serum.json

@@ -22,7 +22,7 @@ from sheets import SHEETS  # noqa: E402
 TEX = HERE.parent / "src/main/resources/assets/mcu/textures"
 PATHS = {"iron": "#430E13", "soldier": "#1B2C4C", "thor": "#2A3444", "hulk": "#22331A", "mystic": "#38230F",
          "agent": "#222932", "panther": "#231B3A", "ant": "#35161A", "spider": "#1A2244", "stone": "#241C2E", "vision": "#34141E", "ultron": "#262A30",
-         "loki": "#1C3324", "octopus": "#333A1C"}
+         "loki": "#1C3324", "octopus": "#333A1C", "falcon": "#3A181C"}
 SIZE, ROOM = 32, 30
 # Icons with several candidates: the one to keep, counted from 0 in sheet order. The first one by default.
 PICK = {("gui/ability", "crimson_bands"): 1, ("gui/ability", "nano_switch"): 1,
@@ -46,6 +46,8 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
           **{name: "octopus" for name in ("claw_strike", "claw_grab", "arms_lift", "arms_stow", "long_arms", "claw_ward", "arms_guard", "claw_dig",
                                           "octopus_might", "octopus_battery", "octopus_engineer", "free_arms", "arms_overtime", "mending_arms",
                                           "steel_grip", "steel_embrace", "steel_vice", "living_mace")},
+          **{name: "falcon" for name in ("falcon_guns", "falcon_might", "falcon_flight", "falcon_engines", "redwing", "redwing_eyes", "wing_shield",
+                                         "falcon_winger", "wing_ram", "hard_wings", "wing_catch", "drone_pilot", "redwing_jam", "wide_jam", "second_redwing")},
           **{name: "loki" for name in ("green_bolt", "twin_daggers", "emerald_power", "walking_double", "lasting_lies", "second_self", "vanish", "easy_tricks",
                                        "trickster", "trade_places", "dazzling_doubles", "borrowed_face", "conqueror", "throne_blades", "sharpened_blades", "bent_will")},
           **{name: "panther" for name in ("protector_king", "royal_guard", "royal_weave", "sheltering_burst",

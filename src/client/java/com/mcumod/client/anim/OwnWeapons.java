@@ -83,7 +83,7 @@ public final class OwnWeapons {
 		put(Arms.RIGHT, Move.KICK, NanoSuit.Weapon.CANNON.id, NanoSuit.Weapon.CLAMPS.id);
 		put(Arms.RIGHT, Move.STILL, NanoSuit.Weapon.BLADE.id, NanoSuit.Weapon.SHIELD.id, NanoSuit.Weapon.HAMMER.id, NanoSuit.Weapon.SENTRIES.id, Mark85Weapons.BLADE);
 		put(Arms.LEFT, Move.STILL, Mark85Weapons.SHIELD);
-		put(Arms.BOTH, Move.KICK, Mark85Weapons.BOLTS, Mark85Weapons.BURST, WaspAbilities.STING, Phase2SuitWeapons.SLEEPING_GAS);
+		put(Arms.BOTH, Move.KICK, Mark85Weapons.BOLTS, Mark85Weapons.BURST, WaspAbilities.STING, Phase2SuitWeapons.SLEEPING_GAS, com.mcumod.phases.falcon.Falcon.GUNS);
 		// Fists that strike in turn move by themselves, and the palms of the salvo are told one at a time.
 		put(Arms.BOTH, Move.STILL, Mark45Weapons.BEAM, Mark85Weapons.COLLECTOR, Artillery.SALVO, Hulkbuster.JACKHAMMER);
 		put(Arms.BOTH, Move.IN_TURN, PantherAbilities.CLAWS);

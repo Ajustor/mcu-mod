@@ -345,6 +345,7 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 
 	/** Gauntlet over the first-person arm, worn or about to be. {@code arm} is the vanilla arm, already posed. */
 	public static void renderHand(LocalPlayer me, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right, float partial) {
+		com.mcumod.client.render.falcon.WingsLayer.renderHand(com.mcumod.client.render.falcon.WingsView.frame(me, partial), pose, collector, light, arm, right);
 		for (FlyingSuitPiece piece : me.level().getEntitiesOfClass(FlyingSuitPiece.class, me.getBoundingBox().inflate(2), p -> p.wearerId() == me.getId())) {
 			SuitArmorRenderer suit = of(piece.getItem());
 			if (suit == null || !suit.plated || piece.since(partial) < -REACH) continue;
