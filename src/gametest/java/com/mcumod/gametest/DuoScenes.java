@@ -2748,8 +2748,8 @@ final class DuoScenes {
 			ctx.getInput().holdKey(Keys.SPRINT);
 			ctx.getInput().holdKey(Keys.FORWARD);
 		}
-		double off = 0, jolt = 0, turned = 0;
-		Vec3 last = null, before = null;
+		double off = 0, jolt = 0, beyond = 0, turned = 0;
+		Vec3 last = null, before = null, mount = null, then = null;
 		float yaw = ctx.computeOnClient(mc -> mc.player.getYRot());
 		for (int i = 0; i < 34; i++) {
 			int at = i;
@@ -2757,17 +2757,24 @@ final class DuoScenes {
 			pause(1);
 			double[] now = ctx.computeOnClient(mc -> {
 				Player carrier = host ? mc.player : other(mc), rider = host ? other(mc) : mc.player;
-				return new double[]{rider.position().distanceTo(com.mcumod.phases.combo.ShoulderRide.seat(carrier, rider)), rider.getX(), rider.getY(), rider.getZ(), mc.player.getYRot()};
+				return new double[]{rider.position().distanceTo(com.mcumod.phases.combo.ShoulderRide.seat(carrier, rider)), rider.getX(), rider.getY(), rider.getZ(), mc.player.getYRot(), carrier.getX(), carrier.getY(), carrier.getZ()};
 			});
-			Vec3 place = new Vec3(now[1], now[2], now[3]);
+			Vec3 place = new Vec3(now[1], now[2], now[3]), carried = new Vec3(now[5], now[6], now[7]);
 			off = Math.max(off, now[0]);
 			turned = Math.max(turned, Math.abs(net.minecraft.util.Mth.wrapDegrees(now[4] - yaw)));
-			if (before != null && i > 12) jolt = Math.max(jolt, place.subtract(last).subtract(last.subtract(before)).length());
+			if (before != null && i > 12) {
+				Vec3 leap = place.subtract(last).subtract(last.subtract(before));
+				jolt = Math.max(jolt, leap.length());
+				beyond = Math.max(beyond, leap.subtract(carried.subtract(mount).subtract(mount.subtract(then))).length());
+			}
 			before = last;
 			last = place;
+			then = mount;
+			mount = carried;
 		}
 		check("on the shoulder as it is drawn, all the way (" + off + ")", off < 0.02);
-		check("without a jolt (" + jolt + ")", jolt < 0.45);
+		// On a line that wavers the one who carries him is himself seen to stop and to catch up, like anybody in the air.
+		check("without a jolt (" + jolt + ", " + beyond + " more than whoever carries him)", jolt < 0.45 || !host && Rough.ON && beyond < 0.45);
 		if (!host) check("his view turns with it (" + turned + ")", turned > 8);
 		// Not among what is measured: the game goes on while a picture is taken.
 		shot(host ? "passenger_seen_by_carrier" : "passenger_ahead");
