@@ -542,6 +542,7 @@ final class LegionScenes extends HeroScenes {
 		start(5);
 		Mob[] husks = {mob(EntityTypes.HUSK, 55.5, -12.5, 120, false), mob(EntityTypes.HUSK, 65.5, -12.5, 120, false)};
 		command("effect give @a minecraft:resistance infinite 4 true");
+		afterTheReactor(); // or it makes up for it before anybody looks
 		float energy = energy();
 		help(false);
 		check("told how many: " + overlay(), overlay().contains("2"));
