@@ -806,6 +806,9 @@ public class SuitSentry extends PathfinderMob {
 		fallDistance = 0;
 	}
 
+	/** Degrees a tick, in the air. */
+	private static final float HEAD_TURN = 25;
+
 	@Override
 	protected void tickHeadTurn(float yaw) {
 		if (mode() == Mode.GROUND) {
@@ -814,7 +817,9 @@ public class SuitSentry extends PathfinderMob {
 		}
 		// On its feet the body lags behind: it does not catch up all at once.
 		yBodyRot += Mth.clamp(Mth.wrapDegrees(getYRot() - yBodyRot), -14, 14);
-		yHeadRot = yBodyRot + (aim() == null ? 0.8f : 1) * Mth.clamp(Mth.wrapDegrees(yHeadRot - yBodyRot), -75, 75);
+		float head = yBodyRot + (aim() == null ? 0.8f : 1) * Mth.clamp(Mth.wrapDegrees(yHeadRot - yBodyRot), -75, 75);
+		// Nor does the head, which may have looked behind it.
+		yHeadRot = yHeadRotO + Mth.clamp(Mth.wrapDegrees(head - yHeadRotO), -HEAD_TURN, HEAD_TURN);
 	}
 
 	/** It has jets under its soles. The other one is too heavy for that to help. */
