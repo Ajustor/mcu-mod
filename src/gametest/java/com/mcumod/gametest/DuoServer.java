@@ -768,6 +768,15 @@ public final class DuoServer implements DedicatedServerModInitializer {
 					PodStationScenes.give(tony, new BlockPos(60, -60, -12));
 				} else DuoScenes.signal(words[1], PodStationScenes.count(server));
 			}
+			case "boost" -> {
+				// boost put|<signal>: a Mark III for Tony; then the energy he has left
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+				if (words[1].equals("put")) {
+					kit(tony, "none");
+					HeroPowers.grantPath(tony, "iron_man");
+					HeroScenes.dress(tony, Phase1Suits.MARK_III);
+				} else DuoScenes.signal(words[1], "" + com.mcumod.core.abilities.PlayerCaster.resources(tony).get(com.mcumod.core.abilities.ResourceType.ARC_ENERGY));
+			}
 			case "ring" -> {
 				// ring put|<signal>: with a Mark III, for Tony; then what is in it, what he wears of it, and the fewest and the most pieces while he was there
 				BlockPos at = new BlockPos(60, -61, 0);

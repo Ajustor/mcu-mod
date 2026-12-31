@@ -160,6 +160,7 @@ final class DuoScenes {
 		else if ("podstation".equals(System.getenv("MCU_DUO_STORY"))) podStation();
 		else if ("platform".equals(System.getenv("MCU_DUO_STORY"))) platform();
 		else if ("ring".equals(System.getenv("MCU_DUO_STORY"))) ring();
+		else if ("boost".equals(System.getenv("MCU_DUO_STORY"))) boost();
 		else if ("places".equals(System.getenv("MCU_DUO_STORY"))) places();
 		else if ("line".equals(System.getenv("MCU_DUO_STORY"))) line();
 		else if ("rocks".equals(System.getenv("MCU_DUO_STORY"))) rocks();
@@ -6734,6 +6735,61 @@ final class DuoScenes {
 			pause(5);
 			shot("s_back_without_owner");
 			signal("back_home", "");
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Tony flies with the sprint key held, on a real server, past Steve: nothing pulls him back, and Steve sees him go. */
+	private void boost() {
+		quiet();
+		round("boost", null, null);
+		if (host) {
+			server("boost put");
+			place(TONY, "minecraft:overworld", "60.5 -30 40.5 180 0");
+			place(STEVE, "minecraft:overworld", "66.5 -60 10.5 90 -30");
+		}
+		pause(30);
+		meet("shown");
+		if (host) {
+			for (int i = 0; i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
+				pause(12);
+				tap(Keys.JUMP);
+				pause(2);
+				tap(Keys.JUMP);
+				pause(3);
+			}
+			check("in the air", ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
+			ctx.getInput().holdKey(options -> options.keyUp);
+			ctx.getInput().holdKey(options -> options.keySprint);
+			double[] last = {ctx.computeOnClient(mc -> mc.player.getZ())}, back = {0}, best = {0};
+			for (int i = 0; i < 160; i++) {
+				ctx.waitTick();
+				double now = ctx.computeOnClient(mc -> mc.player.getZ()), went = last[0] - now;
+				back[0] = Math.max(back[0], -went);
+				best[0] = Math.max(best[0], went);
+				last[0] = now;
+			}
+			double full = com.mcumod.phases.phase1.ability.HoverFlight.full(0.05f);
+			check("two and a half times as fast (" + best[0] + ")", best[0] > full * 2.3 && best[0] < full * 2.7);
+			check("the server never pulls him back (" + back[0] + ")", back[0] < 0.5);
+			signal("boosted", "" + last[0]);
+			await("boost_seen");
+			ctx.getInput().releaseKey(options -> options.keySprint);
+			ctx.getInput().releaseKey(options -> options.keyUp);
+			server("boost boosted_server");
+			await("boosted_server");
+			float left = Float.parseFloat(read("boosted_server"));
+			check("he paid for it (" + left + ")", left > 100 && left < 960);
+			check("still up there", ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
+		} else {
+			double[] seen = {40};
+			check("he is seen going by", until(200, () -> {
+				seen[0] = Math.min(seen[0], ctx.computeOnClient(mc -> other(mc) == null ? 40. : other(mc).getZ()));
+				return seen[0] < -20;
+			}));
+			await("boosted");
+			signal("boost_seen", "");
 		}
 		meet("end");
 		if (!host) leave();
