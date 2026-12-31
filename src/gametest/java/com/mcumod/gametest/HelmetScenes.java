@@ -118,10 +118,10 @@ final class HelmetScenes extends HeroScenes {
 		});
 		ctx.waitTicks(10);
 		float worn = gain();
-		check("slowly in a suit (" + worn + ")", worn > 30 && worn < 50);
+		check("faster still in a suit with the generators (" + worn + ")", worn > 190 && worn < 225);
 		server(p -> p.setAttached(McuAttachments.REACTOR_CELLS, ReactorCells.NONE));
 		float bare = gain();
-		check("hardly at all without the generators (" + bare + ")", bare > 5 && bare < 15);
+		check("a minute for all of it without them (" + bare + ")", bare > 75 && bare < 92);
 	}
 
 	private boolean gauges() {
@@ -162,7 +162,7 @@ final class HelmetScenes extends HeroScenes {
 		ctx.waitTicks(60);
 		check("flying", test(p -> p.getAbilities().flying));
 		int left = HelmetHud.autonomy();
-		check("time left in the air (" + left + " s)", left > 30 && left < 400);
+		check("time left in the air (" + left + " s)", left > 400 && left < 1000);
 		shot("c_flight");
 		wide("c_full");
 		ctx.getInput().releaseKey(o -> o.keyUp);
