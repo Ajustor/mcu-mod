@@ -617,6 +617,9 @@ final class PlatformScenes extends HeroScenes {
 			there(l, near).power().amount = 0;
 			return 0;
 		});
+		// The base says once, at its next second, that it lives on its reserve: not while it answers, for only the last thing it said is kept.
+		soon(400, () -> base(JarvisServerBlockEntity::state) == ServerState.RESERVE);
+		ctx.waitTicks(40);
 		ask("prepare the suit", "FE missing");
 		check("nothing begins", !runs(near));
 		level(l -> {
