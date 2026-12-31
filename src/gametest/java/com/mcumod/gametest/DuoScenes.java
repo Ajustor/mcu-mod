@@ -2159,8 +2159,8 @@ final class DuoScenes {
 			tap(Keys.PRIMARY);
 		} else {
 			check("Steve sees the Hulk", until(60, () -> ctx.computeOnClient(mc -> other(mc) != null && HulkAbilities.isHulk(other(mc)))));
-			pause(20);
-			check("much bigger than a man", ctx.computeOnClient(mc -> other(mc).getBbHeight() > mc.player.getBbHeight() * 1.2f));
+			// He grows in surges, at the pace of the server.
+			check("much bigger than a man", until(2 * HulkAbilities.GROW, () -> ctx.computeOnClient(mc -> other(mc).getBbHeight() > mc.player.getBbHeight() * (0.95f + HulkAbilities.SIZE))));
 			shot("b_hulk");
 			Vec3 before = me();
 			signal("steve_saw_hulk", "");
