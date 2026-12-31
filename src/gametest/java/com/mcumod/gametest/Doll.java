@@ -1,6 +1,7 @@
 package com.mcumod.gametest;
 
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.gametest.mixin.ServerGameAccessor;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
@@ -50,7 +51,12 @@ final class Doll {
 
 	/** All of that way at once, as the server hears of it when it has fallen behind: one step after the other, but in the same tick. */
 	static void walk(ServerPlayer doll, List<Vec3> steps) {
-		doll.connection.resetPosition(); // where it stands now, and not where it came into the world
+		if (!takes(doll, steps)) throw new IllegalStateException("the server did not take the steps to " + steps.getLast() + " but has it at " + doll.position());
+	}
+
+	/** The same; false when the server refuses one of them, and pulls the doll back. */
+	static boolean takes(ServerPlayer doll, List<Vec3> steps) {
+		((ServerGameAccessor) doll.connection).tick(); // a new tick, that starts from where it stands
 		doll.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
 		for (Object said : List.copyOf(LINES.get(doll).outboundMessages())) {
 			if (said instanceof ClientboundPlayerPositionPacket put) doll.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(put.id(), doll.getX(), doll.getY(), doll.getZ(), doll.getYRot(), doll.getXRot()));
@@ -58,9 +64,10 @@ final class Doll {
 		LINES.get(doll).outboundMessages().clear();
 		for (Vec3 at : steps) {
 			doll.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(at, false, false));
-			if (doll.position().distanceTo(at) > 0.01 && !doll.hasAttached(McuAttachments.WEBBED)) throw new IllegalStateException("the server did not take the step to " + at + " but has it at " + doll.position());
+			if (doll.position().distanceTo(at) > 0.01 && !doll.hasAttached(McuAttachments.WEBBED)) return false;
 			doll.connection.handleClientTickEnd(ServerboundClientTickEndPacket.INSTANCE);
 		}
+		return true;
 	}
 
 	/** As when their computer goes out: said by the thread this is called from. */
