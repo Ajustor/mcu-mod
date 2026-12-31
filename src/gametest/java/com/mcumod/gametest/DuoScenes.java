@@ -3281,10 +3281,17 @@ final class DuoScenes {
 		foes(true);
 		String other = who.equals(TONY) ? STEVE : TONY;
 		Vec3 stands = where(Level.OVERWORLD, other);
-		if (stands != null && stands.distanceTo(at) < 5) place(other, "minecraft:overworld", at.x + 6 + " " + at.y + " " + at.z + " 90 0");
-		place(who, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 2) + " 180 33");
+		if (stands != null && stands.distanceTo(at) < 5) place(other, "minecraft:overworld", at.x + 6 + " " + above(at.y) + " " + at.z + " 90 0");
+		place(who, "minecraft:overworld", at.x + " " + above(at.y) + " " + (at.z + 2) + " 180 33");
 		pause(25); // whoever has just put it down waits a second
+		arrived();
+		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof com.mcumod.phases.contract.entity.Crate));
 		tap(Keys.USE);
+	}
+
+	/** Where to send somebody who is to stand next to what is that high: on a path it is a little lower than the ground beside it, and whoever is sent into the ground sinks through it. */
+	private static double above(double y) {
+		return Math.ceil(y - 0.01);
 	}
 
 	/** Tony takes a contract, and Steve is on the other side. */
@@ -3350,7 +3357,7 @@ final class DuoScenes {
 		check("seen on Steve's back by both", until(60, () -> carries(false)) && !carries(true));
 		if (host) {
 			Vec3 at = where(Level.OVERWORLD, STEVE);
-			if (at != null) place(TONY, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 6) + " 180 0");
+			if (at != null) place(TONY, "minecraft:overworld", at.x + " " + above(at.y) + " " + (at.z + 6) + " 180 0");
 			check("Tony is told that it is gone", errandIs("retrieve.taken"));
 			shot("d_taken");
 		}
@@ -3365,7 +3372,7 @@ final class DuoScenes {
 			for (int k = 0; k < 14 && carries(false); k++) {
 				Vec3 at = where(Level.OVERWORLD, STEVE);
 				if (at == null) break;
-				place(TONY, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 2) + " 180 15");
+				place(TONY, "minecraft:overworld", at.x + " " + above(at.y) + " " + (at.z + 2) + " 180 15");
 				pause(14);
 				arrived();
 				tap(Keys.ATTACK);
@@ -3820,7 +3827,7 @@ final class DuoScenes {
 		check("on Steve's back, for both", until(100, () -> carries(false)) && !carries(true) && errandIs("retrieve.bring"));
 		if (host) {
 			Vec3 at = where(Level.OVERWORLD, STEVE);
-			place(TONY, "minecraft:overworld", at.x + " " + at.y + " " + (at.z + 4) + " 180 5");
+			place(TONY, "minecraft:overworld", at.x + " " + above(at.y) + " " + (at.z + 4) + " 180 5");
 			pause(10);
 			shot("c_on_his_back");
 		}
