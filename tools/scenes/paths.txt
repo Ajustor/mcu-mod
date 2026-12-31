@@ -153,6 +153,7 @@ src/main/java/com/mcumod/core/alert/*                       story duo:story duo:
 src/main/java/com/mcumod/core/world/*                       ruins worldgen heroes: stones wakanda:world firstplaces:* rocks:rules hydrabase:rules duo:rocks
 src/main/java/com/mcumod/core/suit/Platform*                platform:* duo:platform
 src/main/java/com/mcumod/core/suit/Line*                    line:* duo:line
+src/main/java/com/mcumod/core/suit/CaseClock*               carriers carriers:* duo:suits
 src/main/java/com/mcumod/core/suit/Pod*                     mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
 src/main/java/com/mcumod/core/suit/*                        wide suits spider:* ant:* panther platform:hand
 src/main/java/com/mcumod/core/*                             wide
