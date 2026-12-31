@@ -30,6 +30,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -360,7 +361,7 @@ public final class Stations extends SavedData {
 		for (KnownStation station : nearest(player.getUUID(), player.position())) {
 			if (pods && !station.isPod()) continue;
 			SuitDefinition suit = station.isEmpty() ? null : Suits.byId(station.suit());
-			if (suit == null || wanted != null && suit != wanted) continue;
+			if (suit == null || !suit.isAutonomous() || wanted != null && suit != wanted) continue;
 			long cost = StarkPower.call(blocks(player, station.pos()));
 			Reply reply = station.isPod() ? inPod(player, station, suit, cost, go) : suit.travelsInPieces() ? ModularSuit.call(player, suit, SuitPart.ALL, go)
 					: new Reply(!station.whole() ? Answer.INCOMPLETE : station.charge() < cost ? Answer.NO_CHARGE : Answer.COMING, suit.id(), percent(station.charge()), StarkPower.needed(cost, StarkPower.SUIT_CAPACITY));
@@ -495,6 +496,17 @@ public final class Stations extends SavedData {
 	/** The whole suits of a player that are on their way somewhere. */
 	public List<Away> away(UUID owner) {
 		return trips.stream().filter(t -> t.owner.equals(owner) && t.kind != null && !t.isApart()).map(t -> new Away(t.kind, t.errand, t.towards, t.pieces.isEmpty() ? known.containsKey(t.station) ? known.get(t.station).charge() : 0 : SuitCharge.get(t.chest()))).toList();
+	}
+
+	/** The stations that suits of that player come back to, those that are out there on their own. */
+	Set<BlockPos> kept(ServerLevel level, UUID owner) {
+		Set<BlockPos> kept = new HashSet<>();
+		trips.stream().filter(t -> t.owner.equals(owner) && t.sequence.phase().hasPieces()).forEach(t -> kept.add(t.station));
+		for (SuitSentry suit : level.getEntities(Phase2Entities.SUIT_SENTRY, s -> !s.isRemoved() && owner.equals(s.owner()))) {
+			GlobalPos home = SuitCharge.home(suit.getItemBySlot(EquipmentSlot.CHEST));
+			if (home != null && home.dimension() == level.dimension()) kept.add(home.pos());
+		}
+		return kept;
 	}
 
 	/** Somebody waits for a part that is up there. */

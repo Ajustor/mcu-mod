@@ -267,6 +267,11 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		return CableNetworks.isThere(level, pos) && level.getBlockEntity(pos) instanceof JarvisDeviceBlockEntity device && !device.isRemoved() ? device : null;
 	}
 
+	/** Whatever its owner gives a name to there. */
+	private NamedMachine hasName(BlockPos pos) {
+		return CableNetworks.isThere(level, pos) && level.getBlockEntity(pos) instanceof NamedMachine machine ? machine : null;
+	}
+
 	private void look() {
 		ServerLevel here = here();
 		Set<Reach> now = new HashSet<>();
@@ -292,7 +297,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 			for (BlockPos machine : reach.machines()) {
 				if (machine.equals(worldPosition) || !CableNetworks.isThere(here, machine)) continue;
 				BlockEntity there = here.getBlockEntity(machine);
-				if (SuitPlatformBlock.of(here, machine) instanceof SuitPlatformBlockEntity platform) found.put(platform.getBlockPos(), new Found(DeviceKind.PLATFORM, machine, "", 0));
+				if (SuitPlatformBlock.of(here, machine) instanceof SuitPlatformBlockEntity platform) found.put(platform.getBlockPos(), new Found(DeviceKind.PLATFORM, machine, platform.name(), 0));
 				else if (PodStationBlock.of(here, machine) instanceof PodStationBlockEntity ramp) found.put(ramp.getBlockPos(), new Found(DeviceKind.POD_STATION, machine, "", 0));
 				else if (ProductionLineBlock.of(here, machine) instanceof ProductionLineBlockEntity line) found.put(line.getBlockPos(), new Found(DeviceKind.LINE, machine, "", 0));
 				else if (there instanceof SuitStationBlockEntity) found.put(machine, new Found(DeviceKind.STATION, machine, "", 0));
@@ -318,7 +323,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		JarvisRules.Claim holder = roster.holder(new JarvisRules.Claim(worldPosition, since));
 		older = holder.pos().equals(worldPosition) ? null : holder.pos();
 		if (older == null) renamed.forEach((pos, name) -> {
-			if (there(pos) instanceof JarvisDeviceBlockEntity device) device.rename(name);
+			if (hasName(pos) instanceof NamedMachine device) device.rename(name);
 		});
 		for (Entry entry : before) {
 			if ((older != null || roster.at(entry.pos()) == null) && there(entry.pos()) instanceof JarvisDeviceBlockEntity device) device.leave(worldPosition);
@@ -409,7 +414,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	}
 
 	Hearing hearing(Player player, BlockPos speaker) {
-		return new Hearing(worldPosition, speaker, assistant, commandsSuits(player), roster.entries().stream().map(Entry::name).filter(name -> !name.isEmpty()).toList());
+		return new Hearing(worldPosition, speaker, assistant, commandsSuits(player), roster.entries().stream().map(Entry::name).filter(name -> !name.isEmpty()).limit(JarvisRules.DEVICES).toList());
 	}
 
 	// ------------------------------------------------------------------------------------------------ reading
@@ -499,7 +504,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 		if (older != null) return Answer.SECOND;
 		Entry entry = roster.at(pos);
 		if (entry == null || !entry.kind().isNamed()) return Answer.GONE;
-		if (!entry.here() || !(there(pos) instanceof JarvisDeviceBlockEntity device)) return Answer.NOT_LOADED;
+		if (!entry.here() || !(hasName(pos) instanceof NamedMachine device)) return Answer.NOT_LOADED;
 		String name = DeviceNames.clean(asked);
 		if (name.isEmpty() && !asked.isBlank()) return Answer.NAME_BAD;
 		if (name.equals(entry.name())) return Answer.ALREADY;

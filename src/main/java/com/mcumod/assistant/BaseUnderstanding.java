@@ -61,6 +61,10 @@ public final class BaseUnderstanding {
 			FRENCH_MAKING = words("fabrication|production|chaîne|assemblage"), ENGLISH_MAKING = words("manufacturing|making|production|assembly|line"),
 			FRENCH_CEASE = words("arrête|arrêtes|arrêtez|arrêter|stoppe|stopper|stop|annule|annulez|annuler|interromps|interrompre|cesse|cesser|abandonne|abandonner"), ENGLISH_CEASE = words("stop|cancel|abort|halt|end|cease"),
 			FRENCH_FAR = words("temps|avancement|avance|finie|fini|terminée|prête|bientôt"), ENGLISH_FAR = words("far|progress|time|done|finished|ready|along|soon");
+	/** A suit is to wait in a machine, which may be called what it is; and what comes before where. */
+	private static final List<String> FRENCH_READY = words("prépare|prépares|préparez|préparer"), ENGLISH_READY = words("prepare|ready"),
+			FRENCH_PLATFORM = words("plateforme|plateformes"), ENGLISH_PLATFORM = words("platform|platforms"), FRENCH_RING = words("anneau|passerelle"), ENGLISH_RING = words("ring|walkway");
+	private static final Set<String> MACHINE = plain("enfilage|suit|armor|armour|station|get|the"), WHERE = plain("sur|dans|à|au|aux|vers|on|onto|in|at|to");
 	/** What people have in their homes, named or not: one of these is never for the assistant in their ear. */
 	private static final Set<String> THINGS = plain("porte|portes|portail|portails|lumière|lumières|lampe|lampes|éclairage|grille|grilles|volet|volets|store|stores|trappe|trappes|pont|ascenseur|ventilation|chauffage|alarme|sirène|pompe|pompes|door|doors|gate|gates|light|lights|lamp|lamps|lighting|blinds|trapdoor|bridge|elevator|lift|heating|alarm|siren|pump|pumps");
 	private static final Set<String> SUITS = plain("armures|suits|armors|armours|marks"), SUIT = plain("armure|suit|armor|armour|mark|marc|marque|marks|pod"), MANY = plain("les|des|mes|nos|ces|tes|vos|aux"), EVERY = plain("tout|tous|toute|toutes|chaque|all|every|each|both");
@@ -117,8 +121,8 @@ public final class BaseUnderstanding {
 	public static Set<String> vocabulary(boolean french) {
 		Set<String> all = new LinkedHashSet<>();
 		(french ? FRENCH : ENGLISH).values().forEach(ways -> ways.forEach(way -> way.groups().forEach(all::addAll)));
-		for (List<String> some : french ? List.of(FRENCH_ASKS, FRENCH_TELLS, FRENCH_WRONG, FRENCH_BASE, FRENCH_RUN, FRENCH_ROUTINE, FRENCH_LEVELS, FRENCH_SMALL, List.of("armures"), FRENCH_MAKE, FRENCH_MAKING, FRENCH_CEASE, FRENCH_FAR)
-				: List.of(ENGLISH_ASKS, ENGLISH_TELLS, ENGLISH_WRONG, ENGLISH_BASE, ENGLISH_RUN, ENGLISH_ROUTINE, ENGLISH_LEVELS, ENGLISH_SMALL, List.of("suits"), ENGLISH_MAKE, ENGLISH_MAKING, ENGLISH_CEASE, ENGLISH_FAR)) all.addAll(some);
+		for (List<String> some : french ? List.of(FRENCH_ASKS, FRENCH_TELLS, FRENCH_WRONG, FRENCH_BASE, FRENCH_RUN, FRENCH_ROUTINE, FRENCH_LEVELS, FRENCH_SMALL, List.of("armures"), FRENCH_MAKE, FRENCH_MAKING, FRENCH_CEASE, FRENCH_FAR, FRENCH_READY, FRENCH_PLATFORM, FRENCH_RING)
+				: List.of(ENGLISH_ASKS, ENGLISH_TELLS, ENGLISH_WRONG, ENGLISH_BASE, ENGLISH_RUN, ENGLISH_ROUTINE, ENGLISH_LEVELS, ENGLISH_SMALL, List.of("suits"), ENGLISH_MAKE, ENGLISH_MAKING, ENGLISH_CEASE, ENGLISH_FAR, ENGLISH_READY, ENGLISH_PLATFORM, ENGLISH_RING)) all.addAll(some);
 		(french ? FRENCH_MACHINES : ENGLISH_MACHINES).forEach(all::addAll);
 		all.addAll(Numbers.words(french));
 		return all;
@@ -126,7 +130,7 @@ public final class BaseUnderstanding {
 
 	/** A few things a base can be asked, with names of its own if it has any. */
 	public static List<String> examples(boolean french, List<String> devices, List<String> routines) {
-		List<String> all = new ArrayList<>(french ? List.of("état de la base", "état des armures", "fabrique la mark quarante trois") : List.of("state of the base", "state of the suits", "make the mark forty three"));
+		List<String> all = new ArrayList<>(french ? List.of("état de la base", "état des armures", "prépare la mark six sur la plateforme", "fabrique la mark quarante trois") : List.of("state of the base", "state of the suits", "prepare the mark six on the platform", "make the mark forty three"));
 		if (!devices.isEmpty()) all.addFirst((french ? "état : " : "status: ") + devices.getFirst());
 		if (!routines.isEmpty()) all.add(routines.getFirst());
 		return all;
@@ -419,6 +423,7 @@ public final class BaseUnderstanding {
 
 		List<Hit> hits = said.whole(names);
 		if (said.has(REFUSALS)) return hits.isEmpty() && (order != null || said.command() == null) ? null : BaseRequest.unknown();
+		if (said.has(plain(french ? FRENCH_READY : ENGLISH_READY)) && prepare(said, hits, names, Understanding.suitIn(sentence, french)) instanceof BaseRequest one) return one;
 		if (!hits.isEmpty()) return named(said, hits, names, order, equipped);
 
 		if (line(said, Understanding.suitIn(sentence, french)) instanceof BaseRequest line) return line;
@@ -482,6 +487,27 @@ public final class BaseUnderstanding {
 		// Something was not heard, and there is a longer name it may have been.
 		if (said.words.contains(NOISE) && kind != Kind.DEVICE && names.stream().anyMatch(name -> name.tokens.size() > first.name.tokens.size() && name.tokens.containsAll(first.name.tokens))) return BaseRequest.unknown();
 		return new BaseRequest(kind, given, several, kind == Kind.LEVEL ? much : BaseRequest.NONE, "");
+	}
+
+	/** "Prépare la Mark 6 sur la terrasse": without a place, that is an order like any other. */
+	private static BaseRequest prepare(Sentence said, List<Hit> hits, List<Name> names, String suit) {
+		boolean french = said.french;
+		if (suit.isEmpty() && !said.has(SUIT)) return null;
+		Set<String> platform = plain(french ? FRENCH_PLATFORM : ENGLISH_PLATFORM), ring = plain(french ? FRENCH_RING : ENGLISH_RING), also = new HashSet<>(plain(french ? FRENCH_READY : ENGLISH_READY));
+		also.addAll(SUIT);
+		also.addAll(MACHINE);
+		List<Hit> things = hits.stream().filter(hit -> !hit.name.routine).toList();
+		if (!things.isEmpty()) said.use(things.getFirst().from, things.getFirst().to);
+		int kind = !things.isEmpty() ? BaseRequest.NONE : said.has(ring) ? BaseRequest.RING : said.has(platform) ? BaseRequest.PLATFORM : BaseRequest.NONE;
+		also.addAll(platform);
+		also.addAll(ring);
+		List<Integer> rest = said.rest(also);
+		if (!suit.isEmpty()) rest.removeIf(i -> Understanding.isOfSuit(said.words.get(i), french));
+		if (!things.isEmpty()) return rest.isEmpty() ? new BaseRequest(Kind.PREPARE, given(things), false, kind, suit) : BaseRequest.unknown();
+		if (rest.isEmpty()) return kind == BaseRequest.NONE ? null : new BaseRequest(Kind.PREPARE, List.of(), false, kind, suit);
+		List<String> found = said.partly(rest, names.stream().filter(name -> !name.routine).toList()).stream().map(Name::given).toList();
+		if (!found.isEmpty()) return new BaseRequest(Kind.PREPARE, found, false, BaseRequest.NONE, suit);
+		return said.words.subList(0, rest.getFirst()).stream().anyMatch(WHERE::contains) ? nowhere(said, rest) : null;
 	}
 
 	private static List<String> given(List<Hit> hits) {

@@ -16,7 +16,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** A speaker, a relay or a sensor. It knows its name; which base it is of is only what the server of that base told it a moment ago. */
-public abstract class JarvisDeviceBlockEntity extends BlockEntity {
+public abstract class JarvisDeviceBlockEntity extends BlockEntity implements NamedMachine {
 
 	/** Ticks without a word from the server before it takes it that there is none. */
 	private static final int LASTS = 30;
@@ -40,11 +40,13 @@ public abstract class JarvisDeviceBlockEntity extends BlockEntity {
 	}
 
 	/** Empty until it is given one. */
+	@Override
 	public String name() {
 		return name;
 	}
 
-	void rename(String to) {
+	@Override
+	public void rename(String to) {
 		if (to.equals(name)) return;
 		name = to;
 		saved();

@@ -119,7 +119,8 @@ final class StarkTexts {
 		reactor("no_torso", "The reactor goes in the breastplate, and it is not here", "Le réacteur va dans le plastron, et il n'est pas là");
 		reactor("remote", "Without a reactor in your chest, you could not steer it from outside", "Sans réacteur dans votre poitrine, vous ne pourriez pas la piloter de l'extérieur");
 		station("theirs", "This station belongs to %s", "Cette station est à %s");
-		station("not_that_one", "This suit does not go on its own: it has no place here", "Cette armure n'est pas autonome : elle n'a pas sa place ici");
+		station("not_that_one", "This suit has no place here", "Cette armure n'a pas sa place ici");
+		station("by_machine", "Ask JARVIS to prepare this suit on a platform, or crouch to take its pieces", "Demandez à JARVIS de préparer cette armure sur une plateforme, ou accroupissez-vous pour reprendre ses pièces");
 		station("taken", "Another suit is already here", "Une autre armure est déjà ici");
 		station("has_it", "This piece is already here", "Cette pièce y est déjà");
 		station("incomplete", "A piece of the suit is missing", "Il manque une pièce de l'armure");

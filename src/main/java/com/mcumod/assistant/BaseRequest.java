@@ -24,6 +24,8 @@ public record BaseRequest(Kind kind, List<String> names, boolean all, int level,
 		ROUTINE,
 		/** Its production line: a suit is to be made, how far it is, no more of it. */
 		MAKE_SUIT, MAKING, STOP_MAKING,
+		/** One of the first suits is to wait in a platform or a ring: the one of that name, or of that kind, see {@link #PLATFORM}. */
+		PREPARE,
 		/** Something was to be done to a thing that nobody knows here. */
 		NOWHERE,
 		/** Said to the base, and not understood. */
@@ -37,6 +39,8 @@ public record BaseRequest(Kind kind, List<String> names, boolean all, int level,
 	}
 
 	public static final int NONE = -1;
+	/** Instead of a level, for {@link Kind#PREPARE}. */
+	public static final int PLATFORM = 0, RING = 1;
 	public static final List<String> MACHINES = List.of("generator", "motor", "container", "energy_storage");
 
 	public BaseRequest {

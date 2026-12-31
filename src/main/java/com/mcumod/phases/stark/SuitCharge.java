@@ -96,7 +96,7 @@ public final class SuitCharge {
 	}
 
 	public static void setHome(ItemStack chest, GlobalPos station) {
-		if (isIn(chest)) chest.set(HOME, station);
+		if (chest.getItem() instanceof MarkSuitPieceItem item && item.piece() == SuitPiece.CHEST && (isIn(chest) || !item.suit().isAutonomous())) chest.set(HOME, station);
 	}
 
 	/** For a share without the battery. */

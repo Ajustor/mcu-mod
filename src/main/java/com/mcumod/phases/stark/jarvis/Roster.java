@@ -91,7 +91,7 @@ final class Roster {
 	}
 
 	private boolean keep(Entry entry, Set<String> names, Map<BlockPos, String> renamed) {
-		if (entries.values().stream().filter(other -> entry.kind().isNamed() ? other.kind().isNamed() : other.kind() == entry.kind()).count() >= JarvisRules.DEVICES) return false;
+		if (entries.values().stream().filter(other -> entry.kind().isSmall() ? other.kind().isSmall() : other.kind() == entry.kind()).count() >= JarvisRules.DEVICES) return false;
 		String name = entry.kind().isNamed() && !entry.name().isEmpty() ? DeviceNames.unique(entry.name(), names) : entry.name();
 		if (!name.isEmpty()) names.add(DeviceNames.key(name));
 		if (!name.equals(entry.name()) && entry.here()) renamed.put(entry.pos(), name);

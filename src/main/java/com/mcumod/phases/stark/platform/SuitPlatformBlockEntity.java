@@ -8,7 +8,14 @@ import com.mcumod.core.suit.PlatformCells;
 import com.mcumod.core.suit.PlatformSequence;
 import com.mcumod.core.suit.PlatformSequence.Manner;
 import com.mcumod.core.suit.PlatformSequence.Phase;
+import com.mcumod.assistant.Line;
+import com.mcumod.assistant.Suits;
 import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.phases.stark.jarvis.DeviceNames;
+import com.mcumod.phases.stark.jarvis.JarvisBases;
+import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
+import com.mcumod.phases.stark.jarvis.talk.BaseOrders;
+import com.mcumod.phases.stark.station.SuitRacks;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.ArcReactorItem;
@@ -21,8 +28,8 @@ import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.MachineBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -61,10 +68,7 @@ import net.minecraft.world.phys.Vec3;
  * on it is on whoever stands there. Whatever stops it (they are hurt, gone, too far, the current fails, a block is broken, the game stops),
  * each piece is in one of the two places.
  */
-public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffer.Owner {
-
-	/** The first suits, which do not close by themselves. */
-	private static final Set<SuitDefinition> SUITS = Set.of(Phase1Suits.MARK_I, Phase1Suits.MARK_II, Phase1Suits.MARK_III, Phase1Suits.MARK_IV, Phase1Suits.MARK_V, Phase1Suits.MARK_VI);
+public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffer.Owner, SuitDresser {
 
 	/** To put blocks in place of others without any of them reacting yet, see {@link #tell}. */
 	static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -99,6 +103,9 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 	private final MachineBuffer power = new MachineBuffer(StarkPower.PLATFORM_CAPACITY, this::setChanged);
 	private final BlockState[] floor = new BlockState[PlatformCells.COUNT];
 	private UUID wearer;
+	/** Whoever hung or left what is there, null if nobody knows. */
+	private UUID keeper;
+	private String name = "";
 	/** Whoever asked JARVIS for the suit, and the ticks left for them to come. */
 	private UUID awaited;
 	private int waits;
@@ -132,8 +139,46 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 		return pieces.get(piece.ordinal());
 	}
 
-	public boolean isEmpty() {
-		return pieces.stream().allMatch(ItemStack::isEmpty);
+	@Override
+	public BlockPos place() {
+		return worldPosition;
+	}
+
+	@Override
+	public boolean isBusy() {
+		return sequence.isRunning();
+	}
+
+	@Override
+	public List<ItemStack> rack() {
+		return List.copyOf(pieces);
+	}
+
+	@Override
+	public UUID keeper() {
+		return keeper;
+	}
+
+	@Override
+	public void rack(List<ItemStack> now, UUID whose) {
+		for (int i = 0; i < pieces.size(); i++) pieces.set(i, i < now.size() ? now.get(i) : ItemStack.EMPTY);
+		keeper = whose;
+		forgetCall();
+		sound(SoundEvents.PISTON_EXTEND, 0.6f, 0.7f);
+		changed();
+	}
+
+	/** Empty until it is given one. */
+	@Override
+	public String name() {
+		return name;
+	}
+
+	@Override
+	public void rename(String to) {
+		if (to.equals(name)) return;
+		name = to;
+		changed();
 	}
 
 	/** The suit that is there, by its torso if there are pieces of several; null without any. */
@@ -148,10 +193,12 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 	}
 
 	/** Where one stands. */
+	@Override
 	public Vec3 middle() {
 		return Vec3.atBottomCenterOf(worldPosition.above());
 	}
 
+	@Override
 	public boolean isInMiddle(Player player) {
 		Vec3 off = player.position().subtract(middle());
 		return off.horizontalDistance() <= REACH && Math.abs(off.y) < 0.75;
@@ -163,12 +210,13 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 	}
 
 	/** Somebody had it called and is not there yet. */
+	@Override
 	public boolean isAwaiting() {
 		return awaited != null;
 	}
 
 	public static boolean takes(ItemStack stack) {
-		return stack.getItem() instanceof MarkSuitPieceItem piece && SUITS.contains(piece.suit());
+		return stack.getItem() instanceof MarkSuitPieceItem piece && Phase1Suits.FIRST_SIX.contains(piece.suit());
 	}
 
 	private static ItemStack worn(Player player, SuitPiece piece) {
@@ -177,6 +225,24 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 
 	// ------------------------------------------------------------------------------------------------ what one does with it
 
+	/** Nothing in the way of a suit. */
+	static boolean wearsAny(Player player) {
+		return Arrays.stream(SuitPiece.values()).anyMatch(piece -> !worn(player, piece).isEmpty());
+	}
+
+	/** A reactor runs that suit on them: theirs, or its own. */
+	static boolean powers(Player player, ItemStack chest) {
+		return HeroPowers.has(player, HeroProfile.IRON_MAN) || HeroPowers.opens(player, SuitReactor.get(chest));
+	}
+
+	public boolean hang(Player player, ItemStack stack) {
+		if (!hang(stack)) return false;
+		keeper = player.getUUID();
+		setChanged();
+		return true;
+	}
+
+	/** By nobody in particular. */
 	public boolean hang(ItemStack stack) {
 		if (sequence.isRunning() || !takes(stack)) return false;
 		int slot = ((MarkSuitPieceItem) stack.getItem()).piece().ordinal();
@@ -220,13 +286,14 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 			if (here) room = false;
 		}
 		undress &= room;
-		boolean powered = HeroPowers.has(player, HeroProfile.IRON_MAN) || HeroPowers.opens(player, SuitReactor.get(piece(SuitPiece.CHEST)));
+		boolean powered = powers(player, piece(SuitPiece.CHEST));
 		if (powered && there > 0 && free && lacks(there) == 0) return Ready.DRESS;
 		if (undress) return Ready.UNDRESS;
 		return there == 0 ? Ready.EMPTY : !free ? Ready.WORN : !powered ? Ready.REACTOR : Ready.LACKS;
 	}
 
-	private long lacks(int pieces) {
+	@Override
+	public long lacks(int pieces) {
 		return StarkPower.platformLacks(pieces, power.amount);
 	}
 
@@ -263,6 +330,7 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 	}
 
 	/** Somebody wants their suit: at once if they stand there, or as soon as they do. */
+	@Override
 	public Ready call(ServerPlayer player) {
 		Ready ready = ready(player, true);
 		if (ready != Ready.DRESS) return ready;
@@ -334,9 +402,21 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 		}
 		if (!sequence.isComplete()) return;
 		sound(SoundEvents.IRON_DOOR_CLOSE, 0.8f, 1.4f);
+		boolean off = sequence.phase() == Phase.DISASSEMBLING;
+		UUID whose = wearer;
 		sequence.stop();
 		wearer = null;
 		changed();
+		if (off) putAway((ServerLevel) level, this, whose);
+	}
+
+	/** What somebody has just taken off goes to a station of theirs; it stays there without one, and they are told. */
+	static void putAway(ServerLevel level, SuitDresser machine, UUID whose) {
+		machine.rack(machine.rack(), whose);
+		if (machine.isEmpty() || !(SuitRacks.base(level, machine.place()) instanceof JarvisServerBlockEntity base) || !base.works()) return;
+		SuitDefinition suit = machine.suit();
+		if (SuitRacks.store(base, machine, whose) || !(level.getPlayerByUUID(whose) instanceof ServerPlayer player)) return;
+		if (JarvisBases.hearing(player) instanceof JarvisBases.Heard heard && heard.base() == base) BaseOrders.relays(player, List.of(Line.SUIT_KEPT.with(Suits.name(suit.id()))));
 	}
 
 	private void giveUp() {
@@ -526,6 +606,8 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 		wearer = input.read("wearer", UUIDUtil.CODEC).orElse(null);
 		awaited = input.read("awaited", UUIDUtil.CODEC).orElse(null);
 		waits = input.getIntOr("waits", 0);
+		keeper = input.read("keeper", UUIDUtil.CODEC).orElse(null);
+		name = DeviceNames.clean(input.getStringOr("name", ""));
 		power.read(input);
 		input.child("floor").ifPresent(all -> {
 			for (int i = 0; i < floor.length; i++) floor[i] = all.read("" + i, BlockState.CODEC).orElse(null);
@@ -548,6 +630,8 @@ public class SuitPlatformBlockEntity extends BlockEntity implements MachineBuffe
 		output.storeNullable("wearer", UUIDUtil.CODEC, wearer);
 		output.storeNullable("awaited", UUIDUtil.CODEC, awaited);
 		output.putInt("waits", waits);
+		output.storeNullable("keeper", UUIDUtil.CODEC, keeper);
+		if (!name.isEmpty()) output.putString("name", name);
 		power.write(output);
 		ValueOutput all = output.child("floor");
 		for (int i = 0; i < floor.length; i++) all.storeNullable("" + i, BlockState.CODEC, floor[i]);

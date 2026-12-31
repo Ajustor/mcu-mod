@@ -458,7 +458,7 @@ final class AutonomousScenes extends HeroScenes {
 		until(400, () -> settled(suit));
 		check("over a wall: " + told(suit), settled(suit) && away(suit, at(62.5, 0, -32.5)) < 1.8);
 		check("it flew (" + DID + ", up to %.2f blocks a tick)".formatted(fastest), DID.contains(Mode.FLYING) && fastest > 0.4 && fastest < 1);
-		check("for " + (before - charge(suit)) + " FE", before - charge(suit) > 1000 && before - charge(suit) < 6000);
+		check("for " + (before - charge(suit)) + " FE", before - charge(suit) > 50 * StarkPower.SUIT_FLIGHT && before - charge(suit) < 300 * StarkPower.SUIT_FLIGHT);
 		smooth("over a wall");
 		whole("over a wall", Phase2Suits.MARK_43);
 
@@ -667,8 +667,9 @@ final class AutonomousScenes extends HeroScenes {
 		check("it dies of %d shots in %d ticks".formatted(hits, took), hits >= 11 && hits <= 15 && took < 520);
 		check("always turned to it", faces);
 		ctx.waitTicks(45);
-		long spent = before - charge(suit), most = 11L * took + 200L * hits + 45 * 20 + 800;
-		check("it paid for the fight and each shot: " + spent + " FE, at most " + most, spent > 200L * hits + 8L * took && spent < most);
+		long spent = before - charge(suit), shots = StarkPower.SUIT_SHOT * hits, least = shots + StarkPower.SUIT_FIGHT * took * 8 / 10,
+				most = shots + StarkPower.SUIT_FIGHT * took * 11 / 10 + 45 * StarkPower.SUIT_FLIGHT + 800;
+		check("it paid for the fight and each shot: " + spent + " FE, at most " + most, spent > least && spent < most);
 		until(300, () -> settled(suit));
 		check("then it stands guard there, " + told(suit), settled(suit));
 		smooth("a fight in the air");

@@ -184,7 +184,7 @@ public class SuitPlatformBlock extends BaseEntityBlock {
 		if (stack.isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (!SuitPlatformBlockEntity.takes(stack) || !(of(level, pos) instanceof SuitPlatformBlockEntity platform)) return InteractionResult.PASS;
 		if (level.isClientSide()) return InteractionResult.SUCCESS;
-		return platform.hang(stack) ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+		return platform.hang(player, stack) ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
 	}
 
 	@Override

@@ -5,6 +5,7 @@ import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.entity.SuitAloft;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
@@ -72,6 +73,8 @@ public class SuitStationBlockEntity extends BlockEntity {
 	/** Ticks the lamps outlast the current, which comes in bits. */
 	private static final int LINGER = 20;
 	private static final int SYNC = 10;
+	/** Ticks a suit takes to go through the floor. */
+	private static final int LIFT = 24;
 	/** Ticks one stands in the middle before the suit opens: not for who only walks over it. */
 	private static final int SETTLED = 6;
 	/** Whoever is on the platform already has to leave it first. */
@@ -93,6 +96,10 @@ public class SuitStationBlockEntity extends BlockEntity {
 	/** Ticks each player has been standing in the middle, or {@link #STAYS}. */
 	private final Map<UUID, Integer> guests = new HashMap<>();
 	private final List<SuitAloft> visitors = new ArrayList<>();
+	/** How often a suit went through its floor; for whoever looks, since when, and what goes down. */
+	private int lifts = -1;
+	private long lifted = Long.MIN_VALUE;
+	private final NonNullList<ItemStack> sinking = NonNullList.withSize(SuitPiece.values().length, ItemStack.EMPTY);
 
 	private final class Stored extends SimpleSidedEnergyContainer {
 
@@ -181,6 +188,11 @@ public class SuitStationBlockEntity extends BlockEntity {
 	public SuitDefinition suit() {
 		for (ItemStack piece : rack) if (piece.getItem() instanceof MarkSuitPieceItem item) return item.suit();
 		return null;
+	}
+
+	/** One that goes on its own, or one that a platform or a ring of its base comes for. */
+	public static boolean holds(SuitDefinition suit) {
+		return suit.isAutonomous() || Phase1Suits.FIRST_SIX.contains(suit);
 	}
 
 	/** What there is of it. */
@@ -329,7 +341,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 		if (!lets(player)) return false;
 		MarkSuitPieceItem item = (MarkSuitPieceItem) stack.getItem();
 		if (Lent.is(stack)) return false;
-		if (!item.suit().isAutonomous()) return refuse(player, words("not_that_one"));
+		if (!holds(item.suit())) return refuse(player, words("not_that_one"));
 		if (suit() != null && suit() != item.suit() || isEmpty() && !isFree()) return refuse(player, words("taken"));
 		int slot = item.piece().ordinal();
 		if (rack.get(slot).isEmpty()) {
@@ -364,6 +376,8 @@ public class SuitStationBlockEntity extends BlockEntity {
 			else walkOut(player);
 		} else if (!isWhole()) {
 			player.sendOverlayMessage(words("incomplete"));
+		} else if (!suit().isAutonomous()) {
+			player.sendOverlayMessage(words("by_machine"));
 		} else if (!level.noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(stand().add(0, 0.01, 0)))) {
 			player.sendOverlayMessage(words("no_room"));
 		} else {
@@ -442,7 +456,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 		ItemStack[] places = rack.stream().map(stack -> stack.isEmpty() ? null : stack).toArray(ItemStack[]::new);
 		for (ItemStack stack : pieces) {
 			if (stack.isEmpty()) continue;
-			if (!(stack.getItem() instanceof MarkSuitPieceItem item) || !item.suit().isAutonomous() || suit != null && suit != item.suit()) return false;
+			if (!(stack.getItem() instanceof MarkSuitPieceItem item) || !holds(item.suit()) || suit != null && suit != item.suit()) return false;
 			suit = item.suit();
 			int slot = item.piece().ordinal();
 			places[slot] = places[slot] == null ? stack : SuitParts.join(places[slot], stack);
@@ -452,6 +466,33 @@ public class SuitStationBlockEntity extends BlockEntity {
 		sound(true);
 		changed();
 		return true;
+	}
+
+	/** All there is, for a machine of its base. */
+	List<ItemStack> takeAll() {
+		List<ItemStack> pieces = List.copyOf(rack);
+		clear();
+		changed();
+		return pieces;
+	}
+
+	/** What it holds has just come up through the floor, or has gone down there. */
+	void lift() {
+		lifts = Math.max(0, lifts) + 1;
+		level.playSound(null, worldPosition, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.6f, 0.7f);
+		changed();
+	}
+
+	/** Client: what goes down, until it is out of sight. */
+	public ItemStack sinking(SuitPiece piece) {
+		return isEmpty() && below(0) < 1 ? sinking.get(piece.ordinal()) : ItemStack.EMPTY;
+	}
+
+	/** Client: how far below its place that suit is, 0 to 1. */
+	public float below(float partial) {
+		if (level == null || lifted == Long.MIN_VALUE) return 0;
+		float t = Mth.clamp((level.getGameTime() - lifted + partial) / LIFT, 0, 1), way = t * t * (3 - 2 * t);
+		return isEmpty() ? way : 1 - way;
 	}
 
 	/** All four pieces, for a suit that is called and can pay for the way; empty if it is not there, not whole, or too low. */
@@ -524,6 +565,11 @@ public class SuitStationBlockEntity extends BlockEntity {
 		seen.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + light.height(seen.getGameTime()), at.z, ahead.x * 0.04, 0.03, ahead.z * 0.04);
 	}
 
+	/** Nobody sees what is under it. */
+	private boolean isOnFloor() {
+		return level.getBlockState(worldPosition.below()).isSolidRender() && level.getBlockState(worldPosition.below(2)).isSolidRender();
+	}
+
 	/** To be saved, with nobody to tell. */
 	private void silently() {
 		if (level != null) level.blockEntityChanged(worldPosition);
@@ -535,7 +581,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 		silently();
 		shown = SuitCharge.percent(chest());
 		shownState = state();
-		if (SuitCharge.isIn(chest())) SuitCharge.setHome(chest(), GlobalPos.of(server.dimension(), worldPosition));
+		SuitCharge.setHome(chest(), GlobalPos.of(server.dimension(), worldPosition));
 		if (!owner.equals(NOBODY)) Stations.of(server).remember(this);
 		server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 		int now = signal();
@@ -573,6 +619,12 @@ public class SuitStationBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput in) {
 		super.loadAdditional(in);
+		int lifts = in.getIntOr("lifts", 0);
+		if (level != null && level.isClientSide() && this.lifts >= 0 && lifts != this.lifts && isOnFloor()) {
+			lifted = level.getGameTime();
+			for (int i = 0; i < rack.size(); i++) if (!rack.get(i).isEmpty()) sinking.set(i, rack.get(i));
+		}
+		this.lifts = lifts;
 		clear();
 		ContainerHelper.loadAllItems(in, rack);
 		stored.amount = in.getLongOr("Energy", 0);
@@ -596,6 +648,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 		tag.putBoolean("live", live);
 		tag.putBoolean("charging", charging);
 		tag.putInt("repairing", repairing);
+		tag.putInt("lifts", Math.max(0, lifts));
 		return tag;
 	}
 }

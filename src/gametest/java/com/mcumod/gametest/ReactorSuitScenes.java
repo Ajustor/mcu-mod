@@ -1034,7 +1034,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			station(near, me(), Phase2Suits.MARK_43, reactor, 100_000);
 			gains("in a station without current, " + name, StarkPower.regain(reactor), stationed);
 			clean();
-			wear(Phase2Suits.MARK_43, reactor, 100_000);
+			wear(Phase2Suits.MARK_43, reactor, 10_000); // or the best of them would fill it meanwhile
 			gains("worn by somebody who has none, " + name, StarkPower.regain(null, reactor), mine);
 			iron(ArcReactor.PALLADIUM);
 			gains("worn over a palladium one, " + name, StarkPower.regain(ArcReactor.PALLADIUM, reactor), mine);
@@ -1143,7 +1143,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			float[] now = shoot();
 			float base = player(p -> HeroPowers.damage(p, HeroProfile.IRON_MAN, 10f)), first = 10f * (1f + player(p -> HeroPowers.bonus(p, HeroProfile.IRON_MAN, com.mcumod.core.progression.SkillNode.Passive.DAMAGE)));
 			check((own == null ? "none" : own.id) + " in the chest, " + in.id + " in the suit: as " + best.id + " alone (" + now[0] + ", for " + now[1] + ")",
-					Math.abs(now[1] - bare[1] / best.output) < 0.01f && Math.abs(base - first - 10f * best.power) < 0.01f && (best.power == 0 ? Math.abs(now[0] - bare[0]) < 0.2f : now[0] > bare[0] + 0.2f));
+					Math.abs(now[1] - bare[1] * ArcReactor.PALLADIUM.output / best.output) < 0.01f && Math.abs(base - first - 10f * best.power) < 0.01f && (best.power == 0 ? Math.abs(now[0] - bare[0]) < 0.2f : now[0] > bare[0] + 0.2f));
 		}
 		iron(ArcReactor.PALLADIUM);
 		server(p -> {
@@ -1173,7 +1173,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			seen[1] = Math.max(seen[1], now - seen[0]);
 			seen[0] = now;
 		}
-		check("putting it on gives no energy (at most " + seen[1] + " in a tick)", seen[1] < 1.5f);
+		check("putting it on gives no energy (at most " + seen[1] + " in a tick)", seen[1] < 20); // of a thousand: what the best of them makes in a moment
 		clean();
 	}
 
@@ -1363,12 +1363,12 @@ final class ReactorSuitScenes extends HeroScenes {
 		post(TONY, Phase2Suits.MARK_43, ArcReactor.PALLADIUM, 100_000, at(60.5, -4.5), 0);
 		level(l -> SuitOrders.give(l, TONY, l.players().getFirst().position(), Phase2Suits.MARK_43, Kind.WEAR, l.players().getFirst()));
 		until(300, () -> wears(Phase2Suits.MARK_43) && test(Lent::wears));
-		server(p -> SuitCharge.set(Lent.battery(p), 1_600));
+		server(p -> SuitCharge.set(Lent.battery(p), 200 * StarkPower.SUIT_WARD));
 		count(ArcReactor.PALLADIUM);
 		long from = level(ServerLevel::getGameTime);
 		check("out of power, they are out of it", until(400, () -> !test(Lent::wears)));
 		long lasted = level(ServerLevel::getGameTime) - from;
-		check("after " + lasted + " ticks for 1600 FE, 8 a tick", lasted >= 195 && lasted <= 260);
+		check("after " + lasted + " ticks for " + 200 * StarkPower.SUIT_WARD + " FE, " + StarkPower.SUIT_WARD + " a tick", lasted >= 195 && lasted <= 260);
 		check("and it is dark, with its reactor", until(60, () -> stands() && level(l -> left(Phase2Suits.MARK_43).isDark())) && inside(left(Phase2Suits.MARK_43)) == ArcReactor.PALLADIUM);
 		whole("ran out");
 		clean();

@@ -48,6 +48,8 @@ import com.mcumod.phases.stark.jarvis.ServerState;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
 import com.mcumod.phases.stark.platform.SuitPlatformItem;
+import com.mcumod.phases.stark.station.SuitStationBlock;
+import com.mcumod.phases.stark.station.SuitStationBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -108,6 +110,8 @@ final class PlatformScenes extends HeroScenes {
 	private static volatile List<BlockPos> places = List.of();
 	private static volatile int least, most, fewest, highest;
 	private static volatile BlockPos watched;
+	/** Charging stations whose pieces count too. */
+	private static volatile List<BlockPos> racks = List.of();
 	private static volatile double[] deepest = {};
 	private static String odd = "", early = "";
 	private static boolean counting;
@@ -141,6 +145,7 @@ final class PlatformScenes extends HeroScenes {
 			if (part.isEmpty() || part.equals("hand")) scenes.hand();
 			if (part.isEmpty() || part.equals("gantry")) scenes.gantry();
 			if (part.isEmpty() || part.equals("jarvis")) scenes.jarvis();
+			if (part.isEmpty() || part.equals("stations")) scenes.stations();
 			if (part.equals("look")) scenes.look();
 			if (part.equals("film")) scenes.films();
 			if (part.isEmpty() || part.equals("save")) scenes.beforeStopping();
@@ -193,6 +198,7 @@ final class PlatformScenes extends HeroScenes {
 	private static int pieces(ServerLevel level) {
 		int n = in(level, stack -> stack.getItem() instanceof MarkSuitPieceItem);
 		for (BlockPos at : places) if (there(level, at) instanceof SuitPlatformBlockEntity platform) for (SuitPiece piece : SuitPiece.values()) if (!platform.piece(piece).isEmpty()) n++;
+		for (BlockPos at : racks) if (station(level, at) instanceof SuitStationBlockEntity station) for (SuitPiece piece : SuitPiece.values()) if (!station.piece(piece).isEmpty()) n++;
 		return n;
 	}
 
@@ -633,6 +639,102 @@ final class PlatformScenes extends HeroScenes {
 		check("gone with the platform", until(100, () -> base(b -> b.devices().isEmpty())));
 		command("setblock 60 " + y + " 0 minecraft:air");
 		clean();
+	}
+
+	// ------------------------------------------------------------------------------------------------ the stations of its base
+
+	private static SuitStationBlockEntity station(ServerLevel level, BlockPos at) {
+		return level.getBlockEntity(at) instanceof SuitStationBlockEntity station ? station : null;
+	}
+
+	private boolean holds(BlockPos at, SuitDefinition suit) {
+		return level(l -> station(l, at).suit() == suit && (suit == null ? station(l, at).isEmpty() : station(l, at).isWhole()));
+	}
+
+	private void hang(BlockPos at, SuitDefinition suit) {
+		for (SuitPiece piece : SuitPiece.values()) use(at, stack(suit, piece), false);
+		server(p -> p.getInventory().clearContent());
+	}
+
+	private void inHand(BlockPos at) {
+		use(at, ItemStack.EMPTY, false);
+	}
+
+	/** Suits wait in the stations, come up where JARVIS is told, and go back there: never lost, never twice. */
+	private void stations() {
+		clean();
+		ready(near, Phase1Suits.MARK_III);
+		BlockPos first = new BlockPos(59, y, -2), second = new BlockPos(61, y, -2);
+		server(p -> {
+			for (int x = 59; x <= 61; x++) p.level().setBlockAndUpdate(new BlockPos(x, y, -1), StarkBlocks.CABLE.defaultBlockState());
+			p.level().setBlockAndUpdate(new BlockPos(61, y - 1, -1), StarkBlocks.CABLE.defaultBlockState());
+			BlockState state = StarkBlocks.JARVIS_SERVER.defaultBlockState().setValue(JarvisServerBlock.FACING, Direction.SOUTH);
+			p.level().setBlockAndUpdate(new BlockPos(60, y, 0), state);
+			state.getBlock().setPlacedBy(p.level(), new BlockPos(60, y, 0), state, p, ItemStack.EMPTY);
+			for (BlockPos at : List.of(first, second)) p.level().setBlockAndUpdate(at, StarkBlocks.STATION.defaultBlockState().setValue(SuitStationBlock.FACING, Direction.NORTH));
+		});
+		command("setblock 58 " + y + " -1 mcu:arc_generator[facing=south,reactor=3]");
+		check("a base with two stations and a platform", until(600, () -> base(JarvisServerBlockEntity::state) == ServerState.ON && base(b -> b.devices().size()) == 3) && until(100, this::heard));
+		check("charged", until(200, () -> platform(near, platform -> platform.power().amount) == StarkPower.PLATFORM_CAPACITY));
+
+		hang(first, Phase1Suits.MARK_VI);
+		check("a station takes the Mark 6", holds(first, Phase1Suits.MARK_VI));
+		hang(second, Phase1Suits.MARK_III);
+		check("and the other one the Mark 3", holds(second, Phase1Suits.MARK_III));
+		racks = List.of(first, second);
+		count();
+		inHand(first);
+		told("nobody steps into it there", "suit_station.by_machine");
+		check("it stays", holds(first, Phase1Suits.MARK_VI) && level(l -> l.getEntities(Phase2Entities.SUIT_SENTRY, s -> true).isEmpty()));
+		check("it cannot be called", level(l -> com.mcumod.phases.stark.station.Stations.of(l).call(l.players().getFirst(), null).answer()) == com.mcumod.phases.stark.station.Stations.Answer.NONE);
+		check("nor sent to fight", !level(l -> com.mcumod.phases.stark.ward.SuitOrders.give(l, l.players().getFirst().getUUID(), l.players().getFirst().position(), Phase1Suits.MARK_VI, com.mcumod.core.suit.SuitTask.Kind.WEAR, l.players().getFirst()).isDone()));
+
+		server(p -> base(p.level()).rename(p, near, "Terrace"));
+		check("the platform has a name", base(b -> b.device(near).name()).equals("Terrace") && until(60, () -> ctx.computeOnClient(mc -> JarvisBase.hearing() != null && JarvisBase.hearing().names().contains("Terrace"))));
+		stand(near.getX() + 0.5, near.getZ() + 5.5, 180, 30);
+		ask("prepare the mark 6 on the balcony", "balcony");
+		ask("prepare the mark 5 on the terrace", "none of the stations");
+		ask("prepare the mark 43 on the terrace", "closes by itself");
+		check("nothing has moved", holds(first, Phase1Suits.MARK_VI) && holds(second, Phase1Suits.MARK_III) && has(near, null));
+		ask("prepare the mark 6 on the terrace", "step onto the platform");
+		check("it has left its station for the platform", holds(first, null) && has(near, Phase1Suits.MARK_VI, SuitPiece.values()));
+		ctx.waitTicks(8);
+		shot("stations_swap");
+		ctx.waitTicks(30);
+		ask("prepare the mark 3 on the terrace", "step onto the platform");
+		check("the first one has gone back to its own station", holds(first, Phase1Suits.MARK_VI) && holds(second, null) && has(near, Phase1Suits.MARK_III, SuitPiece.values()));
+		inTheMiddle(near);
+		check("put on", until(40, () -> runs(near)) && rests(near) && wears(Phase1Suits.MARK_III, SuitPiece.values()));
+		stand(near.getX() + 0.5, near.getZ() + 5.5, 180, 30);
+		ask("prepare the mark 6 on the terrace", "what you are");
+		check("not over another", holds(first, Phase1Suits.MARK_VI) && has(near, null));
+		inTheMiddle(near);
+		press();
+		check("taken off, into its station", until(40, () -> runs(near)) && rests(near) && until(20, () -> holds(second, Phase1Suits.MARK_III)) && has(near, null));
+
+		// Without a place for it.
+		ask("prepare the mark 3 on the terrace", "Do hold still");
+		check("put on again", rests(near) && wears(Phase1Suits.MARK_III, SuitPiece.values()));
+		racks = List.of(first);
+		level(l -> l.removeBlock(second, false));
+		inTheMiddle(near);
+		press();
+		check("taken off once more", until(40, () -> runs(near)) && rests(near));
+		check("it stays there without a station", has(near, Phase1Suits.MARK_III, SuitPiece.values()));
+		ctx.waitTicks(10);
+		String told = ctx.computeOnClient(mc -> AssistantHud.last());
+		check("and JARVIS says so: " + told, told != null && told.contains("No station is free"));
+		stand(near.getX() + 0.5, near.getZ() + 5.5, 180, 30);
+		ask("prepare the mark 6", "step onto the platform");
+		check("the place that was just left will do", holds(first, Phase1Suits.MARK_III) && has(near, Phase1Suits.MARK_VI, SuitPiece.values()));
+		counted("with the stations", 2 * SUIT, 1);
+		racks = List.of();
+		command("setblock 60 " + y + " 0 minecraft:air");
+		clean();
+	}
+
+	private JarvisServerBlockEntity base(ServerLevel level) {
+		return (JarvisServerBlockEntity) level.getBlockEntity(new BlockPos(60, y, 0));
 	}
 
 	private static SuitPlatformBlockEntity platform(ServerLevel level) {

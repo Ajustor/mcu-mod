@@ -66,6 +66,7 @@ public final class HeroStats {
 		set(player, Attributes.ARMOR, SYNTHETIC, synthetic, 16, Operation.ADD_VALUE);
 		set(player, Attributes.ATTACK_DAMAGE, SYNTHETIC, synthetic, 7, Operation.ADD_VALUE);
 		set(player, Attributes.KNOCKBACK_RESISTANCE, SYNTHETIC, synthetic, 0.7, Operation.ADD_VALUE);
+		SuitFists.update(player);
 		if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
 	}
 

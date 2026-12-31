@@ -34,7 +34,7 @@ final class Repairs {
 	static List<Line.Said> answer(ServerPlayer player, String id) {
 		SuitDefinition wanted = id.isEmpty() ? null : Suits.byId(id);
 		if (wanted == null && !id.isEmpty()) return List.of(Line.SUIT_UNKNOWN.with(Suits.name(id)));
-		if (wanted != null && !wanted.isAutonomous()) return List.of(Line.ORDER_ALONE.with(Suits.name(id)));
+		if (wanted != null && !SuitStationBlockEntity.holds(wanted)) return List.of(Line.ORDER_ALONE.with(Suits.name(id)));
 		ServerLevel level = player.level();
 		List<Line.Said> said = new ArrayList<>();
 		boolean there = false;

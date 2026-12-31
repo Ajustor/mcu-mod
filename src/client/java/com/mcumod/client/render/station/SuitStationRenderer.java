@@ -41,6 +41,8 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 	private static final int LAMPS = 5, RING = 14, REPAIR = 28;
 	/** Degrees a holder turns to let a suit through. */
 	private static final float SWING = 78;
+	/** How far down a suit goes to be out of sight, in blocks. */
+	private static final float DEEP = 2.1f;
 	/** Ticks of one breath. */
 	private static final float BREATH = RepairLight.PERIOD;
 
@@ -53,7 +55,7 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 	public static class State extends BlockEntityRenderState {
 		/** Null without any. */
 		HumanoidRenderState suit;
-		float yaw, charge, time;
+		float yaw, charge, time, below;
 		boolean live, charging, battery;
 		/** Around the piece that is being repaired, or null. */
 		RepairLight repair;
@@ -71,7 +73,8 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 	public void extractRenderState(SuitStationBlockEntity station, State state, float partialTick, Vec3 cameraPos, ModelFeatureRenderer.CrumblingOverlay crumbling) {
 		BlockEntityRenderer.super.extractRenderState(station, state, partialTick, cameraPos, crumbling);
 		state.yaw = station.front().toYRot();
-		state.suit = station.isEmpty() ? null : StandingSuit.of(slot -> piece(station, slot), state.yaw, state.lightCoords);
+		state.below = station.below(partialTick);
+		state.suit = station.isEmpty() && station.sinking(SuitPiece.CHEST).isEmpty() ? null : StandingSuit.of(slot -> piece(station, slot), state.yaw, state.lightCoords);
 		state.open = station.holders(partialTick);
 		// A part that has just come goes on shutting there.
 		if (state.suit != null) for (SuitFlight one : station.getLevel().getEntitiesOfClass(SuitFlight.class, new AABB(station.getBlockPos()).inflate(2), one -> station.getBlockPos().equals(one.dock()) && one.isInStation() && !one.isOver())) {
@@ -97,7 +100,7 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 	}
 
 	private static ItemStack piece(SuitStationBlockEntity station, EquipmentSlot slot) {
-		for (SuitPiece piece : SuitPiece.values()) if (ArmorGantryBlockEntity.slotOf(piece) == slot) return station.piece(piece);
+		for (SuitPiece piece : SuitPiece.values()) if (ArmorGantryBlockEntity.slotOf(piece) == slot) return station.isEmpty() ? station.sinking(piece) : station.piece(piece);
 		return ItemStack.EMPTY;
 	}
 
@@ -105,7 +108,7 @@ public class SuitStationRenderer implements BlockEntityRenderer<SuitStationBlock
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
 		if (state.suit != null) {
 			pose.pushPose();
-			pose.translate(0.5, SuitStationBlock.FLOOR, 0.5);
+			pose.translate(0.5, SuitStationBlock.FLOOR - DEEP * state.below, 0.5);
 			StandingSuit.submit(state.suit, entities, pose, collector, camera);
 			pose.popPose();
 		}

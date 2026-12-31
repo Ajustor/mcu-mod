@@ -366,4 +366,28 @@ class BaseUnderstandingTest {
 					: List.of("open", "close", "turn", "on", "off", "set", "to", "thirteen", "fourteen", "fifteen", "zero", "percent", "state", "suits", "base", "first", "both", "run")) assertTrue(heard.contains(word), word);
 		}
 	}
+
+	private static BaseRequest ready(int kind, String suit, String... names) {
+		return new BaseRequest(Kind.PREPARE, List.of(names), false, kind, suit);
+	}
+
+	@Test
+	void preparesASuitWhereItIsAsked() {
+		List<String> names = List.of("Terrasse", "Atelier nord", "Porte du hangar");
+		for (String sentence : List.of("prépare la mark 6 sur la terrasse", "Prépare la Mark six sur la terrasse !", "préparez la mark 6 terrasse", "tu peux préparer la mark 6 sur la terrasse ?"))
+			assertEquals(ready(BaseRequest.NONE, "mark6", "Terrasse"), BaseUnderstanding.read(sentence, true, names, List.of(), true), sentence);
+		assertEquals(ready(BaseRequest.NONE, "mark3", "Atelier nord"), BaseUnderstanding.read("prépare la mark 3 à l'atelier", true, names, List.of(), false));
+		assertEquals(ready(BaseRequest.NONE, "", "Terrasse"), BaseUnderstanding.read("prépare une armure sur la terrasse", true, names, List.of(), false));
+		assertEquals(ready(BaseRequest.RING, "mark3"), BaseUnderstanding.read("prépare la mark 3 sur l'anneau", true, names, List.of(), false));
+		assertEquals(ready(BaseRequest.PLATFORM, "mark3"), BaseUnderstanding.read("prépare la mark 3 sur la plateforme d'enfilage", true, names, List.of(), false));
+		assertEquals(ready(BaseRequest.NONE, "mark6", "Terrace"), BaseUnderstanding.read("get the mark 6 ready on the terrace", false, List.of("Terrace"), List.of(), false));
+		assertEquals(ready(BaseRequest.RING, "mark3"), BaseUnderstanding.read("prepare the mark 3 in the ring", false, List.of(), List.of(), false));
+		assertEquals(BaseRequest.about(Kind.NOWHERE, "balcon"), BaseUnderstanding.read("prépare la mark 6 sur le balcon", true, names, List.of(), false));
+	}
+
+	@Test
+	void withoutAPlaceThatIsAnOrderLikeAnyOther() {
+		for (String sentence : List.of("prépare la mark 3", "prépare l'armure", "prépare-moi la mark 6")) assertNull(BaseUnderstanding.read(sentence, true, List.of("Terrasse"), List.of(), true), sentence);
+		assertFalse(BaseUnderstanding.read("ne prépare pas la mark 3 sur la terrasse", true, List.of("Terrasse"), List.of(), true) instanceof BaseRequest one && one.kind() == Kind.PREPARE);
+	}
 }

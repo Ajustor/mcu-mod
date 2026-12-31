@@ -24,9 +24,19 @@ public enum DeviceKind implements StringRepresentable {
 	public static final com.mojang.serialization.Codec<DeviceKind> CODEC = StringRepresentable.fromEnum(DeviceKind::values);
 	public static final StreamCodec<ByteBuf, DeviceKind> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(i -> values()[Math.clamp(i, 0, values().length - 1)], DeviceKind::ordinal);
 
-	/** Its owner gives it a name, and it counts among the {@link JarvisRules#DEVICES} of a server. */
+	/** Its owner gives it a name. */
 	public boolean isNamed() {
+		return isSmall() || dresses();
+	}
+
+	/** They count together among the {@link JarvisRules#DEVICES} of a server. */
+	boolean isSmall() {
 		return this == RELAY || this == SENSOR;
+	}
+
+	/** It puts one of the first suits on somebody. */
+	public boolean dresses() {
+		return this == PLATFORM;
 	}
 
 	/** It has something to say when it is asked. */

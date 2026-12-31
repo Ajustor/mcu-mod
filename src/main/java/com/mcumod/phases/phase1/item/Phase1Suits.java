@@ -70,6 +70,14 @@ public final class Phase1Suits {
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_6, SuitWeapons.GRENADES,
 			ActionSlot.SLOT_7, SuitWeapons.WRIST_LASERS));
+	/** Those that do not close by themselves: a platform or the ring puts them on. */
+	public static final Set<SuitDefinition> FIRST_SIX = Set.of(MARK_I, MARK_II, MARK_III, MARK_IV, MARK_V, MARK_VI);
+
+	/** A piece of that suit. */
+	public static boolean isOf(net.minecraft.world.item.ItemStack stack, SuitDefinition suit) {
+		return stack.getItem() instanceof MarkSuitPieceItem piece && piece.suit() == suit;
+	}
+
 	public static final SuitDefinition MARK_VII = full("mark7", SuitEquipMode.POD, Map.of(
 			ActionSlot.SECONDARY, IronManAbilities.MISSILES,
 			ActionSlot.SLOT_7, SuitWeapons.HAND_LASERS));

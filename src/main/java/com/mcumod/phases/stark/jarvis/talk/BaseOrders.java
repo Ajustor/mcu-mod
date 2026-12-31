@@ -3,6 +3,9 @@ package com.mcumod.phases.stark.jarvis.talk;
 import com.mcumod.assistant.BaseRequest;
 import com.mcumod.assistant.BaseRequest.Kind;
 import com.mcumod.assistant.Line;
+import com.mcumod.phases.stark.platform.PlatformCalls;
+import com.mcumod.core.suit.SuitDefinition;
+import com.mcumod.assistant.Suits;
 import com.mcumod.assistant.Order;
 import com.mcumod.assistant.Orders;
 import com.mcumod.phases.phase2.astral.Astral;
@@ -141,10 +144,22 @@ public final class BaseOrders {
 			case MAKE_SUIT -> Reply.of(BaseLines.make(player, base, request.about()));
 			case MAKING -> Reply.of(BaseLines.making(base));
 			case STOP_MAKING -> Reply.of(BaseLines.stop(player, base));
+			case PREPARE -> prepare(player, base, request);
 			case NOWHERE -> Reply.of(Line.BASE_NOWHERE.with());
 			case UNKNOWN -> Reply.of(Line.UNKNOWN.with());
 			case HELLO -> Reply.of(Line.HELLO.with());
 		};
+	}
+
+	private static Reply prepare(ServerPlayer player, JarvisServerBlockEntity base, BaseRequest request) {
+		if (!base.commandsSuits(player)) return Reply.of(Line.BASE_GUEST.with(base.ownerName()));
+		SuitDefinition suit = request.about().isEmpty() ? null : Suits.byId(request.about());
+		if (suit == null && !request.about().isEmpty()) return Reply.of(Line.SUIT_UNKNOWN.with(Suits.name(request.about())));
+		List<Device> all = request.names().isEmpty() ? base.devices() : named(base, request.names());
+		if (all.isEmpty() && !request.names().isEmpty()) return Reply.of(Line.BASE_NOWHERE.with());
+		List<Device> named = all.stream().filter(device -> device.kind().dresses()).toList();
+		if (!request.names().isEmpty() && named.size() > 1) return Reply.which(named.stream().map(Device::name).toList());
+		return Reply.of(PlatformCalls.prepare(player, base, suit, named, request.level()));
 	}
 
 	/** Those that are still there under that name. */
