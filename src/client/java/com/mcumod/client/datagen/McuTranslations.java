@@ -639,6 +639,9 @@ final class McuTranslations {
 		add("message.mcu.aether_warned", "Without a containment orb, it will burn you. Crouch, empty-handed, to take it all the same", "Sans orbe de confinement, il vous brûlera. Accroupissez-vous, mains vides, pour le prendre quand même");
 		add("message.mcu.aether_sealed", "The Aether goes into the orb", "L'Éther entre dans l'orbe");
 		add("message.mcu.aether_bare", "The Aether is on you: contain it, quickly", "L'Éther est sur vous : confinez-le, vite");
+		add("subtitles.mcu.korath_ship", "A ship lands", "Un vaisseau se pose");
+		add("subtitles.mcu.korath_shot", "Heavy rifle fires", "Tir de fusil lourd");
+		add("subtitles.mcu.korath_charge", "Rifle charges", "Un fusil se charge");
 		add("subtitles.mcu.svartalf_wind", "Wind over the ash", "Vent sur la cendre");
 		add("message.mcu.vormir_caught", "You wake up in the shallow water of Vormir", "Vous vous réveillez dans l'eau peu profonde de Vormir");
 		add("message.mcu.altar_nobody", "A soul for a soul. No tamed animal of yours is near", "Une âme pour une âme. Aucun animal apprivoisé par vous n'est près d'ici");
@@ -1055,6 +1058,7 @@ final class McuTranslations {
 		advancement("oxygen_tank", "Take a Deep Breath", "Respirez un grand coup", "Make an oxygen bottle", "Fabriquez une bouteille d'oxygène");
 		advancement("space_suit", "One Colour for the Whole Team", "Tous assortis", "Make the top of a space suit", "Fabriquez le haut d'une combinaison spatiale");
 		advancement("titan", "Light on Your Feet", "Le pied léger", "Set foot on Titan, where everything weighs less", "Posez le pied sur Titan, où tout pèse moins lourd");
+		advancement("korath", "Who?", "Qui ça ?", "Beat Korath, who came to Morag for the Orb", "Battez Korath, venu chercher l'Orbe sur Morag");
 		advancement("morag", "Come and Get Your Love", "Come and Get Your Love", "Set foot on Morag, whose sea hides a temple", "Posez le pied sur Morag, dont la mer cache un temple");
 		advancement("space", "Guardians, Now and Then", "Gardiens à mi-temps", "Leave the Earth aboard a ship", "Quittez la Terre à bord d'un vaisseau");
 		advancement("mark46", "Team Iron Man", "Team Iron Man", "Build the Mark XLVI chestplate", "Fabriquez le plastron de la Mark XLVI");

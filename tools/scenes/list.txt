@@ -280,6 +280,12 @@ titan                       540   27  finished  space    -
 morag:land                  480    9  finished  space    -
 morag:temple                420   27  finished  space    -
 morag:tide                  600   23  finished  space    -
+korath:arrival              420   12  finished  space    -
+korath:fight                480   20  finished  space    -
+korath:half                 480   14  finished  space    -
+korath:defeat               480   11  finished  space    -
+korath:leave                480   10  finished  space    -
+korath:tide                 480    9  finished  space    -
 svartalf:land               420    8  finished  space    -
 svartalf:monolith           480   16  finished  space    -
 svartalf:wreck              360    7  finished  space    -
@@ -381,6 +387,7 @@ dormammu                      -    -  -         local    -  # pictures only, to 
 ultron:look                   -    -  -         local    -  # pictures only, to be looked at
 hela:look                     -    -  -         local    -  # pictures only, to be looked at
 hela:sky                      -    -  -         local    -  # pictures only, to be looked at
+korath:look                   -    -  -         local    -  # pictures only, to be looked at
 thanos:look                   -    -  -         local    -  # pictures only, to be looked at
 thanos:poses                  -    -  -         local    -  # pictures only, to be looked at
 energy:looks                  -    -  -         local    -  # pictures only, to be looked at

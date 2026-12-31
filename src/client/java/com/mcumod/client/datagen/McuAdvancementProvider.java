@@ -127,8 +127,9 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		AdvancementHolder space = add("space", bottle, SpaceBlocks.VIBRANIUM_ORE.asItem(), AdvancementType.GOAL, ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(Space.KEY));
 		AdvancementHolder titan = add("titan", space, Items.RED_SAND, AdvancementType.GOAL, PlayerTrigger.TriggerInstance.located(EntityPredicate.Builder.entity()
 				.located(LocationPredicate.Builder.inDimension(Titan.KEY)).flags(EntityFlagsPredicate.Builder.flags().setOnGround(true))));
-		add("morag", space, Items.PRISMARINE_BRICKS, AdvancementType.GOAL, PlayerTrigger.TriggerInstance.located(EntityPredicate.Builder.entity()
+		AdvancementHolder morag = add("morag", space, Items.PRISMARINE_BRICKS, AdvancementType.GOAL, PlayerTrigger.TriggerInstance.located(EntityPredicate.Builder.entity()
 				.located(LocationPredicate.Builder.inDimension(Morag.KEY)).flags(EntityFlagsPredicate.Builder.flags().setOnGround(true))));
+		add("korath", morag, Items.PRISMARINE_CRYSTALS, AdvancementType.CHALLENGE, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance())); // see Korath.die
 		add("thanos", titan, ThanosItems.BLADE, AdvancementType.CHALLENGE, has(ThanosItems.BLADE));
 		add("hulkbuster", mark43, Phase2Items.VERONICA_BEACON, AdvancementType.GOAL, has(Phase2Items.VERONICA_BEACON));
 		AdvancementHolder badge = task("shield_badge", root, Phase2Items.SHIELD_BADGE);
