@@ -23,9 +23,9 @@ final class KorathMoves {
 	private static final Vector3f HILT = new Vector3f(-5.6f, 11.2f, -2.4f);
 
 	private static final Turn DOWN = new Turn(1.5f, 0, 0), NONE = Turn.NONE;
-	private static final Stance RIGHT_UP = new Stance(new Turn(-2.45f, 0.15f, 0.50f), new Turn(-0.70f, 0.55f, 0), NONE, 0.40f, -0.04f), RIGHT_THROUGH = new Stance(new Turn(-0.80f, -0.85f, 0.10f), new Turn(-0.35f, 0.25f, -0.55f), NONE, -0.45f, 0.18f),
-			LEFT_UP = new Stance(new Turn(-0.70f, -0.55f, 0), new Turn(-2.45f, -0.15f, -0.50f), NONE, -0.45f, -0.04f), LEFT_THROUGH = new Stance(new Turn(-0.35f, -0.25f, 0.55f), new Turn(-0.80f, 0.85f, -0.10f), NONE, 0.45f, 0.18f),
-			BOTH_UP = new Stance(new Turn(-2.75f, 0.10f, 0.22f), new Turn(-2.75f, -0.10f, -0.22f), new Turn(-0.15f, 0, 0), 0, -0.18f), BOTH_DOWN = new Stance(new Turn(-0.62f, -0.22f, 0), new Turn(-0.62f, 0.22f, 0), new Turn(0.45f, 0, 0), 0, 0.42f),
+	private static final Stance RIGHT_UP = new Stance(new Turn(-2.45f, 0, -0.32f), new Turn(-0.70f, 0.55f, 0), NONE, 0.40f, -0.04f), RIGHT_THROUGH = new Stance(new Turn(-0.80f, -0.85f, 0.10f), new Turn(-0.35f, 0.25f, -0.55f), NONE, -0.45f, 0.18f),
+			LEFT_UP = new Stance(new Turn(-0.70f, -0.55f, 0), new Turn(-2.45f, 0, 0.32f), NONE, -0.45f, -0.04f), LEFT_THROUGH = new Stance(new Turn(-0.35f, -0.25f, 0.55f), new Turn(-0.80f, 0.85f, -0.10f), NONE, 0.45f, 0.18f),
+			BOTH_UP = new Stance(new Turn(-2.65f, 0, -0.34f), new Turn(-2.65f, 0, 0.34f), new Turn(-0.15f, 0, 0), 0, -0.18f), BOTH_DOWN = new Stance(new Turn(-0.62f, -0.22f, 0), new Turn(-0.62f, 0.22f, 0), new Turn(0.45f, 0, 0), 0, 0.42f),
 			CROUCHED = new Stance(new Turn(0.75f, 0, 0.35f), new Turn(0.75f, 0, -0.35f), new Turn(0.35f, 0, 0), 0, 0.42f),
 			KNEELS = new Stance(new Turn(-0.62f, -0.12f, 0.12f), new Turn(-0.62f, 0.12f, -0.12f), new Turn(0.95f, 0, 0), 0, 0.50f),
 			STRAINS = new Stance(new Turn(-0.35f, -0.75f, 0.10f), new Turn(-0.35f, 0.75f, -0.10f), new Turn(0.3f, 0, 0), 0, 0.36f), SPREADS = new Stance(new Turn(0.20f, 0, 0.85f), new Turn(0.20f, 0, -0.85f), new Turn(-0.2f, 0, 0), 0, -0.14f);

@@ -1,7 +1,8 @@
 package com.mcumod.gametest;
 
-import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.energy.EnergyShields;
+import com.mcumod.core.progression.HeroExperience;
+import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.morag.DrownedTemple;
 import com.mcumod.phases.phase3.morag.HuntState;
@@ -228,12 +229,12 @@ final class KorathScenes extends HydraFights {
 		shot("a1_somebody_has_landed");
 		check("they come, and never more", stage(300, Stage.COMES) && korath() == 1 && soldiers() == KorathRules.SOLDIERS);
 		String where = where();
-		check("from outside, on dry ground (" + where + ")", there(level -> level.getEntities(EntityTypeTest.forClass(Trooper.class), KorathScenes::isTheirs).stream().allMatch(e -> !e.isInWater() && e.getZ() > -30 && e.onGround())));
+		check("from outside, on dry ground (" + where + ")", there(level -> level.getEntities(EntityTypeTest.forClass(Trooper.class), KorathScenes::isTheirs).stream().allMatch(e -> !e.isInWater() && e.getZ() > -4 && level.getFluidState(e.blockPosition()).isEmpty())));
 		calm();
 		check("on their way they fight nobody", there(level -> him(level).action() == Trooper.NONE && !him(level).hasFightBar()));
 		// Seen from the hall, where they come through.
 		to(new double[]{0.5, 65, -44.5}, 0, 20);
-		boolean seen = until(900, () -> there(level -> level.getEntities(EntityTypeTest.forClass(Trooper.class), KorathScenes::isTheirs).stream().anyMatch(e -> level.players().getFirst().hasLineOfSight(e))));
+		boolean seen = until(900, () -> there(level -> level.getEntities(EntityTypeTest.forClass(Trooper.class), KorathScenes::isTheirs).stream().anyMatch(e -> level.players().getFirst().hasLineOfSight(e) && e.distanceTo(level.players().getFirst()) < 24)));
 		lookAt(Trooper.class);
 		shot("a2_they_walk_in");
 		check("one sees them walk in (" + where() + ")", seen);
@@ -252,22 +253,25 @@ final class KorathScenes extends HydraFights {
 	// ------------------------------------------------------------------------------------------------ the fight
 
 	/** Of the temple, without what the sea and the light do. */
-	private long walls() {
+	private java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> walls() {
 		return there(level -> {
-			long sum = 7;
+			java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> all = new java.util.HashMap<>();
 			for (BlockPos pos : BlockPos.betweenClosed(-20, 50, -84, 30, 80, 4)) {
 				var state = level.getBlockState(pos);
-				if (!state.getFluidState().isEmpty() || state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN) || state.getCollisionShape(level, pos).isEmpty()) continue;
-				sum = sum * 31 + net.minecraft.world.level.block.Block.getId(state) + pos.hashCode();
+				if (state.getFluidState().isEmpty() && !state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN) && !state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)) all.put(pos.immutable(), state);
 			}
-			return sum;
+			return all;
 		});
 	}
 
-	private void only(boolean him) {
-		sp.getServer().runOnServer(s -> s.getLevel(Morag.KEY).getEntities(MoragEntities.SAKAARAN, Entity::isAlive).forEach(e -> {
-			if (him) e.kill(s.getLevel(Morag.KEY));
-		}));
+	/** Up in the hall, where there is room to see him. */
+	private void inTheHall() {
+		until(900, () -> there(level -> him(level) != null && him(level).getY() > 64.9 && him(level).getZ() < -42 && him(level).action() == Trooper.NONE));
+	}
+
+	/** His men dead, him alone. */
+	private void alone() {
+		sp.getServer().runOnServer(s -> s.getLevel(Morag.KEY).getEntities(MoragEntities.SAKAARAN, Entity::isAlive).forEach(e -> e.kill(s.getLevel(Morag.KEY))));
 	}
 
 	private void near(double away) {
@@ -282,8 +286,8 @@ final class KorathScenes extends HydraFights {
 
 	private void fight() {
 		begins(Tide.LOW_AT + 100);
-		long before = there(level -> level.getChunk(0, -3).getPos().x()) + walls();
 		started(HALL);
+		var before = walls();
 		check("they find whoever has it", stage(1700, Stage.FIGHT));
 		ctx.waitTicks(20);
 		lookAt(Korath.class);
@@ -291,16 +295,21 @@ final class KorathScenes extends HydraFights {
 		check("his men shoot at one (" + where() + ")", until(400, () -> there(level -> level.getEntities(MoragEntities.SAKAARAN, e -> e.action() == Trooper.AIM).size() > 0)));
 		lookAt(Sakaaran.class);
 		shot("b1_a_soldier_aims");
-		only(true);
+		alone();
 		check("they fall and are counted", until(60, () -> state().soldiers().isEmpty()));
 		command("effect clear @a minecraft:resistance");
 		command("effect give @a minecraft:regeneration infinite 4 true");
 		watch();
 		near(11);
-		check("from afar he aims, and his barrel shines", shotOf(Trooper.AIM, 20, 600, "b2_the_barrel_shines"));
+		until(60, () -> there(level -> level.getEntities(MoragEntities.SAKAARAN, e -> true).isEmpty()));
+		check("from afar he aims, and his barrel shines", until(600, () -> there(level -> him(level).action() == Trooper.AIM)));
+		near(5);
+		shotOf(Trooper.AIM, 22, 60, "b2_the_barrel_shines");
 		check("he fires", until(60, () -> there(level -> !level.getEntities(EntityTypeTest.forClass(EnergyBolt.class), e -> e.getOwner() instanceof Korath).isEmpty())));
 		shot("b3_the_burst");
-		check("then the rifle goes to his back", shotOf(KorathRules.DRAW, 5, 900, "b4_puts_the_rifle_away"));
+		check("then the rifle goes to his back", until(900, () -> there(level -> him(level).action() == KorathRules.DRAW)));
+		near(4);
+		shotOf(KorathRules.DRAW, 5, 60, "b4_puts_the_rifle_away");
 		check("and the blades come out", until(40, () -> there(level -> him(level).hasBlades() && him(level).action() != KorathRules.DRAW)));
 		shot("b5_two_blades");
 		check("he comes and cuts", shotOf(KorathRules.SLASH, 7, 600, "b6_cuts"));
@@ -329,7 +338,9 @@ final class KorathScenes extends HydraFights {
 		check(String.format(Locale.ROOT, "he is never suddenly somewhere else (%.2f blocks in a tick at most)", jumped), jumped < 1.7);
 		check(String.format(Locale.ROOT, "what he fires leaves the end of his barrel (%.2f)", shotFrom), shotFrom < 1.7);
 		check(String.format(Locale.ROOT, "in iron one takes %.1f at most from one blow", hit), hit > 0 && hit < 8);
-		check("no block is broken", before == there(level -> level.getChunk(0, -3).getPos().x()) + walls());
+		var after = walls();
+		List<String> changed = before.entrySet().stream().filter(e -> after.get(e.getKey()) != e.getValue()).map(e -> e + " -> " + after.get(e.getKey())).limit(4).toList();
+		check("no block is broken " + changed, changed.isEmpty() && before.size() == after.size());
 		check("nothing lies around but what fell from his men", there(level -> level.getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(Phase2Items.POWER_ORB)).isEmpty()));
 		sp.getServer().runOnServer(s -> watching = false);
 	}
@@ -352,8 +363,10 @@ final class KorathScenes extends HydraFights {
 		begins(Tide.LOW_AT + 100);
 		started(HALL);
 		check("they find whoever has it", stage(1700, Stage.FIGHT));
-		only(true);
+		alone();
 		until(60, () -> state().soldiers().isEmpty());
+		inTheHall();
+		near(4);
 		sp.getServer().runOnServer(s -> him(s.getLevel(Morag.KEY)).setHealth((float) KorathRules.HEALTH * 0.49f));
 		watch();
 		check("half beaten, he changes", until(100, () -> there(level -> him(level).action() == Trooper.AWAKEN && him(level).isLit())));
@@ -396,6 +409,10 @@ final class KorathScenes extends HydraFights {
 
 	// ------------------------------------------------------------------------------------------------ beaten
 
+	private int learnt() {
+		return sp.getServer().computeOnServer(s -> HeroPowers.progress(s.getPlayerList().getPlayers().getFirst()).xp("thor"));
+	}
+
 	private void beat() {
 		sp.getServer().runOnServer(s -> him(s.getLevel(Morag.KEY)).setHealth(2));
 		until(200, () -> {
@@ -408,12 +425,15 @@ final class KorathScenes extends HydraFights {
 		begins(Tide.LOW_AT + 100);
 		started(HALL);
 		check("they find whoever has it", stage(1700, Stage.FIGHT));
-		ctx.waitTicks(20);
-		int before = test(p -> true) ? experience() : 0;
+		server(p -> HeroPowers.grantPath(p, "thor"));
+		int before = learnt();
 		watch();
 		// Past half at once: he changes first.
 		sp.getServer().runOnServer(s -> him(s.getLevel(Morag.KEY)).setHealth((float) KorathRules.HEALTH * 0.3f));
 		until(200, () -> there(level -> him(level).isLit() && him(level).action() != Trooper.AWAKEN));
+		// As many of them as there are up there too, to see them run.
+		inTheHall();
+		until(300, () -> there(level -> level.getEntities(MoragEntities.SAKAARAN, e -> e.isAlive() && e.getY() > 64.9).size() > 1));
 		int left = soldiers();
 		beat();
 		lookAt(Korath.class);
@@ -421,7 +441,7 @@ final class KorathScenes extends HydraFights {
 		shot("d1_he_falls");
 		check("he falls, and that is known", korath() == 0 && state().beaten());
 		check("the advancement", until(60, () -> new ShipScenes(ctx, sp, y).advanced("korath")));
-		check("it is worth something for a hero (" + before + ", then " + experience() + ")", experience() > before);
+		check("it is worth something for a hero (" + before + ", then " + learnt() + ")", learnt() >= before + HeroExperience.BOSS);
 		check("he leaves something", until(60, () -> there(level -> !level.getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).isEmpty())));
 		check("his men run (" + left + " of them, " + where() + ")", state().stage() == Stage.LEAVES || state().stage() == Stage.AWAY);
 		ctx.waitTicks(15);

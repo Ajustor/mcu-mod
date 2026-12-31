@@ -20,7 +20,7 @@ public final class KorathRules {
 
 	public static final double HEALTH = 260, MORE = 0.6, SOLDIER = 24;
 	/** Of his attacks, before what the difficulty makes of them; and of his soldiers. */
-	public static final float SHOT = 5, CUT = 4, LAST_CUT = 6, LANDS = 8, SOLDIER_SHOT = 3, SOLDIER_BLOW = 3;
+	public static final float SHOT = 4, CUT = 4, LAST_CUT = 6, LANDS = 8, SOLDIER_SHOT = 3, SOLDIER_BLOW = 3;
 	/** On one knee he feels every blow more. What he can lose in a second stays the same. */
 	public static final float EXPOSED = 1.25f;
 	/** A burst: how many shots, from one to the next, and from when the aim of each no longer changes. */

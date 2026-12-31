@@ -34,6 +34,8 @@ public class Sakaaran extends OutworldSoldier {
 
 	private boolean enlisted;
 	private int unseen;
+	/** Whom they were after a moment ago: to ask for the target asks whether one may have it, and that comes back here. */
+	private LivingEntity after;
 
 	public Sakaaran(EntityType<? extends Sakaaran> type, Level level) {
 		super(type, level);
@@ -85,7 +87,7 @@ public class Sakaaran extends OutworldSoldier {
 	protected boolean wants(LivingEntity one) {
 		if (!enlisted || !(level() instanceof ServerLevel level)) return true;
 		if (!KorathHunt.fights(level) || one instanceof ServerPlayer player && !KorathHunt.isFoe(player)) return false;
-		return one == getTarget() ? unseen < FORGETS : distanceTo(one) < SEES && getSensing().hasLineOfSight(one);
+		return one == after ? unseen < FORGETS : distanceTo(one) < SEES && getSensing().hasLineOfSight(one);
 	}
 
 	@Override
@@ -101,9 +103,9 @@ public class Sakaaran extends OutworldSoldier {
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
 		super.customServerAiStep(level);
-		LivingEntity target = getTarget();
+		LivingEntity target = after = getTarget();
 		unseen = target == null || getSensing().hasLineOfSight(target) ? 0 : unseen + 1;
-		if (enlisted && target != null && !wants(target)) setTarget(null);
+		if (enlisted && target != null && !wants(target)) setTarget(after = null);
 	}
 
 	@Override

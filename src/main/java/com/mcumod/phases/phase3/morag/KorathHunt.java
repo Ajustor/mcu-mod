@@ -58,6 +58,8 @@ public final class KorathHunt {
 	private static final Map<ServerLevel, KorathHunt> NOW = new WeakHashMap<>();
 	/** Seconds after which one that is not loaded any more is taken off the list, and after which one who does not get on is helped. */
 	private static final int MISSING = 45, STUCK = 10;
+	/** Those who go do it out of sight, and that far from everybody; after so many ticks, out of sight is enough. */
+	private static final int FAR = 16, GONE = 600;
 	private static final double SIGHT = 200, WALKS = 1.05, RUNS = 1.3;
 	private static final AABB TEMPLE = new AABB(-22, 46, -88, 40, 86, 2);
 	private static final BlockPos FIELD = new BlockPos(0, Tide.HIGH + 1, -60), WAY_OUT = new BlockPos(23, Tide.HIGH + 1, -45);
@@ -224,7 +226,7 @@ public final class KorathHunt {
 		clock++;
 		List<ServerPlayer> foes = foes();
 		deserted = foes.isEmpty() ? deserted + 1 : 0;
-		if (level.players().isEmpty() && deserted > 40 || stage == Stage.LANDS && deserted > KorathRules.DESERTED) {
+		if (level.players().isEmpty() && deserted > 100 || stage == Stage.LANDS && deserted > KorathRules.DESERTED) {
 			// Nobody to see it. Those who are not loaded go as soon as they are.
 			vanish();
 			return;
@@ -417,7 +419,8 @@ public final class KorathHunt {
 			if (one instanceof Korath him) him.march();
 			one.setTarget(null);
 			if (clock % 10 != one.getId() % 10) continue;
-			if (!isSeen(one.position())) {
+			// Behind the next pillar is not far enough: they may be there still when one looks.
+			if (!isSeen(one.position()) && (clock > GONE || level.players().stream().noneMatch(p -> p.distanceTo(one) < FAR))) {
 				one.discard();
 				soldiers.remove(one.getUUID());
 				if (one.getUUID().equals(korath)) korath = null;
