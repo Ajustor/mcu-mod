@@ -6,6 +6,7 @@ import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.morag.Morag;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
 import com.mcumod.phases.phase3.titan.Titan;
+import com.mcumod.phases.phase3.svartalfheim.Svartalfheim;
 import com.mcumod.phases.phase3.vormir.Vormir;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -48,6 +49,7 @@ public final class PlanetSky {
 
 	private static final Map<ResourceKey<Level>, Identifier> SKIES = Map.of(Asgard.KEY, McuMod.id("textures/environment/asgard_sky.png"),
 			Nidavellir.KEY, McuMod.id("textures/environment/nidavellir_sky.png"), Vormir.KEY, McuMod.id("textures/environment/vormir_sky.png"),
+			Svartalfheim.KEY, McuMod.id("textures/environment/svartalfheim_sky.png"),
 			Titan.KEY, McuMod.id("textures/environment/titan_sky.png"), Morag.KEY, McuMod.id("textures/environment/morag_sky.png"), DarkDimension.KEY, McuMod.id("textures/environment/dark_dimension_sky.png"));
 	private static final int FACES = 6, INDICES = FACES * 6;
 	private static final float FAR = 100;

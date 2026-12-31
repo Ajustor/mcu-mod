@@ -24,7 +24,8 @@ class OldWorldTest {
 	private static final Map<String, String> OTHERWISE = Map.of(
 			"JarvisBases.ALL", "each world when it is unloaded",
 			"CableNetworks.ALL", "each world when it is unloaded",
-			"Snap.DOOMED", "each server when it stops");
+			"Snap.DOOMED", "each server when it stops",
+			"Aether.LIGHTS", "where they are, the same in every world");
 
 	/** Of the game of the player: what is about no world at all, by what it is made of. */
 	private static final Pattern ANYWHERE = Pattern.compile("Consumer<|Function<|ExtraModelKey|KeyMapping|Gauge|Gesture|Effect|Row>|Text>|<ModelPart|Plate>|<SuitPiece, |<String, (String|double\\[\\]|SuitArmorRenderer)>");

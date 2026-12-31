@@ -131,5 +131,11 @@
     "sounds": [
       "mcu:siren"
     ]
+  },
+  "svartalf_wind": {
+    "subtitle": "subtitles.mcu.svartalf_wind",
+    "sounds": [
+      "mcu:svartalf_wind"
+    ]
   }
 }

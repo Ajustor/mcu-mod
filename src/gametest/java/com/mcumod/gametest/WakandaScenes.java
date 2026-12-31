@@ -2,12 +2,14 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.energy.DomeGrounds;
 import com.mcumod.core.energy.EnergyDome;
 import com.mcumod.core.energy.EnergyDomes;
 import com.mcumod.core.energy.EnergyFade;
 import com.mcumod.core.energy.EnergyReserve;
 import com.mcumod.core.energy.EnergyShield;
 import com.mcumod.core.energy.EnergyShields;
+import com.mcumod.core.energy.GroundSurvey;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
@@ -30,6 +32,7 @@ import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -71,6 +74,7 @@ final class WakandaScenes extends HeroScenes {
 			case "patience" -> twice(ctx, LIFT, WakandaScenes::patience, null);
 			case "ritual" -> twice(ctx, LIFT, WakandaScenes::ritual, null);
 			case "world" -> world(ctx);
+			case "far" -> far(ctx);
 			default -> twice(ctx, 0, WakandaScenes::veil, null);
 		}
 	}
@@ -101,6 +105,11 @@ final class WakandaScenes extends HeroScenes {
 
 	/** In the air, looking at that point. */
 	private void fly(double x, double y, double z, Vec3 at) {
+		send(x, y, z, at);
+		ctx.waitTicks(20);
+	}
+
+	private void send(double x, double y, double z, Vec3 at) {
 		server(p -> {
 			p.getAbilities().flying = true;
 			p.onUpdateAbilities();
@@ -108,7 +117,6 @@ final class WakandaScenes extends HeroScenes {
 			float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)), pitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
 			p.connection.teleport(x, y, z, yaw, pitch);
 		});
-		ctx.waitTicks(20);
 	}
 
 	private <T> T level(Function<ServerLevel, T> what) {
@@ -599,7 +607,7 @@ final class WakandaScenes extends HeroScenes {
 	/** Finds cities as a world makes them, over several seeds of the noise, and goes to see one. */
 	private static void world(ClientGameTestContext ctx) {
 		int failures = 0;
-		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
+		TestWorldSave save;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(System.getenv().getOrDefault("MCU_SEED", "wakanda"))).create()) {
 			WakandaScenes scenes = new WakandaScenes(ctx, sp, 0);
 			scenes.command("gamemode spectator @a");
@@ -621,6 +629,174 @@ final class WakandaScenes extends HeroScenes {
 			failures += scenes.failures;
 		}
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	// ------------------------------------------------------------------------------------------------ from beyond the render distance
+
+	/** How far one looks from. */
+	private static final int AWAY = 300;
+
+	/** The same world twice: the second time what Voxy knows of it is on the disk, the city included. */
+	private static void far(ClientGameTestContext ctx) {
+		int failures;
+		TestWorldSave save;
+		BlockPos middle;
+		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed(System.getenv().getOrDefault("MCU_SEED", "wakanda"))).create()) {
+			WakandaScenes scenes = new WakandaScenes(ctx, sp, 0);
+			for (String command : new String[]{"gamemode spectator @a", "time set noon", "weather clear", "gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false"}) scenes.command(command);
+			middle = scenes.explore();
+			if (middle != null) {
+				scenes.around(middle, "a");
+				scenes.settle(middle);
+				scenes.base("a");
+				scenes.fly(middle.getX() + AWAY, middle.getY() + 41, middle.getZ() + 60, Vec3.atCenterOf(middle.above(9)));
+			}
+			failures = scenes.failures;
+			save = sp.getWorldSave();
+		}
+		if (middle != null) try (TestSingleplayerContext sp = save.open()) {
+			WakandaScenes scenes = new WakandaScenes(ctx, sp, 0);
+			for (int i = 0; i < 5; i++) {
+				scenes.shot("b0_as_it_opens_" + i);
+				ctx.waitTicks(4);
+			}
+			scenes.wait(60);
+			scenes.shot("b0_opened");
+			scenes.around(middle, "b");
+			scenes.base("b");
+			failures += scenes.failures;
+		}
+		ctx.runOnClient(mc -> mc.options.renderDistance().set(12));
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** Until what draws the far land has nothing left to do, then a little longer. */
+	private void wait(int ticks) {
+		if (voxy()) until(600, () -> ctx.computeOnClient(mc -> VoxySide.work()) == 0);
+		ctx.waitTicks(ticks);
+	}
+
+	/** The server is told of it as well: it sends no more than one asked for. */
+	private void seeing(int chunks) {
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(chunks);
+			mc.options.broadcastOptions();
+		});
+	}
+
+	private static boolean voxy() {
+		return FabricLoader.getInstance().isModLoaded("voxy");
+	}
+
+	/** What Voxy remembers above that ground, and what it is given to draw. */
+	private void remembered(String when, BlockPos middle, int up, int reach, boolean hidden) {
+		if (!voxy()) return;
+		// No cube of sixteen fits in a house.
+		for (int level = 0; level < (reach < 16 ? 4 : 5); level++) {
+			int size = level;
+			int[] counts = ctx.computeOnClient(mc -> VoxySide.above(middle.above(up), reach, size));
+			check(when + ", in cubes of " + (1 << level) + ": Voxy knows it, and " + (hidden ? "does not show it" : "shows it") + " (" + counts[0] + ", " + counts[1] + ")", counts[0] > 0 && counts[1] == (hidden ? 0 : counts[0]));
+		}
+	}
+
+	/** Builds there, and raises a dome over it once Voxy has seen all of it: when one comes back. */
+	private void settle(BlockPos middle) {
+		int hx = middle.getX() + 210, hz = middle.getZ() + 210;
+		fly(hx + 30, middle.getY() + 60, hz, new Vec3(hx, middle.getY(), hz));
+		wait(60);
+		BlockPos at = level(l -> l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(hx, 0, hz)));
+		int y = at.getY();
+		command("fill " + (hx - 7) + " " + y + " " + (hz - 7) + " " + (hx + 7) + " " + (y + 8) + " " + (hz + 7) + " minecraft:oak_planks");
+		command("fill " + (hx - 3) + " " + (y + 9) + " " + (hz - 3) + " " + (hx + 3) + " " + (y + 18) + " " + (hz + 3) + " minecraft:red_concrete");
+		Vec3 base = Vec3.atCenterOf(at);
+		for (int away : new int[] {200, 30, 200}) {
+			fly(hx + away, y + 40, hz + 60, base);
+			wait(100);
+		}
+		shot("a6_base_without_a_dome");
+		act(l -> {
+			var rules = new EnergyReserve.Rules(200, 0.2f, 200, 0.5f);
+			DomeGrounds.lay(l, at, GroundSurvey.of(l, Vec3.atCenterOf(at), 24));
+			EnergyDomes.raise(l, new EnergyDome(at, Vec3.atCenterOf(at), 24, 24, DomeGrounds.of(l, at).foot(), EnergyDome.BLUE_VIOLET, rules,
+					EnergyReserve.full(rules, l.getGameTime()), true, l.getGameTime()));
+		});
+		ctx.waitTicks(EnergyFade.MELTS);
+	}
+
+	private void base(String when) {
+		BlockPos at = level(l -> EnergyDomes.all(l).stream().filter(EnergyDome::whole).findFirst().orElseThrow().source());
+		int x = at.getX(), y = at.getY(), z = at.getZ();
+		for (int[] from : new int[][] {{200, 40, 60}, {-20, 130, 160}, {60, 16, 10}}) {
+			fly(x + from[0], y + from[1], z + from[2], Vec3.atCenterOf(at));
+			wait(100);
+			shot(when + "7_base_" + from[0] + "_" + from[1]);
+			if (from[0] == 200) remembered("A base from far away", at, 9, 4, true);
+		}
+	}
+
+	/** Finds the city, and walks through the land around it as somebody would before knowing of it. */
+	private BlockPos explore() {
+		film();
+		var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, McuMod.id("wakanda"));
+		BlockPos start = level(l -> {
+			var found = l.getChunkSource().getGenerator().findNearestMapStructure(l, net.minecraft.core.HolderSet.direct(l.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(key)), new BlockPos(0, 64, 0), 48, false);
+			return found == null ? null : found.getFirst();
+		});
+		check("there is a city", start != null);
+		if (start == null) return null;
+		seeing(10);
+		for (int[] place : new int[][] {{0, 0}, {270, 120}, {-270, 220}}) {
+			int px = start.getX() + place[0], pz = start.getZ() + place[1];
+			server(p -> p.connection.teleport(px, 140, pz, 0, 40));
+			until(1200, () -> ctx.computeOnClient(mc -> {
+				for (int cx = -9; cx <= 9; cx++) for (int cz = -9; cz <= 9; cz++) if (!mc.level.getChunkSource().hasChunk((px >> 4) + cx, (pz >> 4) + cz)) return false;
+				return true;
+			}));
+			wait(20);
+		}
+		BlockPos middle = level(l -> WakandaCities.all(l).isEmpty() ? null : WakandaCities.all(l).getFirst().middle());
+		check("it is known, under its dome", middle != null);
+		return middle;
+	}
+
+	private void around(BlockPos middle, String when) {
+		int y = middle.getY() + 1;
+		double mx = middle.getX(), mz = middle.getZ();
+		if (ctx.computeOnClient(mc -> !mc.gui.hud.isHidden())) film();
+		seeing(5);
+		Vec3 city = new Vec3(mx, y + 8, mz);
+		for (int[] from : new int[][] {{110, 12, 40}, {AWAY, 40, 60}, {-500, 90, 420}, {0, 160, 4}, {110, 90, -80}}) {
+			fly(mx + from[0], y + from[1], mz + from[2], city);
+			wait(100);
+			shot(when + "1_outside_" + from[0] + "_" + from[1]);
+			if (from[0] == AWAY) remembered("From far away", middle, 24, 40, true);
+		}
+		// Out through the gate, with the city behind: what is far of it goes away at the same time as the rest.
+		fly(mx - 50, y + 16, mz + 10, city);
+		wait(100);
+		shot(when + "2_within");
+		remembered("Within", middle, 24, 40, false);
+		send(mx - 80, y + 16, mz + 10, city);
+		ctx.waitTicks(2);
+		for (int i = 0; i < 8; i++) {
+			shot(when + "3_out_" + i);
+			ctx.waitTicks(1);
+		}
+		wait(60);
+		shot(when + "3_out_later");
+		fly(mx + AWAY, y + 40, mz + 60, city);
+		wait(60);
+		BlockPos generator = level(l -> WakandaCities.all(l).getFirst().generator());
+		act(l -> EnergyDomes.power(l, generator, false));
+		ctx.waitTicks(EnergyFade.MELTS);
+		wait(60);
+		shot(when + "4_open");
+		remembered("Open", middle, 24, 40, false);
+		act(l -> EnergyDomes.power(l, generator, true));
+		ctx.waitTicks(EnergyFade.MELTS + 10);
+		wait(60);
+		shot(when + "5_closed_again");
+		remembered("Closed again", middle, 24, 40, true);
 	}
 
 	/** The first mission of the third act, with nothing made up: the city is found, its king opens the way to the next. */

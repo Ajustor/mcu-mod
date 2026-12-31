@@ -570,7 +570,7 @@ final class RenounceScenes extends HydraFights {
 			Renunciation.renounce(p, path);
 			return !HeroPowers.has(p, path);
 		});
-		boolean kept = test(p -> StartingPower.kit(path).stream().allMatch(item -> p.getInventory().contains(s -> s.is(item.getItem())) || Gear.wears(p, item.getItem())
+		boolean kept = test(p -> StartingPower.needs(path).stream().allMatch(item -> p.getInventory().contains(s -> s.is(item.getItem())) || Gear.wears(p, item.getItem())
 				|| java.util.Arrays.stream(EquipmentSlot.values()).anyMatch(slot -> p.getItemBySlot(slot).is(item.getItem()))));
 		check(path + ": given up, nothing of theirs is lost, and it does not come back by itself", gone && kept && stays(path));
 		boolean done = means.getAsBoolean();

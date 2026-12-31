@@ -64,7 +64,9 @@ public class Asgardian extends AbstractVillager {
 		/** The last dwarf of Nidavellir, and a giant. He calls Heimdall for whoever wants to leave. */
 		EITRI("eitri", null, 200, 0),
 		/** The hooded one who keeps the Soul Stone on Vormir, and guides others to what he cannot have. */
-		KEEPER("keeper", null, 200, 0);
+		KEEPER("keeper", null, 200, 0),
+		/** A guard on watch in the dark world, where the others landed long ago: he calls Heimdall for whoever wants to leave. */
+		SENTINEL("sentinel", Items.GOLDEN_SPEAR, 200, 0);
 
 		public static final Codec<Role> CODEC = StringRepresentable.fromEnum(Role::values);
 		private final String name;
@@ -80,7 +82,7 @@ public class Asgardian extends AbstractVillager {
 
 		/** Whom nothing hurts nor moves, and who opens the way to other worlds. */
 		public boolean gatekeeper() {
-			return this == HEIMDALL || this == EITRI || this == KEEPER;
+			return this == HEIMDALL || this == EITRI || this == KEEPER || this == SENTINEL;
 		}
 
 		@Override
@@ -173,6 +175,10 @@ public class Asgardian extends AbstractVillager {
 		switch (role()) {
 			case KEEPER -> {
 				visitor.sendSystemMessage(Component.translatable("message.mcu.keeper_price"));
+				Bifrost.ask(visitor, role());
+			}
+			case SENTINEL -> {
+				visitor.sendSystemMessage(Component.translatable("message.mcu.sentinel_warns"));
 				Bifrost.ask(visitor, role());
 			}
 			case HEIMDALL -> {

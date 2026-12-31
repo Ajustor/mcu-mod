@@ -1,5 +1,5 @@
 // 26.3	-999999999-01-01T00:00:00	MCU/Advancements
-730314c0ed08de5100894e553dcb80aa37be73c5 data/mcu/advancement/aether.json
+da4d59a914bd8749dabc9315c451c320daea3ef9 data/mcu/advancement/aether.json
 c99bd2c0eb7bd971f4141ce37acc9a6c7535bf90 data/mcu/advancement/ant_man.json
 4140af2add667665a6004d84ee2b5d3d3424d11b data/mcu/advancement/arc_reactor.json
 79f45e2db17c0444ca4e97f9fc5475cda243599c data/mcu/advancement/arc_reactor_mark2.json
@@ -71,6 +71,7 @@ fbfb8faeda3309fc734b62a1ca2604a8bbee3657 data/mcu/advancement/sling_ring.json
 adf0bb017665742e82b71666a6b8d0dcc11d69ca data/mcu/advancement/spider_man.json
 296e9bb164f06721d21f6c195accba350e1953bb data/mcu/advancement/stolen_pages.json
 78b1b069068610db537fcd3642b35b1153c92313 data/mcu/advancement/stormbreaker.json
+509f81539b5080fe3921341c4e6809a107c92f99 data/mcu/advancement/svartalfheim.json
 49d5b53f30b43701bdec9804b92a96668070db32 data/mcu/advancement/tesseract.json
 8db1ae488818e70f3aa2e1c1eea785a6083d4762 data/mcu/advancement/thanos.json
 4353019659477eb39f2458966a1bd234568d6462 data/mcu/advancement/titan.json

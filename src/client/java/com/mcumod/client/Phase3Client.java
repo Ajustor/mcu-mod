@@ -18,6 +18,7 @@ import com.mcumod.client.render.ShipCrossing;
 import com.mcumod.client.render.StarRenderer;
 import com.mcumod.client.render.SuitArmorRenderer;
 import com.mcumod.client.render.SuitLimbsLayer;
+import com.mcumod.client.render.outworld.OutworldRenderer;
 import com.mcumod.phases.phase3.ability.PantherAbilities;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.item.Phase3Suits;
@@ -57,6 +58,7 @@ final class Phase3Client {
 		BenatarRenderer.register();
 		EntityRendererRegistry.register(Phase3Entities.BENATAR, BenatarRenderer::new);
 		AsgardianRenderer.register();
+		OutworldRenderer.register();
 		Phase3Fx.register();
 	}
 }

@@ -18,6 +18,7 @@ import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase1.ability.Worthiness;
 import com.mcumod.phases.phase1.item.Costumes;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.gear.Gear;
@@ -73,7 +74,7 @@ public final class StartingPower {
 			return;
 		}
 		List<String> open = StartChoices.open(paths(), McuConfig.allStartingPowers());
-		give(player, how.equals(McuConfig.RANDOM) ? open.get(player.getRandom().nextInt(open.size())) : how); // named: the will of whoever runs the server
+		give(player, how.equals(McuConfig.RANDOM) ? open.get(player.getRandom().nextInt(open.size())) : how, true); // named: the will of whoever runs the server
 	}
 
 	private static List<String> paths() {
@@ -111,25 +112,37 @@ public final class StartingPower {
 		if (!isChoosing(player) || !player.isAlive() || !StartChoices.allows(open(player), path)) return;
 		player.setAttached(McuAttachments.CHOOSING_POWER, false);
 		player.removeAttached(McuAttachments.CHOOSING_ANY);
-		if (!path.isEmpty()) give(player, path);
+		if (!path.isEmpty()) give(player, path, true);
 	}
 
-	/** The power and what it cannot do without. Nothing for those who already have it. */
+	/** The power and what it cannot do without, in the course of the game. Nothing for those who already have it. */
 	public static void give(ServerPlayer player, String path) {
+		give(player, path, false);
+	}
+
+	/** @param begins it is what they begin the game as: see {@link StartChoices#withSuit} */
+	private static void give(ServerPlayer player, String path, boolean begins) {
 		if (HeroPowers.profile(player).has(path) || HeroPowers.refuses(player, path)) return;
 		if (path.equals(ThorAbilities.PATH)) {
 			HeroProfile profile = HeroPowers.profile(player);
 			player.setAttached(McuAttachments.HERO_PROFILE, profile.withValor(Math.max(profile.valor(), Worthiness.REQUIRED)));
 		}
-		for (ItemStack stack : kit(path)) equip(player, stack);
+		HeroPowers.remember(player);
+		boolean suit = StartChoices.withSuit(begins, player.getAttachedOrElse(McuAttachments.HAD_REACTOR, false)); // asked first: the reactor of the kit counts as well
+		for (ItemStack stack : suit ? kit(path) : needs(path)) equip(player, stack);
 		if (path.equals(Serum.PATH)) HeroPowers.inject(player, Serum.ERSKINE); // the kit is that of Captain America
 		else HeroPowers.grantPath(player, path);
 	}
 
-	/** Also read by the client, to show what comes with each power. */
+	/** What comes with a power had later than at the start: the kit, but for Iron Man, whose suits are then his to build. */
+	public static List<ItemStack> needs(String path) {
+		return path.equals(HeroProfile.IRON_MAN) ? List.of(new ItemStack(Phase1Items.ARC_REACTOR)) : kit(path);
+	}
+
+	/** What one begins with. Also read by the client, to show what comes with each power. */
 	public static List<ItemStack> kit(String path) {
 		return switch (path) {
-			case HeroProfile.IRON_MAN -> List.of(new ItemStack(Phase1Items.ARC_REACTOR)); // the suits are theirs to build
+			case HeroProfile.IRON_MAN -> with(Phase1Suits.MARK_I, new ItemStack(Phase1Items.ARC_REACTOR)); // the next ones are theirs to build
 			case SoldierAbilities.PATH -> with(Costumes.CAPTAIN_AMERICA, new ItemStack(Phase1Items.VIBRANIUM_SHIELD));
 			case ThorAbilities.PATH -> with(Costumes.ASGARDIAN, new ItemStack(Phase1Items.MJOLNIR));
 			case HulkAbilities.PATH -> List.of(); // it is in the blood

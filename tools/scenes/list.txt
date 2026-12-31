@@ -163,7 +163,7 @@ spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
 ant                         420   21  -         heroes   -
 panther                     300   26  finished  heroes   -
-start                       300   64  -         heroes,alone -  # what a game says that nobody has set up yet
+start                       300   75  -         heroes,alone -  # what a game says that nobody has set up yet
 renounce                    600   92  finished  heroes   -
 skills                      300    6  -         heroes   -
 skills:keys                 300   24  finished  heroes,alone -  # writes in the options file
@@ -280,6 +280,9 @@ titan                       540   27  finished  space    -
 morag:land                  480    9  finished  space    -
 morag:temple                420   27  finished  space    -
 morag:tide                  600   23  finished  space    -
+svartalf:land               420    8  finished  space    -
+svartalf:monolith           480   16  finished  space    -
+svartalf:wreck              360    7  finished  space    -
 vacuum                      480   28  finished  space    -
 bifrost                     300   16  -         space    -
 space                       300   19  -         space    -
@@ -368,6 +371,7 @@ portraits:costumes            -    -  -         local    -  # pictures only, to 
 portraits:hydra               -    -  -         local    -  # pictures only, to be looked at
 portraits:agents              -    -  -         local    -  # pictures only, to be looked at
 portraits:story               -    -  -         local    -  # pictures only, to be looked at
+portraits:outworld            -    -  -         local    -  # pictures only, to be looked at
 portraits:heroes              -    -  -         local    -  # pictures only, to be looked at
 suitreactor:look              -    -  -         local    -  # pictures only, to be looked at
 station:look                  -    -  -         local    -  # pictures only, to be looked at
@@ -387,6 +391,7 @@ invasion:cast                 -    -  -         local    -  # pictures only, to 
 invasion:views                -    -  -         local    -  # pictures only, to be looked at
 titan:views                   -    -  -         local    -  # pictures only, to be looked at
 wakanda:veil                  -    -  -         local    -  # pictures only, to be looked at
+wakanda:far                   -    -  -         local    -  # the city from beyond the render distance: pictures to look at, with MODS=<folder with Voxy and Sodium>, then without
 basedome                      -    -  -         local    -  # pictures only, to be looked at
 basedome:inside               -    -  -         local    -  # pictures only, to be looked at
 basedome:many                 -    -  -         local    -  # pictures only, to be looked at

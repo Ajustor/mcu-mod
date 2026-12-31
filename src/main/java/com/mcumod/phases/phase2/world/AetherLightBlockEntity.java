@@ -48,7 +48,7 @@ public class AetherLightBlockEntity extends BlockEntity {
 		return hung;
 	}
 
-	void hold(List<Stone> stones, List<BlockPos> hung) {
+	public void hold(List<Stone> stones, List<BlockPos> hung) {
 		this.stones = List.copyOf(stones);
 		this.hung = List.copyOf(hung);
 		setChanged();

@@ -68,8 +68,8 @@ public final class DomeVeil {
 	}
 
 	/** Lowest section that is hidden. */
-	static int lowest(EnergyDome dome) {
-		return dome.ground() - 10 >> 4;
+	static int lowest(int ground) {
+		return ground - 10 >> 4;
 	}
 
 	private static List<EnergyDome> domes(Minecraft mc) {
@@ -90,7 +90,7 @@ public final class DomeVeil {
 	public static boolean refresh() {
 		Minecraft mc = Minecraft.getInstance();
 		List<Hidden> found = List.of();
-		List<EnergyDome> domes = domes(mc);
+		List<EnergyDome> domes = domes(mc), veiled = List.of();
 		if (!domes.isEmpty()) {
 			Vec3 eye = mc.gameRenderer.mainCamera().position();
 			double time = time(mc);
@@ -100,13 +100,15 @@ public final class DomeVeil {
 				level = mc.level;
 			}
 			found = new java.util.ArrayList<>();
-			for (EnergyDome dome : domes) if (!dome.whole() && veils(dome, eye, time)) found.add(KNOWN.computeIfAbsent(dome, d -> new Hidden(columns(d), lowest(d), LongSets.EMPTY_SET)));
-			for (EnergyDome dome : domes) if (dome.whole() && veils(dome, eye, time)) {
+			veiled = domes.stream().filter(dome -> veils(dome, eye, time)).toList();
+			for (EnergyDome dome : veiled) if (!dome.whole()) found.add(KNOWN.computeIfAbsent(dome, d -> new Hidden(columns(d), lowest(d.ground()), LongSets.EMPTY_SET)));
+			for (EnergyDome dome : veiled) if (dome.whole()) {
 				ClearLand.Land land = ClearLand.of(mc.level, dome.source());
 				if (land != null) found.add(WHOLE.computeIfAbsent(land, l -> new Hidden(LongSets.EMPTY_SET, 0, l.hidden())));
 			}
 		}
 		if (!LivePortals.isDrawing()) lookThrough(mc, domes);
+		if (mc.level != null) FarVeil.follow(mc.level, domes, veiled);
 		if (!found.equals(now)) {
 			now = found;
 			version++;

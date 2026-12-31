@@ -335,6 +335,17 @@ def siren(rng, v):
     return room(band(drive(horn * teeth * loud * 0.5, 1.8), 180, 3400) + breath * loud, rng, 1.1, 0.35, 3000)
 
 
+# ---------------------------------------------------------------------------------------------------------------- the dark world
+def svartalf_wind(rng, v):
+    """Low and never still, over a flat land: three gusts that overlap, and a thin whistle on the edges of the wrecks. Its end is its beginning."""
+    n = 16.0
+    turn, whole = time(n) / n * 2 * np.pi, noise(rng, n, 40, 190) * 0.5
+    for low, high, count, share in ((70, 260, 2, 0.9), (150, 480, 3, 0.45), (620, 900, 5, 0.05)):
+        gust = 0.5 + 0.5 * np.sin(count * turn + rng.uniform(0, 6.28) + 0.8 * np.sin(turn + rng.uniform(0, 6.28)))
+        whole = whole + noise(rng, n, low, high) * gust ** 2 * share
+    return whole
+
+
 #   name: (maker, variants, loudness, what it is)
 SOUNDS = {
     "repulsor": (repulsor, 3, -17), "unibeam": (unibeam, 1, -15), "helmet": (helmet, 1, -20), "thrusters": (thrusters, 1, -22),
@@ -346,8 +357,9 @@ SOUNDS = {
     "hammer_spin": (hammer_spin, 1, -21), "hammer_hurl": (hammer_hurl, 1, -15),
     "aether_whisper": (aether_whisper, 3, -24), "aether_pulse": (aether_pulse, 1, -20),
     "siren": (siren, 1, -18),
+    "svartalf_wind": (svartalf_wind, 1, -30),
 }
-LOOPS = {"thrusters", "hammer_spin"}
+LOOPS = {"thrusters", "hammer_spin", "svartalf_wind"}
 
 
 def level(x, loud, loop):

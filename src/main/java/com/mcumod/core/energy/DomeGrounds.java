@@ -19,7 +19,8 @@ import net.minecraft.world.level.Level;
 
 /**
  * The ground of the domes that hide a place whole, kept with the level. It is too much to be sent again each time a dome is struck, as
- * {@link EnergyDomes} are: whoever comes near enough to see one is told once.
+ * {@link EnergyDomes} are: whoever comes near enough to see one is told once. Whoever has a mod that draws
+ * the land far beyond what the server sends is told of the others too, one after the other, the nearest first.
  */
 public final class DomeGrounds {
 
@@ -31,8 +32,16 @@ public final class DomeGrounds {
 	private static final AttachmentType<List<Entry>> GROUNDS = AttachmentRegistry.create(McuMod.id("dome_grounds"), b -> b.persistent(Entry.CODEC.listOf()));
 	/** Seen from further than the land is. */
 	private static final int MARGIN = 64;
+	/** How far such a mod sees, and how often it may be told of one more place. */
+	private static final double FAR = 8192;
+	private static final int ONE_MORE = 20;
 
 	private record Told(ServerLevel level, Map<BlockPos, Long> stamps) {
+
+		private DomeGroundPayload now(Entry entry) {
+			stamps.put(entry.source, entry.ground.stamp());
+			return new DomeGroundPayload(entry.source, entry.ground);
+		}
 	}
 
 	private static final Map<ServerPlayer, Told> TOLD = new WeakHashMap<>();
@@ -76,12 +85,19 @@ public final class DomeGrounds {
 		for (ServerPlayer player : level.players()) {
 			Told told = TOLD.get(player);
 			if (told == null || told.level != level) TOLD.put(player, told = new Told(level, new HashMap<>()));
+			Entry next = null;
+			double nearest = level.getGameTime() % ONE_MORE == 0 && ServerPlayNetworking.canSend(player, DomeGroundPayload.Far.TYPE) ? FAR : 0;
 			for (Entry entry : grounds) {
-				double reach = view + entry.ground.radius();
-				if (player.position().distanceToSqr(entry.ground.centre().x, player.getY(), entry.ground.centre().z) > reach * reach) continue;
-				Long known = told.stamps.put(entry.source, entry.ground.stamp());
-				if (known == null || known != entry.ground.stamp()) ServerPlayNetworking.send(player, new DomeGroundPayload(entry.source, entry.ground));
+				Long known = told.stamps.get(entry.source);
+				if (known != null && known == entry.ground.stamp()) continue;
+				double away = player.position().subtract(entry.ground.centre()).horizontalDistance();
+				if (away <= view + entry.ground.radius()) ServerPlayNetworking.send(player, told.now(entry));
+				else if (away < nearest) {
+					nearest = away;
+					next = entry;
+				}
 			}
+			if (next != null) ServerPlayNetworking.send(player, new DomeGroundPayload.Far(told.now(next)));
 		}
 	}
 }

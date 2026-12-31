@@ -130,6 +130,8 @@ public class McuModelProvider extends FabricModelProvider {
 				.generate(hue -> BlockModelGenerators.plainVariant(McuMod.id("block/rainbow_bridge_" + hue)))));
 		VormirBlocks.all().forEach(block -> existing(blocks, block)); // tools/gen_vormir.py
 		existing(blocks, VormirBlocks.ALTAR);
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(com.mcumod.phases.phase3.svartalfheim.Svartalfheim.ALTAR).with(PropertyDispatch.initial(com.mcumod.phases.phase3.svartalfheim.AetherAltarBlock.FULL)
+				.generate(full -> BlockModelGenerators.plainVariant(McuMod.id("block/aether_altar" + (full ? "" : "_empty")))))); // tools/gen_svartalfheim.py
 		// tools/gen_space.py
 		for (Block block : List.of(SpaceBlocks.ROCK, SpaceBlocks.CRUST, SpaceBlocks.PALLADIUM_ORE, SpaceBlocks.VIBRANIUM_ORE)) existing(blocks, block);
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(SpaceBlocks.COMPRESSOR).with(PropertyDispatch.initial(OxygenCompressorBlock.BOTTLES, OxygenCompressorBlock.RUNNING)

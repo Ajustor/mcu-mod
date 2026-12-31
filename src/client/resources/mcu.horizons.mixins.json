@@ -5,7 +5,10 @@
 	"client": [
 		"ExclusionsMixin",
 		"TileStoreMixin",
-		"VoxelIngestMixin"
+		"VoxelIngestMixin",
+		"VoxyEngineMixin",
+		"VoxyModelsMixin",
+		"VoxyShapesMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

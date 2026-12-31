@@ -1,14 +1,19 @@
 package com.mcumod.client.gui;
 
+import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.network.ChooseStartPayload;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.Serum;
+import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.StartingPower;
+import com.mcumod.phases.phase1.item.Phase1Suits;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -32,9 +37,12 @@ public class StartScreen extends Screen {
 			return path.isEmpty() ? Component.translatable("start.mcu.human") : HeroPowers.pathName(path);
 		}
 
-		/** Those that need no skill point: ready from the first minute. Iron Man's are in suits he has yet to build. */
+		/** Those that need no skill point: ready from the first minute. Iron Man's are those of the suit on his back, by its keys. */
 		List<Component> powers() {
-			if (path.equals(HeroProfile.IRON_MAN)) return List.of();
+			if (path.equals(HeroProfile.IRON_MAN)) return Arrays.stream(ActionSlot.values()).map(Phase1Suits.MARK_I.abilities()::get).filter(Objects::nonNull).filter(ability -> {
+				SkillNode node = SkillTree.forAbility(ability);
+				return node == null || node.isInnate();
+			}).map(ability -> (Component) Component.translatable("skill.mcu." + ability.path())).toList();
 			return SkillTree.all().stream().filter(node -> node.path().equals(path) && node.isFor(Serum.ERSKINE) && node.isInnate() && node.ability() != null)
 					.map(node -> (Component) Component.translatable("skill.mcu." + node.id())).toList();
 		}

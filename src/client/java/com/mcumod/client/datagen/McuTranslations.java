@@ -72,6 +72,7 @@ final class McuTranslations {
 		PlaceTexts.write();
 		InvasionTexts.write();
 		LokiTexts.write();
+		OutworldTexts.write();
 		UltronTexts.write();
 		WakandaTexts.write();
 		DormammuTexts.write();
@@ -625,6 +626,20 @@ final class McuTranslations {
 		add("entity.mcu.asgardian.keeper", "Keeper of the Stone", "Gardien de la pierre");
 		add("message.mcu.keeper_where", "\"I guide others to what I cannot have. Or shall I send you away?\"", "« Je guide les autres vers ce que je ne peux avoir. Ou dois-je vous renvoyer ? »");
 		add("message.mcu.keeper_price", "Keeper: \"The stone asks for a soul. Climb the path with an animal that trusts you, up to the altar... and bring an orb to hold what you will get.\"", "Le gardien : « La pierre exige une âme. Montez le sentier avec un animal qui vous fait confiance, jusqu'à l'autel... et prenez une orbe pour contenir ce que vous recevrez. »");
+		block("aether_altar", "Altar of the Aether", "Autel de l'Éther");
+		add("realm.mcu.svartalfheim", "Svartalfheim", "Svartalfheim");
+		add("biome.mcu.svartalfheim", "Svartalfheim", "Svartalfheim");
+		add("dimension.mcu.mcu.svartalfheim", "Svartalfheim", "Svartalfheim");
+		add("entity.mcu.asgardian.sentinel", "Sentinel of Asgard", "Sentinelle d'Asgard");
+		add("message.mcu.sentinel_where", "\"Heimdall sees us, even here. Where to?\"", "« Heimdall nous voit, même ici. Où allez-vous ? »");
+		add("message.mcu.sentinel_warns", "Sentinel: \"The road leads to the split stone. The stair is behind it, and what Bor hid is at the bottom. Bring a containment orb: bare, it burns.\"", "La sentinelle : « La route mène à la pierre fendue. L'escalier est derrière, et ce que Bor a caché est tout en bas. Prenez une orbe de confinement : nu, l'Éther brûle. »");
+		add("message.mcu.svartalfheim_caught", "Heimdall saw you fall: you are back on the ash", "Heimdall vous a vu tomber : vous revoilà sur la cendre");
+		add("message.mcu.aether_gone", "The altar is empty: the Aether is somewhere else in this world", "L'autel est vide : l'Éther est ailleurs dans ce monde");
+		add("message.mcu.aether_guarded", "Not while its guardian stands", "Pas tant que son gardien est debout");
+		add("message.mcu.aether_warned", "Without a containment orb, it will burn you. Crouch, empty-handed, to take it all the same", "Sans orbe de confinement, il vous brûlera. Accroupissez-vous, mains vides, pour le prendre quand même");
+		add("message.mcu.aether_sealed", "The Aether goes into the orb", "L'Éther entre dans l'orbe");
+		add("message.mcu.aether_bare", "The Aether is on you: contain it, quickly", "L'Éther est sur vous : confinez-le, vite");
+		add("subtitles.mcu.svartalf_wind", "Wind over the ash", "Vent sur la cendre");
 		add("message.mcu.vormir_caught", "You wake up in the shallow water of Vormir", "Vous vous réveillez dans l'eau peu profonde de Vormir");
 		add("message.mcu.altar_nobody", "A soul for a soul. No tamed animal of yours is near", "Une âme pour une âme. Aucun animal apprivoisé par vous n'est près d'ici");
 		add("message.mcu.altar_price", "%s would die for good. Crouch and use the altar, empty-handed, to accept", "%s mourrait pour de bon. Accroupissez-vous et utilisez l'autel, mains vides, pour accepter");
@@ -817,7 +832,7 @@ final class McuTranslations {
 		add("gamerule.mcu.starting_power", "Starting power", "Pouvoir de départ");
 		add("gamerule.mcu.starting_power.description", "Newcomers may begin with a power and its equipment, as set in config/mcu.json", "Les nouveaux joueurs peuvent commencer avec un pouvoir et son équipement, selon config/mcu.json");
 		add("start.mcu.human.desc", "No power: find yours in the world. Every path stays open to you.", "Aucun pouvoir : trouvez le vôtre dans le monde. Toutes les voies vous restent ouvertes.");
-		add("start.mcu.iron_man.desc", "An arc reactor in the chest, and nothing else: the suits are yours to build.", "Un réacteur Arc dans la poitrine, et rien d'autre : les armures, c'est à vous de les construire.");
+		add("start.mcu.iron_man.desc", "An arc reactor in the chest, and on your back the Mark I, made in a cave with scraps. The next suits are yours to build, the Mark II first.", "Un réacteur Arc dans la poitrine et, sur le dos, la Mark I, faite de ferraille dans une grotte. À vous de construire les suivantes, la Mark II d'abord.");
 		add("start.mcu.soldier.desc", "The super soldier serum: faster, stronger, with a shield that always comes back.", "Le sérum du super-soldat : plus rapide, plus fort, et un bouclier qui revient toujours.");
 		add("start.mcu.thor.desc", "Worthy of Mjolnir from the first day. Stay so: it leaves whoever harms the innocent.", "Digne de Mjolnir dès le premier jour. Restez-le : il quitte qui s'en prend aux innocents.");
 		add("start.mcu.hulk.desc", "Gamma rays in the blood. Anger does the rest, no equipment needed.", "Des rayons gamma dans le sang. La colère fait le reste, sans aucun équipement.");
@@ -1061,6 +1076,7 @@ final class McuTranslations {
 		advancement("neural_link", "White Vision Quest", "Une autre vision", "Make a neural link to send your mind elsewhere", "Fabriquez un lien neuronal pour envoyer votre esprit ailleurs");
 		advancement("infinity_gauntlet", "Perfectly Balanced", "Parfaitement équilibré", "Forge the Infinity Gauntlet in Nidavellir", "Forgez le gant de l'Infini à Nidavellir");
 		advancement("soul_stone", "A Soul for a Soul", "Une âme pour une âme", "Pay the price of the Soul Stone on Vormir", "Payez le prix de la pierre de l'Âme sur Vormir");
-		advancement("aether", "Older Than the Universe", "Plus ancien que l'univers", "Seal the Aether", "Confinez l'Éther");
+		advancement("aether", "Older Than the Universe", "Plus ancien que l'univers", "Seal the Aether, under the split stone of the Dark Elves", "Confinez l'Éther, sous la pierre fendue des Elfes noirs");
+		advancement("svartalfheim", "Before There Was Light", "Avant la lumière", "Follow the Bifrost to the world of the Dark Elves", "Suivez le Bifrost jusqu'au monde des Elfes noirs");
 	}
 }

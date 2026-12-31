@@ -17,4 +17,16 @@ public record DomeGroundPayload(BlockPos source, DomeGround ground) implements C
 	public Type<? extends CustomPacketPayload> type() {
 		return TYPE;
 	}
+
+	/** S2C: the same, of a dome beyond what the server shows. Only those who have something that draws that far listen to it. */
+	public record Far(DomeGroundPayload told) implements CustomPacketPayload {
+
+		public static final Type<Far> TYPE = new Type<>(McuMod.id("far_dome_ground"));
+		public static final StreamCodec<ByteBuf, Far> CODEC = DomeGroundPayload.CODEC.map(Far::new, Far::told);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
 }

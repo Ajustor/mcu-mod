@@ -39,6 +39,9 @@ public final class McuSounds {
 	/** The alarm of a base of HYDRA, one turn of the crank: up, and down again. */
 	public static final SoundEvent SIREN = add("siren");
 
+	/** Over the ash of the dark world. A loop, asked for by its biome. */
+	public static final SoundEvent SVARTALF_WIND = add("svartalf_wind");
+
 	private McuSounds() {
 	}
 
