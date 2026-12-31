@@ -1,6 +1,7 @@
 package com.mcumod.client;
 
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.client.anim.PlayedTicks;
 import com.mcumod.client.compat.create.ArcMotorClient;
 import com.mcumod.client.compat.voicechat.HelmetVoicesClient;
 import com.mcumod.client.fx.BeamRenderer;
@@ -43,6 +44,7 @@ public final class McuModClient implements ClientModInitializer {
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public void onInitializeClient() {
 		OldWorld.register();
+		PlayedTicks.register();
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			helper.register(new com.mcumod.client.render.WebbedLayer(renderer));
 			if (renderer instanceof AvatarRenderer avatar) {

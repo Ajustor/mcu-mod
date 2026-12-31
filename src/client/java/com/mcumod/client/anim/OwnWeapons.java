@@ -119,8 +119,6 @@ public final class OwnWeapons {
 	/** What the steps do to the view, and that with the hands lagging a little behind it. */
 	private static final Matrix4f bob = new Matrix4f(), sway = new Matrix4f();
 	private static double shaken = NEVER;
-	/** Those this game has played. The clock of the world leaps whenever the server sets it right, and what was drawn just before would count as long gone. */
-	private static long ticks;
 	/** The places given last: a beam or a light that starts at one of them stays on it. */
 	private static final Vec3[] given = new Vec3[Mount.values().length];
 	/** How far from each shot in flight the weapon it left was. */
@@ -134,12 +132,11 @@ public final class OwnWeapons {
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			LocalPlayer me = Minecraft.getInstance().player;
 			if (me == null || me.level() != level) return;
-			ticks++;
-			tick(me, level.getGameTime());
+			tick(me, PlayedTicks.now());
 		});
 	}
 
-	/** Those of the shots are hours of its clock: an arm would come up by itself at the same one in the next world. */
+	/** No tick goes by between two worlds: an arm would still be up in the next one for a shot of this one. */
 	private static void forget() {
 		Arrays.fill(used, NEVER);
 		Arrays.fill(shot, NEVER);
@@ -184,7 +181,7 @@ public final class OwnWeapons {
 		if (row == null || player != Minecraft.getInstance().player) return;
 		for (int side = -1; side <= 1; side += 2) if (fires(player, row, side)) {
 			if (row.move == Move.KICK) shot(player, side);
-			else if (row.move == Move.IN_TURN) struck[index(side)] = player.level().getGameTime() + (side < 0 ? TURN : 0);
+			else if (row.move == Move.IN_TURN) struck[index(side)] = PlayedTicks.now() + (side < 0 ? TURN : 0);
 			raise(player, side);
 		}
 	}
@@ -192,13 +189,13 @@ public final class OwnWeapons {
 	/** That palm has just fired, among others that go on. @param side 1 the right one, -1 the left one */
 	public static void shot(Player player, int side) {
 		if (player != Minecraft.getInstance().player) return;
-		shot[index(side)] = player.level().getGameTime();
+		shot[index(side)] = PlayedTicks.now();
 		raise(player, side);
 	}
 
 	private static void raise(Player player, int side) {
 		int i = index(side);
-		used[i] = player.level().getGameTime();
+		used[i] = PlayedTicks.now();
 		if (now[i] < 0.5f) now[i] = before[i] = 0.5f; // half up at once: the shot does not wait for it
 	}
 
@@ -213,7 +210,7 @@ public final class OwnWeapons {
 	/** How far a shot throws it back; below 0 for a blow, which goes forward. */
 	public static float kick(Player me, boolean right, float partial) {
 		int i = index(right ? 1 : -1);
-		long time = me.level().getGameTime();
+		long time = PlayedTicks.now();
 		float back = Math.max(right ? BodyAnim.kick(me, partial) : 0f, OwnSight.kick(time - shot[i] + partial));
 		return back > 0f ? back : OwnSight.blow(time - struck[i] + partial);
 	}
@@ -277,7 +274,7 @@ public final class OwnWeapons {
 
 	private static double time(float partial) {
 		LocalPlayer me = Minecraft.getInstance().player;
-		return me == null ? NEVER : ticks + (double) partial;
+		return me == null ? NEVER : PlayedTicks.now() + (double) partial;
 	}
 
 	private static boolean isFresh(double when) {
