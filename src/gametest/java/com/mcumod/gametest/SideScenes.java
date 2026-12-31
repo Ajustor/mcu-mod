@@ -503,11 +503,15 @@ final class SideScenes extends HydraFights {
 	private void talk() {
 		move(ME, SHIELD + 0.5, high, 2.2);
 		// An agent on his rounds may push whoever stands there: they aim at him until they click.
+		String first = faced();
 		boolean faces = soon(100, () -> {
 			ctx.runOnClient(mc -> mc.level.getEntitiesOfClass(NickFury.class, mc.player.getBoundingBox().inflate(5)).stream().findFirst().ifPresent(fury -> mc.player.lookAt(EntityAnchorArgument.Anchor.EYES, fury.getEyePosition())));
 			return faced().equals("Fury");
 		});
-		if (!faces) McuMod.LOGGER.info("[check] note: in front of Fury: {}", faced());
+		if (!faces || !first.equals("Fury")) {
+			McuMod.LOGGER.info("[check] note: in front of Fury: {}, then {}; {}", first, faced(), ctx.computeOnClient(mc -> "they are at " + mc.player.position() + " going " + mc.player.getDeltaMovement() + ", around: "
+					+ mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(3)).stream().map(e -> e.getPlainTextName() + " " + e.position()).toList()));
+		}
 		use();
 		ctx.waitTicks(20); // on purpose: he would have answered by then
 	}

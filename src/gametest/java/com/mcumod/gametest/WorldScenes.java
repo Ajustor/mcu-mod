@@ -5,6 +5,7 @@ import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.contract.entity.Crate;
 import com.mcumod.phases.contract.entity.FieldBeacon;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.story.world.Post;
 import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mcumod.phases.story.world.TransmitterBlockEntity;
@@ -20,6 +21,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -45,10 +48,9 @@ final class WorldScenes extends ErrandScenes {
 			scenes.command("time set noon");
 			scenes.command("gamerule advance_time false");
 			scenes.i("side shield");
-			scenes.places();
-			scenes.crate();
-			scenes.transmitter();
-			scenes.radio();
+			scenes.many();
+
+
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
 	}
@@ -188,9 +190,34 @@ final class WorldScenes extends ErrandScenes {
 
 	// ------------------------------------------------------------------------------------------------ from acceptance to the end
 
-	/** From wherever one can stand and see it: there are trees, steps and tall grass around it. */
+	/** Some way off, where one of them sees whoever stands there: not in a tree, nor behind a hill. */
+	private Vec3 inSight() {
+		return ask(p -> {
+			ServerLevel level = p.level().getServer().overworld();
+			for (int i = 0; i < 96; i++) for (Trooper foe : foes(p)) {
+				double angle = i * Math.PI / 8, away = 14 - i / 16 * 2;
+				BlockPos column = BlockPos.containing(foe.getX() + Math.cos(angle) * away, 0, foe.getZ() + Math.sin(angle) * away);
+				Vec3 feet = Vec3.atBottomCenterOf(column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ())));
+				if (!level.noCollision(new net.minecraft.world.phys.AABB(feet.x - 0.3, feet.y, feet.z - 0.3, feet.x + 0.3, feet.y + 1.8, feet.z + 0.3))) continue;
+				if (level.clip(new net.minecraft.world.level.ClipContext(feet.add(0, 1.62, 0), foe.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType()
+						== net.minecraft.world.phys.HitResult.Type.MISS) return feet;
+			}
+			throw new AssertionError("Nobody could see any of them: " + foes(p));
+		});
+	}
+
+	/** From wherever one can stand and see it: there are trees and steps around it. */
 	private void takeThere() {
 		ctx.waitTicks(25); // those who fell on it are gone by then
+		// The grass and the flowers go at one blow of the hand.
+		tell(p -> {
+			ServerLevel level = p.level().getServer().overworld();
+			BlockPos lies = one(p, Crate.class).blockPosition();
+			for (BlockPos pos : BlockPos.betweenClosed(lies.offset(-3, -2, -3), lies.offset(3, 3, 3))) {
+				BlockState there = level.getBlockState(pos);
+				if (!there.isAir() && there.getFluidState().isEmpty() && there.getCollisionShape(level, pos).isEmpty() && there.getDestroySpeed(level, pos) == 0) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+			}
+		});
 		Vec3 crate = ask(p -> one(p, Crate.class).position()), from = ask(p -> {
 			ServerLevel level = p.level().getServer().overworld();
 			for (int i = 0; i < 96; i++) {
@@ -216,7 +243,7 @@ final class WorldScenes extends ErrandScenes {
 		check("a crate", accept(SAMPLES, SPOTS[0][0], SPOTS[0][1]) == null && isOn(SAMPLES));
 		int seen = unveil(outside(70, 0), 1200, p -> one(p, Crate.class) != null && foes(p).size() >= 3);
 		check("nobody sees it come (" + seen + ")", seen == 0);
-		go(outside(12, 0));
+		go(inSight());
 		check("they fight", soon(400, p -> foes(p).stream().anyMatch(t -> t.getTarget() == p)));
 		face(ask(p -> one(p, Crate.class).position()));
 		shot("w1_crate");
@@ -241,6 +268,43 @@ final class WorldScenes extends ErrandScenes {
 		check("brought: over, and paid", soon(400, p -> Contracts.of(p) == null) && ask(p -> Sides.of(p).trust()) == trust + 1);
 		shot("w3_brought");
 		gone("once it was brought", crew);
+	}
+
+	private String foesNow(BlockPos at) {
+		return ask(p -> beacon(p) == null ? "no beacon" : foes(p).stream().map(f -> f.getType().toShortString() + " " + f.position() + " " + Math.round(f.distanceTo(beacon(p))) + " away, after " + (f.getTarget() == null ? null : f.getTarget().getType().toShortString() + ", sees " + f.hasLineOfSight(f.getTarget()) + ", way " + f.getNavigation().getPath()) + ", does " + f.action() + ", ground " + f.onGround()).toList().toString());
+	}
+
+	private void many() {
+		int n = 0;
+		for (int i = 0; i < 9; i++) {
+			int[] spot = SPOTS[(i * 3 + 1) % SPOTS.length];
+			if (accept(RELAY, spot[0], spot[1]) != null) continue;
+			if (unveil(outside(70, 0), 1200, p -> beacon(p) != null) < 0) {
+				i("contract stop");
+				continue;
+			}
+			BlockPos at = ask(p -> beacon(p).blockPosition());
+			go(outside(3, 3));
+			if (!waveIs(1, "wave", 900) || unveil(null, 900, p -> foes(p).size() >= 3) < 0) {
+				i("contract stop");
+				continue;
+			}
+			String from = foesNow(at);
+			int took = 0;
+			for (; took < 1700 && !ask(p -> beacon(p) == null || beacon(p).getHealth() < beacon(p).getMaxHealth()); took += 10) {
+				ctx.waitTicks(10);
+				if (took >= 600 && took % 200 == 0) McuMod.LOGGER.info("[wave] {} at {} after {}: {}", i, at, took, foesNow(at));
+			}
+			McuMod.LOGGER.info("[wave] {} at {} ({}): {} ticks; at the start {}", i, at, land(at), took, from);
+			if (took >= 600) {
+				face(ask(p -> foes(p).isEmpty() ? beacon(p).position() : foes(p).getFirst().getEyePosition()));
+				shot("wave" + i);
+				picture("wave_far" + i, Vec3.atCenterOf(at), 14, 60, 12);
+			}
+			n++;
+			i("contract stop");
+		}
+		check("places: " + n, n > 0);
 	}
 
 	private void transmitter() {

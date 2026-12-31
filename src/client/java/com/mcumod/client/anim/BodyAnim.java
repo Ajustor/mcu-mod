@@ -195,7 +195,7 @@ public final class BodyAnim {
 		// Has just come, and is only noticed at the end of this tick: no flash of a finished part before then.
 		if (anim.nanoParts != null && !anim.nanoParts.contains(part) && NanoSuit.worn(player).contains(part)) return 0f;
 		boolean alone = (anim.nanoAlone & 1 << i) != 0;
-		long time = player.level().getGameTime();
+		long time = PlayedTicks.now();
 		float on = Mth.clamp((time - anim.nanoOn[i] + partial) / (alone ? NanoSuit.PART : NanoSuit.FORM), 0f, 1f);
 		if ((anim.nanoFolding & 1 << i) != 0) on = Math.min(on, Mth.clamp(1f - (time - anim.nanoOff[i] + partial) / (anim.folds ? NanoSuit.FOLD : NanoSuit.PART), 0f, 1f));
 		return on <= 0f || on >= 1f || anim.folds || !alone && anim.nanoFolding == 0 ? on : Mth.lerp(on, NANO_FROM[i], NANO_TO[i]);
@@ -290,7 +290,7 @@ public final class BodyAnim {
 
 	/** Ticks since the hand left to tap the reactor of the chest, or less than 0. */
 	public static float taps(Player player, float partial) {
-		float age = of(player).tapAge(player.level().getGameTime());
+		float age = of(player).tapAge(PlayedTicks.now());
 		return age < 0f ? -1f : age + partial;
 	}
 
@@ -306,13 +306,13 @@ public final class BodyAnim {
 
 	/** A power was just used. */
 	public static void cast(Player player, String ability) {
-		if (ability.equals(NanoSuit.BOOST.toString())) of(player).thrust = player.level().getGameTime();
-		else if (ability.startsWith("mcu:nano_") && !ability.equals(NanoSuit.REPAIR.toString())) of(player).toolUsed = player.level().getGameTime();
+		if (ability.equals(NanoSuit.BOOST.toString())) of(player).thrust = PlayedTicks.now();
+		else if (ability.startsWith("mcu:nano_") && !ability.equals(NanoSuit.REPAIR.toString())) of(player).toolUsed = PlayedTicks.now();
 		if (ability.equals(IronSpider.LEGS.toString())) SuitLimbs.strike(player);
 		OwnWeapons.cast(player, ability);
 		Gesture gesture = Gesture.of(ability);
-		if (gesture == null || gesture == Gesture.CALL && player.level().getGameTime() < of(player).formed) return; // the call itself may be heard of last
-		of(player).play(gesture, player.level().getGameTime());
+		if (gesture == null || gesture == Gesture.CALL && PlayedTicks.now() < of(player).formed) return; // the call itself may be heard of last
+		of(player).play(gesture, PlayedTicks.now());
 	}
 
 	private void play(Gesture next, long time) {
@@ -353,13 +353,13 @@ public final class BodyAnim {
 	public static float kick(Player player, float partial) {
 		BodyAnim anim = of(player);
 		if (SuitParts.isLeftHanded(player) || anim.gesture != Gesture.POINT && anim.gesture != Gesture.SWEEP) return 0f;
-		float age = player.level().getGameTime() - anim.started + partial;
+		float age = PlayedTicks.now() - anim.started + partial;
 		return age < 0 || age > 7 ? 0f : (1 - age / 7) * (1 - age / 7);
 	}
 
 	private void tick(ClientLevel level, Player player, boolean awaiting) {
 		System.arraycopy(now, 0, before, 0, SIZE);
-		long time = level.getGameTime();
+		long time = PlayedTicks.now();
 		suit(level, player, time);
 		hulk(level, player, time);
 		nano(level, player, time);
@@ -508,7 +508,7 @@ public final class BodyAnim {
 	public static float bulk(Player player, float partial) {
 		BodyAnim anim = of(player);
 		if (anim.hulk == null) return player.getAttachedOrElse(McuAttachments.HERO_PROFILE, HeroProfile.NONE).transformed() ? 1f : 0f;
-		float age = player.level().getGameTime() - anim.turned + partial;
+		float age = PlayedTicks.now() - anim.turned + partial;
 		return HulkAbilities.bulk(anim.hulk, age);
 	}
 
@@ -525,7 +525,7 @@ public final class BodyAnim {
 	public static float helmet(Player player, float partial) {
 		BodyAnim anim = of(player);
 		if (anim.open == null) return player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false) ? 0f : 1f;
-		float done = (float) Mth.smoothstep(Mth.clamp((float) (player.level().getGameTime() - anim.moved + partial) / HELMET, 0f, 1f));
+		float done = (float) Mth.smoothstep(Mth.clamp((float) (PlayedTicks.now() - anim.moved + partial) / HELMET, 0f, 1f));
 		return anim.open ? 1f - done : done;
 	}
 
@@ -654,7 +654,7 @@ public final class BodyAnim {
 
 	/** It has left on its own: that is the one to be seen. */
 	private static boolean flies(Player player, Off piece) {
-		if (player.level().getGameTime() - piece.since >= 4) return false;
+		if (PlayedTicks.now() - piece.since >= 4) return false;
 		Set<SuitPart> parts = SuitParts.of(piece.stack);
 		return !player.level().getEntitiesOfClass(SuitAloft.class, player.getBoundingBox().inflate(64), one -> one.going(0f) < 6f && !Collections.disjoint(one.parts(), parts)
 				&& one.plan().from().distanceToSqr(player.position()) < Mth.square(3 + 3.5 * Math.max(0, one.going(0f)))).isEmpty();
@@ -690,7 +690,7 @@ public final class BodyAnim {
 		float[] pose = new float[SIZE];
 		for (int i = 0; i < SIZE; i++) pose[i] = Mth.lerp(partial, anim.before[i], anim.now[i]);
 		float[] since = new float[SuitPart.values().length];
-		long time = player.level().getGameTime();
+		long time = PlayedTicks.now();
 		for (SuitPart part : SuitPart.values()) since[part.ordinal()] = anim.isNew(player, part) ? begins(player, part) : time - anim.placed[part.ordinal()] + partial;
 		return new Frame(pose, since);
 	}
@@ -721,7 +721,7 @@ public final class BodyAnim {
 			plates.coming()[i] = Math.min(0f, frame.since[i]);
 		}
 		if (anim.open == null || !plated(player, SuitPiece.HELMET)) return plates;
-		float t = (float) (player.level().getGameTime() - anim.moved + partial), up = PlateSequence.visor(anim.open, t), eyes = PlateSequence.eyes(anim.open, t);
+		float t = (float) (PlayedTicks.now() - anim.moved + partial), up = PlateSequence.visor(anim.open, t), eyes = PlateSequence.eyes(anim.open, t);
 		if (up <= 0f && eyes >= 1f) return plates;
 		if (plates == null) plates = SuitPlates.shut(true);
 		plates.visor(up, eyes);
@@ -732,7 +732,7 @@ public final class BodyAnim {
 	public static List<Leaving> leaving(Player player, float partial) {
 		BodyAnim anim = of(player);
 		List<Leaving> all = new ArrayList<>();
-		long time = player.level().getGameTime();
+		long time = PlayedTicks.now();
 		List<Off> off = new ArrayList<>(anim.off);
 		// Only noticed at the end of this tick: still there until then.
 		for (SuitPiece piece : SuitPiece.values()) {
