@@ -30,8 +30,8 @@ public final class FastMoves {
 	private record Thrown(double pace, int since) {
 	}
 
-	/** Those the server itself has sent flying, and how fast. */
-	private static final Map<ServerPlayer, Thrown> THROWN = new WeakHashMap<>();
+	/** Those the server itself has sent flying, and how fast. A light blow in the middle of a leap does not make one forget the leap. */
+	private static final Map<ServerPlayer, List<Thrown>> THROWN = new WeakHashMap<>();
 
 	private FastMoves() {
 	}
@@ -42,7 +42,10 @@ public final class FastMoves {
 
 	/** By a leap, a dash or a blow: their game has just been told the speed they have now. The air takes it back within a second. */
 	public static void thrown(ServerPlayer player) {
-		THROWN.put(player, new Thrown(player.getDeltaMovement().length(), player.tickCount));
+		Thrown now = new Thrown(player.getDeltaMovement().length(), player.tickCount);
+		List<Thrown> all = THROWN.computeIfAbsent(player, p -> new ArrayList<>());
+		all.removeIf(one -> one.pace <= now.pace || !lasts(one, player.tickCount));
+		all.add(now);
 	}
 
 	/**
@@ -50,10 +53,14 @@ public final class FastMoves {
 	 * @param usual what the game would allow, for each move it counts: square blocks
 	 */
 	public static float limit(ServerPlayer player, int heard, float usual) {
-		Thrown thrown = THROWN.get(player);
-		double pace = thrown == null || player.tickCount < thrown.since || player.tickCount > thrown.since + LATEST ? 0 : thrown.pace;
+		double pace = 0;
+		for (Thrown one : THROWN.getOrDefault(player, List.of())) if (lasts(one, player.tickCount)) pace = Math.max(pace, one.pace);
 		for (Pace one : PACES) pace = Math.max(pace, one.of(player));
 		return limit(pace, heard, usual);
+	}
+
+	private static boolean lasts(Thrown one, int now) {
+		return now >= one.since && now <= one.since + LATEST;
 	}
 
 	static float limit(double pace, int heard, float usual) {

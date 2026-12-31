@@ -82,6 +82,12 @@ final class FastMovesScenes extends HeroScenes {
 		check("and it is over after a second", !takes(steady(2)));
 		become(ThorAbilities.PATH, other -> other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase3Items.STORMBREAKER)));
 		thrown("his dive", 60, cast(ThorAbilities.FLIGHT));
+		doll(other -> {
+			other.setDeltaMovement(0, 0, -0.1);
+			other.syncVelocity = true;
+		});
+		ctx.waitTicks(2);
+		check("a light blow on the way changes nothing", takes(steady(1.7)));
 		become(HulkAbilities.PATH, other -> other.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(Set.of(HulkAbilities.PATH), true, 0)));
 		thrown("a leap of Hulk", 0, cast(HulkAbilities.LEAP));
 		become(AgentAbilities.PATH, other -> other.getInventory().add(new ItemStack(Phase2Items.GRAPPLE_GUN)));
