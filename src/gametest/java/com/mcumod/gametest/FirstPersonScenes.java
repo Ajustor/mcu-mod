@@ -354,9 +354,11 @@ final class FirstPersonScenes extends HeroScenes {
 		enemy(ability.equals(Hulkbuster.GRIP) ? -3 : -8);
 		ctx.getInput().holdKey(key);
 		List<String> ticks = new ArrayList<>();
+		boolean[] began = {false};
 		boolean fired = soon(LONG, () -> {
 			ticks.add(state(ability, key));
-			return started(ability) && drawnAll(arms);
+			began[0] |= started(ability); // some of them are ready again before the arm is seen on a slow line
+			return began[0] && drawnAll(arms);
 		});
 		shot("fp_" + name);
 		int up = raised();
@@ -412,6 +414,7 @@ final class FirstPersonScenes extends HeroScenes {
 		fires("mark3_repulsor", IronManAbilities.REPULSOR, false, RIGHT, Mount.RIGHT_HAND);
 		fires("mark3_wrist_missile", SuitWeapons.WRIST_MISSILE, false, RIGHT);
 		flies("mark3_wrist_missile", SuitWeapons.WRIST_MISSILE, Mount.RIGHT_HAND);
+		leaps();
 		wear(Phase1Suits.MARK_VI);
 		fires("mark6_grenades", SuitWeapons.GRENADES, false, RIGHT);
 		fires("mark6_wrist_lasers", SuitWeapons.WRIST_LASERS, false, RIGHT, Mount.RIGHT_HAND);
@@ -433,6 +436,19 @@ final class FirstPersonScenes extends HeroScenes {
 			return OwnWeapons.from(mc.player, Mount.RIGHT_HAND, usual) == usual && OwnWeapons.seen(Mount.RIGHT_HAND, 0.1f, true) == null && OwnWeapons.screen(Mount.RIGHT_SHOULDER) == null;
 		}));
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	/** The server sets the clock of the world right every second: an arm that is up for a shot stays there, whichever way it leaps. */
+	private void leaps() {
+		for (int leap : new int[]{-6, 40}) {
+			rest();
+			soon(LONG * 2, () -> raised() == NOBODY);
+			ctx.getInput().pressKey(key(IronManAbilities.REPULSOR));
+			check("an arm comes up", soon(LONG, () -> drawnAll(RIGHT)));
+			ctx.runOnClient(mc -> mc.level.setTimeFromServer(mc.level.getGameTime() + leap));
+			ctx.waitTicks(3);
+			check("and stays up when the clock leaps by " + leap, drawnAll(RIGHT));
+		}
 	}
 
 	private boolean known() {

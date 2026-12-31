@@ -259,7 +259,10 @@ final class WorldScenes extends ErrandScenes {
 			String them = people();
 			check("on foot" + (them == null ? "" : ": " + them), them == null);
 			// They have to find their way to it over that land.
-			check("they get within reach of it", soon(900, p -> beacon(p).getHealth() < beacon(p).getMaxHealth()));
+			boolean reached = soon(900, p -> beacon(p).getHealth() < beacon(p).getMaxHealth());
+			if (!reached) McuMod.LOGGER.info("[check] note: nobody hurts it: {} at {}, {}", ask(p -> p.position().toString()), at, ask(p -> foes(p).stream().map(f -> f + " " + f.distanceTo(beacon(p)) + ", after " + (f.getTarget() == null ? null : f.getTarget().getType().toShortString() + ", sees it " + f.hasLineOfSight(f.getTarget()) + ", way " + f.getNavigation().getPath())
+					+ ", does " + f.action() + (f.onGround() ? "" : ", in the air")).toList().toString()));
+			check("they get within reach of it", reached);
 			if (wave == 1) {
 				face(ask(p -> foes(p).isEmpty() ? beacon(p).position() : foes(p).getFirst().getEyePosition()));
 				shot("w4_wave");

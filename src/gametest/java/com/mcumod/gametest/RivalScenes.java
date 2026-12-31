@@ -321,6 +321,8 @@ final class RivalScenes extends ErrandScenes {
 		check("taken from them", dollSoon(60, d -> Contracts.of(d).isDisputed()) && dollTakes());
 		move(ME, FAR + 0.5, 3000.5);
 		for (boolean fallen : new boolean[]{false, true}) {
+			// Whoever has not said yet that they are where they were sent still holds the land they were on.
+			soon(200, p -> p.getLastSectionPos().equals(net.minecraft.core.SectionPos.of(p)));
 			String when = fallen ? "and if they cannot have it any more by then, " : "if its land goes away before it could follow, ";
 			check(when + "it is not there for a while", landGoes(fallen));
 			if (fallen) {

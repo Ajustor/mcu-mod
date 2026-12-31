@@ -17,7 +17,7 @@ suitreactor:save            300    9  finished  iron     -
 autonomous:steps            300   31  finished  iron     -
 autonomous:guard            300    9  finished  iron     -
 autonomous:flight           300   30  finished  iron     -
-autonomous:narrow           300   28  finished  iron     -
+autonomous:narrow           300   29  finished  iron     -
 autonomous:fight            300   14  finished  iron     -
 autonomous:empty            300   18  finished  iron     -
 autonomous:save             300    9  finished  iron     -
@@ -48,7 +48,7 @@ carriers:save               300    8  finished  iron     -
 mark7:rules                 600   96  finished  iron     -
 mark7:mishaps               420   35  finished  iron     -
 mark7:save                  300    8  finished  iron     -
-suitup:checks               300   19  finished  iron     -
+suitup:checks               300   21  finished  iron     -
 nano:more                   300    8  finished  iron     -
 nano:parts                  360   62  finished  iron     -
 nano:rest                   300   27  finished  iron     -
@@ -78,7 +78,7 @@ helmet                      300   21  finished  iron     -
 helmet:fr                   300   13  finished  iron     -
 jarvis                      420   64  finished  iron     -
 voices                      300   11  finished  iron     -
-firstperson:hands           420   81  finished  iron     -
+firstperson:hands           420   85  finished  iron     -
 firstperson:body            420   72  finished  iron     -
 firstperson:nano            420   97  finished  iron     -
 firstperson:others          420   71  finished  iron     -
@@ -99,7 +99,7 @@ platform:rules              900  136  finished  stark    -
 platform:hand               420   57  finished  stark    -
 platform:save               420    9  finished  stark    -
 platform:gantry             300   12  finished  stark    -
-platform:jarvis             420   24  finished  stark    -
+platform:jarvis             420   25  finished  stark    -
 platform:look               300    3  finished  stark    -
 line:place                  300   24  finished  stark    -
 octopus:look                420   39  finished  heroes   -

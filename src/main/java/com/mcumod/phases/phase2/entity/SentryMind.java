@@ -865,7 +865,8 @@ final class SentryMind {
 				}
 			}
 			case APART -> {
-				if (far > FAR) go(level, over.add(beside(target, 9).subtract(target.position())), 2, false);
+				// Once it comes down somewhere it goes through with it, unless they get so far away that it would come apart again.
+				if (far > (haven == null ? FAR : FAR_FOE)) go(level, over.add(beside(target, 9).subtract(target.position())), 2, false);
 				else wait(level);
 			}
 			default -> {
