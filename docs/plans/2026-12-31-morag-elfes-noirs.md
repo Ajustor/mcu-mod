@@ -31,7 +31,7 @@ But : les Pierres de la Puissance et de la Réalité se retrouvent en survie, do
 
 ## 5. Commencer en Iron Man
 - Choisir Iron Man au premier jour donne la **Mark I** complète, déjà portée, en plus du réacteur dans la poitrine.
-- Elle s'enlève et se remet à la main, comme aujourd'hui. Lance-flammes, roquette et bond marchent dès la première minute.
+- Elle s'enlève et se remet à la main, comme aujourd'hui. Lance-flammes et roquette marchent dès la première minute ; le bond s'apprend au niveau 2, comme aujourd'hui (les arbres ne changent pas).
 - L'écran de départ montre les quatre pièces et dit la suite : construire la Mark II.
 - Rien ne change pour ceux qui ont déjà commencé, ni pour ceux qui deviennent Iron Man plus tard en jeu.
 
