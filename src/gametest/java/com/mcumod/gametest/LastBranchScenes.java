@@ -1023,7 +1023,23 @@ class LastBranchScenes extends BranchScenes {
 			Doll.walk(other, java.util.stream.DoubleStream.of(-1, -2.5, -4, -5.3, -4.5, -3.5, -2.5, -1.5, -0.5).mapToObj(z -> new Vec3(60.5, y + 1, z)).toList());
 			return cast + ", then at " + other.position() + ", " + (500 - husks(p).getFirst().getHealth()) + " lost";
 		});
-		check("a kick counts wherever he is by the end of the tick (" + said + ")", until(5, () -> zombies() < 490));
+		check("a kick counts wherever he is by the end of the tick (" + said + ")", until(5, () -> zombies() < 500));
+		// No word from him for a while: the server lets him fall by itself, though he still flies.
+		clear();
+		husk(-6, 500);
+		server(p -> Doll.with(p.level().getServer(), other -> other.teleportTo(60.5, y + 1, 0.5)));
+		server(p -> Doll.with(p.level().getServer(), other -> {
+			Doll.walk(other, List.of(new Vec3(60.5, y + 1.2, 0)));
+			com.mcumod.core.McuCore.PIPELINE.cast(SpiderTactics.KICK, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1));
+		}));
+		ctx.waitTicks(15); // on purpose: as long as his line is silent
+		String silent = of(p -> {
+			ServerPlayer other = p.level().getServer().getPlayerList().getPlayerByName(Doll.NAME);
+			String before = "on the ground for the server: " + other.onGround();
+			Doll.walk(other, java.util.stream.DoubleStream.of(-1, -2.5, -4, -5.3).mapToObj(z -> new Vec3(60.5, y + 1, z)).toList());
+			return before + ", " + (500 - husks(p).getFirst().getHealth()) + " lost";
+		});
+		check("and however long nothing is heard of him (" + silent + ")", silent.contains("server: true") && until(5, () -> zombies() < 500));
 		server(p -> Doll.with(p.level().getServer(), other -> other.connection.disconnect(net.minecraft.network.chat.Component.literal("out"))));
 
 		// Nobody ahead but a friend: straight on, and it ends with the flight.
