@@ -375,7 +375,7 @@ public final class BodyAnim {
 	/** 1 right after a shot, then back to 0: pushes the first person arm back. */
 	public static float kick(Player player, float partial) {
 		BodyAnim anim = of(player);
-		if (SuitParts.isLeftHanded(player) || anim.armed != null || anim.gesture != Gesture.POINT && anim.gesture != Gesture.SWEEP) return 0f;
+		if (SuitParts.isLeftHanded(player) || anim.armed == HumanoidArm.LEFT || anim.gesture != Gesture.POINT && anim.gesture != Gesture.SWEEP) return 0f;
 		float age = player.level().getGameTime() - anim.started + partial;
 		return age < 0 || age > 7 ? 0f : (1 - age / 7) * (1 - age / 7);
 	}
@@ -435,7 +435,7 @@ public final class BodyAnim {
 
 		HumanoidArm puller = PulledFlight.arm(player);
 		HammerSpinView.Frame spin = HammerSpinView.frame(player, 1f);
-		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = isLeft(player, holding == null ? armed : GunHold.arm(player, channel)) ? target.mirrored() : target;
+		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = isLeft(player, holding != null ? GunHold.arm(player, channel) : time - started < gesture.life ? armed : null) ? target.mirrored() : target;
 
 		if (holding == null && !player.isDeadOrDying()) target = HammerSpinView.arm(player, target);
 

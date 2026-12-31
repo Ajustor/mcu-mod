@@ -91,7 +91,8 @@ public final class ChannelFx {
 
 	/** The same for a power that comes out of a weapon: on the side of the arm that has it. */
 	public static Vec3 weapon(Player player, AbilityId power, double forward) {
-		return hand(player, forward, GunHold.arm(player, power.toString()) == HumanoidArm.LEFT);
+		HumanoidArm arm = GunHold.arm(player, power.toString());
+		return hand(player, forward, arm == null ? SuitParts.isLeftHanded(player) : arm == HumanoidArm.LEFT);
 	}
 
 	private static Vec3 hand(Player player, double forward, boolean left) {

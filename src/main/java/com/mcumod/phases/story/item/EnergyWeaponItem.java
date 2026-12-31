@@ -25,11 +25,27 @@ public class EnergyWeaponItem extends Item {
 	public record Shot(float damage, float blast, double speed, int rest, int colour, SoundEvent sound, float pitch) {
 	}
 
-	private final Shot shot;
+	/** How it is held. @see com.mcumod.phases.story.entity.Trooper#muzzle */
+	public enum Grip {
+		/** In line with the arm. */
+		PISTOL,
+		/** With both hands, in front of the face. */
+		RIFLE,
+		/** Under the arm. */
+		LANCE
+	}
 
-	public EnergyWeaponItem(Properties properties, Shot shot) {
+	private final Shot shot;
+	private final Grip grip;
+
+	public EnergyWeaponItem(Properties properties, Shot shot, Grip grip) {
 		super(properties);
 		this.shot = shot;
+		this.grip = grip;
+	}
+
+	public Grip grip() {
+		return grip;
 	}
 
 	@Override
@@ -38,7 +54,8 @@ public class EnergyWeaponItem extends Item {
 		player.getCooldowns().addCooldown(stack, shot.rest());
 		if (level instanceof ServerLevel here) {
 			Vec3 eye = player.getEyePosition(), look = player.getLookAngle();
-			double side = hand.asArm(player.getMainArm()) == HumanoidArm.RIGHT ? 0.3 : -0.3, yaw = Math.toRadians(player.getYRot());
+			// Between where others see the barrel, and where one does at the edge of the screen.
+			double away = grip == Grip.RIFLE ? 0.2 : 0.3, side = hand.asArm(player.getMainArm()) == HumanoidArm.RIGHT ? away : -away, yaw = Math.toRadians(player.getYRot());
 			Vec3 from = eye.add(look.scale(0.4)).add(-Math.cos(yaw) * side, -0.2, -Math.sin(yaw) * side);
 			EnergyBolt.fire(here, player, from, eye.add(look.scale(24)), shot.speed(), shot.damage(), shot.blast(), shot.colour());
 			here.playSound(null, from.x, from.y, from.z, shot.sound(), SoundSource.PLAYERS, 0.7f, shot.pitch());

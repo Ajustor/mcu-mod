@@ -2,16 +2,21 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.core.attachment.HeroProfile;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.phases.contract.ContractEntities;
 import com.mcumod.phases.contract.entity.Captive;
 import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.invasion.entity.InvasionEntities;
+import com.mcumod.phases.phase1.ability.HeroStats;
+import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.item.Phase1Suits;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.story.entity.EnergyBolt;
 import com.mcumod.phases.story.entity.StoryEntities;
 import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.story.item.EnergyWeaponItem;
@@ -160,7 +165,7 @@ class GunScenes extends HeroScenes {
 	/** What is shot leaves from the side of the arm that has the gun. */
 	private void leaves(Vec3 feet, float yaw, HumanoidArm arm, Vec3 from) {
 		double a = Math.toRadians(yaw), right = -(from.x - feet.x) * Math.cos(a) - (from.z - feet.z) * Math.sin(a);
-		if (arm == HumanoidArm.RIGHT ? right > 0.1 : right < -0.1) shots++;
+		if (arm == HumanoidArm.RIGHT ? right > 0.05 : right < -0.05) shots++;
 		else strays++;
 	}
 
@@ -218,6 +223,16 @@ class GunScenes extends HeroScenes {
 			sp.getServer().runOnServer(s -> crew.forEach(one -> one.setShiftKeyDown(true)));
 			aimed(crew, rack, 40, 0, who + "crouching");
 			sp.getServer().runOnServer(s -> crew.forEach(one -> one.setShiftKeyDown(false)));
+			if (crew == wide) {
+				turned(true);
+				aimed(crew, rack, 40, 0, who + "hulk_aiming");
+				place(crew, 40, 0);
+				ctx.waitTicks(24);
+				face(crew, 40);
+				ctx.waitTicks(4);
+				picture(who + "hulk_rest");
+				turned(false);
+			}
 			SuitDefinition suit = r == 0 ? Phase1Suits.MARK_III : Phase1Suits.MARK_VII;
 			sp.getServer().runOnServer(s -> crew.forEach(one -> dress(one, suit)));
 			ctx.waitTicks(40);
@@ -238,6 +253,18 @@ class GunScenes extends HeroScenes {
 			all.forEach(s.getPlayerList()::remove);
 		});
 		FixedCamera.leave(ctx);
+	}
+
+	/** The Hulk does not put down what he has in his hand. */
+	private void turned(boolean hulk) {
+		sp.getServer().runOnServer(s -> {
+			for (ServerPlayer one : wide) {
+				one.setAttached(McuAttachments.HERO_PROFILE, hulk ? HeroProfile.NONE.with(HulkAbilities.PATH).withTransformed(true) : HeroProfile.NONE);
+				one.setAttached(McuAttachments.RESOURCES, one.getAttachedOrCreate(McuAttachments.RESOURCES).setEnabled(HulkAbilities.RAGE, hulk).add(HulkAbilities.RAGE, hulk ? 100 : 0));
+				HeroStats.update(one);
+			}
+		});
+		ctx.waitTicks(HulkAbilities.GROW + 10);
 	}
 
 	// ------------------------------------------------------------------------------------------------ soldiers
@@ -273,8 +300,15 @@ class GunScenes extends HeroScenes {
 		} else {
 			ctx.waitTicks(ticks);
 		}
+		if (name.contains("shooting")) {
+			server(p -> all.forEach(one -> EnergyBolt.fire(p.level(), one, one.muzzle(), one.muzzle().add(one.getLookAngle().scale(12)), 1.5, 0, 0, EnergyBolt.TESSERACT)));
+			ctx.waitTicks(1);
+		}
 		picture(name);
-		server(p -> all.forEach(Entity::discard));
+		server(p -> {
+			all.forEach(Entity::discard);
+			p.level().getServer().overworld().getEntities(StoryEntities.ENERGY_BOLT, e -> true).forEach(Entity::discard);
+		});
 		ctx.waitTicks(2);
 	}
 
@@ -286,6 +320,9 @@ class GunScenes extends HeroScenes {
 			String who = "soldiers_" + names[i] + "_";
 			AROUND.forEach((from, yaw) -> squad(men, false, yaw, 0, Trooper.NONE, 8, who + "rest_" + from));
 			AROUND.forEach((from, yaw) -> squad(men, false, yaw, 0, Trooper.AIM, 12, who + "aiming_" + from));
+			squad(men, false, 180, 0, Trooper.AIM, 12, who + "shooting_back");
+			squad(men, true, 180, 0, Trooper.AIM, 12, who + "left_shooting_back");
+			squad(men, false, 40, 0, Trooper.AIM, 12, who + "shooting_three_quarters");
 			squad(men, false, 90, -30, Trooper.AIM, 12, who + "aiming_up");
 			squad(men, false, 90, 30, Trooper.AIM, 12, who + "aiming_down");
 			squad(men, false, -90, 0, Trooper.NONE, -1, who + "walking");

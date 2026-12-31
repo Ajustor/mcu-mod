@@ -1,7 +1,6 @@
 package com.mcumod.client.anim;
 
 import com.mcumod.client.render.McuRenderData;
-import com.mcumod.phases.invasion.InvasionItems;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.AgentTactics;
@@ -10,6 +9,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.skull.SkullPath;
 import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.story.item.EnergyWeaponItem;
+import com.mcumod.phases.story.item.EnergyWeaponItem.Grip;
 import com.mcumod.phases.story.item.StoryItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
@@ -34,10 +34,6 @@ import org.joml.Vector3f;
  * stand on its muzzle beside the leg. Here the gun points where it should, the arm that holds it follows, and the other hand goes to it.
  */
 public final class GunHold {
-
-	private enum Kind {
-		RIFLE, LANCE
-	}
 
 	/** Angles as the game gives them to the parts of a body, in radians. */
 	record Turn(float x, float y, float z) {
@@ -67,11 +63,11 @@ public final class GunHold {
 	 * @param weight how much of all this there is: something else may want the arms
 	 * @param shakes added to where it points, up and down
 	 */
-	public record Frame(HumanoidArm arm, Kind kind, boolean both, float raised, float weight, float shakes) {
+	public record Frame(HumanoidArm arm, Grip grip, boolean both, float raised, float weight, float shakes) {
 	}
 
 	/** Across the belly, the barrel low; then at the shoulder. A lance is carried level instead, its tip a little up, in a hand that swings; then under the arm, past the body. */
-	static final Turn CARRIED = new Turn(-0.7f, -0.7f, 0), LOW = new Turn(0.4f, -0.8f, 0.1f), LEVEL = new Turn(-0.22f, -0.05f, 0), AIMED = new Turn(-Mth.HALF_PI, -0.6f, 0), COUCHED = new Turn(-1.25f, 0, 0), AHEAD = new Turn(0, 0, 0);
+	static final Turn CARRIED = new Turn(-0.7f, -0.7f, 0), LOW = new Turn(0.4f, -0.8f, 0.1f), LEVEL = new Turn(-0.22f, -0.05f, 0), AIMED = new Turn(-Mth.HALF_PI, -0.5f, 0), COUCHED = new Turn(-1.25f, 0, 0), AHEAD = new Turn(0, 0, 0);
 	/** Where the other hand goes, from the fist: under the barrel. In pixels of the model, as all that follows. */
 	static final Vector3f FORE = new Vector3f(0, 0.8f, -3);
 	/** The middle of the closed hand in the right arm; and where the game holds things in it. */
@@ -91,9 +87,9 @@ public final class GunHold {
 
 	// ------------------------------------------------------------------------------------------------ who holds what
 
-	private static Kind kind(ItemStack held) {
-		if (held.is(StoryItems.HYDRA_RIFLE) || held.is(StoryItems.HYDRA_CANNON) || held.is(InvasionItems.CHITAURI_RIFLE)) return Kind.RIFLE;
-		return held.is(InvasionItems.CHITAURI_LANCE) ? Kind.LANCE : null;
+	/** Null for a pistol, which the game holds as it should, and for anything else. */
+	private static Grip grip(ItemStack held) {
+		return held.getItem() instanceof EnergyWeaponItem gun && gun.grip() != Grip.PISTOL ? gun.grip() : null;
 	}
 
 	/** The gun that fires under that name; null for a power. */
@@ -111,10 +107,10 @@ public final class GunHold {
 	/** For somebody with a gun longer than a pistol in either hand; null without one. */
 	public static Frame of(LivingEntity who, float raised, float weight, float shakes) {
 		ItemStack main = who.getMainHandItem(), off = who.getOffhandItem();
-		boolean first = kind(main) != null;
-		Kind kind = kind(first ? main : off);
-		if (kind == null || weight <= 0f) return null;
-		return new Frame(first ? who.getMainArm() : who.getMainArm().getOpposite(), kind, kind == Kind.RIFLE && (first ? off : main).isEmpty(), raised, weight, shakes);
+		boolean first = grip(main) != null;
+		Grip grip = grip(first ? main : off);
+		if (grip == null || weight <= 0f) return null;
+		return new Frame(first ? who.getMainArm() : who.getMainArm().getOpposite(), grip, grip == Grip.RIFLE && (first ? off : main).isEmpty(), raised, weight, shakes);
 	}
 
 	/** The same for a soldier, by what he is doing; null while that takes his arms. */
@@ -123,7 +119,7 @@ public final class GunHold {
 			case Trooper.NONE -> of(who, 0f, 1f, 0f);
 			case Trooper.AIM -> of(who, smooth(time / 6f), 1f, 0f);
 			case Trooper.CHARGE -> of(who, smooth(time / 6f), 1f, Mth.sin(time * 2.2f) * 0.04f * Mth.clamp(time / 30f, 0f, 1f));
-			case Trooper.RADIO -> of(who, 0f, 1f, 0f) instanceof Frame one ? new Frame(one.arm, one.kind, false, 0f, 1f, 0f) : null;
+			case Trooper.RADIO -> of(who, 0f, 1f, 0f) instanceof Frame one ? new Frame(one.arm, one.grip, false, 0f, 1f, 0f) : null;
 			default -> null;
 		};
 	}
@@ -138,7 +134,7 @@ public final class GunHold {
 	/** Which way the gun points, whatever the arms do. @param x and y: the look, seen from the body */
 	private static Turn points(Frame frame, float x, float y, float pace, float stride, float age) {
 		float sway = sway(pace, stride), breath = breath(age);
-		Turn rest = frame.kind == Kind.LANCE ? LEVEL.plus(breath * 0.5f, 0) : LOW.plus(breath * 1.5f, sway);
+		Turn rest = frame.grip == Grip.LANCE ? LEVEL.plus(breath * 0.5f, 0) : LOW.plus(breath * 1.5f, sway);
 		return rest.mirrored(frame.arm == HumanoidArm.LEFT).to(AHEAD.plus(x, y), frame.raised).plus(frame.shakes, 0);
 	}
 
@@ -161,11 +157,11 @@ public final class GunHold {
 		boolean left = frame.arm == HumanoidArm.LEFT;
 		ModelPart hand = left ? model.leftArm : model.rightArm, other = left ? model.rightArm : model.leftArm;
 		// The arm with a lance swings as usual until it is aimed.
-		float weight = frame.weight * (frame.kind == Kind.LANCE ? frame.raised : 1f);
+		float weight = frame.weight * (frame.grip == Grip.LANCE ? frame.raised : 1f);
 		if (weight <= 0f) return;
 		float sway = sway(state.walkAnimationPos, state.walkAnimationSpeed) * 0.6f;
-		Turn aimed = (frame.kind == Kind.LANCE ? COUCHED : AIMED).mirrored(left).plus(state.xRot * Mth.DEG_TO_RAD + frame.shakes, state.yRot * Mth.DEG_TO_RAD);
-		Turn wanted = frame.kind == Kind.LANCE ? aimed : CARRIED.plus(breath(state.ageInTicks), sway).mirrored(left).to(aimed, frame.raised);
+		Turn aimed = (frame.grip == Grip.LANCE ? COUCHED : AIMED).mirrored(left).plus(state.xRot * Mth.DEG_TO_RAD + frame.shakes, state.yRot * Mth.DEG_TO_RAD);
+		Turn wanted = frame.grip == Grip.LANCE ? aimed : CARRIED.plus(breath(state.ageInTicks), sway).mirrored(left).to(aimed, frame.raised);
 		turn(hand, wanted, weight);
 		if (!frame.both) return;
 		Vector3f shoulder = new Vector3f(other.x, other.y, other.z);
@@ -202,7 +198,7 @@ public final class GunHold {
 	/** Once at the fist: the gun turns in it, from along the arm to where it points. */
 	public static void turn(PoseStack pose, ArmedEntityRenderState state, HumanoidModel<?> model, HumanoidArm arm, ItemStack held) {
 		Frame frame = state.getData(McuRenderData.GUN);
-		if (frame == null || frame.arm != arm || kind(held) != frame.kind) return;
+		if (frame == null || frame.arm != arm || grip(held) != frame.grip) return;
 		ModelPart hand = arm == HumanoidArm.LEFT ? model.leftArm : model.rightArm;
 		Quaternionf turned = new Quaternionf().slerp(turned(new Turn(hand.xRot, hand.yRot, hand.zRot), points(frame, state)), frame.weight);
 		// Both given in the axes of the item: up is forward for an arm that hangs, and back is up along it.
