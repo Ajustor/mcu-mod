@@ -2632,6 +2632,7 @@ final class DuoScenes {
 		pause(5);
 		until(60, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
 				&& mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof com.mcumod.phases.invasion.PortalDeviceBlock));
+		arrived();
 		ctx.getInput().pressKey(options -> options.keyUse);
 	}
 
@@ -3392,16 +3393,17 @@ final class DuoScenes {
 		return false;
 	}
 
-	/** In front of the core, and twice, as it asks. */
-	private void wakeTheCore(String who, int x, int high) {
+	/** In front of the core, touched as many times as it has answers: the first touch only asks whether they mean it. */
+	private void touchTheCore(String who, int x, int high, String... answers) {
 		place(who, "minecraft:overworld", x + ".5 " + high + " -4.9 180 0");
 		pause(20);
 		// They come from far: before the land is there, their hand would only meet the air.
 		check("the core is within reach of " + who, until(400, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
-				&& mc.level.getBlockState(hit.getBlockPos()).is(com.mcumod.phases.ultron.block.UltronBlocks.CORE))));
-		for (int i = 0; i < 2; i++) {
+				&& mc.level.getBlockState(hit.getBlockPos()).is(com.mcumod.phases.ultron.block.UltronBlocks.CORE))) && arrived());
+		for (String answer : answers) {
 			ctx.getInput().pressKey(options -> options.keyUse);
-			pause(12);
+			boolean heard = until(100, () -> told().equals(net.minecraft.network.chat.Component.translatable("message.mcu.core_" + answer).getString()));
+			check(who + " hears of it, " + answer + ": " + told(), heard);
 		}
 	}
 
@@ -3804,7 +3806,7 @@ final class DuoScenes {
 			server("place feature mcu:sokovia " + x + " " + high + " 0");
 			pause(40);
 			server("gamemode survival Tony");
-			wakeTheCore(TONY, x, high);
+			touchTheCore(TONY, x, high, "sure", "starts");
 			check("Tony wakes the core", !rise("tell")[0].equals("none"));
 			check("and holds it", rises("MASTER") && until(40, () -> deed(held) == 1));
 			place(TONY, "minecraft:overworld", x + ".5 " + high + " 13.5 180 0");
@@ -3816,7 +3818,7 @@ final class DuoScenes {
 			server("damage " + boss + " 10 minecraft:player_attack by Tony");
 			check("and falls to him alone", until(100, () -> deed(fall) == 1));
 			check("the town comes down", rises("none"));
-			wakeTheCore(TONY, x, high);
+			touchTheCore(TONY, x, high, "over");
 			check("it has nothing more for Tony", rise("tell")[0].equals("none"));
 			place(TONY, "minecraft:overworld", (x - 3) + ".5 " + high + " 13.5 180 0"); // not between Steve and the core
 			signal("tony_won", "");
@@ -3827,7 +3829,7 @@ final class DuoScenes {
 		meet("tony_done");
 		if (!host) {
 			server("gamemode survival Steve");
-			wakeTheCore(STEVE, x, high);
+			touchTheCore(STEVE, x, high, "sure", "starts");
 			check("the core answers Steve, though a friend has won", !rise("tell")[0].equals("none"));
 		}
 		meet("again");
@@ -4967,7 +4969,6 @@ final class DuoScenes {
 			if (Math.abs(worldNow - world - (ownNow - own)) > 1 + Rough.leap()) leapt = 40;
 			world = worldNow;
 			own = ownNow;
-			McuMod.LOGGER.info("[began] {} {}", worldNow - ownNow, leapt);
 			if (leapt > 0) {
 				leapt--;
 				return;
@@ -4986,7 +4987,6 @@ final class DuoScenes {
 				var line = (com.mcumod.phases.stark.line.ProductionLineBlockEntity) mc.level.getBlockEntity(new net.minecraft.core.BlockPos(60, -60, 0));
 				began.look(mc.level.getGameTime(), line.sequence().ticks() + (double) line.sequence().piece().ordinal() * com.mcumod.core.suit.LineSequence.TICKS);
 			});
-			if (host && i == 100 && name.equals("boots")) server("stall now");
 			if (i % 60 == 30) shot("l_" + name + "_" + (100 + i));
 			pause(1);
 		}
@@ -5629,6 +5629,19 @@ final class DuoScenes {
 	/** Sent together at the next tick: a server throws out whoever sends too many commands. */
 	private void server(String what) {
 		orders.add(what);
+	}
+
+	/**
+	 * Once this player is where the server sent them, and the server has their word for it: until then it does not listen to their hand. On a line that
+	 * takes longer than a second it sends them there again, so being there is not enough.
+	 */
+	private boolean arrived() {
+		return until(20, () -> {
+			String report = (host ? "tony" : "steve") + "_arrived_" + reports++;
+			server("arrived " + report + " " + (host ? "Tony" : "Steve"));
+			await(report);
+			return read(report).trim().equals("yes");
+		});
 	}
 
 	/** Tony is put there by the server, and his own game has heard of it. */

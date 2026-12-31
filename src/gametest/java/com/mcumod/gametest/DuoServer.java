@@ -406,9 +406,6 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				DuoScenes.signal(w[0], state == null ? "none 0 0 0 " + there : state.stage() + " " + state.wave() + " " + state.toCome().size() + " " + state.alive().size() + " " + there
 						+ " " + state.size());
 			}
-			case "stall" -> {
-				try { Thread.sleep(7000); } catch (InterruptedException e) { throw new IllegalStateException(e); }
-			}
 			case "rise" -> {
 				// rise <signal> slay|mind|tell: the uprising there is, its drones struck down by Tony, or only the one Ultron is in by Steve
 				String[] w = words[1].split(" ");
@@ -779,6 +776,18 @@ public final class DuoServer implements DedicatedServerModInitializer {
 							.append(p.getX()).append(' ').append(p.getY()).append(' ').append(p.getZ()).append('\n');
 				}
 				DuoScenes.signal(words[1], all.toString());
+			}
+			case "arrived" -> {
+				// arrived <signal> <player>: whether the server knows that they are where it sent them
+				String[] w = words[1].split(" ");
+				ServerPlayer who = server.getPlayerList().getPlayerByName(w[1]);
+				try {
+					var field = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("awaitingPositionFromClient");
+					field.setAccessible(true);
+					DuoScenes.signal(w[0], field.get(who.connection) == null ? "yes" : "no");
+				} catch (ReflectiveOperationException e) {
+					throw new IllegalStateException(e);
+				}
 			}
 			default -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), what);
 		}

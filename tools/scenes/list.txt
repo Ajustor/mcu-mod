@@ -301,7 +301,7 @@ duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
 duo:branches                480   30  -         duo      -
 duo:loki                    780   43  -         duo      -
-duo:ultron                  660   38  -         duo      -
+duo:ultron                  660   43  -         duo      -
 duo:hela                    600   41  -         duo      -
 duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
