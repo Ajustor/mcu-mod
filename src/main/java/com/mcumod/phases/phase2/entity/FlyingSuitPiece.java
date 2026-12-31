@@ -287,10 +287,14 @@ public class FlyingSuitPiece extends SuitAloft {
 		return worn;
 	}
 
-	/** Whoever it comes off still has it on, as their slot may be told of a moment later: that is the one to be drawn. */
+	@Override
 	public boolean isStillOn() {
-		Player from = equips() || going(0) >= 4 ? null : body(0f);
-		return from != null && from.getItemBySlot(slot()).is(getItem().getItem()) && SuitParts.of(from.getItemBySlot(slot())).containsAll(parts());
+		return !equips() && super.isStillOn();
+	}
+
+	@Override
+	protected ItemStack piece(SuitPart part) {
+		return getItem();
 	}
 
 	/** Ticks since it is in its place on whoever it dresses: less than none on its way there, and it waits for them to have it on. That is the time of a PlateSequence. */
