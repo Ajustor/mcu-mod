@@ -307,6 +307,11 @@ final class ShipScenes extends HeroScenes {
 		return ctx.computeOnClient(mc -> mc.player.getVehicle() == null ? Vec3.ZERO : mc.player.getVehicle().position());
 	}
 
+	/** Just come through: nobody is seated before the first image, nor before the game has heard who sits in the ship, which on a slow line is a little later. */
+	private boolean arrives() {
+		return !inSpace() && (Watch.crossings == 0 || mine().equals(Vec3.ZERO));
+	}
+
 	private double speed() {
 		return ctx.computeOnClient(mc -> mc.player.getVehicle() == null ? 0 : mc.player.getVehicle().getDeltaMovement().length());
 	}
@@ -619,8 +624,8 @@ final class ShipScenes extends HeroScenes {
 		double[] down = {690, 640, 580, 520, 430, 400, 370, 330, 260};
 		double was = 0, landReady = -1, lowest = -1;
 		Vec3 arrived = null;
-		for (int t = 0; t < 1500 && (inSpace() || Watch.crossings == 0 || mine().y > 200); t++) {
-			if (!inSpace() && Watch.crossings == 0) { // nobody is seated before the first image
+		for (int t = 0; t < 1500 && (inSpace() || arrives() || mine().y > 200); t++) {
+			if (arrives()) {
 				ctx.waitTicks(1);
 				continue;
 			}
@@ -719,7 +724,7 @@ final class ShipScenes extends HeroScenes {
 		for (int t = 0; t < 1400; t++) {
 			Vec3 v = mine();
 			boolean out = inSpace();
-			if (!out && Watch.crossings == 0) { // nobody is seated before the first image
+			if (!out && (Watch.crossings == 0 || v.equals(Vec3.ZERO))) { // as in arrives()
 				ctx.waitTicks(1);
 				continue;
 			}
@@ -863,8 +868,8 @@ final class ShipScenes extends HeroScenes {
 		Watch.start();
 		int shot = 0;
 		double[] down = {600, 420, 340, 260, 180, 120};
-		for (int t = 0; t < 1400 && (inSpace() || Watch.crossings == 0 || mine().y > 68); t++) { // nobody is seated before the first image
-			if (!inSpace() && Watch.crossings > 0 && shot < down.length && mine().y < down[shot]) shot("a2_down_" + (int) down[shot++]);
+		for (int t = 0; t < 1400 && (inSpace() || arrives() || mine().y > 68); t++) {
+			if (!inSpace() && !arrives() && shot < down.length && mine().y < down[shot]) shot("a2_down_" + (int) down[shot++]);
 			ctx.waitTicks(1);
 		}
 		ctx.getInput().releaseKey(options -> options.keyUp);
