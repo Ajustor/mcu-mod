@@ -158,7 +158,10 @@ final class JarvisScenes extends HeroScenes {
 		expect("armor status", "The armour holds at");
 		expect("how much oxygen", "No bottle connected");
 		expect("where am i", "We are at 60,");
-		expect("what can you do", "send my suit away");
+		// A few at a time, others the next time: where that list is at depends on whoever asked before in the same game.
+		boolean told = false;
+		for (int i = 0; i < 12 && !told; i++) told = String.valueOf(ask("what can you do", 8)).contains("send my suit away");
+		check("little by little it tells all that it can do", told);
 		expect("sing me a song", "escapes me");
 		golem(60.5, -8.5);
 		ctx.waitTicks(10);

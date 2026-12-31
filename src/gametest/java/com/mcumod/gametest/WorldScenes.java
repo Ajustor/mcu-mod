@@ -5,6 +5,7 @@ import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.contract.entity.Crate;
 import com.mcumod.phases.contract.entity.FieldBeacon;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.story.world.Post;
 import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mcumod.phases.story.world.TransmitterBlockEntity;
@@ -20,6 +21,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -188,9 +191,34 @@ final class WorldScenes extends ErrandScenes {
 
 	// ------------------------------------------------------------------------------------------------ from acceptance to the end
 
-	/** From wherever one can stand and see it: there are trees, steps and tall grass around it. */
+	/** Some way off, where one of them sees whoever stands there: not in a tree, nor behind a hill. */
+	private Vec3 inSight() {
+		return ask(p -> {
+			ServerLevel level = p.level().getServer().overworld();
+			for (int i = 0; i < 96; i++) for (Trooper foe : foes(p)) {
+				double angle = i * Math.PI / 8, away = 14 - i / 16 * 2;
+				BlockPos column = BlockPos.containing(foe.getX() + Math.cos(angle) * away, 0, foe.getZ() + Math.sin(angle) * away);
+				Vec3 feet = Vec3.atBottomCenterOf(column.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ())));
+				if (!level.noCollision(new net.minecraft.world.phys.AABB(feet.x - 0.3, feet.y, feet.z - 0.3, feet.x + 0.3, feet.y + 1.8, feet.z + 0.3))) continue;
+				if (level.clip(new net.minecraft.world.level.ClipContext(feet.add(0, 1.62, 0), foe.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType()
+						== net.minecraft.world.phys.HitResult.Type.MISS) return feet;
+			}
+			throw new AssertionError("Nobody could see any of them: " + foes(p));
+		});
+	}
+
+	/** From wherever one can stand and see it: there are trees and steps around it. */
 	private void takeThere() {
 		ctx.waitTicks(25); // those who fell on it are gone by then
+		// The grass and the flowers go at one blow of the hand.
+		tell(p -> {
+			ServerLevel level = p.level().getServer().overworld();
+			BlockPos lies = one(p, Crate.class).blockPosition();
+			for (BlockPos pos : BlockPos.betweenClosed(lies.offset(-3, -2, -3), lies.offset(3, 3, 3))) {
+				BlockState there = level.getBlockState(pos);
+				if (!there.isAir() && there.getFluidState().isEmpty() && there.getCollisionShape(level, pos).isEmpty() && there.getDestroySpeed(level, pos) == 0) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+			}
+		});
 		Vec3 crate = ask(p -> one(p, Crate.class).position()), from = ask(p -> {
 			ServerLevel level = p.level().getServer().overworld();
 			for (int i = 0; i < 96; i++) {
@@ -216,7 +244,7 @@ final class WorldScenes extends ErrandScenes {
 		check("a crate", accept(SAMPLES, SPOTS[0][0], SPOTS[0][1]) == null && isOn(SAMPLES));
 		int seen = unveil(outside(70, 0), 1200, p -> one(p, Crate.class) != null && foes(p).size() >= 3);
 		check("nobody sees it come (" + seen + ")", seen == 0);
-		go(outside(12, 0));
+		go(inSight());
 		check("they fight", soon(400, p -> foes(p).stream().anyMatch(t -> t.getTarget() == p)));
 		face(ask(p -> one(p, Crate.class).position()));
 		shot("w1_crate");
@@ -259,7 +287,10 @@ final class WorldScenes extends ErrandScenes {
 			String them = people();
 			check("on foot" + (them == null ? "" : ": " + them), them == null);
 			// They have to find their way to it over that land.
-			check("they get within reach of it", soon(900, p -> beacon(p).getHealth() < beacon(p).getMaxHealth()));
+			boolean reached = soon(900, p -> beacon(p).getHealth() < beacon(p).getMaxHealth());
+			if (!reached) McuMod.LOGGER.info("[check] note: nobody hurts it: {} at {}, {}", ask(p -> p.position().toString()), at, ask(p -> foes(p).stream().map(f -> f + " " + f.distanceTo(beacon(p)) + ", after " + (f.getTarget() == null ? null : f.getTarget().getType().toShortString() + ", sees it " + f.hasLineOfSight(f.getTarget()) + ", way " + f.getNavigation().getPath())
+					+ ", does " + f.action() + (f.onGround() ? "" : ", in the air")).toList().toString()));
+			check("they get within reach of it", reached);
 			if (wave == 1) {
 				face(ask(p -> foes(p).isEmpty() ? beacon(p).position() : foes(p).getFirst().getEyePosition()));
 				shot("w4_wave");
