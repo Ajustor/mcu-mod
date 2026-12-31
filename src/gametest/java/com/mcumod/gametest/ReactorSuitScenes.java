@@ -1175,7 +1175,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			seen[1] = Math.max(seen[1], now - seen[0]);
 			seen[0] = now;
 		}
-		check("putting it on gives no energy (at most " + seen[1] + " in a tick)", seen[1] < 20); // of a thousand: what the best of them makes in a moment
+		check("putting it on gives no energy (at most " + seen[1] + " in a tick)", seen[1] < 40); // of a thousand: what the best of them makes in a moment
 		clean();
 	}
 

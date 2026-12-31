@@ -2763,7 +2763,7 @@ final class DuoScenes {
 			ctx.getInput().holdKey(Keys.FORWARD);
 		}
 		double off = 0, jolt = 0, turned = 0;
-		Vec3 last = null, before = null;
+		Vec3 last = null, before = null, lastSeat = null, beforeSeat = null;
 		float yaw = ctx.computeOnClient(mc -> mc.player.getYRot());
 		for (int i = 0; i < 34; i++) {
 			int at = i;
@@ -2771,17 +2771,20 @@ final class DuoScenes {
 			pause(1);
 			double[] now = ctx.computeOnClient(mc -> {
 				Player carrier = host ? mc.player : other(mc), rider = host ? other(mc) : mc.player;
-				return new double[]{rider.position().distanceTo(com.mcumod.phases.combo.ShoulderRide.seat(carrier, rider)), rider.getX(), rider.getY(), rider.getZ(), mc.player.getYRot()};
+				return new double[]{rider.position().distanceTo(com.mcumod.phases.combo.ShoulderRide.seat(carrier, rider)), rider.getX(), rider.getY(), rider.getZ(), mc.player.getYRot(), carrier.getX(), carrier.getY(), carrier.getZ()};
 			});
-			Vec3 place = new Vec3(now[1], now[2], now[3]);
+			Vec3 place = new Vec3(now[1], now[2], now[3]), seat = new Vec3(now[5], now[6], now[7]);
 			off = Math.max(off, now[0]);
 			turned = Math.max(turned, Math.abs(net.minecraft.util.Mth.wrapDegrees(now[4] - yaw)));
-			if (before != null && i > 12) jolt = Math.max(jolt, place.subtract(last).subtract(last.subtract(before)).length());
+			// Whoever carries him is seen through the network, by fits and starts: he may have those, and none of his own.
+			if (before != null && i > 12) jolt = Math.max(jolt, place.subtract(last).subtract(last.subtract(before)).subtract(seat.subtract(lastSeat).subtract(lastSeat.subtract(beforeSeat))).length());
 			before = last;
 			last = place;
+			beforeSeat = lastSeat;
+			lastSeat = seat;
 		}
 		check("on the shoulder as it is drawn, all the way (" + off + ")", off < 0.02);
-		check("without a jolt (" + jolt + ")", jolt < 0.45);
+		check("without a jolt that whoever carries him does not have (" + jolt + " more)", jolt < 0.45);
 		if (!host) check("his view turns with it (" + turned + ")", turned > 8);
 		// Not among what is measured: the game goes on while a picture is taken.
 		shot(host ? "passenger_seen_by_carrier" : "passenger_ahead");
@@ -7296,7 +7299,7 @@ final class DuoScenes {
 			tap(Keys.PRIMARY);
 			pause(20);
 			int[] after = lent("after");
-			check("it fires on its own battery, " + (before[6] - after[6]) + " FE", after[6] < before[6] - 2000);
+			check("it fires on its own battery, " + (before[6] - after[6]) + " FE", after[6] < before[6] - 400);
 			check("he may fly", until(20, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly)));
 			tap(Keys.JUMP);
 			tap(Keys.JUMP);
@@ -7446,7 +7449,7 @@ final class DuoScenes {
 				await("in_" + i);
 				check("it closes on Steve", until(100, () -> lentTo() == 4));
 				check("without giving him the path", ctx.computeOnClient(mc -> !com.mcumod.core.progression.HeroPowers.has(mc.player, "iron_man")));
-				server("reactor charge 2000");
+				server("reactor charge 400");
 				while (lasted[i] < (i == 0 ? 600 : lasted[0] + 200) && lentTo() == 4) {
 					tick();
 					lasted[i]++;
@@ -7458,7 +7461,7 @@ final class DuoScenes {
 			if (host && i == 1) check("with a reactor he is still in it", steveIn());
 			meet("looked_" + i);
 		}
-		if (!host) check("ten FE a tick: " + lasted[0] + " ticks for 2000 without a reactor; with one still going after " + lasted[1], lasted[0] > 100 && lasted[0] < 400 && lasted[1] == lasted[0] + 200);
+		if (!host) check("two FE a tick: " + lasted[0] + " ticks for 400 without a reactor; with one still going after " + lasted[1], lasted[0] > 100 && lasted[0] < 400 && lasted[1] == lasted[0] + 200);
 		meet("end");
 		if (!host) leave();
 	}

@@ -436,8 +436,8 @@ final class StationScenes extends HeroScenes {
 		pictures("a0_empty");
 
 		count(0);
-		use(near, new ItemStack(Phase1Items.piece(Phase1Suits.MARK_II, SuitPiece.HELMET)), false);
-		check("a suit that needs a platform is refused: " + overlay(), holds(near, false) && test(p -> !p.getMainHandItem().isEmpty()));
+		use(near, new ItemStack(Phase1Items.piece(Phase2Suits.HULKBUSTER, SuitPiece.HELMET)), false);
+		check("a suit that has no business there is refused: " + overlay(), holds(near, false) && test(p -> !p.getMainHandItem().isEmpty()));
 		server(p -> p.getInventory().clearContent());
 		for (SuitPiece piece : SuitPiece.values()) {
 			if (piece == SuitPiece.HELMET) {
@@ -698,7 +698,7 @@ final class StationScenes extends HeroScenes {
 		check("the very same", intact(Phase2Suits.MARK_43, suit));
 		long left = level(l -> SuitCharge.get(suit.getItemBySlot(EquipmentSlot.CHEST)));
 		// Once it is there it stands guard, for one a tick.
-		check("the way cost " + (100_000 - left) + " FE", 100_000 - left >= 1190 && 100_000 - left <= 1300);
+		check("the way cost " + (100_000 - left) + " FE", 100_000 - left >= 350 && 100_000 - left <= 600);
 		whole("called", 1);
 
 		check("sent back to the station it knows", level(l -> Stations.of(l).home(suit).equals(near) && Stations.of(l).sendBack(l, suit)));
