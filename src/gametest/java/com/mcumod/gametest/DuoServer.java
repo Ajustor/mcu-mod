@@ -406,6 +406,9 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				DuoScenes.signal(w[0], state == null ? "none 0 0 0 " + there : state.stage() + " " + state.wave() + " " + state.toCome().size() + " " + state.alive().size() + " " + there
 						+ " " + state.size());
 			}
+			case "stall" -> {
+				try { Thread.sleep(7000); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+			}
 			case "rise" -> {
 				// rise <signal> slay|mind|tell: the uprising there is, its drones struck down by Tony, or only the one Ultron is in by Steve
 				String[] w = words[1].split(" ");

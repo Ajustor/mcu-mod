@@ -4986,6 +4986,7 @@ final class DuoScenes {
 				var line = (com.mcumod.phases.stark.line.ProductionLineBlockEntity) mc.level.getBlockEntity(new net.minecraft.core.BlockPos(60, -60, 0));
 				began.look(mc.level.getGameTime(), line.sequence().ticks() + (double) line.sequence().piece().ordinal() * com.mcumod.core.suit.LineSequence.TICKS);
 			});
+			if (host && i == 100 && name.equals("boots")) server("stall now");
 			if (i % 60 == 30) shot("l_" + name + "_" + (100 + i));
 			pause(1);
 		}
