@@ -14,4 +14,10 @@ public class RainMixin {
 	private float mcu$rainOnMorag(float level) {
 		return Morag.isMorag((Level) (Object) this) ? 1 : level;
 	}
+
+	/** Its thunder stays far away: a storm on Earth does not darken it, nor strike there. */
+	@ModifyReturnValue(method = "getThunderLevel", at = @At("RETURN"))
+	private float mcu$noLightningOnMorag(float level) {
+		return Morag.isMorag((Level) (Object) this) ? 0 : level;
+	}
 }

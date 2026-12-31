@@ -156,6 +156,15 @@ public final class MoragGenerator extends FlatLevelSource {
 	@Override
 	public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
 		ChunkPos here = chunk.getPos();
+		// Barrels, skulls and the like are only themselves once the world has put them down.
+		for (int i = 0; i < chunk.getSections().length; i++) {
+			var section = chunk.getSection(i);
+			if (!section.maybeHas(BlockState::hasBlockEntity)) continue;
+			for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) {
+				BlockState state = section.getBlockState(x, y, z);
+				if (state.hasBlockEntity()) level.setBlock(new BlockPos(here.getBlockX(x), chunk.getSectionYFromSectionIndex(i) * 16 + y, here.getBlockZ(z)), state, Block.UPDATE_CLIENTS);
+			}
+		}
 		for (DrownedTemple.Thing thing : DrownedTemple.things()) touch(level, here, thing.x(), thing.y(), thing.z(), switch (thing.kind()) {
 			case CRYPT_LOOT -> Touches.loot("morag_crypt");
 			case LOOTER_LOOT -> Touches.loot("morag_looter");

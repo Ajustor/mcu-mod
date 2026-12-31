@@ -109,6 +109,7 @@ final class MoragScenes extends HeroScenes {
 		String wrong = new ShipScenes(ctx, sp, y).down(Planet.MORAG, MoragLand.SHORE, "l1");
 		check("down in the ship, then on one's feet on dry land (" + wrong + ")", wrong == null);
 		check("the advancement", until(60, () -> new ShipScenes(ctx, sp, y).advanced("morag")));
+		check("on the way down one is told where the sea is (" + told() + ")", told().equals("message.mcu.morag_high"));
 		ctx.waitTicks(200);
 		check("one breathes there, with nothing on", test(p -> p.getHealth() >= p.getMaxHealth() && p.getAirSupply() >= p.getMaxAirSupply() && p.getInventory().isEmpty()));
 		check("it rains, for the server and for whoever is there", there(level -> level.isRaining() && level.isRainingAt(new BlockPos(8, MoragLand.SHORE + 1, MoragLand.LAND_Z))) && ctx.computeOnClient(mc -> mc.level.isRaining()));
@@ -193,7 +194,7 @@ final class MoragScenes extends HeroScenes {
 				boolean fine = switch (thing.kind()) {
 					case CRYPT_LOOT, LOOTER_LOOT -> stacks(level, pos) >= 3;
 					case LOG -> level.getBlockEntity(pos) instanceof LecternBlockEntity lectern && !lectern.getBook().isEmpty();
-					case SIGN -> level.getBlockEntity(pos) instanceof SignBlockEntity;
+					case SIGN -> level.getBlockEntity(pos) instanceof SignBlockEntity sign && sign.saveWithoutMetadata(level.registryAccess()).toString().contains("sign.mcu.morag.0");
 					case ORLONI -> true;
 				};
 				if (!fine) wrong.append(thing).append(' ');
@@ -201,6 +202,8 @@ final class MoragScenes extends HeroScenes {
 			return wrong.toString();
 		});
 		check("what was left there is there, and no stone in it " + things, things.isEmpty());
+
+		check("skulls are seen by whoever is there", there(level -> level.getChunk(-1, -4).getBlockEntities().size()) >= 1);
 
 		// On foot, from the island to the corridor.
 		command("gamemode survival @a");
@@ -340,17 +343,6 @@ final class MoragScenes extends HeroScenes {
 		shot("s1_high");
 		int still = there(level -> level.getFluidTicks().count());
 
-		// What somebody has built there.
-		BlockPos wall = new BlockPos(12, 58, 40), stairs = new BlockPos(12, 59, 40), torch = new BlockPos(14, 58, 40), chest = new BlockPos(16, 58, 40), glass = new BlockPos(14, 57, 40);
-		Set<BlockPos> built = Set.of(wall, stairs, torch, chest, glass);
-		there(level -> {
-			level.setBlock(wall, Blocks.OAK_PLANKS.defaultBlockState(), 2);
-			level.setBlock(stairs, Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true), 2);
-			level.setBlock(glass, Blocks.GLASS.defaultBlockState(), 2);
-			level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 2 | 16);
-			level.setBlock(chest, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true), 2);
-			return null;
-		});
 		clock(Tide.EBB_AT - 15);
 		check("the ebb is told (" + told() + ")", until(60, () -> told().equals("message.mcu.morag_ebb")));
 		int before = there(level -> Tide.into(level.getGameTime()));
@@ -360,12 +352,21 @@ final class MoragScenes extends HeroScenes {
 		check("the first layers are gone, those below are not", there(level -> level.getBlockState(new BlockPos(20, Tide.HIGH - 1, 30)).isAir() && level.getBlockState(new BlockPos(20, Tide.LOW + 3, 30)).is(Blocks.WATER)));
 		check("no water runs because of it (" + there(level -> level.getFluidTicks().count()) + ", " + still + " before)", there(level -> level.getFluidTicks().count()) <= still + 4);
 		check("low at its hour", until(Tide.TURNS + 200, () -> there(level -> Tide.phase(level.getGameTime()) == Tide.Phase.LOW)));
-		check("low: nothing is left of it (" + wrong(built) + ")", until(100, () -> right(built)));
+		check("low: nothing is left of it (" + wrong(Set.of()) + ")", until(100, () -> right(Set.of())));
 		shot("s3_low");
-		check("what was built there still stands, dry", there(level -> level.getBlockState(wall).is(Blocks.OAK_PLANKS) && level.getBlockState(torch).is(Blocks.TORCH) && level.getBlockState(chest).is(Blocks.CHEST) && level.getBlockState(stairs).is(Blocks.OAK_STAIRS)
-				&& level.getFluidState(stairs).isEmpty() && level.getFluidState(chest).isEmpty()));
 		check("the open sea has not moved", there(level -> level.getBlockState(new BlockPos(-44, Tide.HIGH - 1, 20)).is(Blocks.WATER) || level.getBlockState(new BlockPos(-60, Tide.HIGH - 1, 30)).is(Blocks.WATER)));
 
+		// What somebody builds there while they can.
+		BlockPos wall = new BlockPos(12, 56, 40), stairs = new BlockPos(12, 57, 40), torch = new BlockPos(14, 57, 40), chest = new BlockPos(16, 56, 40), glass = new BlockPos(14, 56, 40);
+		Set<BlockPos> built = Set.of(wall, stairs, torch, chest, glass);
+		there(level -> {
+			level.setBlock(wall, Blocks.OAK_PLANKS.defaultBlockState(), 2);
+			level.setBlock(stairs, Blocks.OAK_STAIRS.defaultBlockState(), 2);
+			level.setBlock(glass, Blocks.GLASS.defaultBlockState(), 2);
+			level.setBlock(torch, Blocks.TORCH.defaultBlockState(), 2);
+			level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 2);
+			return null;
+		});
 		// Back, with somebody in the crypt.
 		command("gamemode survival @a");
 		to(9.5, 52, -17.5, 90, 0);
@@ -378,6 +379,10 @@ final class MoragScenes extends HeroScenes {
 		walk(180, () -> playerZ() < -45);
 		check("whoever walks when they hear it is above it (" + there(level -> Tide.surface(level.getGameTime())) + ")", test(p -> p.getY() >= 65 && !p.isInWater() && p.getHealth() >= p.getMaxHealth()));
 
+		check("high at its hour", until(Tide.TURNS + 200, () -> there(level -> Tide.phase(level.getGameTime()) == Tide.Phase.HIGH)));
+		check("high again: all of the basin is sea (" + wrong(built) + ")", until(100, () -> right(built)));
+		check("what was built there still stands, under water", stands(wall, stairs, torch, chest, true));
+
 		// Nobody there in the middle of it, then somebody at another hour.
 		clock(Tide.FLOOD_AT + 5 * Tide.PACE + 30);
 		ctx.waitTicks(60);
@@ -387,6 +392,7 @@ final class MoragScenes extends HeroScenes {
 		clock(Tide.LOW_AT + 500);
 		to(0.5, 66, 80.5, 180, 0);
 		check("found again at low tide, it is dry (" + wrong(built) + ")", until(300, () -> right(built)));
+		check("what was built there still stands, dry", stands(wall, stairs, torch, chest, false));
 		clock(1000);
 		check("time moved by hand: it follows (" + wrong(built) + ")", until(300, () -> right(built)));
 		// A hole somebody dug beside it.
@@ -395,10 +401,12 @@ final class MoragScenes extends HeroScenes {
 		DrownedTemple.Cell cell = DrownedTemple.layer(56).stream().filter(c -> !c.open() && c.x() > 20 && c.z() > 8 && c.z() < 45).findFirst().orElseThrow();
 		BlockPos dug = new BlockPos(cell.x(), 56, cell.z()), beyond = dug.east();
 		there(level -> level.setBlockAndUpdate(dug, Blocks.AIR.defaultBlockState()) && level.setBlockAndUpdate(beyond, Blocks.AIR.defaultBlockState()));
-		clock(Tide.FLOOD_AT + 4 * Tide.PACE);
+		clock(Tide.FLOOD_AT + 4 * Tide.PACE - 40);
 		check("the sea runs into what somebody dug beside it", until(2 * Tide.PACE + 100, () -> there(level -> !level.getFluidState(dug).isEmpty() && !level.getFluidState(beyond).isEmpty())));
+		clock(Tide.LOW_AT + 500);
+		check("dry when time has gone by at once", until(300, () -> right(built) && there(level -> level.getFluidState(beyond).isEmpty())));
 		clock(1000);
-		until(300, () -> right(built));
+		check("and full of sea the same way", until(300, () -> right(built) && there(level -> !level.getFluidState(beyond).isEmpty())));
 		clock(Tide.LOW_AT + 500);
 		check("and leaves it when it goes (" + wrong(built) + ")", until(300, () -> right(built) && there(level -> level.getFluidState(beyond).isEmpty())));
 		command("gamemode spectator @a");
@@ -407,6 +415,11 @@ final class MoragScenes extends HeroScenes {
 		ctx.waitTicks(100);
 		picture(-20, 66, 52, 215, 14, "s6_half");
 		far(8);
+	}
+
+	private boolean stands(BlockPos wall, BlockPos stairs, BlockPos torch, BlockPos chest, boolean wet) {
+		return there(level -> level.getBlockState(wall).is(Blocks.OAK_PLANKS) && level.getBlockState(torch).is(Blocks.TORCH) && level.getBlockState(chest).is(Blocks.CHEST) && level.getBlockState(stairs).is(Blocks.OAK_STAIRS)
+				&& level.getFluidState(stairs).isEmpty() != wet && level.getFluidState(chest).isEmpty() != wet);
 	}
 
 	private void walk(float yaw, java.util.function.BooleanSupplier there) {

@@ -141,6 +141,7 @@ final class TideKeeper {
 			boolean wet = place.y == moving ? place.turn < turn == rises : place.y < done;
 			set(level, new BlockPos(place.x, place.y, place.z), place.open, wet);
 		}
+		for (Place place : Places.BY_CHUNK.get(chunk)) if (!place.open && place.y < done) runInto(level, new BlockPos(place.x, place.y, place.z));
 	}
 
 	private static void set(ServerLevel level, BlockPos pos, boolean open, boolean wet) {
@@ -170,8 +171,9 @@ final class TideKeeper {
 
 	// ------------------------------------------------------------------------------------------------ those who are there
 
+	/** From the basin; whoever is still high up in the air is far. */
 	private static double away(ServerPlayer player) {
-		return Math.hypot(player.getX(), player.getZ() - 15);
+		return Math.max(Math.hypot(player.getX(), player.getZ() - 15), player.getY() - Tide.HIGH);
 	}
 
 	private static void tell(ServerLevel level) {

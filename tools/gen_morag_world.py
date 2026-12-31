@@ -81,15 +81,17 @@ def world():
     mcu = DATA / "mcu"
     dump(mcu / "dimension" / "morag.json", {"type": "mcu:morag", "generator": {"type": "mcu:morag", "settings": {
         "biome": "mcu:morag", "features": False, "lakes": False, "layers": [{"block": "minecraft:air", "height": 1}], "structure_overrides": []}}})
+    # Rain halves the red and the green of its fog, leaves six tenths of the blue, and brings it nearer, its beginning by 160 blocks and its end by 256:
+    # this is the mist of the sky before that.
     dump(mcu / "dimension_type" / "morag.json", {
-        "ambient_light": 0.16,
+        "ambient_light": 0.26,
         "attributes": {
             "minecraft:gameplay/bed_rule": {"can_set_spawn": "always", "can_sleep": "never", "error_message": {"translate": "block.minecraft.bed.no_sleep"}},
             "minecraft:gameplay/respawn_anchor_works": False,
-            "minecraft:visual/ambient_light_color": "#34454e", "minecraft:visual/fog_color": "#58747e", "minecraft:visual/sky_color": "#3a4c62",
-            "minecraft:visual/fog_start_distance": 12.0, "minecraft:visual/fog_end_distance": 230.0,
+            "minecraft:visual/ambient_light_color": "#4c6468", "minecraft:visual/fog_color": "#b0e8d2", "minecraft:visual/sky_color": "#3a4c62",
+            "minecraft:visual/fog_start_distance": 200.0, "minecraft:visual/fog_end_distance": 620.0,
             "minecraft:visual/water_fog_color": "#0d3540",
-            "minecraft:visual/sky_light_color": "#c4dcde", "minecraft:visual/sky_light_factor": 0.72},
+            "minecraft:visual/sky_light_color": "#e4fff6", "minecraft:visual/sky_light_factor": 1.0},
         "coordinate_scale": 1.0, "default_clock": "minecraft:overworld", "has_ceiling": False, "has_ender_dragon_fight": False, "has_fixed_time": True,
         "has_skylight": True, "height": 256, "infiniburn": "#minecraft:infiniburn_overworld", "logical_height": 256, "min_y": 0,
         "monster_spawn_block_light_limit": 0, "monster_spawn_light_level": 0, "skybox": "end"})
