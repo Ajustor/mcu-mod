@@ -119,9 +119,9 @@ falcon:flight               480   30  finished  heroes   -
 falcon:powers               480   20  finished  heroes   -
 rogers                      600   30  finished  story    -
 winter                      700   30  finished  story    -
-rival                       700   30  finished  story    -
-rival:fights                600   20  finished  story    -
-rival:look                  300    5  finished  story    -
+rival                       700   37  finished  story    -
+rival:fights                600   34  finished  story    -
+rival:look                  300    8  finished  story    -
 winter:powers               400   20  finished  story    -
 line:make                   600   34  finished  stark    -
 line:chests                 480   21  finished  stark    -
