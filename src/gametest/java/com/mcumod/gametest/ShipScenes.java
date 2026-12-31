@@ -927,7 +927,30 @@ final class ShipScenes extends HeroScenes {
 		McuMod.LOGGER.info("[check] a new chunk in {} ms, all steps included", cost);
 	}
 
-	private boolean advanced(String id) {
+	/** Straight down to that planet and out on one's feet: null, or what went wrong. Pictures on the way, {@code name} first. */
+	String down(com.mcumod.phases.phase3.space.Planet goal, double ground, String name) {
+		camera(CameraType.THIRD_PERSON_BACK);
+		aloft(new Vec3(goal.x + 20, 175, goal.z + 20), 135, 40);
+		shot(name + "_above");
+		look(180, 90);
+		ctx.getInput().holdKey(options -> options.keyUp);
+		int shot = 0;
+		double[] down = {600, 420, 260, 150, 100};
+		for (int t = 0; t < 1400 && (inSpace() || mine() == Vec3.ZERO || mine().y > ground + 4); t++) {
+			if (!inSpace() && mine() != Vec3.ZERO && shot < down.length && mine().y < down[shot]) shot(name + "_down_" + (int) down[shot++]);
+			ctx.waitTicks(1);
+		}
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		Vec3 landed = mine();
+		String place = world() + " " + landed;
+		shot(name + "_landed");
+		if (!world().toString().equals(goal.world) || Math.hypot(landed.x - goal.landX, landed.z - goal.landZ) > 12 || Math.abs(landed.y - ground) > 5) return "not on the landing place: " + place;
+		leave();
+		camera(CameraType.FIRST_PERSON);
+		return until(80, () -> !aboard() && test(p -> p.onGround() && !p.isInWater())) ? null : "not on one's feet: " + place;
+	}
+
+	boolean advanced(String id) {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAdvancements().getOrStartProgress(s.getAdvancements().get(McuMod.id(id))).isDone());
 	}
 

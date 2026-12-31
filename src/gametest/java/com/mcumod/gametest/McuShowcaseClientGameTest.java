@@ -486,6 +486,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new ShipScenes(ctx, sp, ground).titan();
 				return;
 			}
+			if ("morag".equals(Played.scene())) {
+				new MoragScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("vacuum".equals(Played.scene())) {
 				new ShipScenes(ctx, sp, ground).vacuum();
 				return;

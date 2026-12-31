@@ -310,6 +310,11 @@ public final class MoragLand {
 		}
 	}
 
+	/** Around there: where the barrels of the ruins of the open sea are. */
+	public static int[][] ruins(int x, int z) {
+		return Ruin.around(x, z).stream().map(one -> new int[]{one.x, one.floor, one.z}).toArray(int[][]::new);
+	}
+
 	public static Column column(int x, int z) {
 		return new Column(x, z);
 	}
