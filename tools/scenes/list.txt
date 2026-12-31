@@ -99,7 +99,7 @@ platform:rules              900  136  finished  stark    -
 platform:hand               420   57  finished  stark    -
 platform:save               420    9  finished  stark    -
 platform:gantry             300   12  finished  stark    -
-platform:jarvis             420   24  finished  stark    -
+platform:jarvis             420   25  finished  stark    -
 platform:look               300    3  finished  stark    -
 line:place                  300   24  finished  stark    -
 octopus:look                420   39  finished  heroes   -
