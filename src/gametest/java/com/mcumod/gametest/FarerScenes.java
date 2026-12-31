@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -79,6 +80,11 @@ final class FarerScenes extends HeroScenes {
 			scenes.command("gamerule spawn_mobs false");
 			if ("others".equals(Played.part(""))) {
 				scenes.leftBehind();
+				McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+				return;
+			}
+			if ("open".equals(Played.part(""))) {
+				scenes.open();
 				McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 				return;
 			}
@@ -200,7 +206,12 @@ final class FarerScenes extends HeroScenes {
 		check("it hurts in the end", until(300, () -> ownHealth() < life));
 		full();
 		ctx.getInput().holdKey(o -> o.keyShift);
-		check("back in time", until(200, () -> !inSpace()) && test(p -> p.isAlive()));
+		boolean back = until(200, () -> !inSpace());
+		String how = sp.getServer().computeOnServer(server -> {
+			ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+			return p.position() + ", flying " + p.getAbilities().flying + ", may " + p.getAbilities().mayfly + ", energy " + com.mcumod.assistant.Suits.energy(p) + ", health " + p.getHealth() + ", moves " + p.getDeltaMovement() + ", ready " + com.mcumod.core.portal.PortalWorlds.isReady(p, server.overworld());
+		});
+		check("back in time (" + how + ")", back && test(p -> p.isAlive()));
 		check("one breathes again", until(200, () -> air() > 100));
 		ctx.getInput().releaseKey(o -> o.keyShift);
 	}
