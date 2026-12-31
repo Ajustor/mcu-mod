@@ -383,6 +383,7 @@ invasion:cast                 -    -  -         local    -  # pictures only, to 
 invasion:views                -    -  -         local    -  # pictures only, to be looked at
 titan:views                   -    -  -         local    -  # pictures only, to be looked at
 wakanda:veil                  -    -  -         local    -  # pictures only, to be looked at
+wakanda:far                   -    -  -         local    -  # the city from beyond the render distance: pictures to look at, with MODS=<folder with Voxy and Sodium>, then without
 basedome                      -    -  -         local    -  # pictures only, to be looked at
 basedome:inside               -    -  -         local    -  # pictures only, to be looked at
 basedome:many                 -    -  -         local    -  # pictures only, to be looked at

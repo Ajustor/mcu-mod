@@ -182,6 +182,14 @@ public final class DomeGround {
 		return y == ground ? look.top : y > ground - DEEP || !real ? look.under : null;
 	}
 
+	/** What the ground is made of at that height, or would be where the dome does not reach it: null above it, and in a column without any. */
+	public BlockState under(int column, int y) {
+		int ground = floor[column];
+		if (ground == REAL || ground == NONE || y > (wet(column) ? Math.max(ground, water[column]) : ground)) return null;
+		Look look = looks.get(this.look[column]);
+		return y < ground ? look.under : y == ground ? look.top : y < water[column] ? look.fluid : look.cover;
+	}
+
 	// ------------------------------------------------------------------------------------------------ kept and sent
 
 	private record Raw(Vec3 centre, float radius, long stamp, int size, List<Look> looks, byte[] columns) {
