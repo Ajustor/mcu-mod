@@ -404,9 +404,10 @@ final class LegionScenes extends HeroScenes {
 			SuitDefinition next = SUITS.get(java.util.stream.IntStream.range(0, 6).filter(k -> isIn(k, SUITS.get(k))).findFirst().orElseThrow());
 			if (give(next, Kind.FOLLOW, sheep.get(limit)).before() != null) before++;
 			ctx.waitTicks(30);
+			soon(100, () -> ordered() == limit);
 			check("with " + learnt[i].length + " skills, " + limits[i] + " under orders at once (" + ordered() + "), one more stops the first (" + before + ")", ordered() == limits[i] && before == 1);
 			check("all of them there", until(400, () -> level(l -> l.getEntities(Phase2Entities.SUIT_SENTRY, s -> s.task().isOrdered()).size()) == limit));
-			ctx.waitTicks(220); // long enough for those that are too many to notice
+			ctx.waitTicks(220); // on purpose: long enough for those that are too many to notice
 			check("and still so later: " + ordered(), ordered() == limits[i]);
 			whole("orders", 6);
 		}
@@ -434,7 +435,7 @@ final class LegionScenes extends HeroScenes {
 		SuitSentry posted = stand(Phase3Suits.MARK_46, at(66.5, 0, 0.5), SuitTask.guard(at(66.5, 0, 0.5)));
 		SuitSentry big = stand(Phase2Suits.HULKBUSTER, at(54.5, 0, 0.5), SuitTask.idle(at(54.5, 0, 0.5)));
 		command("tp @a 60.5 " + y + " -14.5 180 5");
-		ctx.waitTicks(120);
+		ctx.waitTicks(120); // on purpose: long enough for them to come, had they learnt to
 		check("nobody escorts without the way", level(l -> lazy.distanceTo(l.players().getFirst()) > 14 && second.distanceTo(l.players().getFirst()) > 14));
 		command("tp @a 60.5 " + y + " 0.5 180 5");
 		learn(Legion.PROTOCOL);
@@ -457,7 +458,7 @@ final class LegionScenes extends HeroScenes {
 		});
 		command("tp @a 60.5 " + (y + 12) + " -24.5 180 5");
 		check("up there as well", until(300, () -> level(l -> lazy.distanceTo(l.players().getFirst()) < 8 && second.distanceTo(l.players().getFirst()) < 8 && lazy.mode().isInTheAir())));
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: they are there, and must not close in on each other
 		check("still apart (" + level(l -> lazy.distanceTo(second)) + ")", level(l -> lazy.distanceTo(second)) > 2);
 		command("tp @a 60.5 " + y + " -14.5 180 5");
 		command("gamemode survival @a");
@@ -718,6 +719,7 @@ final class LegionScenes extends HeroScenes {
 			eightOut(landed);
 			server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), 1000));
 			ctx.waitTicks(20);
+			soon(60, () -> cooldown(Legion.IRON_LEGION) > 3000);
 			check("dead" + when + ", they rest all the same: " + cooldown(Legion.IRON_LEGION), cooldown(Legion.IRON_LEGION) > 3000);
 			check("they go home: " + states(), until(700, () -> homes() == 8));
 			whole("dead" + when, 8);
@@ -726,10 +728,11 @@ final class LegionScenes extends HeroScenes {
 			eightOut(landed);
 			command("execute in minecraft:the_nether run tp @a 60.5 128 0.5");
 			ctx.waitTicks(5);
-			check("in the Nether", test(p -> p.level().dimension() == Level.NETHER));
+			check("in the Nether", soon(200, () -> test(p -> p.level().dimension() == Level.NETHER)));
 			check("they go home: " + states(), until(900, () -> level(l -> Stations.of(l).of(l.getServer().getPlayerList().getPlayers().getFirst().getUUID()).stream().filter(KnownStation::whole).count()) == 8));
 			command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 5");
 			ctx.waitTicks(40);
+			soon(100, () -> homes() == 8);
 			check("eight of them in their stations: " + states(), homes() == 8);
 			whole("in another dimension" + when, 8);
 

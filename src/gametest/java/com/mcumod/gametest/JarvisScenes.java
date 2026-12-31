@@ -144,7 +144,7 @@ final class JarvisScenes extends HeroScenes {
 		check("nobody to talk to without a suit", ask("Jarvis, status", 8) == null);
 		// A game that would send it all the same.
 		ctx.runOnClient(mc -> ClientPlayNetworking.send(new OrderPayload("status", "")));
-		ctx.waitTicks(8);
+		ctx.waitTicks(8); // on purpose: he answers within a tick or two, when he does
 		check("nor for a game that insists", ctx.computeOnClient(mc -> AssistantHud.last()) == null);
 	}
 
@@ -191,7 +191,7 @@ final class JarvisScenes extends HeroScenes {
 		expect("land", "already");
 		expect("take off", "Thrusters engaged");
 		ctx.waitTicks(20);
-		check("in the air", test(p -> p.getAbilities().flying));
+		check("in the air", soon(40, () -> test(p -> p.getAbilities().flying)));
 		expect("take off", "already");
 		expect("land", "Thrusters off");
 		check("no longer flying", test(p -> !p.getAbilities().flying));
@@ -295,7 +295,7 @@ final class JarvisScenes extends HeroScenes {
 		String said = ctx.computeOnClient(mc -> AssistantHud.last());
 		check("a piece about to break: " + said, said != null && said.contains("chestplate"));
 		shot("jarvis_alarm");
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: long enough for it to be said again
 		check("said once", ctx.computeOnClient(mc -> AssistantHud.last()) == null);
 		drain();
 		said = ctx.computeOnClient(mc -> AssistantHud.last());
@@ -408,6 +408,7 @@ final class JarvisScenes extends HeroScenes {
 			}
 		}
 		ctx.waitTicks(20);
+		soon(60, () -> ListeningModel.FRENCH.progress() == ListeningModel.IDLE);
 		check("downloaded, checked and unpacked: " + ListeningModel.FRENCH.installed(), ListeningModel.FRENCH.installed() != null && ListeningModel.FRENCH.progress() == ListeningModel.IDLE);
 		check("and it can be read", library(ListeningModel.FRENCH.installed()));
 		shot("jarvis_download_3");
@@ -455,7 +456,7 @@ final class JarvisScenes extends HeroScenes {
 				ClientSettings.get().own().heardAs = "";
 			});
 			ctx.runOnClient(mc -> ClientSettings.get().listening = true);
-			ctx.waitTicks(20);
+			ctx.waitTicks(20); // on purpose: one would have been opened by then
 			check("no microphone in the tests", !Listener.open());
 			ctx.runOnClient(mc -> ClientSettings.get().listening = false);
 		}

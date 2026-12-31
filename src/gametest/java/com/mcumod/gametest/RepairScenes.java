@@ -89,7 +89,7 @@ final class RepairScenes extends HeroScenes {
 		check("a suit of nanites has no place in a station: nothing repairs it twice", !Phase3Suits.MARK_50.isAutonomous() && !Phase3Suits.MARK_85.isAutonomous());
 		bringsCurrent(2_000);
 		int before = wear();
-		ctx.waitTicks(40); // nothing may happen: there is no state to wait for
+		ctx.waitTicks(40); // on purpose: nothing may happen: there is no state to wait for
 		check("no chest: it charges and repairs nothing", wear() == before && charge() == 102_000);
 
 		stock("chest", METAL, 8);
@@ -114,7 +114,7 @@ final class RepairScenes extends HeroScenes {
 		check("half of it goes to the battery: " + charged + " of 4000", Math.abs(charged - 2_000) <= 100);
 		until(60, () -> !repairs());
 		int stopped = wear();
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: long enough for it to have gone on
 		check("the current is gone: it stops", wear() == stopped && !repairs());
 
 		// The chest goes, with the ingots in it: what was left of the last one is still used, and nothing more.
@@ -128,7 +128,7 @@ final class RepairScenes extends HeroScenes {
 		bringsCurrent(1_000);
 		stopped = wear();
 		long stored = energy();
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: long enough for it to have gone on
 		check("then no wear and no current moves", stopped == wear() && energy() == stored && stopped > 0);
 		answers("repair the mark 43", "Its station is out of this: Gold-Titanium");
 		command("kill @e[type=minecraft:item]");
@@ -195,7 +195,7 @@ final class RepairScenes extends HeroScenes {
 		server(p -> Stations.of(p.level()).call(p, Phase2Suits.MARK_43));
 		check("it leaves for its owner", until(300, () -> level(l -> !l.getEntities(Phase2Entities.SUIT_SENTRY, e -> !e.isRemoved() && !e.isBusy()).isEmpty())));
 		int ingots = ingots();
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: long enough for it to have gone on
 		check("nothing is used while it is away", ingots() == ingots && !repairs());
 		answers("repair the mark 43", "going back to its station for repairs");
 		check("it is back in its station", until(600, () -> level(l -> l.getBlockEntity(at) instanceof SuitStationBlockEntity s && s.isWhole())));

@@ -551,7 +551,7 @@ final class ServerScreenScenes extends HeroScenes {
 		check("they run routines", has(ours("run")) && hasNo(ours("new_routine")));
 		press("mode nuit");
 		check("and only read them", hasNo(ours("save")) && hasNo(ours("delete")) && hasNo(ours("up")) && has(ours("back")));
-		ctx.waitTicks(80);
+		ctx.waitTicks(80); // on purpose: longer than it waits for a server that says nothing
 		check("it stays as long as the server answers", isOpen());
 		mute = true;
 		check("a server that says nothing any more shuts it", until(100, () -> !isOpen()));

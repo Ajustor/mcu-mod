@@ -284,7 +284,7 @@ final class BaseCreateScenes extends HeroScenes {
 		});
 		stand(64.5, 3.5, Vec3.atCenterOf(relay));
 		check("a level", give(7) == Answer.DONE);
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: a relay is heard within a tick or two
 		check("a relay nobody has set transmits nothing, even to links nobody has set", links() == 0 && received(blank) == 0);
 		click(true, new ItemStack(Items.DIAMOND, 5));
 		shot("b_half_set");

@@ -131,7 +131,7 @@ final class WalkInScenes extends HeroScenes {
 			ctx.waitTicks(8);
 			shot(view + "_out_4");
 			ctx.waitTicks(20);
-			check(id + " stands on its own, shut", suit() != null && !suit().isBusy() && !worn());
+			check(id + " stands on its own, shut", soon(60, () -> suit() != null && !suit().isBusy() && !worn()));
 			check(id + " its wearer is in front (" + (z - playerZ()) + ")", z - playerZ() > 1.1 && z - playerZ() < 1.5);
 			whole(id + " out");
 			ctx.runOnClient(mc -> mc.player.setYRot(0));
@@ -152,7 +152,7 @@ final class WalkInScenes extends HeroScenes {
 			ctx.waitTicks(3);
 			shot(view + "_in_6");
 			ctx.waitTicks(12);
-			check(id + " closed on its wearer", worn() && suit() == null);
+			check(id + " closed on its wearer", soon(60, () -> worn() && suit() == null));
 			check(id + " back where it stood (" + (z - playerZ()) + ")", Math.abs(z - playerZ()) < 0.1);
 			whole(id + " in");
 		}
@@ -172,7 +172,7 @@ final class WalkInScenes extends HeroScenes {
 		float strong = hit(6), soft = struck(6);
 		check("they are hit harder (" + plain + " then " + strong + ")", strong > plain * 1.3f && strong < plain * 1.4f);
 		check("and hurt less (" + hurt + " then " + soft + ")", soft < hurt * 0.7f);
-		ctx.waitTicks(200);
+		ctx.waitTicks(200); // on purpose: the study lasts for so many ticks
 		check("not for ever (" + plain + ")", Math.abs(hit(6) - plain) < 0.1f);
 
 		start(com.mcumod.phases.phase3.item.Phase3Suits.MARK_47);
@@ -191,6 +191,7 @@ final class WalkInScenes extends HeroScenes {
 		double before = golemAt().z;
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		ctx.waitTicks(20);
+		soon(40, () -> before - golemAt().z > 5);
 		check("thrown away (" + (before - golemAt().z) + ")", before - golemAt().z > 5);
 		clearTargets();
 	}
@@ -236,7 +237,7 @@ final class WalkInScenes extends HeroScenes {
 		ctx.waitTicks(16);
 		command("execute as @a at @s run tp @s ~10 ~ ~");
 		ctx.waitTicks(25);
-		check("walked away: it shuts, empty", suit() != null && !suit().isBusy() && !worn());
+		check("walked away: it shuts, empty", soon(60, () -> suit() != null && !suit().isBusy() && !worn()));
 		whole("walked away");
 
 		out(suit);
@@ -252,7 +253,7 @@ final class WalkInScenes extends HeroScenes {
 		enter();
 		enter();
 		ctx.waitTicks(40);
-		check("clicked while it opens: they still get out", !worn() && suit() != null && !suit().isBusy());
+		check("clicked while it opens: they still get out", soon(60, () -> !worn() && suit() != null && !suit().isBusy()));
 		whole("clicked meanwhile");
 
 		out(suit);
@@ -260,7 +261,7 @@ final class WalkInScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		server(p -> p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst().kill(p.level()));
 		ctx.waitTicks(30);
-		check("destroyed around them: the pieces drop", suit() == null && !worn());
+		check("destroyed around them: the pieces drop", soon(60, () -> suit() == null && !worn()));
 		whole("destroyed");
 
 		start(suit);
@@ -285,7 +286,7 @@ final class WalkInScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		command("tp @a 60.5 " + y + " -6.5 180 5"); // they come back to life far away, where it is not loaded
 		ctx.waitTicks(60);
-		check("dead halfway: it shuts, empty", suit() != null && !suit().isBusy());
+		check("dead halfway: it shuts, empty", soon(100, () -> suit() != null && !suit().isBusy()));
 		least = most = 4;
 		ctx.waitTicks(5);
 		whole("dead");

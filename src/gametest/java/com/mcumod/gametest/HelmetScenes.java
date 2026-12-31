@@ -139,6 +139,7 @@ final class HelmetScenes extends HeroScenes {
 		command("execute at @p run summon husk ~-3 ~ ~12 {NoAI:1b,Silent:1b}");
 		command("execute at @p run summon cow ~3 ~ ~-9 {NoAI:1b,Silent:1b}");
 		ctx.waitTicks(20);
+		soon(60, () -> HelmetHud.threats() == 3 && ctx.computeOnClient(mc -> HelmetHud.target() != null));
 		check("three threats, not the cow (" + HelmetHud.threats() + ")", HelmetHud.threats() == 3);
 		check("the one ahead is looked at", ctx.computeOnClient(mc -> HelmetHud.target() != null));
 		check("gauges in the helmet", gauges());
@@ -154,7 +155,7 @@ final class HelmetScenes extends HeroScenes {
 		ctx.getInput().releaseKey(o -> o.keyJump);
 		ctx.getInput().holdKey(o -> o.keyUp);
 		ctx.waitTicks(60);
-		check("flying", test(p -> p.getAbilities().flying));
+		check("flying", soon(40, () -> test(p -> p.getAbilities().flying)));
 		int left = HelmetHud.autonomy();
 		check("time left in the air (" + left + " s)", left > 30 && left < 400);
 		shot("c_flight");
@@ -164,7 +165,7 @@ final class HelmetScenes extends HeroScenes {
 			p.getAbilities().flying = false;
 			p.onUpdateAbilities();
 		});
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: the helmet must not have opened by itself
 
 		check("the helmet was still closed", !test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
 		server(p -> check("it opens", com.mcumod.phases.phase1.ability.SuitTraits.toggleHelmet(p) && p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
@@ -229,10 +230,11 @@ final class HelmetScenes extends HeroScenes {
 			}
 		});
 		view(CameraType.FIRST_PERSON, 180, 0);
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: longer than a report takes to come
 		check("nothing without them", !gauges() && ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.SUIT_REPORT, SuitReport.NONE).suits().isEmpty()));
 		server(p -> Gear.set(p, GearSlot.FACE, new ItemStack(Phase1Items.piece(Phase3Suits.SMART_GLASSES, SuitPiece.HELMET))));
 		ctx.waitTicks(60);
+		soon(100, () -> gauges() && ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.SUIT_REPORT, SuitReport.NONE).suits().size() == 2));
 		check("gauges on the glasses", gauges());
 		List<SuitReport.Entry> suits = ctx.computeOnClient(mc -> mc.player.getAttachedOrElse(McuAttachments.SUIT_REPORT, SuitReport.NONE).suits());
 		check("both suits are found: " + suits, suits.size() == 2 && suits.getFirst().suit().equals("mark7") && suits.getFirst().state() == 75

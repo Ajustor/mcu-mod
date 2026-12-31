@@ -792,7 +792,7 @@ final class LineScenes extends HeroScenes {
 		});
 		check("no more current: it stops where it is", until(20, () -> line(line -> line.held() == Held.CURRENT)));
 		ticks[0] = line(line -> line.sequence().ticks());
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: long enough for it to have gone on
 		check("and does not move", line(line -> line.sequence().ticks()) == ticks[0] && pieces() == 2);
 		check("the other side sees that", ctx.computeOnClient(mc -> mc.level.getBlockEntity(at) instanceof ProductionLineBlockEntity line && line.held() == Held.CURRENT && line.sequence().ticks() == ticks[0]));
 		level(l -> {

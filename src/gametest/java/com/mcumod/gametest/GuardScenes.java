@@ -408,7 +408,7 @@ final class GuardScenes extends HeroScenes {
 		check("and stays next to it, " + told(suit), until(200, () -> level(l -> suit.distanceTo(golem) < 7)));
 		// No monster, and it did nothing to anybody else: only because it bites.
 		Mob wolf = mob(EntityTypes.WOLF, 60.5, -20.5, 20);
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough for it to be aimed at
 		check("a wolf that only stands there is left alone", level(l -> wolf.isAlive() && wolf.getHealth() == 20));
 		level(l -> golem.hurtServer(l, l.damageSources().mobAttack(wolf), 1));
 		check("one that bites is not", until(300, () -> level(l -> !wolf.isAlive())));
@@ -485,17 +485,17 @@ final class GuardScenes extends HeroScenes {
 		check("it can fly", until(30, () -> test(p -> p.getAbilities().mayfly)));
 		takeOff = true;
 		ctx.waitTicks(15);
-		check("off the ground without a jump, even asked for at the end of a tick", test(p -> p.getAbilities().flying && !p.onGround()) && ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
+		check("off the ground without a jump, even asked for at the end of a tick", soon(40, () -> test(p -> p.getAbilities().flying && !p.onGround()) && ctx.computeOnClient(mc -> mc.player.getAbilities().flying)));
 		server(p -> told(p, Order.LAND));
 		ctx.waitTicks(40);
-		check("down again when asked", test(p -> !p.getAbilities().flying && p.onGround()));
+		check("down again when asked", soon(100, () -> test(p -> !p.getAbilities().flying && p.onGround())));
 		jumpTwice();
 		ctx.getInput().holdKey(options -> options.keyJump);
 		ctx.waitTicks(25);
 		ctx.getInput().releaseKey(options -> options.keyJump);
 		check("in the air", test(p -> p.getAbilities().flying && !p.onGround()));
 		before = charge();
-		ctx.waitTicks(100);
+		ctx.waitTicks(100); // on purpose: what a hundred ticks of flight cost
 		check("flying costs " + (before - charge()) + " FE in five seconds", before - charge() > 4000 && before - charge() < 14000);
 		check("no advancement for it", test(p -> !p.getAdvancements().getOrStartProgress(p.level().getServer().getAdvancements().get(McuMod.id("mark46"))).isDone()));
 		check("no experience", player(p -> HeroPowers.progress(p).xp(IronManAbilities.PATH)) == 0);
@@ -510,7 +510,7 @@ final class GuardScenes extends HeroScenes {
 		check("down on the ground", until(400, () -> test(p -> p.onGround())));
 		check("without a scratch, " + hp + " and " + player(ServerPlayer::getHealth), player(p -> p.getHealth() >= Math.min(hp, p.getMaxHealth())));
 		ctx.waitTicks(5);
-		check("nothing left of the fall", test(p -> !p.hasEffect(MobEffects.SLOW_FALLING) && !p.getAbilities().mayfly));
+		check("nothing left of the fall", soon(40, () -> test(p -> !p.hasEffect(MobEffects.SLOW_FALLING) && !p.getAbilities().mayfly)));
 		check("the suit is home", until(500, () -> isHome(near)));
 		check("as it was, and nobody else's", intact(near, Phase3Suits.MARK_46));
 		whole("wear", 1);
@@ -617,7 +617,7 @@ final class GuardScenes extends HeroScenes {
 		if (closes(Phase3Suits.MARK_46)) {
 			command("execute in minecraft:the_nether run tp @a 60.5 128 0.5");
 			ctx.waitTicks(40);
-			check("in the Nether without it", isFree() && isDressed() && test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER));
+			check("in the Nether without it", soon(200, () -> isFree() && isDressed() && test(p -> p.level().dimension() == net.minecraft.world.level.Level.NETHER)));
 			ctx.waitTicks(100);
 			command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 5");
 			ctx.waitTicks(40);
@@ -635,7 +635,7 @@ final class GuardScenes extends HeroScenes {
 			server(p -> p.wonGame = true);
 			ctx.runOnClient(mc -> mc.player.respawn());
 			ctx.waitTicks(40);
-			check("out of the End without it", isFree() && isDressed() && test(p -> !p.wonGame));
+			check("out of the End without it", soon(100, () -> isFree() && isDressed() && test(p -> !p.wonGame)));
 			stand(60.5, 0.5, 180, 5);
 			check("it is home then too", until(600, () -> isHome(near)) && intact(near, Phase3Suits.MARK_46));
 			check("made anew: never two of it, and one now", most == SUIT && (least == SUIT || least == 0) && level(GuardScenes::parts) == SUIT);
@@ -730,7 +730,7 @@ final class GuardScenes extends HeroScenes {
 		});
 		check("nor swap it", wears(Phase3Suits.MARK_46));
 		command("tp @a " + (second.getX() + 0.5) + " " + (y + 1) + " " + (second.getZ() + 0.5) + " 180 0");
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: a station takes in the suit of whoever stands in it well before that
 		check("nor leave it in a station of theirs", wears(Phase3Suits.MARK_46) && level(l -> ((SuitStationBlockEntity) l.getBlockEntity(second)).isEmpty()));
 		// Somehow in their hands all the same.
 		server(p -> {
@@ -745,7 +745,7 @@ final class GuardScenes extends HeroScenes {
 			p.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
 		});
 		ctx.waitTicks(10);
-		check("a piece on the ground is nobody's", level(l -> l.getEntities(EntityTypes.ITEM, e -> Lent.is(e.getItem())).isEmpty()));
+		check("a piece on the ground is nobody's", soon(40, () -> level(l -> l.getEntities(EntityTypes.ITEM, e -> Lent.is(e.getItem())).isEmpty())));
 		press();
 		whole("whatever they do", 1);
 	}

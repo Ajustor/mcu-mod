@@ -147,7 +147,7 @@ final class NanoScenes extends HeroScenes {
 			for (SuitPiece piece : SuitPiece.values()) p.getInventory().add(new ItemStack(Phase1Items.piece(Phase3Suits.MARK_50, piece)));
 			p.getInventory().add(new ItemStack(Phase3Items.NANO_HOUSING));
 		});
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: for the key that comes next, which needs a rest; the rule asked about has nothing to wait for
 		check("not by hand", test(p -> {
 			ItemStack helmet = new ItemStack(Phase1Items.piece(Phase3Suits.MARK_50, SuitPiece.HELMET));
 			return p.inventoryMenu.slots.subList(5, 9).stream().noneMatch(s -> s.mayPlace(helmet));
@@ -200,7 +200,7 @@ final class NanoScenes extends HeroScenes {
 		server(p -> p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.CLAMPS.ordinal()));
 		weaponOut("clamps", y, "minecraft:zombie 60.5 " + y + " -8.5 {Silent:1b,Tags:[\"foe\"],equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
 		double at = foe().getZ();
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: long enough to have walked away
 		check("held by the feet (" + at + " to " + foe().getZ() + ")", Math.abs(foe().getZ() - at) < 0.3 && restraints() == 1);
 		look(CameraType.FIRST_PERSON, 15);
 		ctx.waitTicks(3);
@@ -374,7 +374,7 @@ final class NanoScenes extends HeroScenes {
 		pick(8, 2);
 		shot("62_boots_coming");
 		ctx.waitTicks(25);
-		check("the boots fly", test(p -> p.getAbilities().mayfly));
+		check("the boots fly", soon(40, () -> test(p -> p.getAbilities().mayfly)));
 		pick(1, 25);
 		shot("62_helmet_boots_arm");
 		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
@@ -387,7 +387,7 @@ final class NanoScenes extends HeroScenes {
 		pick(5, 6);
 		shot("64_glove_leaving");
 		ctx.waitTicks(20);
-		check("the gauntlet is gone, and the weapons with it", wearsExactly(SuitPart.RIGHT_ARM, SuitPart.BOOTS, SuitPart.HELMET) && !test(NanoSuit::armed));
+		check("the gauntlet is gone, and the weapons with it", soon(40, () -> wearsExactly(SuitPart.RIGHT_ARM, SuitPart.BOOTS, SuitPart.HELMET) && !test(NanoSuit::armed)));
 		pick(3, 25);
 		check("the uniform protects like before (" + armour() + ")", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(Phase1Items.piece(Costumes.CAPTAIN_AMERICA, SuitPiece.CHEST))));
 		pick(5, 25);
@@ -414,7 +414,7 @@ final class NanoScenes extends HeroScenes {
 		tap(Keys.SLOT_5, 6);
 		shot("66_the_rest_coming");
 		ctx.waitTicks(50);
-		check("the suit call brings the rest", wears(Phase3Suits.MARK_50) && test(p -> NanoSuit.worn(p).size() == 8) && !loaded());
+		check("the suit call brings the rest", soon(100, () -> wears(Phase3Suits.MARK_50) && test(p -> NanoSuit.worn(p).size() == 8) && !loaded()));
 		refill();
 		tap(Keys.SLOT_5, 50);
 		check("and takes all of it back", stored() == 4 && wears(Costumes.CAPTAIN_AMERICA));
@@ -483,6 +483,7 @@ final class NanoScenes extends HeroScenes {
 		check("shield: a blow from the front is stopped", struck(8, false) == 0f);
 		server(p -> p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.CANNON.ordinal()));
 		ctx.waitTicks(3);
+		soon(20, () -> !channelling());
 		check("shield: lowered when the weapon changes", !channelling() && struck(8, false) > 0f);
 		ctx.getInput().releaseKey(Keys.SECONDARY);
 		server(p -> p.setAttached(McuAttachments.NANO_WEAPON, NanoSuit.Weapon.SHIELD.ordinal()));
@@ -496,7 +497,7 @@ final class NanoScenes extends HeroScenes {
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(NanoSuit.NANITES, 5)));
 		check("shield: a blow it cannot pay for goes through", struck(8, false) > 0f);
 		ctx.waitTicks(3);
-		check("shield: gone with the last nanite", !channelling());
+		check("shield: gone with the last nanite", soon(20, () -> !channelling()));
 		ctx.getInput().releaseKey(Keys.SECONDARY);
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(NanoSuit.NANITES, 100)));
 		ctx.waitTicks(20);

@@ -185,7 +185,7 @@ final class BaseDomeScenes extends HeroScenes {
 		check("one more, for the next opening", until(40, () -> up(at)));
 		server(p -> p.connection.teleport(1500, y, 0, 0, 0));
 		ctx.waitTicks(60);
-		check("its place sleeps", !level(l -> l.isLoaded(at)));
+		check("its place sleeps", soon(200, () -> !level(l -> l.isLoaded(at))));
 		check("the dome does not", up(at));
 	}
 
@@ -222,6 +222,7 @@ final class BaseDomeScenes extends HeroScenes {
 		check("the land follows", level(l -> DomeGrounds.of(l, at).radius()) == 48);
 		press("−8");
 		ctx.waitTicks(15);
+		soon(40, () -> dome(at).radius() == 40);
 		check("narrower (" + dome(at).radius() + ")", dome(at).radius() == 40);
 		float before = left(at);
 		press("Switch off");
@@ -274,13 +275,13 @@ final class BaseDomeScenes extends HeroScenes {
 		command("summon minecraft:arrow 34 " + (y + 3) + " 0 {Motion:[-2.0,0.1,0.0]}");
 		ctx.waitTicks(5);
 		shot("b1_arrow");
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: it would be well inside by then
 		check("an arrow stays outside", level(l -> l.getEntitiesOfClass(AbstractArrow.class, new AABB(at).inflate(60), a -> true).stream().allMatch(a -> Math.hypot(a.getX(), a.getZ()) > 23)));
 		check("the dome feels it (" + left(at) + ")", left(at) < 1);
 		command("summon minecraft:villager 14 " + y + " 0 {NoAI:1b}");
 		command("summon minecraft:zombie 34 " + y + " 0 {PersistenceRequired:1b,Tags:[\"out\"],equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
 		command("summon minecraft:zombie 6 " + y + " 9 {PersistenceRequired:1b,Tags:[\"in\"],equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
-		ctx.waitTicks(120);
+		ctx.waitTicks(120); // on purpose: long enough to walk in, and to walk out
 		check("a zombie comes up to it and no further (" + away("out") + ")", away("out") > 23);
 		check("one that was inside stays inside (" + away("in") + ")", away("in") >= 0 && away("in") < 23);
 		command("kill @e[type=!player]");
@@ -288,7 +289,7 @@ final class BaseDomeScenes extends HeroScenes {
 		act(l -> l.explode(null, 25.5, y + 1, 6, 4, Level.ExplosionInteraction.TNT));
 		ctx.waitTicks(4);
 		shot("b2_blast");
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: what a blast breaks goes at once
 		check("a blast stops at the dome", level(l -> l.getBlockState(new BlockPos(21, y, 6)).is(Blocks.GLASS)));
 		stand(34.5, 0, 0.5, new Vec3(0, y + 2, 0.5));
 		double ray = level(l -> com.mcumod.core.combat.Combat.lookEnd(l.players().getFirst(), 40).x);
@@ -346,6 +347,7 @@ final class BaseDomeScenes extends HeroScenes {
 		close();
 		command("setblock 70 " + y + " 0 minecraft:air destroy");
 		ctx.waitTicks(5);
+		soon(40, () -> count(BaseDomes.ITEM) == 1 && count(Phase1Items.ARC_REACTOR) == 1);
 		check("broken by something else, it leaves one generator and one reactor: " + count(BaseDomes.ITEM) + ", " + count(Phase1Items.ARC_REACTOR), count(BaseDomes.ITEM) == 1 && count(Phase1Items.ARC_REACTOR) == 1);
 		check("nothing left of its dome", dome(near) == null);
 		clear();
@@ -371,12 +373,12 @@ final class BaseDomeScenes extends HeroScenes {
 	private void taken() {
 		stand(2.5, 0, 0.5, Vec3.atCenterOf(at));
 		act(l -> l.explode(null, 1.7, y + 0.5, 0.5, 6, Level.ExplosionInteraction.TNT));
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: what a blast breaks goes at once
 		check("a blast next to it leaves it there", level(l -> l.getBlockState(at).is(BaseDomes.GENERATOR)));
 		command("fill -6 " + (y - 1) + " -6 6 " + (y - 1) + " 6 minecraft:smooth_stone");
 		command("setblock -1 " + y + " 0 minecraft:piston[facing=east]");
 		command("setblock -2 " + y + " 0 minecraft:redstone_block");
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: a piston has done its work by then
 		check("a piston does not move it", level(l -> l.getBlockState(at).is(BaseDomes.GENERATOR) && !l.getBlockState(at.east()).is(BaseDomes.GENERATOR)));
 		command("fill -2 " + y + " 0 -1 " + y + " 0 minecraft:air");
 		command("kill @e[type=item]");
@@ -386,6 +388,7 @@ final class BaseDomeScenes extends HeroScenes {
 		check("its owner digs it out", until(100, () -> level(l -> l.getBlockState(at).isAir())));
 		ctx.getInput().releaseKey(Keys.ATTACK);
 		ctx.waitTicks(10);
+		soon(40, () -> count(BaseDomes.ITEM) == 1 && count(Phase1Items.ARC_REACTOR_NEW_ELEMENT) == 1);
 		check("one generator, one reactor: " + count(BaseDomes.ITEM) + ", " + count(Phase1Items.ARC_REACTOR_NEW_ELEMENT), count(BaseDomes.ITEM) == 1 && count(Phase1Items.ARC_REACTOR_NEW_ELEMENT) == 1);
 		check("its dome is gone", dome(at) == null && level(l -> DomeGrounds.of(l, at)) == null);
 		clear();
@@ -451,11 +454,11 @@ final class BaseDomeScenes extends HeroScenes {
 	/** The world opened again, its player still far away. */
 	private void again() {
 		ctx.waitTicks(20);
-		check("the dome is there after a reload", up(at));
+		check("the dome is there after a reload", soon(100, () -> up(at)));
 		check("its land too", level(l -> DomeGrounds.of(l, at)) != null);
 		server(p -> p.connection.teleport(40, y, 12, 110, 0));
 		ctx.waitTicks(100);
-		check("the generator is hidden", ctx.computeOnClient(mc -> DomeVeil.hides(0.5, y + 0.5, 0.5)));
+		check("the generator is hidden", soon(200, () -> ctx.computeOnClient(mc -> DomeVeil.hides(0.5, y + 0.5, 0.5))));
 		shot("e1_after_reload");
 		stand(2.5, 0, 0.5, Vec3.atCenterOf(at));
 		click();

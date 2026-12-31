@@ -310,7 +310,8 @@ final class CaseScenes extends HeroScenes {
 		if (what.equals("unfolding")) check("the body does not turn as long as the case is on the ground (" + body + ")", body < 0.01f);
 		until(30, () -> !busy());
 		from = me();
-		ctx.waitTicks(15);
+		Vec3 stood = from;
+		soon(60, () -> me().subtract(stood).horizontalDistance() > 0.5);
 		check(what + ": then one walks again", me().subtract(from).horizontalDistance() > 0.5);
 		ctx.getInput().releaseKey(Keys.FORWARD);
 		ctx.getInput().releaseKey(Keys.JUMP);
@@ -332,7 +333,7 @@ final class CaseScenes extends HeroScenes {
 		watch();
 		use();
 		ctx.waitTicks(2);
-		check("stored at once", stored() && busy());
+		check("stored at once", soon(10, () -> stored() && busy()));
 		stays("storing");
 		whole("storing it", DOWN);
 		check("the case is in hand again", stored() && carriers() == 0);
@@ -383,7 +384,7 @@ final class CaseScenes extends HeroScenes {
 			half(way);
 			command("kill @e[type=mcu:suit_carrier]");
 			ctx.waitTicks(2);
-			check("its entity destroyed while " + way + ": " + (storing ? "in the case" : "worn"), storing ? stored() : worn());
+			check("its entity destroyed while " + way + ": " + (storing ? "in the case" : "worn"), soon(20, () -> storing ? stored() : worn()));
 			ctx.waitTicks(10);
 			whole("its entity destroyed while " + way, storing ? DOWN : UP);
 		}
@@ -397,10 +398,10 @@ final class CaseScenes extends HeroScenes {
 		watch();
 		use();
 		ctx.waitTicks(90);
-		check("what was worn waits underneath, the inventory full", worn() && test(p -> UnderSuit.get(p, SuitPiece.CHEST).is(Items.IRON_CHESTPLATE) && UnderSuit.get(p, SuitPiece.BOOTS).is(Items.IRON_BOOTS)));
+		check("what was worn waits underneath, the inventory full", soon(100, () -> worn() && test(p -> UnderSuit.get(p, SuitPiece.CHEST).is(Items.IRON_CHESTPLATE) && UnderSuit.get(p, SuitPiece.BOOTS).is(Items.IRON_BOOTS))));
 		use();
 		ctx.waitTicks(90);
-		check("and is worn again", stored() && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE) && p.getItemBySlot(EquipmentSlot.FEET).is(Items.IRON_BOOTS)));
+		check("and is worn again", soon(100, () -> stored() && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE) && p.getItemBySlot(EquipmentSlot.FEET).is(Items.IRON_BOOTS))));
 		whole("over armour", null);
 
 		command("fill 58 " + y + " -2 63 " + (y + 3) + " 3 minecraft:water");

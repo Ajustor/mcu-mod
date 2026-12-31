@@ -468,7 +468,7 @@ final class PlayerNamesScenes extends HeroScenes {
 		check("the list follows", until(60, () -> isThere("Aaron") && !isThere("Alex")));
 		check("without losing what is written", "wolf".equals(written()));
 		there = List.copyOf(more.stream().filter(one -> !one.name().equals("Tony42")).toList());
-		ctx.waitTicks(12); // longer than it takes to look again
+		ctx.waitTicks(12); // on purpose: longer than it takes to look again
 		check("even if it is about whoever leaves", "wolf".equals(written()));
 		press(words("screen.mcu.player_names_clear"));
 		check("it is cleared", until(20, () -> "".equals(written())));

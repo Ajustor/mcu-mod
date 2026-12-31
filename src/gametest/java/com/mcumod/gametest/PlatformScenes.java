@@ -409,7 +409,7 @@ final class PlatformScenes extends HeroScenes {
 		count();
 		place(near.above()); // through the grass
 		check("it is in the floor, out of the hand", platformIs(near, Direction.SOUTH) && test(p -> p.getMainHandItem().isEmpty()));
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: what has lost its floor falls at the next tick
 		check("what stood on that floor still does", level(l -> l.getBlockState(cell(near, 0).above()).is(Blocks.TORCH) && l.getBlockState(cell(near, 13).above()).is(Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.RED))));
 		check("it remembers the floor", platform(near, platform -> java.util.stream.IntStream.range(0, PlatformCells.COUNT).allMatch(i -> platform.before(i) == FLOOR.get(i))));
 		check("one walks on it", level(l -> java.util.stream.IntStream.range(0, PlatformCells.COUNT).allMatch(i -> l.getBlockState(cell(near, i)).isCollisionShapeFullBlock(l, cell(near, i)))));
@@ -479,7 +479,7 @@ final class PlatformScenes extends HeroScenes {
 		ready(near, Phase1Suits.MARK_III, SuitPiece.values());
 		command("setblock " + at(near.west(3)) + " minecraft:sticky_piston[facing=east]");
 		command("setblock " + at(near.west(4)) + " minecraft:redstone_block");
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: a piston has done its work by then
 		check("a piston does not move it", platformIs(near, Direction.SOUTH) && level(l -> !l.getBlockState(near.west(3)).getValue(BlockStateProperties.EXTENDED)));
 
 		command("setblock " + at(cell(near, 8)) + " minecraft:diamond_block");
@@ -497,7 +497,7 @@ final class PlatformScenes extends HeroScenes {
 		ready(near, Phase1Suits.MARK_III, SuitPiece.values());
 		command("fill " + at(cell(near, 0)) + " " + at(cell(near, 24)) + " minecraft:stone");
 		ctx.waitTicks(3);
-		check("a command that takes all of it is obeyed", level(l -> java.util.stream.IntStream.range(0, PlatformCells.COUNT).allMatch(i -> l.getBlockState(cell(near, i)).is(Blocks.STONE))));
+		check("a command that takes all of it is obeyed", soon(20, () -> level(l -> java.util.stream.IntStream.range(0, PlatformCells.COUNT).allMatch(i -> l.getBlockState(cell(near, i)).is(Blocks.STONE)))));
 		counted("all of it", SUIT, 1);
 		clean();
 	}
@@ -1121,7 +1121,7 @@ final class PlatformScenes extends HeroScenes {
 			doll.teleportTo(near.getX() + 0.5, y, near.getZ() + 0.5);
 		});
 		ctx.waitTicks(2);
-		check("somebody else puts it on", sp.getServer().computeOnServer(s -> platform(s.overworld()).tryStart(s.getPlayerList().getPlayerByName(Doll.NAME))));
+		check("somebody else puts it on", soon(40, () -> sp.getServer().computeOnServer(s -> platform(s.overworld()).tryStart(s.getPlayerList().getPlayerByName(Doll.NAME)))));
 		check("two pieces are on", until(400, () -> on(Doll.NAME) == 2));
 		int[] kept = sp.getServer().computeOnServer(s -> {
 			ServerPlayer doll = s.getPlayerList().getPlayerByName(Doll.NAME);

@@ -362,7 +362,7 @@ final class JarvisBaseScenes extends HeroScenes {
 		BlockPos stone = new BlockPos(74, y, 1), relay = stone.south();
 		set(stone, "minecraft:stone");
 		set(relay, "mcu:jarvis_relay[facing=south]");
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: long enough for a network to find it, if it was next to one
 		check("not next to a cable: not on the network", device(relay) == null);
 		set(new BlockPos(74, y, 0), "mcu:stark_cable");
 		check("a cable behind the wall is enough", until(60, () -> has(relay)));

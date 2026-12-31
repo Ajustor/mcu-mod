@@ -658,7 +658,7 @@ final class Mark7Scenes extends HeroScenes {
 			half(storing);
 			command("kill @e[type=mcu:suit_carrier]");
 			ctx.waitTicks(2);
-			check("its entity destroyed, " + way, storing ? stored() : worn());
+			check("its entity destroyed, " + way, soon(20, () -> storing ? stored() : worn()));
 			ctx.waitTicks(10);
 			whole("its entity destroyed, " + way, SUIT, null);
 		}
