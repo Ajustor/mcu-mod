@@ -215,6 +215,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			HelaFights.play(ctx);
 			return;
 		}
+		if ("korath".equals(Played.scene())) {
+			KorathScenes.play(ctx);
+			return;
+		}
 		if ("outriders".equals(Played.scene())) {
 			OutriderScenes.play(ctx);
 			return;

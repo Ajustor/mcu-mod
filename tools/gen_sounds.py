@@ -366,6 +366,40 @@ def dark_matter(rng, v):
     return room(drive(mix(before + after + 0.2, (0, 0.7, breath), (0, 0.8, rise), (before, 1.1, hollow)), 1.6), rng, 1.1, 0.3, 1800)
 
 
+# ---------------------------------------------------------------------------------------------------------------- Korath
+def korath_ship(rng, v):
+    """It comes down out of sight: two engines that beat against each other, lower and nearer, then the ground, then steam."""
+    n = 6.0
+    near = points(n, (0, 0.05), (1.6, 0.35), (3.6, 1), (4.3, 1), (4.7, 0.25), (n, 0))
+    fall = points(n, (0, 1.5), (3.8, 1), (4.4, 0.92), (n, 0.45))
+    engines = sum(tone(f * fall, shape="saw", phase=i) for i, f in enumerate((58, 61.5, 87, 116.8))) / 4
+    whine = (tone(740 * fall) + 0.5 * tone(1118 * fall)) * (1 + 0.3 * tone(13, n)) * 0.12
+    wash = noise(rng, n, 60, 700) * 0.8 + swept(rng, n, 2600, 500, 1.2) * 0.35
+    thud = tone(glide(92, 30, 0.6, 0.5)) * env(len(time(0.6)), 0.004, 0.5) + noise(rng, 0.6, 60, 900) * env(len(time(0.6)), 0.002, 0.3) * 0.6
+    steam = swept(rng, 1.2, 5200, 2400, 1.3) * env(len(time(1.2)), 0.05, 1.0)
+    return room(band(drive(mix(n, (0, 0.9, engines * near), (0, 1, whine * near), (0, 0.8, wash * near), (4.35, 1.1, thud), (4.6, 0.22, steam)), 1.5), 28, 5200), rng, 1.3, 0.3, 1800)
+
+
+def korath_shot(rng, v):
+    """A lump of light thrown out of a long barrel: a dry crack, a low blow, and the spring of the coils."""
+    k, n = (1, 1.06, 0.95)[v], 0.4
+    crack = noise(rng, 0.05, 1500, 9000) * env(len(time(0.05)), 0.0008, 0.035)
+    body = tone(glide(620 * k, 85 * k, n, 0.35), shape="square") * env(len(time(n)), 0.001, 0.2)
+    coil = tone(glide(2300 * k, 900 * k, 0.28, 0.6)) * tone(97 * k, 0.28) * env(len(time(0.28)), 0.002, 0.2)
+    low = tone(glide(150, 44, 0.3, 0.5)) * env(len(time(0.3)), 0.002, 0.24)
+    return room(drive(mix(0.55, (0, 0.6, crack), (0.004, 0.45, body), (0.01, 0.3, coil), (0, 0.9, low)), 1.8), rng, 0.45, 0.22)
+
+
+def korath_charge(rng, v):
+    """What the barrel does while it lights up: a hum that climbs in small steps, quicker and quicker."""
+    n = 1.1
+    climb = glide(180, 860, n, 1.5)
+    beats = 0.6 + 0.4 * tone(glide(9, 34, n, 1.2))
+    up = points(n, (0, 0), (0.25, 0.4), (1.0, 1), (n, 0))
+    hum = tone(climb, shape="saw") * 0.4 + tone(climb * 1.5) * 0.3 + tone(climb * 3.02) * 0.12
+    return room(mix(n, (0, 0.6, band(hum * beats * up, 120, 4200)), (0, 0.18, swept(rng, n, 900, 5200, 1.0) * up)), rng, 0.3, 0.15)
+
+
 #   name: (maker, variants, loudness, what it is)
 SOUNDS = {
     "repulsor": (repulsor, 3, -17), "unibeam": (unibeam, 1, -15), "helmet": (helmet, 1, -20), "thrusters": (thrusters, 1, -22),
@@ -379,6 +413,7 @@ SOUNDS = {
     "siren": (siren, 1, -18),
     "svartalf_wind": (svartalf_wind, 1, -30),
     "dark_ship": (dark_ship, 1, -17), "dark_matter": (dark_matter, 1, -18),
+    "korath_ship": (korath_ship, 1, -16), "korath_shot": (korath_shot, 3, -18), "korath_charge": (korath_charge, 1, -22),
 }
 LOOPS = {"thrusters", "hammer_spin", "svartalf_wind"}
 

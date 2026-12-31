@@ -20,20 +20,26 @@ public record EnergyShield(Kind kind, EnergyReserve reserve, boolean raised, lon
 	 *
 	 * @param halfAngle of what it covers in front of whoever carries it, in degrees; 180 is all around
 	 * @param size      half of its height, in blocks
+	 * @param behind    whether it covers their back instead
 	 */
-	public record Kind(float halfAngle, float size, int colour, EnergyReserve.Rules rules) {
+	public record Kind(float halfAngle, float size, int colour, EnergyReserve.Rules rules, boolean behind) {
 
 		public static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.FLOAT, Kind::halfAngle, ByteBufCodecs.FLOAT, Kind::size,
-				ByteBufCodecs.INT, Kind::colour, EnergyReserve.Rules.STREAM_CODEC, Kind::rules, Kind::new);
+				ByteBufCodecs.INT, Kind::colour, EnergyReserve.Rules.STREAM_CODEC, Kind::rules, ByteBufCodecs.BOOL, Kind::behind, Kind::new);
 
 		/** Held in front. */
 		public static Kind front(float halfAngle, float size, int colour, EnergyReserve.Rules rules) {
-			return new Kind(halfAngle, size, colour, rules);
+			return new Kind(halfAngle, size, colour, rules, false);
+		}
+
+		/** At one's back. */
+		public static Kind back(float halfAngle, float size, int colour, EnergyReserve.Rules rules) {
+			return new Kind(halfAngle, size, colour, rules, true);
 		}
 
 		/** A bubble. */
 		public static Kind around(float size, int colour, EnergyReserve.Rules rules) {
-			return new Kind(180, size, colour, rules);
+			return new Kind(180, size, colour, rules, false);
 		}
 
 		public boolean isAround() {
@@ -45,7 +51,7 @@ public record EnergyShield(Kind kind, EnergyReserve reserve, boolean raised, lon
 			if (isAround()) return true;
 			Vec3 a = new Vec3(facing.x, 0, facing.z), b = new Vec3(towardsBlow.x, 0, towardsBlow.z);
 			if (b.lengthSqr() < 1.0e-6 || a.lengthSqr() < 1.0e-6) return true;
-			return a.normalize().dot(b.normalize()) >= Math.cos(Math.toRadians(halfAngle));
+			return a.normalize().dot(b.normalize()) * (behind ? -1 : 1) >= Math.cos(Math.toRadians(halfAngle));
 		}
 	}
 

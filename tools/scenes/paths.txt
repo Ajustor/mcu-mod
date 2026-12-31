@@ -105,7 +105,7 @@ src/client/java/com/mcumod/client/render/dormammu/*         dormammu:* duo:dorma
 src/client/java/com/mcumod/client/render/hela/*             hela hela:* asgard duo:hela
 src/client/java/com/mcumod/client/render/invasion/*         invasion invasion:* duo:invasion
 src/client/java/com/mcumod/client/render/outriders/*        outriders outriders:* duo:outriders
-src/client/java/com/mcumod/client/render/outworld/*         start malekith:phase1 malekith:phase2
+src/client/java/com/mcumod/client/render/outworld/*         start malekith:phase1 malekith:phase2 korath:fight korath:half
 src/client/java/com/mcumod/client/render/thanos/*           thanos thanos:* duo:thanos
 src/client/java/com/mcumod/client/render/ultron/*           ultron ultron:* duo:ultron
 src/client/java/com/mcumod/client/render/Ship*              space duo:space duo:ship duo:void
@@ -147,7 +147,7 @@ src/main/java/com/mcumod/assistant/*                        jarvis helmet helmet
 src/main/java/com/mcumod/compat/create/*                    motor stark
 src/main/java/com/mcumod/compat/voicechat/*                 voices
 src/main/java/com/mcumod/village/*                          villagers asgard wakanda:people
-src/main/java/com/mcumod/core/energy/*                      energy basedome:use wakanda:* outriders outriders:* duo:basedome duo:wakanda duo:outriders
+src/main/java/com/mcumod/core/energy/*                      energy basedome:use wakanda:* outriders outriders:* duo:basedome duo:wakanda duo:outriders korath:half
 src/main/java/com/mcumod/core/matter/*                      nanites:* nano:* mark85 firstperson:nano duo:nanites duo:nano duo:mark85
 src/main/java/com/mcumod/core/portal/*                      mystic space duo:portals duo:bifrost duo:asgard duo:space duo:phase3
 src/main/java/com/mcumod/core/combo/*                       combos combos:powers duo:combos
@@ -186,7 +186,7 @@ src/main/java/com/mcumod/phases/phase2/astral/*             astral mystic duo:as
 src/main/java/com/mcumod/phases/phase2/stone/*              stones gauntlet mark85:stones unique vormir places thanos thanos:* duo:snap duo:phase3 duo:thanos
 src/main/java/com/mcumod/phases/phase2/synth/*              synth conflicts duo:phase3 duo:snap
 src/main/java/com/mcumod/phases/phase2/world/*              mystic ruins worldgen rocks:rules hydrabase:rules hydrabase:sides story:rest story:walk duo:rocks duo:hydrabase duo:portals duo:astral duo:phase3 firstplaces:* duo:places contracts:bunker branches:mystic mirror contracts:target
-src/main/java/com/mcumod/phases/phase2/morag/*             firstplaces:rules_vault duo:places
+src/main/java/com/mcumod/phases/phase2/morag/*             firstplaces:rules_vault duo:places korath:arrival
 src/main/java/com/mcumod/phases/phase2/entity/Orloni*      firstplaces:rules_vault
 src/main/java/com/mcumod/phases/phase2/entity/Apprentice*  firstplaces:rules_mystics
 src/main/java/com/mcumod/phases/phase2/gear/*               gear gear2 conflicts spider ant panther heroes: duo:heroes
@@ -194,13 +194,12 @@ src/main/java/com/mcumod/phases/phase2/entity/Pod*          mark7:* carriers sui
 src/main/java/com/mcumod/phases/phase2/*                    suits heroes mystic duo:portals duo:phase3
 src/main/java/com/mcumod/phases/phase3/asgard/*             asgard hela hela:* storm bifrost worldgen duo:asgard duo:hela
 src/main/java/com/mcumod/phases/phase3/bifrost/*            bifrost asgard storm duo:bifrost duo:asgard
-src/main/java/com/mcumod/phases/phase3/morag/*              start
 src/main/java/com/mcumod/phases/phase3/nidavellir/*         nidavellir planets:nidavellir storm gauntlet asgard
 src/main/java/com/mcumod/phases/phase3/realm/*              space vormir duo:asgard duo:void duo:space
 src/main/java/com/mcumod/phases/phase3/space/*              space duo:space duo:ship duo:void
 src/main/java/com/mcumod/phases/phase3/svartalfheim/*       svartalf:land svartalf:monolith svartalf:wreck malekith:* duo:malekith
 src/main/java/com/mcumod/phases/phase3/titan/*              titan planets:titan
-src/main/java/com/mcumod/phases/phase3/morag/*              morag:* planets:morag unique
+src/main/java/com/mcumod/phases/phase3/morag/*              start morag:* planets:morag unique korath:*
 src/main/java/com/mcumod/phases/phase3/vormir/*             vormir planets:vormir unique places
 src/main/java/com/mcumod/phases/phase3/ability/PantherTactics.java panther branches:panther_king branches:panther_hunter branches:boss_attack duo:branches
 src/main/java/com/mcumod/phases/phase3/ability/SpiderTactics.java spider branches:spider_acrobat branches:spider_weaver branches:boss_attack duo:branches

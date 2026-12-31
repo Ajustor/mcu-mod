@@ -28,7 +28,7 @@ class MoragLandTest {
 		return column(x, z).at(y);
 	}
 
-	private static long key(int x, int y, int z) {
+	static long key(int x, int y, int z) {
 		return (x + 4096L) << 40 | (z + 4096L) << 16 | y;
 	}
 
@@ -38,7 +38,7 @@ class MoragLandTest {
 	}
 
 	/** Whether somebody can be there, feet at that height, and go no further down. Fields of light count as walls unless {@code through}. */
-	private static boolean stands(int x, int y, int z, boolean through) {
+	static boolean stands(int x, int y, int z, boolean through) {
 		return ground(at(x, y - 1, z)) && free(x, y, z, through) && free(x, y + 1, z, through);
 	}
 
@@ -48,7 +48,7 @@ class MoragLandTest {
 	}
 
 	/** Steps from there to everywhere one can walk to, a block up at most, three down. {@code dry}: never under the high sea. */
-	private static Map<Long, Integer> walk(int[] from, boolean dry, boolean through, boolean back) {
+	static Map<Long, Integer> walk(int[] from, boolean dry, boolean through, boolean back) {
 		Map<Long, Integer> far = new HashMap<>();
 		ArrayDeque<int[]> next = new ArrayDeque<>();
 		next.add(new int[]{from[0], from[1], from[2], 0});

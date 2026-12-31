@@ -114,6 +114,12 @@ def world():
     chest("morag_ruin", 2, 4, [item("minecraft:prismarine_shard", 5, 2, 6), item("minecraft:prismarine_crystals", 4, 1, 4), item("minecraft:nautilus_shell", 2), item("minecraft:gold_nugget", 4, 3, 9),
                                item("mcu:raw_palladium", 2, 1, 3), item("minecraft:bone", 4, 1, 4)])
 
+    def body(name, *all):
+        pools = [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": what, "modifier": {"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}}}]} for what, low, high in all]
+        dump(mcu / "loot_table" / "entities" / f"{name}.json", {"type": "minecraft:entity", "pools": pools})
+    body("korath", ("minecraft:diamond", 2, 5), ("mcu:vibranium_ingot", 1, 3), ("minecraft:prismarine_crystals", 4, 10))
+    body("sakaaran", ("minecraft:iron_nugget", 0, 4), ("minecraft:redstone", 0, 2))
+
 
 def stand():
     """A dish of dark prismarine; in it the Orb, two shells of carved metal, and what they hide shining between them."""

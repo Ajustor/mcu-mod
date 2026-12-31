@@ -149,5 +149,25 @@
     "sounds": [
       "mcu:dark_matter"
     ]
+  },
+  "korath_ship": {
+    "subtitle": "subtitles.mcu.korath_ship",
+    "sounds": [
+      "mcu:korath_ship"
+    ]
+  },
+  "korath_shot": {
+    "subtitle": "subtitles.mcu.korath_shot",
+    "sounds": [
+      "mcu:korath_shot_1",
+      "mcu:korath_shot_2",
+      "mcu:korath_shot_3"
+    ]
+  },
+  "korath_charge": {
+    "subtitle": "subtitles.mcu.korath_charge",
+    "sounds": [
+      "mcu:korath_charge"
+    ]
   }
 }

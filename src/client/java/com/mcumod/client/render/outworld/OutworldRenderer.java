@@ -44,10 +44,10 @@ public final class OutworldRenderer extends HumanoidMobRenderer<Trooper, Outworl
 	}
 
 	public static final class State extends HumanoidRenderState {
-		int action, look;
-		float time;
-		/** What they have in hand is a rifle; the Aether is in him. */
-		boolean rifle, aether;
+		int action, look, last;
+		float time, lasted;
+		/** What they have in hand is a rifle; the Aether is in him; what is let into the skull of Korath shines. */
+		boolean rifle, aether, lit;
 	}
 
 	private static final String AETHER = "_aether";
@@ -63,8 +63,18 @@ public final class OutworldRenderer extends HumanoidMobRenderer<Trooper, Outworl
 		// It goes out with them.
 		addLayer(new Glow<>(this, look.folder, look == Look.MALEKITH ? look.id + AETHER : look.id, state -> {
 			float alive = 1 - state.deathTime / 15f;
+			if (look == Look.KORATH) return alive * lit(state);
 			return look != Look.MALEKITH ? alive : state.aether ? alive * (0.85f + 0.15f * Mth.sin(state.ageInTicks * 0.13f)) : 0f;
 		}));
+	}
+
+	/** Asleep until he is half beaten; then it comes up in a few beats, and stays. */
+	private static float lit(State state) {
+		float full = 0.86f + 0.14f * Mth.sin(state.ageInTicks * 0.22f);
+		if (!state.lit) return 0.4f;
+		if (state.action != Trooper.AWAKEN) return full;
+		float in = Math.clamp(state.time / 44f, 0f, 1f);
+		return Mth.lerp(in * in, 0.4f, full) * (1 - 0.35f * (1 - in) * (0.5f + 0.5f * Mth.sin(state.time * 1.1f)));
 	}
 
 	private static void register(EntityType<? extends Trooper> type, Look look) {
@@ -90,6 +100,9 @@ public final class OutworldRenderer extends HumanoidMobRenderer<Trooper, Outworl
 		super.extractRenderState(one, state, partialTick);
 		state.action = one.action();
 		state.time = one.actionTime() + partialTick;
+		state.last = one.lastAction();
+		state.lasted = one.lastActionTime();
+		state.lit = one instanceof Korath hunter && hunter.isLit();
 		state.look = one instanceof Sakaaran soldier ? soldier.look() : 0;
 		state.aether = one instanceof Malekith lord && lord.hasAether();
 		state.rifle = one instanceof Sakaaran || one instanceof Korath hunter && !hunter.hasBlades() || one instanceof DarkElf elf && elf.hasRifle();

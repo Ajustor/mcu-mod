@@ -28,6 +28,7 @@ public final class Morag {
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, McuMod.id("morag"), MoragGenerator.CODEC);
 		TideKeeper.register();
 		OrbStandBlock.register();
+		KorathHunt.register();
 	}
 
 	public static boolean isMorag(Level level) {

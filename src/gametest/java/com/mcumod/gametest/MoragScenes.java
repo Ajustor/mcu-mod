@@ -163,7 +163,7 @@ final class MoragScenes extends HeroScenes {
 
 	// ------------------------------------------------------------------------------------------------ the temple
 
-	private static final BlockPos ORB = new BlockPos(DrownedTemple.ORB[0], DrownedTemple.ORB[1], DrownedTemple.ORB[2]), FIELD = new BlockPos(0, 66, -60), OUT = new BlockPos(23, 66, -45);
+	static final BlockPos ORB = new BlockPos(DrownedTemple.ORB[0], DrownedTemple.ORB[1], DrownedTemple.ORB[2]), FIELD = new BlockPos(0, 66, -60), OUT = new BlockPos(23, 66, -45);
 
 	private boolean open(BlockPos pos) {
 		return there(level -> level.getBlockState(pos).getValue(BlockStateProperties.OPEN));
@@ -244,6 +244,8 @@ final class MoragScenes extends HeroScenes {
 		check("one takes it with one's hand", until(40, () -> test(p -> p.getInventory().countItem(Phase2Items.POWER_ORB) == 1)) && !holds());
 		check("whoever comes for it hears of it, once (" + taken + ")", taken == 1);
 		check("the world knows that it was found", found());
+		// What comes of it is another scene: korath.
+		command("mcu korath beaten");
 		shot("t2_taken");
 		use();
 		check("only one", test(p -> p.getInventory().countItem(Phase2Items.POWER_ORB) == 1));

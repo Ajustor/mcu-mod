@@ -45,7 +45,9 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 	protected static final double ARENA = 30;
 	/** How far above or below the place where he belongs one is still in the fight, in the open: half of those who come fly. */
 	protected static final double OPEN_AIR = 48;
-	private static final int AWAKENS = 60, FORGETS = 200;
+	/** Ticks he takes to get up, or to change. */
+	public static final int AWAKENS = 60;
+	private static final int FORGETS = 200;
 
 	protected final ServerBossEvent bar;
 	private final BossEvent.BossBarColor angry;
@@ -279,13 +281,18 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 		double away = distanceTo(target);
 		boolean seen = getSensing().hasLineOfSight(target);
 		stuck = seen ? 0 : stuck + 1;
-		pace(this, target, seen);
+		follow(level, target, seen);
 		boolean lost = !inArena(this) || !mayStand(position()) && stuck > 20;
 		if (stuck > 80 || lost || second && sinceBlink > 160 && away < 4) {
 			blink(level, lost ? Vec3.atBottomCenterOf(getHomePosition()) : target.position());
 			return;
 		}
 		if (--rest <= 0 && seen) strike(away);
+	}
+
+	/** Where he goes between two attacks. */
+	protected void follow(ServerLevel level, LivingEntity target, boolean seen) {
+		pace(this, target, seen);
 	}
 
 	/** Around somebody, at a distance. */
