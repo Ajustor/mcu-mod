@@ -21,6 +21,7 @@ import com.mcumod.core.progression.KeyAssignment;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import com.mcumod.phases.StartingPower;
+import com.mcumod.phases.phase1.ability.FlightBoost;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.ability.SuitWeapons;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
@@ -57,6 +58,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(SuitStonePayload.TYPE, SuitStonePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OpenGearPayload.TYPE, OpenGearPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ArmsLiftPayload.TYPE, ArmsLiftPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(FlightBoostPayload.TYPE, FlightBoostPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ToggleHelmetPayload.TYPE, ToggleHelmetPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ThrowWeaponPayload.TYPE, ThrowWeaponPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStartPayload.TYPE, ChooseStartPayload.CODEC);
@@ -115,6 +117,7 @@ public final class McuNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(SuitStonePayload.TYPE, (payload, context) -> NanoGauntlet.toggle(context.player(), payload.stone()));
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStartPayload.TYPE, (payload, context) -> StartingPower.choose(context.player(), payload.path()));
 		ServerPlayNetworking.registerGlobalReceiver(OpenGearPayload.TYPE, (payload, context) -> Gear.open(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(FlightBoostPayload.TYPE, (payload, context) -> FlightBoost.hold(context.player(), payload.held()));
 		ServerPlayNetworking.registerGlobalReceiver(ArmsLiftPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			if (player.isAlive() && !player.isSpectator() && !Astral.is(player) && !Benatar.carries(player)) Octopus.lift(player);

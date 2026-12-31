@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 public final class NameCheck {
 
 	public enum State {
-		/** Every word of it is known. */
+		/** Every word of it is known, or for a player one that sounds the same. */
 		HEARD,
 		/** One word or more is not: it can only be typed. */
 		UNHEARD,
@@ -75,7 +75,8 @@ public final class NameCheck {
 	}
 
 	static Verdict of(Someone who, boolean french, Dictionary words) {
-		Verdict verdict = of(who.spoken(french, words::knows), words);
+		// A word of it may be missing: one that sounds the same is listened for instead.
+		Verdict verdict = of(who.spoken(french, words::knows).stream().map(word -> words.heardAs(word, french) instanceof String heard ? heard : word).toList(), words);
 		return verdict.state == State.HEARD && !Understanding.canBeSaid(who, french) ? new Verdict(State.TAKEN) : verdict;
 	}
 

@@ -59,7 +59,10 @@ class NameCheckTest {
 		for (Someone one : List.of(new Someone("Dark_Wolf", ""), new Someone("DarkWolf", ""), new Someone("Tony42", ""), new Someone("xX_z0rg_Xx", "Gérard"), new Someone("zglub", "Le patron"), new Someone("Casque", "")))
 			assertEquals(State.HEARD, NameCheck.of(one, true, words).state(), one.toString());
 		assertEquals(State.UNHEARD, NameCheck.of(new Someone("Zglub", ""), true, words).state());
-		assertEquals("wolf", NameCheck.of(new Someone("Zglub", "Wolff"), true, words).instead());
+		// Not in the dictionary, but a word that is sounds the same: that one is listened for.
+		assertEquals(State.HEARD, NameCheck.of(new Someone("Zglub", "Wolff"), true, words).state());
+		assertEquals("wolf", words.heardAs("wolff", true));
+		assertNull(words.heardAs("zglub", true));
 		// In the dictionary, but an order would not be about them.
 		for (Someone one : List.of(new Someone("Mark_7", ""), new Someone("Steve", "Lui"))) assertEquals(State.TAKEN, NameCheck.of(one, true, words).state(), one.toString());
 	}

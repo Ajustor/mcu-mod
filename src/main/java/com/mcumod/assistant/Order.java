@@ -66,8 +66,8 @@ public enum Order {
 			say("protect|defend|guard|escort|shield", "send suit|mark|armor protect|defend|guard|escort|cover", "send protect|defend|guard|escort|cover", "suit|mark|armor protect|defend|guard|escort|cover",
 			"cover|watch me|him|her|them", "watch|look over|after", "keep safe"), "protège le", "protect him"),
 	/** A suit closes on somebody. */
-	WEAR(say("mets|mettre|enferme|enfermer|place|glisse|installe|protège|protéger dans armure|mark", "enfile|mets|passe|donne lui armure|mark", "habille|équipe le|lui", "habille|équipe le|lui avec|de|dans armure|mark", "enferme|enfermer", "referme|refermer sur|autour"),
-			say("put|place|lock|seal|wrap|encase|protect in|into|inside suit|mark|armor", "give|lend him|her|them suit|mark|armor", "suit him|her|them up", "close|wrap around|on|over", "encase"),
+	WEAR(say("mets|mettre|enferme|enfermer|place|glisse|installe|protège|protéger dans armure|mark", "enfile|mets|passe|donne|envoie|prête|confie lui armure|mark", "prête|prêter|confie|confier armure|mark", "habille|équipe le|lui", "habille|équipe le|lui avec|de|dans armure|mark", "enferme|enfermer", "referme|refermer sur|autour"),
+			say("put|place|lock|seal|wrap|encase|protect in|into|inside suit|mark|armor", "give|lend him|her|them suit|mark|armor", "lend|loan suit|mark|armor", "suit him|her|them up", "close|wrap around|on|over", "encase"),
 			"mets le dans la mark sept", "put him in the mark seven"),
 	/** The suits in the stations, or one that has to come back first: see {@link Repairs}. */
 	REPAIR(say("répare|réparer armure|armures|mark", "répare|réparer la|les|mon|mes armure|armures|mark", "répare|réparer", "envoie|renvoie|ramène réparer armure|armures|mark"),

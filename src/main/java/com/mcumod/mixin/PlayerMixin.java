@@ -1,6 +1,7 @@
 package com.mcumod.mixin;
 
 import com.mcumod.phases.combo.ShoulderRide;
+import com.mcumod.phases.phase1.ability.FlightBoost;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.synth.Disguise;
@@ -32,6 +33,13 @@ public class PlayerMixin {
 	@Inject(method = "isPickable", at = @At("HEAD"), cancellable = true)
 	private void mcu$onAShoulder(CallbackInfoReturnable<Boolean> cir) {
 		if (ShoulderRide.isAboard((Player) (Object) this)) cir.setReturnValue(false);
+	}
+
+	/** The sprint key held in the air. */
+	@Inject(method = "getFlyingSpeed", at = @At("RETURN"), cancellable = true)
+	private void mcu$boostsTheFlight(CallbackInfoReturnable<Float> cir) {
+		Player self = (Player) (Object) this;
+		if (self.getAbilities().flying && FlightBoost.push(self) > 0) cir.setReturnValue(cir.getReturnValueF() * FlightBoost.factor(self));
 	}
 
 	/** Not through a closed helmet: neither food nor cake. Said by the server, only when one would have eaten. */

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -189,7 +190,7 @@ public final class Listener {
 			for (String name : Stream.concat(near.names().stream(), near.routines().stream()).toList()) SpokenName.words(name, french, words::knows).stream().filter(words::knows).forEach(expected::add);
 		}
 		Understanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
-		for (Someone one : players) one.spoken(french, words::knows).stream().filter(words::knows).forEach(expected::add);
+		for (Someone one : players) one.spoken(french, words::knows).stream().map(word -> words.heardAs(word, french)).filter(Objects::nonNull).forEach(expected::add);
 		(french ? FRENCH_OTHERS : ENGLISH_OTHERS).stream().filter(words::knowsAll).forEach(expected::add);
 		return Ear.open(model, RATE, expected);
 	}

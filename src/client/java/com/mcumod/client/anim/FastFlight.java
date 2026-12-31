@@ -1,7 +1,10 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.core.network.FlightBoostPayload;
+import com.mcumod.phases.phase1.ability.FlightBoost;
 import com.mcumod.phases.phase1.ability.HoverFlight;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -10,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Sprinting in the air: one goes where one looks, up and down included, instead of sliding along level. Jump and
- * sneak still have the last word, and without sprinting the flight stays that of creative mode.
+ * sneak still have the last word, and without sprinting the flight stays that of creative mode. The key held, see {@link FlightBoost}.
  */
 public final class FastFlight {
 
@@ -20,19 +23,34 @@ public final class FastFlight {
 	/** Share of a turn made each tick. */
 	private static final double CARVE = 0.3;
 	private static double climb;
+	/** What the server was told last. */
+	private static boolean held;
 
 	private FastFlight() {
 	}
 
 	public static void register() {
 		ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {
-			if (minecraft.player != null && !minecraft.isPaused()) steer(minecraft, minecraft.player);
+			if (minecraft.isPaused()) return;
+			LocalPlayer player = minecraft.player;
+			push(player, player != null && minecraft.options.keySprint.isDown() && isFast(player) && HoverFlight.isReady(player));
+			if (player != null) steer(minecraft, player);
 		});
 	}
 
 	/** For anyone's body. */
 	public static boolean isFast(Player player) {
 		return player.isSprinting() && BodyAnim.flies(player) && !player.onGround() && !player.isPassenger();
+	}
+
+	/** @param held the sprint key is, and one flies */
+	private static void push(LocalPlayer player, boolean held) {
+		FlightBoost.own(player, held);
+		if (player == null) FastFlight.held = false;
+		else if (held != FastFlight.held && ClientPlayNetworking.canSend(FlightBoostPayload.TYPE)) {
+			FastFlight.held = held;
+			ClientPlayNetworking.send(new FlightBoostPayload(held));
+		}
 	}
 
 	private static void steer(Minecraft minecraft, LocalPlayer player) {
@@ -44,7 +62,7 @@ public final class FastFlight {
 		if (HoverFlight.isPulled(player) && Math.abs(player.getDeltaMovement().y) > Math.abs(climb)) climb = player.getDeltaMovement().y;
 		double up = player.getLookAngle().y;
 		up = Math.signum(up) * Math.max(0, Math.abs(up) - LEVEL) / (1 - LEVEL);
-		double full = HoverFlight.full(player.getAbilities().getFlyingSpeed());
+		double full = HoverFlight.full(player.getAbilities().getFlyingSpeed()) * FlightBoost.factor(player);
 		climb = Mth.lerp(0.18, climb, up * full);
 		// The push stays level, so the drag alone brings the horizontal part down to its share.
 		double share = Math.sqrt(1 - up * up);

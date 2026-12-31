@@ -82,7 +82,7 @@ public final class HoverFlight {
 	}
 
 	/** Of {@link McuAttachments#HERO_FLIGHT}. */
-	private static final int READY = 1, UP = 2, PULLED = 4;
+	private static final int READY = 1, UP = 2, PULLED = 4, SUIT = 8, SPENT_BOOST = 16;
 
 	private static final List<Source> OTHERS = new ArrayList<>();
 	/** What carries each of those who fly otherwise than with a suit, or would. */
@@ -122,7 +122,7 @@ public final class HoverFlight {
 
 	private static double pace(ServerPlayer player) {
 		boolean flies = player.getAbilities().flying && !player.isCreative() && !player.isSpectator();
-		double now = flies ? full(player.getAbilities().getFlyingSpeed()) : 0;
+		double now = flies ? full(player.getAbilities().getFlyingSpeed()) * FlightBoost.reach(player) : 0;
 		Flown last = FLOWN.get(player);
 		double before = last == null || player.tickCount < last.at || player.tickCount > last.at + FADES ? 0 : last.pace;
 		if (flies && now >= before) FLOWN.put(player, new Flown(now, player.tickCount));
@@ -160,6 +160,16 @@ public final class HoverFlight {
 	/** By what they hold, and not by what they wear. */
 	public static boolean isPulled(Player player) {
 		return (state(player) & PULLED) != 0;
+	}
+
+	/** By a suit, and not otherwise. */
+	static boolean isSuit(Player player) {
+		return (state(player) & SUIT) != 0;
+	}
+
+	/** Too little is left for {@link FlightBoost}. */
+	static boolean isSpent(Player player) {
+		return (state(player) & SPENT_BOOST) != 0;
 	}
 
 	private static int state(Player player) {
@@ -204,6 +214,8 @@ public final class HoverFlight {
 		int state = !suit && other == null ? 0 : player.getAbilities().flying ? UP : READY;
 		if (other != null && other.pulls()) state |= PULLED;
 		boolean leaves = state == (UP | PULLED) && !isUp(player);
+		if (suit) state |= SUIT;
+		if (state != 0 && !player.isCreative() && FlightBoost.isSpent(PlayerCaster.resources(player), suit ? ResourceType.ARC_ENERGY : other.resource(), isSpent(player))) state |= SPENT_BOOST;
 		if (state(player) != state) player.setAttached(McuAttachments.HERO_FLIGHT, state);
 		if (leaves) ThorFlight.takeOff(player);
 	}
@@ -223,14 +235,14 @@ public final class HoverFlight {
 		boolean suit = canFly(player, pool);
 		Source other = suit ? null : otherSource(player, pool);
 		if (abilities.flying && other != null) {
-			if (other.resource() != null) pool = pool.add(other.resource(), -other.perTick() * period);
+			if (other.resource() != null) pool = pool.add(other.resource(), -other.perTick() * FlightBoost.cost(player, false) * period);
 			caster.setResources(pool);
 		} else if (abilities.flying && suit) {
 			float saving = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.COST));
 			float cooling = 1f - Math.min(0.75f, HeroPowers.bonus(player, IronManAbilities.PATH, Passive.HEAT));
 			if (Artillery.isFiring(player)) cooling = 0f; // all of it comes at the end
 			float cooled = PlayerCaster.cooling(player);
-			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * saving * period / PlayerCaster.worth(player))
+			ResourcePool drained = pool.add(ResourceType.ARC_ENERGY, -ARC_PER_TICK * SuitTraits.of(player, SuitPiece.BOOTS).drain() * FlightBoost.cost(player, true) * saving * period / PlayerCaster.worth(player))
 					.add(ResourceType.OVERHEAT, HEAT_PER_TICK * cooling * (1f - cooled) * period);
 			caster.setResources(drained);
 			pool = drained;

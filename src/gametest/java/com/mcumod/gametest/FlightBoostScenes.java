@@ -1,0 +1,185 @@
+package com.mcumod.gametest;
+
+import com.mcumod.McuMod;
+import com.mcumod.core.abilities.PlayerCaster;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase1.ability.FlightBoost;
+import com.mcumod.phases.phase1.ability.HoverFlight;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.phase3.item.Phase3Items;
+import com.mcumod.phases.phase3.item.Phase3Suits;
+import com.mcumod.core.suit.SuitDefinition;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/** The sprint key held in the air: faster and faster, dearer and dearer, by the real keys. */
+final class FlightBoostScenes extends HeroScenes {
+
+	private FlightBoostScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
+		super(ctx, sp, y);
+	}
+
+	static void play(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getConnection().waitForChunksRender();
+			FlightBoostScenes scenes = new FlightBoostScenes(ctx, sp, sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0)));
+			scenes.boosts();
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+		}
+	}
+
+	private void boosts() {
+		command("gamerule spawn_mobs false");
+		suit(Phase1Suits.MARK_III);
+		double sprint = HoverFlight.full(0.05f);
+
+		// A sprint as before: the key is let go once one runs.
+		go();
+		ctx.getInput().holdKey(o -> o.keySprint);
+		ctx.waitTicks(3);
+		ctx.getInput().releaseKey(o -> o.keySprint);
+		check("the key let go, one sprints as before (" + pace() + ")", until(60, () -> pace() > sprint * 0.9) && until(20, () -> push() == 0) && pace() < sprint * 1.1);
+		refill();
+		float plain = spent(40);
+		shot("a_sprint");
+
+		ctx.getInput().holdKey(o -> o.keySprint);
+		ctx.waitTicks(20);
+		double early = pace();
+		check("held, one gathers speed (" + early + ")", early > sprint * 1.05 && early < sprint * 2);
+		check("up to two and a half times as fast (" + pace() + ")", until(120, () -> pace() > sprint * 2.3) && pace() < sprint * 2.6);
+		check("the server follows (" + test(p -> FlightBoost.push(p) == 1) + ")", until(20, () -> test(p -> FlightBoost.push(p) == 1)));
+		refill();
+		float full = spent(40);
+		check("and it costs far more (" + full + " and not " + plain + ")", full > plain * 4 && plain > 0);
+		shot("b_full");
+		double at = ctx.computeOnClient(mc -> mc.player.getZ());
+		ctx.waitTicks(20); // on purpose: a second of it
+		double covered = Math.abs(ctx.computeOnClient(mc -> mc.player.getZ()) - at);
+		check("nobody is pulled back (" + covered + " blocks in a second)", covered > 20 * sprint * 2);
+
+		ctx.getInput().releaseKey(o -> o.keySprint);
+		check("let go, one is back to a sprint", until(60, () -> push() == 0 && pace() < sprint * 1.15) && flying());
+		check("for the server too", until(40, () -> test(p -> FlightBoost.push(p) == 0)));
+
+		// Never to the last drop.
+		ctx.getInput().holdKey(o -> o.keySprint);
+		until(80, () -> push() > 0.9);
+		energy(200);
+		check("with little left it no longer pushes, and still flies", until(200, () -> push() == 0) && flying());
+		float left = energy();
+		check("something is left (" + left + ")", left > 100);
+		energy(1000);
+		check("it pushes again once there is enough", until(60, () -> push() > 0.3));
+		ctx.getInput().releaseKey(o -> o.keySprint);
+		stop();
+
+		// The quickest: the land follows, and it stays ahead of the others.
+		suit(Phase3Suits.MARK_39);
+		go();
+		ctx.getInput().holdKey(o -> o.keySprint);
+		double quick = HoverFlight.full(0.13f);
+		check("the quickest suit goes faster still (" + pace() + ")", until(160, () -> pace() > quick * 1.35) && pace() < 4.6);
+		at = ctx.computeOnClient(mc -> mc.player.getZ());
+		ctx.waitTicks(20); // on purpose: a second of it
+		covered = Math.abs(ctx.computeOnClient(mc -> mc.player.getZ()) - at);
+		check("without being pulled back (" + covered + ")", covered > 20 * quick * 1.2);
+		stop();
+
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, ThorAbilities.PATH);
+			maxOut(p, ThorAbilities.PATH);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase3Items.STORMBREAKER));
+			fill(p);
+		});
+		home();
+		go();
+		ctx.getInput().holdKey(o -> o.keySprint);
+		check("Thor too (" + pace() + ")", until(120, () -> push() > 0.95 && pace() > sprint * 1.55));
+		check("he does not fall out of the sky", until(400, () -> push() == 0) && flying() && test(p -> PlayerCaster.resources(p).get(ResourceType.STAMINA) > 0));
+		stop();
+
+		// On foot the key is only the key.
+		server(p -> p.getAbilities().flying = false);
+		home();
+		ctx.getInput().holdKey(o -> o.keyUp);
+		ctx.getInput().holdKey(o -> o.keySprint);
+		ctx.waitTicks(30); // on purpose: nothing may happen
+		check("on foot it does nothing", push() == 0 && pace() < 0.5);
+		stop();
+	}
+
+	private void suit(SuitDefinition suit) {
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			p.removeAttached(McuAttachments.REACTOR_CELLS);
+			dress(p, suit);
+			fill(p);
+		});
+		home();
+	}
+
+	private void home() {
+		command("tp @a 0.5 " + y + " 0.5 180 0");
+		view(CameraType.THIRD_PERSON_BACK, 180, 5);
+		ctx.waitTicks(25);
+	}
+
+	/** Up, then straight on. */
+	private void go() {
+		jumpTwice();
+		ctx.getInput().holdKey(o -> o.keyJump);
+		until(60, () -> playerY() > y + 25);
+		ctx.getInput().releaseKey(o -> o.keyJump);
+		check("in the air", flying());
+		ctx.getInput().holdKey(o -> o.keyUp);
+	}
+
+	private void stop() {
+		ctx.getInput().releaseKey(o -> o.keySprint);
+		ctx.getInput().releaseKey(o -> o.keyUp);
+		server(p -> {
+			p.getAbilities().flying = false;
+			p.onUpdateAbilities();
+		});
+		ctx.waitTicks(10);
+	}
+
+	private boolean flying() {
+		return test(p -> p.getAbilities().flying) && ctx.computeOnClient(mc -> mc.player.getAbilities().flying);
+	}
+
+	private double pace() {
+		return ctx.computeOnClient(mc -> mc.player.getDeltaMovement().horizontalDistance() / HoverFlight.DRAG);
+	}
+
+	private float push() {
+		return ctx.computeOnClient(mc -> FlightBoost.push(mc.player));
+	}
+
+	private float energy() {
+		return sp.getServer().computeOnServer(s -> PlayerCaster.resources(s.getPlayerList().getPlayers().getFirst()).get(ResourceType.ARC_ENERGY));
+	}
+
+	private void energy(float much) {
+		server(p -> {
+			var pool = p.getAttachedOrCreate(McuAttachments.RESOURCES);
+			p.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.ARC_ENERGY, much - pool.get(ResourceType.ARC_ENERGY)).add(ResourceType.OVERHEAT, -100000f));
+		});
+	}
+
+	private float spent(int ticks) {
+		float before = energy();
+		ctx.waitTicks(ticks);
+		return before - energy();
+	}
+}

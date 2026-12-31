@@ -39,6 +39,7 @@ public final class ThorFlight {
 
 	static void register() {
 		HoverFlight.addSource(SOURCE);
+		FlightBoost.register();
 		ServerTickEvents.END_SERVER_TICK.register(ThorFlight::tick);
 	}
 

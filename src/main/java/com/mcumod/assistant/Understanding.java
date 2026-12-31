@@ -65,7 +65,8 @@ public final class Understanding {
 			Map.entry("quatre", 4), Map.entry("cinq", 5), Map.entry("six", 6), Map.entry("sept", 7), Map.entry("huit", 8), Map.entry("neuf", 9), Map.entry("dix", 10),
 			Map.entry("onze", 11), Map.entry("douze", 12), Map.entry("vingt", 20), Map.entry("trente", 30), Map.entry("quarante", 40), Map.entry("cinquante", 50), Map.entry("soixante", 60),
 			// Heard instead of the right word.
-			Map.entry("cette", 7), Map.entry("set", 7), Map.entry("neuve", 9), Map.entry("de", 2), Map.entry("cinque", 5), Map.entry("wit", 8), Map.entry("dit", 10));
+			Map.entry("cette", 7), Map.entry("set", 7), Map.entry("sais", 7), Map.entry("cet", 7), // "sept à"
+		 Map.entry("neuve", 9), Map.entry("de", 2), Map.entry("cinque", 5), Map.entry("wit", 8), Map.entry("dit", 10));
 	private static final Map<String, Integer> ENGLISH = Map.ofEntries(Map.entry("one", 1), Map.entry("two", 2), Map.entry("three", 3), Map.entry("four", 4),
 			Map.entry("five", 5), Map.entry("six", 6), Map.entry("seven", 7), Map.entry("eight", 8), Map.entry("nine", 9), Map.entry("ten", 10), Map.entry("eleven", 11),
 			Map.entry("twelve", 12), Map.entry("twenty", 20), Map.entry("thirty", 30), Map.entry("forty", 40), Map.entry("fifty", 50), Map.entry("sixty", 60), Map.entry("seventy", 70), Map.entry("eighty", 80), Map.entry("ninety", 90),
@@ -77,6 +78,15 @@ public final class Understanding {
 	private static final Set<String> SEEN = Set.of("le", "la", "les", "lui", "ce", "cet", "cette", "ma", "mon", "cible", "ennemi", "adversaire", "him", "her", "it", "them", "this", "that", "the", "target", "enemy", "foe", "opponent");
 	private static final Set<String> ARTICLES = Set.of("le", "la", "les", "mon", "ma", "the");
 	private static final Set<String> NO = Set.of("pas", "jamais", "not", "dont", "never");
+	/** A suit is handed over: to whoever is named, or to whoever speaks. */
+	private static final Set<String> GIVING = Set.of("prete", "preter", "confie", "confier", "donne", "donner", "passe", "envoie", "envoyer", "mets", "mettre", "enfile", "apporte", "amene", "deploie",
+			"give", "lend", "loan", "send", "bring", "get", "put", "deploy");
+	/** The same, without a word about the suit. */
+	private static final Set<String> DRESSING = Set.of("equipe", "equiper", "habille", "habiller", "dress", "equip");
+	private static final Set<String> TO = Set.of("a", "au", "sur", "pour", "vers", "to", "on", "onto", "for");
+	private static final Set<String> THEM = Set.of("lui", "elle", "him", "her", "them");
+	/** Said after one of {@link #TO}, and nobody. */
+	private static final Set<String> NOWHERE = Set.of("cote", "bord", "distance", "nouveau", "place");
 	private static final List<String> FRENCH_NUMBERS = List.of("un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "trente", "quarante", "cinquante");
 	private static final List<String> ENGLISH_NUMBERS = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "thirty", "forty", "fifty", "eighty");
 	private static final List<String> FRENCH_SMALL = List.of("vingt", "la", "le", "les", "l'", "mon", "ma", "mes", "moi", "de", "du", "d'", "à", "je", "tu", "il", "est", "ce", "que", "combien", "qu'est", "c'est", "s'il", "te", "plaît", "véronique", "hulk", POD);
@@ -171,6 +181,7 @@ public final class Understanding {
 			return new Meant(new Request(request.order, request.suit, SOMEBODY), named.stream().map(Named::who).toList());
 		}
 		Request request = understand(words, french, false);
+		if (receiver(whole, request, french, heard) instanceof String receiver) return Meant.of(new Request(Order.WEAR, request.suit, receiver));
 		boolean blow = request != null && request.order == Order.REMOTE && Order.isBlow(words);
 		if (request == null || !blow && !request.order.isAboutSomebody()) return Meant.of(request);
 		if (isAboutMe(request, words)) return Meant.of(new Request(request.order, request.suit, ME));
@@ -178,6 +189,23 @@ public final class Understanding {
 		// The Mark 42 does not strike whoever is looked at when it is told to attack somebody else.
 		if (blow) return Meant.of(stranger.isEmpty() ? request : new Request(Order.ATTACK, request.suit, stranger));
 		return Meant.of(new Request(request.order, request.suit, stranger));
+	}
+
+	/**
+	 * Whoever a suit is to be handed to, when it is not whoever speaks: "envoie la mark sept à Tony" while no Tony plays, or "sur lui". Empty for whoever is
+	 * looked at, null for nobody else.
+	 */
+	private static String receiver(List<String> words, Request request, boolean french, boolean heard) {
+		if (request == null || request.order != Order.CALL_SUIT || words.stream().noneMatch(word -> GIVING.contains(word) || DRESSING.contains(word)) || words.stream().anyMatch(MYSELF::contains)) return null;
+		for (int i = 0; i + 1 < words.size(); i++) {
+			String next = words.get(i + 1);
+			if (!TO.contains(words.get(i))) continue;
+			if (THEM.contains(next)) return "";
+			if (NOWHERE.contains(next) || TO.contains(next) || SEEN.contains(next) || BaseUnderstanding.isSmall(next) || explains(request, next, french)) continue;
+			if (heard) return SOMEBODY;
+			if (next.equals(stranger(words, french))) return next;
+		}
+		return null;
 	}
 
 	/**
@@ -258,7 +286,21 @@ public final class Understanding {
 		List<String> rest = new ArrayList<>(words);
 		rest.subList(at, to).clear();
 		Request request = understand(rest, french, true);
+		if (request == null || request.order == Order.CALL_SUIT) {
+			// "Donne la mark sept à Tony", "équipe Tony". A name that means something else has to be where a name is: "envoie une armure" is not for somebody called Une.
+			String before = at > 0 ? words.get(at - 1) : "";
+			boolean dressed = rest.stream().anyMatch(DRESSING::contains) || !french && rest.contains("suit") && rest.contains("up"), given = request != null && rest.stream().anyMatch(GIVING::contains);
+			if (!dressed && !given || rest.stream().anyMatch(MYSELF::contains) || own == 0 && !TO.contains(before) && !DRESSING.contains(before) && !before.equals("up")) return null;
+			if (rest.stream().anyMatch(NO::contains)) return null;
+			request = new Request(Order.WEAR, request == null ? "" : request.suit);
+		}
 		return request != null && request.order.isAboutSomebody() ? new Named(who, request, at, to, exact, own, real) : null;
+	}
+
+	/** Whether the microphone may listen for that word instead of one of a name, which it does not know: it is taken for it, and for nothing else. */
+	public static boolean standsFor(String word, String wanted, boolean french) {
+		List<String> said = words(word), name = words(wanted);
+		return said.size() == 1 && name.size() == 1 && !MARK.contains(said.getFirst()) && isNearly(said.getFirst(), name.getFirst(), french);
 	}
 
 	/** A microphone may have written that for this part of a name. */
@@ -349,6 +391,9 @@ public final class Understanding {
 		if (words.isEmpty()) return null;
 		String suit = suit(words, french);
 		if (suit != null) words.add("mark");
+		// "La mark sept est prête" lends it to nobody.
+		int lent = words.indexOf("prete");
+		if (lent >= 0 && words.subList(0, lent).stream().anyMatch(word -> MARK.contains(word) || SUITS.contains(word) || word.equals("est") || word.equals("es"))) words.remove(lent);
 		boolean refused = words.stream().anyMatch(NO::contains);
 		Order best = null;
 		int most = 0;

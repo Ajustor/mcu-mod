@@ -170,6 +170,36 @@ class UnderstandingTest {
 		for (String[] it : english) assertEquals(new Understanding.Request(Order.valueOf(it[1]), it[2], it[3]), Understanding.read(it[0], false, here), it[0]);
 	}
 
+	@Test
+	void lendsASuitToWhoeverIsNamed() {
+		List<Someone> here = List.of(new Someone("Dark_Wolf", "Valentin"), new Someone("Une", ""));
+		String[] french = {"prête %s à Valentin", "donne %s à Valentin", "donne à Valentin %s", "envoie %s à Valentin", "envoie %s sur Valentin", "passe %s à Valentin", "confie %s à Valentin", "mets %s sur Valentin", "équipe Valentin avec %s", "mets Valentin dans %s"};
+		for (String way : french) for (boolean heard : new boolean[] {false, true}) {
+			lent("mark7", "Dark_Wolf", way.formatted("la mark sept"), true, here, heard);
+			lent("", "Dark_Wolf", way.formatted("une armure"), true, here, heard);
+		}
+		for (String way : List.of("équipe Valentin", "habille Valentin")) lent("", "Dark_Wolf", way, true, here, true);
+		for (String way : List.of("lend %s to Dark Wolf", "give %s to Dark Wolf", "send %s to Dark Wolf", "put %s on Dark Wolf", "lend Dark Wolf %s")) lent("mark7", "Dark_Wolf", way.formatted("the mark seven"), false, List.of(new Someone("Dark_Wolf", "")), false);
+		for (String way : List.of("suit up Dark Wolf", "dress Dark Wolf")) lent("", "Dark_Wolf", way, false, List.of(new Someone("Dark_Wolf", "")), false);
+		// "Sept à" comes out of the microphone as another word.
+		for (String seven : List.of("sais", "cet", "cette")) lent("mark7", "Dark_Wolf", "prête là mark " + seven + " à valentin", true, here, true);
+		// Never to whoever speaks because the name was lost on the way.
+		for (String way : List.of("prête %s à [unk]", "donne %s à [unk]", "envoie %s sur [unk]")) lent("mark7", Understanding.SOMEBODY, way.formatted("la mark sept"), true, here, true);
+		lent("mark7", "bob", "donne la mark 7 à Bob", true, here, false);
+		lent("mark7", "", "envoie la mark sept sur lui", true, here, true);
+		lent("mark7", "", "prête lui la mark sept", true, here, true);
+		lent("mark7", Understanding.ME, "prête moi la mark sept", true, here, true);
+		for (String mine : List.of("envoie la mark sept", "donne moi la mark sept", "envoie moi la mark sept", "la mark sept est prête", "la mark sept prête", "envoie la mark sept à côté"))
+			assertEquals(new Understanding.Request(Order.CALL_SUIT, "mark7", ""), Understanding.read(mine, true, here, true).request(), mine);
+		assertEquals(new Understanding.Request(Order.CALL_SUIT, "", ""), Understanding.read("envoie une armure", true, here, true).request());
+		assertEquals(Order.STATION, Understanding.read("renvoie la mark sept à sa station", true, here, true).request().order());
+		assertNull(Understanding.read("ne donne pas la mark sept à Valentin", true, here, true));
+	}
+
+	private static void lent(String suit, String who, String sentence, boolean french, List<Someone> here, boolean heard) {
+		assertEquals(new Understanding.Request(Order.WEAR, suit, who), Understanding.read(sentence, french, here, heard).request(), sentence + (heard ? ", heard" : ""));
+	}
+
 	/** One example each, the two languages next to each other: none may be taken for another. */
 	@Test
 	void everyOrderKeepsItsOwnWords() {

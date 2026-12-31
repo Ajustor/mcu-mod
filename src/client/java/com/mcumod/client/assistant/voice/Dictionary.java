@@ -1,6 +1,7 @@
 package com.mcumod.client.assistant.voice;
 
 import com.mcumod.assistant.Sound;
+import com.mcumod.assistant.Understanding;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -11,7 +12,9 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Every word a listening model knows: it never hears any other. Vosk does not tell; the list is inside the model, as the table of
@@ -21,7 +24,11 @@ public final class Dictionary {
 
 	private static final int TABLE = 2125658996, MOST = 5_000_000;
 
+	private static final int NEAREST = 8;
+
 	private final Set<String> words;
+	/** Looked for once: there are many words. */
+	private final Map<String, String> nearest = new ConcurrentHashMap<>();
 
 	private Dictionary(Set<String> words) {
 		this.words = words;
@@ -65,6 +72,13 @@ public final class Dictionary {
 	public boolean knowsAll(String name) {
 		List<String> parts = parts(name);
 		return !parts.isEmpty() && parts.stream().allMatch(this::knows);
+	}
+
+	/** What to listen for so as to hear that word of the name of a player: itself, or one so near that it is taken for it; null if there is none. */
+	public String heardAs(String part, boolean french) {
+		if (knows(part)) return part;
+		String found = nearest.computeIfAbsent((french ? "fr " : "en ") + part, key -> Sound.closest(part, words, NEAREST).stream().filter(word -> Understanding.standsFor(word, part, french)).findFirst().orElse(""));
+		return found.isEmpty() ? null : found;
 	}
 
 	/** Said nearly the same, in words it knows; null if there is nothing like it. */
