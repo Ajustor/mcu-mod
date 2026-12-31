@@ -29,6 +29,7 @@
 		"WorldChangeMixin",
 		"ShipSpeedMixin",
 		"FastMovesMixin",
+		"ThrownPlayerMixin",
 		"ChunkHolderMixin",
 		"IngredientMixin",
 		"RepairItemRecipeMixin",
