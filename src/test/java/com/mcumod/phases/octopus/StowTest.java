@@ -41,6 +41,19 @@ class StowTest {
 		}
 	}
 
+	@Test
+	void whoeverIsSeenForTheFirstTimeHasThemInAlready() {
+		OctopusPictures.Play play = new OctopusPictures.Play();
+		play.body.stow = ArmsStow.IN;
+		play.tick();
+		assertEquals(0f, play.motion.out(0f));
+		for (int arm = 0; arm < ArmChain.ARMS; arm++) {
+			ArmPose pose = new ArmPose();
+			play.chain(arm, pose);
+			assertEquals(1f, pose.in, 1.0E-4f);
+		}
+	}
+
 	/** The palm never stops going in, along where the arm was, and ends behind the socket with all its fingers. */
 	@Test
 	void anArmGoesInAlongItself() {

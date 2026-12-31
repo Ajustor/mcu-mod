@@ -598,6 +598,7 @@ class OctopusPathScenes extends HeroScenes {
 		ctx.waitTicks(10);
 		tap(Keys.UTILITY, 0);
 		until(60, () -> out() == 0f);
+		heal();
 		jumps(50);
 		check("jumping twice brings them out and lifts, to " + up(), until(40, () -> lifted() && Math.abs(up() - 2) < 0.3));
 		tap(Keys.UTILITY, 3);
