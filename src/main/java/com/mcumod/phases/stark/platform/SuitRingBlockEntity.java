@@ -6,7 +6,9 @@ import com.mcumod.core.suit.RingWalk.Way;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HeroStats;
 import com.mcumod.phases.stark.StarkBlocks;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -42,6 +44,9 @@ public class SuitRingBlockEntity extends DresserBlockEntity {
 	private static final double SIDE = 1.4, END = RingWalk.LENGTH / 2.0 + 0.1;
 	/** Blocks a tick, and degrees: how fast the ring gets to somebody, and back. */
 	private static final float RUNS = 0.5f, RESTS = 0.12f, TURNS = 20f;
+
+	/** On the server: whoever is slowed down, and when a ring last saw to them. */
+	private static final Map<UUID, Integer> CARRIED = new HashMap<>();
 
 	private final RingWalk walk = new RingWalk();
 	private UUID wearer;
@@ -121,19 +126,22 @@ public class SuitRingBlockEntity extends DresserBlockEntity {
 		if (wearer.equals(awaited)) forgetCall();
 		walk.start(ready == Ready.DRESS ? Way.ON : Way.OFF, towards);
 		slow(player, true);
+		CARRIED.put(wearer, level.getServer().getTickCount());
 		sound(SoundEvents.PISTON_EXTEND, 0.8f, 0.6f);
 		changed();
 	}
 
-	/** Its land is put away, with somebody in there perhaps. */
-	@Override
-	public void setRemoved() {
-		if (level instanceof ServerLevel) freed();
-		super.setRemoved();
+	/** Every few ticks, for everybody: nobody stays slow once no ring sees to them, even when its land has been put away meanwhile. */
+	public static void lookAfter(ServerPlayer player) {
+		Integer last = CARRIED.get(player.getUUID());
+		if (last == null || Math.abs(player.level().getServer().getTickCount() - last) <= 2) return;
+		CARRIED.remove(player.getUUID());
+		slow(player, false);
 	}
 
 	/** They walk as they please again, wherever they are by now. */
 	private void freed() {
+		CARRIED.remove(wearer);
 		if (wearer != null && level.getServer().getPlayerList().getPlayer(wearer) instanceof ServerPlayer player) slow(player, false);
 	}
 
@@ -146,6 +154,7 @@ public class SuitRingBlockEntity extends DresserBlockEntity {
 			ends(level);
 			return;
 		}
+		CARRIED.put(wearer, level.getServer().getTickCount());
 		boolean on = walk.way() == Way.ON;
 		for (SuitPiece piece : walk.walk((float) within(player.position()).z)) {
 			if (!on) takeOff(player, piece);

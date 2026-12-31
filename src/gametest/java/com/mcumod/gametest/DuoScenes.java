@@ -6760,7 +6760,7 @@ final class DuoScenes {
 		pause(15);
 		float so = ctx.computeOnClient(mc -> beatOf(mc));
 		shot("r_stopped");
-		pause(20);
+		pause(20); // on purpose: nothing may happen
 		check("he stops, it stops, for both (" + so + ")", so > 2.5f && so < 4.5f && Math.abs(ctx.computeOnClient(mc -> beatOf(mc)) - so) < 0.02f && racked() == 2);
 		signal((host ? "tony" : "steve") + "_ring_at", "" + so);
 		await((host ? "steve" : "tony") + "_ring_at");

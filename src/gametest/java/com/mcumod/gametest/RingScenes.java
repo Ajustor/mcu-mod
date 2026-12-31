@@ -260,8 +260,7 @@ final class RingScenes extends HeroScenes {
 			return ring(l) != null;
 		}) && test(p -> p.getMainHandItem().isEmpty()));
 		level(l -> l.destroyBlock(cell(-1, 3), true));
-		ctx.waitTicks(3);
-		check("one of them is broken: the floor is as it was", isFloor());
+		check("one of them is broken: the floor is as it was", until(20, this::isFloor));
 		check("and it is there to be picked up, once", level(l -> l.getEntities(EntityTypes.ITEM, e -> e.getItem().is(StarkBlocks.RING.asItem())).size()) == 1);
 		for (Direction facing : Direction.Plane.HORIZONTAL) check("facing " + facing, level(l -> {
 			FloorItem.set(FloorPlan.RING, l, at, facing);
@@ -288,7 +287,7 @@ final class RingScenes extends HeroScenes {
 		double stopped = along();
 		ctx.waitTicks(10);
 		float walked = level(l -> ring(l).walk().walked());
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: nothing may happen
 		check("one stops, it stops, for as long as one likes (" + stopped + ")", busy() && on() == 2 && in() == 2 && level(l -> ring(l).walk().walked()) == walked);
 		check("the ring is around them", ctx.computeOnClient(mc -> mc.level.getBlockEntity(at) instanceof SuitRingBlockEntity ring && Math.abs(-ring.at(1f) - (mc.player.getZ() - at.getZ() - 0.5)) < 0.05));
 		shot("a_halfway");
@@ -324,7 +323,7 @@ final class RingScenes extends HeroScenes {
 		ctx.getInput().holdKey(options -> options.keyShift);
 		check("crouching, one passes", walk(() -> along() < -1) && on() == 0 && !busy());
 		ctx.getInput().releaseKey(options -> options.keyShift);
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: nothing may happen
 		check("even if one stands up on the way", walk(() -> along() < -5.5) && on() == 0 && in() == SUIT);
 		stand(4, 0, 90);
 		check("across it, nothing happens", walk(() -> ctx.computeOnClient(mc -> mc.player.getX()) < at.getX() - 2) && on() == 0 && in() == SUIT);
@@ -390,8 +389,7 @@ final class RingScenes extends HeroScenes {
 
 		halfway();
 		level(l -> l.destroyBlock(cell(1, 2), true));
-		ctx.waitTicks(3);
-		check("broken around them: the floor is as it was, one is free", isFloor() && !isSlow() && on() == 2);
+		check("broken around them: the floor is as it was, one is free", until(20, this::isFloor) && !isSlow() && on() == 2);
 		counted("broken");
 
 		// Somebody else in there meanwhile, who then leaves the game.
@@ -504,8 +502,7 @@ final class RingScenes extends HeroScenes {
 		check("it works again", walk(() -> along() < -5.5) && !busy() && (on() == SUIT && in() == 0 || on() == 0 && in() == SUIT));
 		counted("since");
 		level(l -> l.destroyBlock(at, true));
-		ctx.waitTicks(3);
-		check("it still knows its floor", isFloor());
+		check("it still knows its floor", until(20, this::isFloor));
 		counted("and broken");
 	}
 

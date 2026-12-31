@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase2.ability.AgentTactics;
+import com.mcumod.phases.stark.platform.SuitRingBlockEntity;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,6 +68,7 @@ public final class HeroStats {
 		set(player, Attributes.ATTACK_DAMAGE, SYNTHETIC, synthetic, 7, Operation.ADD_VALUE);
 		set(player, Attributes.KNOCKBACK_RESISTANCE, SYNTHETIC, synthetic, 0.7, Operation.ADD_VALUE);
 		SuitFists.update(player);
+		SuitRingBlockEntity.lookAfter(player);
 		if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
 	}
 
