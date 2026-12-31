@@ -5632,15 +5632,17 @@ final class DuoScenes {
 	}
 
 	/**
-	 * Once this player is where the server sent them, and the server has their word for it: until then it does not listen to their hand. On a line that
-	 * takes longer than a second it sends them there again, so being there is not enough.
+	 * Once this player stands where the server sent them, and the server has their word for it: until then it does not listen to their hand. As long as
+	 * the land is not there they sink into it, and it puts them back again and again; so it is asked until it has nothing more to put right.
 	 */
 	private boolean arrived() {
-		return until(20, () -> {
+		int[] times = {0};
+		return until(100, () -> {
 			String report = (host ? "tony" : "steve") + "_arrived_" + reports++;
 			server("arrived " + report + " " + (host ? "Tony" : "Steve"));
 			await(report);
-			return read(report).trim().equals("yes");
+			times[0] = read(report).trim().equals("yes") && ctx.computeOnClient(mc -> mc.player.onGround()) ? times[0] + 1 : 0;
+			return times[0] == 5;
 		});
 	}
 
