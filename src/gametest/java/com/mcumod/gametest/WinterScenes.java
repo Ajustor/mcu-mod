@@ -26,6 +26,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -48,6 +49,7 @@ final class WinterScenes extends HydraFights {
 
 	static void play(ClientGameTestContext ctx) {
 		if ("powers".equals(Played.part(""))) twice(ctx, WinterScenes::new, WinterScenes::powers, null);
+		else if ("fight".equals(Played.part(""))) twice(ctx, WinterScenes::new, WinterScenes::alone, null);
 		else twice(ctx, WinterScenes::new, WinterScenes::ghost, WinterScenes::again);
 	}
 
@@ -70,8 +72,7 @@ final class WinterScenes extends HydraFights {
 		word();
 		check("he tells of a ghost", goalOf("ghost/shadow") == 1);
 
-		ground(FAR, 0, 50);
-		put(FAR + 0.5, high, 0.5);
+		floor();
 		ctx.waitTicks(200); // on purpose: nobody may come
 		check("nobody by day", count(StoryEntities.WINTER_SOLDIER) == 0);
 		command("time set midnight");
@@ -114,6 +115,28 @@ final class WinterScenes extends HydraFights {
 		check(i + ": looked at, he is gone", until(80, () -> count(StoryEntities.WINTER_SOLDIER) == 0));
 		face(new Vec3(FAR + 0.5, high - 20, 0.6));
 		sp.getServer().runOnServer(s -> WinterNights.soon(one(s)));
+	}
+
+	/** A lawn far from everything, once the land is there to hold it. */
+	private void floor() {
+		put(FAR + 0.5, high, 0.5);
+		check("a lawn to fight on", until(200, () -> {
+			ground(FAR, 0, 48);
+			return test(p -> !p.level().getBlockState(new BlockPos(FAR - 48, high - 1, -48)).isAir() && !p.level().getBlockState(new BlockPos(FAR + 48, high - 1, 48)).isAir());
+		}));
+		put(FAR + 0.5, high, 0.5);
+	}
+
+	/** The fight and nothing else. */
+	private void alone() {
+		command("gamerule send_command_feedback false");
+		floor();
+		command("time set midnight");
+		command("effect give @a minecraft:night_vision infinite 0 true");
+		command("effect give @a minecraft:resistance infinite 2 true");
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.VIBRANIUM_SHIELD)));
+		check("he comes when he is called", until(100, () -> test(p -> soldier(p) != null || WinterNights.come(p) != null)));
+		fight();
 	}
 
 	private void fight() {
@@ -163,6 +186,7 @@ final class WinterScenes extends HydraFights {
 		check("the rifle from afar", seen[0]);
 		check("the knife", seen[1]);
 		check("the fist", seen[2]);
+		check("nobody but them hurts him (" + him() + " left)", him() == 240);
 		server(p -> {
 			WinterSoldier him = soldier(p);
 			him.setHealth(him.getMaxHealth() * 0.45f);
@@ -224,7 +248,7 @@ final class WinterScenes extends HydraFights {
 		settle();
 		shot("f_both");
 		use();
-		ctx.waitTicks(6);
+		ctx.waitTicks(6); // on purpose: nothing may come
 		check("he has nothing more to give", carried(WinterModule.SERUM) == 1);
 	}
 
@@ -235,11 +259,8 @@ final class WinterScenes extends HydraFights {
 		command("execute as @a run mcu side hydra");
 		command("time set midnight");
 		put(FAR + 0.5, high, 0.5);
-		server(p -> {
-			p.getInventory().clearContent();
-			WinterSoldier him = WinterNights.come(p);
-			him.setNoAi(false);
-		});
+		server(p -> p.getInventory().clearContent());
+		check("he comes for them too", until(200, () -> test(p -> soldier(p) != null || WinterNights.come(p) != null)));
 		until(120, () -> test(p -> soldier(p) != null && soldier(p).action() != Trooper.AWAKEN));
 		ctx.waitTicks(5);
 		finishHim();
