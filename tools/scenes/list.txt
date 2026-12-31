@@ -13,7 +13,7 @@ suitreactor:battery        1020   35  finished  iron     -
 suitreactor:best            300   12  finished  iron     -
 suitreactor:path            300   33  finished  iron     -
 suitreactor:lent            300   22  finished  iron     -
-suitreactor:fists           300   25  finished  iron     -
+suitreactor:fists           300    7  finished  iron     -
 suitreactor:save            300    9  finished  iron     -
 autonomous:steps            300   31  finished  iron     -
 autonomous:guard            300    9  finished  iron     -
@@ -101,12 +101,12 @@ platform:hand               420   57  finished  stark    -
 platform:save               420    9  finished  stark    -
 platform:gantry             300   12  finished  stark    -
 platform:jarvis             420   24  finished  stark    -
-platform:stations           480   40  finished  stark    -
+platform:stations           480   29  finished  stark    -
 platform:look               300    3  finished  stark    -
-ring:walk                   420   40  finished  stark    -
+ring:walk                   420   30  finished  stark    -
 ring:troubles               480   27  finished  stark    -
-ring:jarvis                 420   40  finished  stark    -
-ring:save                   300   40  finished  stark    -
+ring:jarvis                 420   10  finished  stark    -
+ring:save                   300    8  finished  stark    -
 ring:look                   300    2  finished  stark    -
 line:place                  300   24  finished  stark    -
 octopus:look                420   41  finished  heroes   -
