@@ -28,7 +28,7 @@
 		"TrackedEntityMixin",
 		"WorldChangeMixin",
 		"ShipSpeedMixin",
-		
+		"FastMovesMixin",
 		"ChunkHolderMixin",
 		"IngredientMixin",
 		"RepairItemRecipeMixin",
