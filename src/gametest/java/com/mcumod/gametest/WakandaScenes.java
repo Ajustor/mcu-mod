@@ -105,6 +105,11 @@ final class WakandaScenes extends HeroScenes {
 
 	/** In the air, looking at that point. */
 	private void fly(double x, double y, double z, Vec3 at) {
+		send(x, y, z, at);
+		ctx.waitTicks(20);
+	}
+
+	private void send(double x, double y, double z, Vec3 at) {
 		server(p -> {
 			p.getAbilities().flying = true;
 			p.onUpdateAbilities();
@@ -112,7 +117,6 @@ final class WakandaScenes extends HeroScenes {
 			float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)), pitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
 			p.connection.teleport(x, y, z, yaw, pitch);
 		});
-		ctx.waitTicks(20);
 	}
 
 	private <T> T level(Function<ServerLevel, T> what) {
@@ -644,7 +648,7 @@ final class WakandaScenes extends HeroScenes {
 			if (middle != null) {
 				scenes.around(middle, "a");
 				scenes.settle(middle);
-				scenes.base(middle, "a");
+				scenes.base("a");
 			}
 			failures = scenes.failures;
 			save = sp.getWorldSave();
@@ -654,7 +658,7 @@ final class WakandaScenes extends HeroScenes {
 			scenes.wait(60);
 			scenes.shot("b0_as_it_opens");
 			scenes.around(middle, "b");
-			scenes.base(middle, "b");
+			scenes.base("b");
 			failures += scenes.failures;
 		}
 		ctx.runOnClient(mc -> mc.options.renderDistance().set(12));
@@ -682,29 +686,28 @@ final class WakandaScenes extends HeroScenes {
 	/** What Voxy remembers above that ground, and what it is given to draw. */
 	private void remembered(String when, BlockPos middle, int up, int reach, boolean hidden) {
 		if (!voxy()) return;
-		for (int level = 0; level < 5; level++) {
+		// No cube of sixteen fits in a house.
+		for (int level = 0; level < (reach < 16 ? 4 : 5); level++) {
 			int size = level;
 			int[] counts = ctx.computeOnClient(mc -> VoxySide.above(middle.above(up), reach, size));
 			check(when + ", in cubes of " + (1 << level) + ": Voxy knows it, and " + (hidden ? "does not show it" : "shows it") + " (" + counts[0] + ", " + counts[1] + ")", counts[0] > 0 && counts[1] == (hidden ? 0 : counts[0]));
 		}
 	}
 
-	/** Where somebody else lives, far enough from the city. */
-	private BlockPos home(BlockPos middle) {
-		return level(l -> l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, middle.offset(210, 0, 210)));
-	}
-
-	/** Builds there, and raises a dome over it once Voxy has seen all of it. */
+	/** Builds there, and raises a dome over it once Voxy has seen all of it: when one comes back. */
 	private void settle(BlockPos middle) {
-		fly(middle.getX() + 240, middle.getY() + 60, middle.getZ() + 210, Vec3.atCenterOf(middle.offset(210, 0, 210)));
+		int hx = middle.getX() + 210, hz = middle.getZ() + 210;
+		fly(hx + 30, middle.getY() + 60, hz, new Vec3(hx, middle.getY(), hz));
 		wait(60);
-		BlockPos at = home(middle);
-		int x = at.getX(), y = at.getY(), z = at.getZ();
-		command("fill " + (x - 7) + " " + y + " " + (z - 7) + " " + (x + 7) + " " + (y + 8) + " " + (z + 7) + " minecraft:oak_planks");
-		command("fill " + (x - 3) + " " + (y + 9) + " " + (z - 3) + " " + (x + 3) + " " + (y + 18) + " " + (z + 3) + " minecraft:red_concrete");
-		wait(60);
-		fly(x + 200, y + 40, z + 60, Vec3.atCenterOf(at));
-		wait(100);
+		BlockPos at = level(l -> l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(hx, 0, hz)));
+		int y = at.getY();
+		command("fill " + (hx - 7) + " " + y + " " + (hz - 7) + " " + (hx + 7) + " " + (y + 8) + " " + (hz + 7) + " minecraft:oak_planks");
+		command("fill " + (hx - 3) + " " + (y + 9) + " " + (hz - 3) + " " + (hx + 3) + " " + (y + 18) + " " + (hz + 3) + " minecraft:red_concrete");
+		Vec3 base = Vec3.atCenterOf(at);
+		for (int away : new int[] {200, 30, 200}) {
+			fly(hx + away, y + 40, hz + 60, base);
+			wait(100);
+		}
 		shot("a6_base_without_a_dome");
 		act(l -> {
 			var rules = new EnergyReserve.Rules(200, 0.2f, 200, 0.5f);
@@ -715,7 +718,7 @@ final class WakandaScenes extends HeroScenes {
 		ctx.waitTicks(EnergyFade.MELTS);
 	}
 
-	private void base(BlockPos middle, String when) {
+	private void base(String when) {
 		BlockPos at = level(l -> EnergyDomes.all(l).stream().filter(EnergyDome::whole).findFirst().orElseThrow().source());
 		int x = at.getX(), y = at.getY(), z = at.getZ();
 		for (int[] from : new int[][] {{200, 40, 60}, {-20, 130, 160}, {60, 16, 10}}) {
@@ -768,10 +771,11 @@ final class WakandaScenes extends HeroScenes {
 		wait(100);
 		shot(when + "2_within");
 		remembered("Within", middle, 24, 40, false);
-		fly(mx - 80, y + 16, mz + 10, city);
-		for (int i = 0; i < 4; i++) {
+		send(mx - 80, y + 16, mz + 10, city);
+		ctx.waitTicks(2);
+		for (int i = 0; i < 8; i++) {
 			shot(when + "3_out_" + i);
-			ctx.waitTicks(3);
+			ctx.waitTicks(1);
 		}
 		wait(60);
 		shot(when + "3_out_later");
