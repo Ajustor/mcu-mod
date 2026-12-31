@@ -57,5 +57,33 @@ Validé par l'auteur. Aujourd'hui, seule la Hulkbuster frappe plus fort qu'une m
 - Il faut le plastron et de quoi frapper avec : pour une armure par parties, le bras droit ou son gant.
 - Avec un autre pouvoir qui frappe déjà plus fort, le plus grand des deux compte, ils ne s'ajoutent pas.
 
-## 7. Ordre
+## 7. Les réacteurs : les armures se vident trop vite
+Demandé par l'auteur le 31 décembre 2026 : « actuellement c'est inutilisable, les armures se vident trop vite ».
+
+Les chiffres de la 1.11.1, sans cellules ni compétences, lus dans le code :
+
+| Réacteur | Vol continu, Mark I à VI | Vol continu, Mark VII à X | Batterie d'une armure portée, de 0 à 100 % |
+|---|---|---|---|
+| Palladium | 1 min 23 | 2 min 19 | 33 min |
+| Mark II | 1 min 52 | 3 min 08 | 33 min |
+| Nouvel élément | 2 min 30 | 4 min 10 | 14 min |
+| Nanotech | 3 min 28 | 5 min 47 | 7 min |
+
+- **Armure portée** : la jauge met 8 min 20 à se remplir au sol, quel que soit le réacteur, et rien ne revient en vol. Sans armure : 33 secondes.
+- **Armure qui agit seule** : 8 min 20 de vol, moins si elle tire (200 FE par tir). Une station la remplit en 25 secondes si le courant suit.
+- Où cela se règle : `ReactorCells` (`RESERVE`, `WORN`, `refill`), `HoverFlight.ARC_PER_TICK`, `StarkPower` (`regain`, `SUIT_FLIGHT`, `SUIT_SHOT`).
+
+**Proposition, à valider par l'auteur** :
+- Un meilleur réacteur recharge aussi plus vite l'armure portée : pleine au sol en 2 min (palladium), 1 min 20, 45 s, 25 s (nanotech).
+- La recharge continue en vol, plus lente. Vol continu visé, de la Mark VII à la Mark X : 6 min, 10 min, 20 min, et sans limite avec le nanotech. Les Mark I à VI gardent un vol plus court.
+- Les armures autonomes tiennent deux fois plus longtemps, et leur batterie remonte assez vite pour qu'on le voie.
+- Les armes gardent leur coût et leur chaleur : c'est elles qui limitent un combat, pas le vol.
+- Des tests fixent ces durées.
+
+## 8. Immersive VFX : portails et armures
+Demandé par l'auteur le 31 décembre 2026 : beaucoup de défauts d'affichage avec ce mod (2.4.0). À reproduire en jeu avec ses réglages, puis à corriger de notre côté, sans rien copier de ce mod (tous droits réservés).
+- Piste : il garde une seule projection, une seule profondeur et une seule ombre pour toute l'image, alors qu'un portail dessine un second monde dans la même image.
+- Fini quand les portails et les armures, ouvertes et fermées, sont bons avec et sans lui, sous Sodium.
+
+## 9. Ordre
 Les stations et JARVIS d'abord (la plateforme s'en sert aussitôt), puis l'anneau et son animation, puis scènes, captures et GIF.
