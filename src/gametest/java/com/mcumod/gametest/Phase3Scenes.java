@@ -1106,12 +1106,10 @@ final class Phase3Scenes extends HeroScenes {
 			return com.mcumod.core.McuCore.PIPELINE.cast(PantherAbilities.POUNCE, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1)).toString();
 		});
 		// Until then he still stands there, and says so.
-		for (int ticks : new int[]{2, 10}) {
-			ctx.waitTicks(ticks);
-			sp.getServer().runOnServer(s -> {
-				ServerPlayer other = s.getPlayerList().getPlayerByName("Late");
-				Doll.walk(other, java.util.List.of(other.position()));
-			});
+		for (int i = 0; i < 2; i++) {
+			boolean feels = i > 0; // not before it has settled after having been sent there
+			ctx.waitTicks(i == 0 ? 2 : 10);
+			sp.getServer().runOnServer(s -> Doll.stands(s.getPlayerList().getPlayerByName("Late"), feels));
 		}
 		sp.getServer().runOnServer(s -> {
 			ServerPlayer other = s.getPlayerList().getPlayerByName("Late");
