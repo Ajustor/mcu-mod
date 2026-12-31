@@ -286,7 +286,7 @@ final class SynthScenes extends HeroScenes {
 		ctx.waitTicks(3);
 	}
 
-	/** Vision in the looks of a real player, asked of Mojang's servers: needs a connection. */
+	/** Vision in the looks of a real player, who is asked of {@link Strangers}. */
 	private void disguise() {
 		server(p -> {
 			reset(p);
