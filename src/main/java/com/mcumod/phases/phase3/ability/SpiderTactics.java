@@ -67,6 +67,8 @@ public final class SpiderTactics {
 	}
 
 	private static final Map<ServerPlayer, Kick> KICKING = new WeakHashMap<>();
+	/** Whether they touched the ground at their last step on a web. */
+	private static final Map<ServerPlayer, Boolean> DOWN = new WeakHashMap<>();
 	private static final Map<Projectile, Slowed> SLOWED = new WeakHashMap<>();
 	private static final Map<LivingEntity, Web> WOVEN = new WeakHashMap<>();
 
@@ -77,7 +79,7 @@ public final class SpiderTactics {
 		registry.register(new SwingKick());
 		registry.register(new Trap());
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			for (ServerPlayer player : List.copyOf(KICKING.keySet())) kick(player);
+			for (ServerPlayer player : List.copyOf(KICKING.keySet())) kick(player, false);
 			for (Projectile shot : List.copyOf(SLOWED.keySet())) hold(shot);
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) if (slows(player)) watch(player);
 		});
@@ -85,6 +87,7 @@ public final class SpiderTactics {
 		Leaving.listen(player -> WebTrap.forsaken(player, player.level()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			KICKING.clear();
+			DOWN.clear();
 			SLOWED.clear();
 			WOVEN.clear();
 		});
@@ -163,7 +166,7 @@ public final class SpiderTactics {
 
 	/** The web is let go: fast enough, it becomes a kick. */
 	static void letGo(ServerPlayer player) {
-		if (HeroPowers.rank(player, KICK.path()) == 0 || !player.isAlive() || player.isRemoved() || player.onGround() || player.getKnownMovement().length() < KICK_SPEED * LAG) return;
+		if (HeroPowers.rank(player, KICK.path()) == 0 || !player.isAlive() || player.isRemoved() || DOWN.getOrDefault(player, player.onGround()) || player.getKnownMovement().length() < KICK_SPEED * LAG) return;
 		McuCore.PIPELINE.cast(KICK, new AbilityContext(new ServerPlayerCaster(player), ActionSlot.UTILITY, AbilitySource.INNATE, 1));
 	}
 
@@ -199,7 +202,15 @@ public final class SpiderTactics {
 		return new Vec3(way.x / across, (way.y - fallen) / up, way.z / across);
 	}
 
-	private static void kick(ServerPlayer player) {
+	/** One step of a player, or none, as his own game tells it. He may have gone on, or back, by the end of the tick: whom he kicks on the way, and what he walks into. */
+	public static void steps(ServerPlayer player, Vec3 way) {
+		if (player.hasAttached(McuAttachments.WEB_LINE)) DOWN.put(player, player.onGround());
+		if (KICKING.containsKey(player)) kick(player, true);
+		if (way.lengthSqr() > 0) WebTrap.crossed(player, way);
+	}
+
+	/** @param told by his own game, just now. Without word from it the server lets him fall by itself, and soon believes him on the ground. */
+	private static void kick(ServerPlayer player, boolean told) {
 		Kick kick = KICKING.get(player);
 		int age = player.tickCount - kick.since();
 		if (!player.isAlive() || player.isRemoved() || age < 0 || age > KICK_TICKS || player.hasAttached(McuAttachments.WEB_LINE) || !SpiderAbilities.spider(player)
