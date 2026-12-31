@@ -837,6 +837,8 @@ final class HelaFights extends HydraFights {
 	}
 
 	private void shield() {
+		// He raises it on his way to somebody; from close by he only strikes, and he may have come close before he was allowed to.
+		server(p -> all(p.level(), HelaEntities.DEAD_WARRIOR).forEach(o -> o.teleportTo(p.getX() + 4, p.getY(), p.getZ() - 5)));
 		boolean guards = within(300, p -> all(p.level(), HelaEntities.DEAD_WARRIOR).stream().anyMatch(o -> o.action() == DeadOne.GUARD));
 		check("a warrior raises his shield", guards);
 		face(sp.getServer().computeOnServer(s -> s.overworld().getEntities(HelaEntities.DEAD_WARRIOR, Entity::isAlive).getFirst().getBoundingBox().getCenter()));
