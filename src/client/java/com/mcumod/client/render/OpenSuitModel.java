@@ -23,7 +23,7 @@ final class OpenSuitModel extends Model<OpenSuitModel.Opening> {
 
 	static final String SHELL = "shell", VISOR = "visor", NAPE = "nape", RIGHT = "right_door", LEFT = "left_door", UPPER = "upper", LOWER = "lower", FRONT = "front", BACK = "back";
 	/** How far each goes, in radians. */
-	private static final float UP = 1.22f, UP_AT_THE_BROW = 2f, BEHIND = 1.05f, WIDE = 1.75f, SHELLS = 1.95f;
+	private static final float UP = 1.22f, UP_AT_THE_BROW = 2.5f, BEHIND = 1.05f, WIDE = 1.75f, SHELLS = 1.95f;
 	/** Pixels the mask is pushed out before it goes over the brow, then above it; the doors, not to rub on the arms. */
 	private static final float CLEAR = 1.5f, ABOVE = 1.1f, OUT = 0.9f;
 

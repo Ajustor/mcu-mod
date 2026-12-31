@@ -160,6 +160,7 @@ final class SuitCut {
 	/** @param brow see {@link #open(ModelPart, boolean, boolean, boolean)} */
 	static ModelPart lining(ModelPart closed, boolean wide, boolean brow) {
 		ModelPart lining = open(closed, false, wide, brow);
+		if (brow) lining.getChild("head").getChild(OpenSuitModel.VISOR).visible = false; // bare iron on both sides, and no lamps
 		if (wide) for (String limb : new String[]{"right_arm", "left_arm", "right_leg", "left_leg"}) for (String half : new String[]{OpenSuitModel.UPPER, OpenSuitModel.LOWER}) {
 			for (String shell : new String[]{OpenSuitModel.FRONT, OpenSuitModel.BACK}) lining.getChild(limb).getChild(half).getChild(shell).visible = false;
 		}

@@ -328,7 +328,7 @@ final class SuitUpScenes extends HeroScenes {
 		wear(suit);
 		ctx.waitTicks(60);
 		watch();
-		for (int[] step : new int[][]{{1, 3}, {0, 2}, {1, 12}, {0, 30}}) {
+		for (int[] step : new int[][]{{1, 3}, {0, 2}, {1, 18}, {0, 30}}) {
 			mask(step[0] == 1);
 			ctx.waitTicks(step[1]);
 		}

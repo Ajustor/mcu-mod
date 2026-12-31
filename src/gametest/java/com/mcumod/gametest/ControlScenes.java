@@ -145,16 +145,15 @@ final class ControlScenes extends HeroScenes {
 	/** A reactor that has run out: it fills up all the time, and what comes back at once is no reason to stay in the air. */
 	private void empty() {
 		energy(30);
-		ctx.waitTicks(15);
+		until(30, () -> test(p -> !p.getAbilities().mayfly) && ctx.computeOnClient(mc -> !mc.player.getAbilities().mayfly));
 		jumpTwice();
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: they must not have taken off by then
 		check("with less than a twentieth, nobody leaves the ground", !flying() && test(p -> !p.getAbilities().mayfly) && ctx.computeOnClient(mc -> !mc.player.getAbilities().mayfly));
 		shot("ct_no_thrust");
 		energy(80);
-		ctx.waitTicks(15);
+		until(80, () -> test(p -> p.onGround()) && ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly));
 		jumpTwice();
-		ctx.waitTicks(4);
-		check("with a little more, they do", flying());
+		check("with a little more, they do", soon(10, this::flying));
 		command("tp @a ~ " + (y + 40) + " ~");
 		ctx.waitTicks(5);
 		energy(0.01f);
@@ -162,16 +161,16 @@ final class ControlScenes extends HeroScenes {
 		boolean again = false;
 		int asked = 0;
 		double from = playerY();
-		while (asked < 120 && !test(p -> p.onGround())) {
+		while (asked < 120 && playerY() > y + 6) { // then no more, or they would hop as soon as they are down
 			jumpTwice();
 			again |= test(p -> p.getAbilities().flying || p.getAbilities().mayfly);
 			asked++;
 		}
-		check("jumping twice again and again on the way down, " + asked + " times over " + Math.round(from - playerY()) + " blocks: they fall", asked > 5 && !again && test(p -> p.onGround()));
+		check("jumping twice again and again on the way down, " + asked + " times over " + Math.round(from - playerY()) + " blocks: they fall", asked > 5 && !again && soon(100, () -> test(p -> p.onGround())));
 		check("unhurt all the same", test(p -> p.getHealth() == p.getMaxHealth()));
 		command("gamemode creative @a");
 		energy(0);
-		ctx.waitTicks(15);
+		ctx.waitTicks(15); // on purpose: long enough for the suit to have a look at it
 		check("whoever is in creative needs none", test(p -> p.getAbilities().mayfly));
 		command("gamemode survival @a");
 		refill();

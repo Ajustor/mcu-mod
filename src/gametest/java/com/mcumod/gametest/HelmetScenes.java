@@ -189,23 +189,23 @@ final class HelmetScenes extends HeroScenes {
 		});
 		view(CameraType.FIRST_PERSON, 180, 0);
 		command("execute at @p run summon husk ~ ~ ~-7 {NoAI:1b,Silent:1b}");
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: a visor would have come on by then, and seen the husk
 		check("the Mark I is on, and shut", test(p -> SuitTraits.isFaceShut(p)));
 		check("there is nothing to read in it, and nobody to talk to", !gauges() && HelmetHud.threats() == 0 && ctx.computeOnClient(mc -> HelmetHud.target() == null && !Assistants.available(mc.player))
 				&& test(p -> !Assistants.available(p)));
 		check("nor does it change a voice", ctx.computeOnClient(mc -> HelmetVoicesClient.closed(mc.player) == null));
 		shot("g_mark1");
 		server(p -> Gear.set(p, GearSlot.FACE, new ItemStack(Phase1Items.piece(Phase3Suits.SMART_GLASSES, SuitPiece.HELMET))));
-		ctx.waitTicks(20);
-		check("smart glasses work in there as anywhere", gauges() && ctx.computeOnClient(mc -> Assistants.available(mc.player)));
+		check("smart glasses work in there as anywhere", until(40, () -> gauges() && HelmetHud.threats() == 1));
+		ctx.waitTicks(15);
 		shot("h_mark1_glasses");
 		server(p -> Gear.set(p, GearSlot.FACE, ItemStack.EMPTY));
 		command("kill @e[type=husk]");
 		ctx.waitTicks(10);
 		tap(Keys.HELMET, 5);
 		shot("i_mark1_lifting");
+		check("opened with the same key as the others", until(20, () -> test(p -> !SuitTraits.isFaceShut(p))));
 		ctx.waitTicks(20);
-		check("opened with the same key as the others", test(p -> !SuitTraits.isFaceShut(p)));
 		shot("i_mark1_open");
 		ctx.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 		ctx.waitTicks(5);
