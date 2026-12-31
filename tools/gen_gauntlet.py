@@ -53,6 +53,17 @@ def main():
         dump(ASSETS / "models" / "item" / f"infinity_gauntlet_worn_{name}.json",
              {"textures": {"particle": f"mcu:item/infinity_gem_{name}", "gem": f"mcu:item/infinity_gem_{name}"}, "elements": [gem], "display": display})
 
+    # On the hand of the Mark 85 (SuitLimbsLayer): a stone, tinted by the game, and its socket.
+    def stone(x, y):
+        edge = min(x, y, 7 - x, 7 - y)
+        k = 255 if edge > 1 or x + y < 7 else 205 if edge else 170
+        return (k, k, k, 255)
+
+    def socket(x, y):
+        return shade(rgba("#4B3A36"), 1.15 if x + y < 7 else 0.8)
+    write_png(TEX / "entity" / "suit" / "mark85_gem.png", 8, 8, stone)
+    write_png(TEX / "entity" / "suit" / "mark85_socket.png", 8, 8, socket)
+
 
 if __name__ == "__main__":
     main()

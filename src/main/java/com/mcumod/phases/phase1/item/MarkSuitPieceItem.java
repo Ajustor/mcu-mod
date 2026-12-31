@@ -4,6 +4,8 @@ import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.hela.HelaItems;
+import com.mcumod.phases.phase2.stone.GauntletStones;
+import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.wakanda.item.VibraniumWeave;
@@ -73,6 +75,8 @@ public class MarkSuitPieceItem extends Item {
 		if (woven > 0) lines.accept(Component.translatable("tooltip.mcu.vibranium_weave", woven, VibraniumWeave.MOST).withStyle(ChatFormatting.LIGHT_PURPLE));
 		if (SuitCharge.isIn(stack)) lines.accept(Component.translatable("tooltip.mcu.suit_charge", SuitCharge.percent(stack)).withStyle(ChatFormatting.AQUA));
 		SuitReactor.describe(stack, lines);
+		GauntletStones stones = InfinityGauntletItem.stones(stack);
+		if (!stones.isEmpty()) lines.accept(Component.translatable("tooltip.mcu.suit_stones", Integer.bitCount(stones.set()), GauntletStones.STONES).withStyle(ChatFormatting.GOLD));
 		if (stack.is(HelaItems.headdress())) lines.accept(Component.translatable("tooltip.mcu.hela_helmet").withStyle(ChatFormatting.GRAY));
 		if (Oxygen.room(stack) == 0) return;
 		lines.accept(Component.translatable("tooltip.mcu.oxygen_tanks", Oxygen.tanks(stack).size(), Oxygen.room(stack), Oxygen.percent(stack)).withStyle(ChatFormatting.AQUA));

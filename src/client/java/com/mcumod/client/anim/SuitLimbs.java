@@ -3,8 +3,11 @@ package com.mcumod.client.anim;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.suit.SuitPart;
+import com.mcumod.phases.phase2.stone.GauntletStones;
+import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase3.ability.IronSpider;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.PymSize;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase3.ability.WaspAbilities;
@@ -14,6 +17,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -42,7 +46,7 @@ public final class SuitLimbs {
 	private static final Map<Player, SuitLimbs> ALL = new WeakHashMap<>();
 
 	private final float[] now = new float[24], before = new float[24];
-	private float legs, legsBefore, sail, sailBefore, wings, wingsBefore, fan, fanBefore, blade, bladeBefore;
+	private float legs, legsBefore, sail, sailBefore, wings, wingsBefore, fan, fanBefore, blade, bladeBefore, gems, gemsBefore;
 	private long used = Long.MIN_VALUE / 2, struck = Long.MIN_VALUE / 2;
 
 	/**
@@ -54,8 +58,10 @@ public final class SuitLimbs {
 	 * @param fins  how much of the four segments on the back of the Mark 85 is made, 0 to 1
 	 * @param fan   how far they are open, 0 to 1
 	 * @param blade how far its blade of light is out, 0 to 1
+	 * @param gems  how far its stones are out on the right hand, 0 to 1
+	 * @param stones which ones, and the one in use
 	 */
-	public record Frame(float[] legs, float out, float sail, float wings, float beat, float fins, float fan, float blade) {
+	public record Frame(float[] legs, float out, float sail, float wings, float beat, float fins, float fan, float blade, float gems, GauntletStones stones) {
 	}
 
 	private SuitLimbs() {
@@ -81,6 +87,8 @@ public final class SuitLimbs {
 		wingsBefore = wings;
 		fanBefore = fan;
 		bladeBefore = blade;
+		gemsBefore = gems;
+		gems = approach(gems, !NanoGauntlet.worn(player).isEmpty() && player.isAlive(), 0.12f);
 		sail = approach(sail, WebWings.glides(player), 0.25f);
 		wings = approach(wings, WaspAbilities.suited(player) && (PymSize.isSmall(player) || BodyAnim.flies(player)), 0.2f);
 
@@ -133,13 +141,14 @@ public final class SuitLimbs {
 		if (limbs == null) return null;
 		float out = Mth.lerp(partial, limbs.legsBefore, limbs.legs), sail = Mth.lerp(partial, limbs.sailBefore, limbs.sail), wings = Mth.lerp(partial, limbs.wingsBefore, limbs.wings);
 		float fins = Mark85Weapons.hasFins(player) ? BodyAnim.nano(player, SuitPart.TORSO, partial) : 0f, blade = Mth.lerp(partial, limbs.bladeBefore, limbs.blade);
-		if (out <= 0f && sail <= 0f && wings <= 0f && fins <= 0f && blade <= 0f) return null;
+		float gems = Mth.lerp(partial, limbs.gemsBefore, limbs.gems);
+		if (out <= 0f && sail <= 0f && wings <= 0f && fins <= 0f && blade <= 0f && gems <= 0f) return null;
 		float[] legs = new float[24];
 		for (int i = 0; i < 24; i++) legs[i] = Mth.lerp(partial, limbs.before[i], limbs.now[i]);
 		// In the air they beat too fast for the eye; at rest they barely move.
 		float time = player.tickCount + partial;
 		float beat = BodyAnim.flies(player) && !player.onGround() ? 0.65f * Mth.sin(time * 2.6f) : 0.06f * Mth.sin(time * 0.15f) - 0.45f;
-		return new Frame(legs, out, sail, wings, beat, fins, Mth.lerp(partial, limbs.fanBefore, limbs.fan), blade);
+		return new Frame(legs, out, sail, wings, beat, fins, Mth.lerp(partial, limbs.fanBefore, limbs.fan), blade, gems, gems > 0f ? InfinityGauntletItem.stones(player.getItemBySlot(EquipmentSlot.CHEST)) : GauntletStones.EMPTY);
 	}
 
 }
