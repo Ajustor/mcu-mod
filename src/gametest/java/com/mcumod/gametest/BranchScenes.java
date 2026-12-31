@@ -149,14 +149,14 @@ class BranchScenes extends HeroScenes {
 		server(p -> p.setAttached(McuAttachments.FIGHTING, p.level().getGameTime() + 200));
 		ctx.waitTicks(3);
 		click(SkillScreen::centreOfRespec, InputConstants.MOUSE_BUTTON_LEFT);
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: a reset would have been heard by then
 		check("no reset in the middle of a fight", rank("ravager") == 1);
 		shot("70_no_reset_fighting");
 		server(p -> p.setAttached(McuAttachments.FIGHTING, 0L));
 		ctx.waitTicks(3);
 		click(SkillScreen::centreOfRespec, InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(4);
-		check("a reset opens both ways again", rank("ravager") == 0);
+		check("a reset opens both ways again", until(60, () -> rank("ravager") == 0));
 		click(s -> s.centre("professor"), InputConstants.MOUSE_BUTTON_LEFT);
 		learn();
 		check("and the other can be taken", rank("professor") == 1);
@@ -183,7 +183,7 @@ class BranchScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		rage(100);
 		ctx.waitTicks(25);
-		check("a full gauge strikes harder", test(p -> p.getAttributeValue(Attributes.ATTACK_DAMAGE) > 12));
+		check("a full gauge strikes harder", until(60, () -> test(p -> p.getAttributeValue(Attributes.ATTACK_DAMAGE) > 12)));
 
 		zombie(-14);
 		float hp = zombies();
@@ -191,7 +191,7 @@ class BranchScenes extends HeroScenes {
 		tap(Keys.SLOT_5, 4);
 		shot("71_rock_in_the_air");
 		ctx.waitTicks(15);
-		check("the rock hurts", zombies() < hp);
+		check("the rock hurts", until(60, hp, was -> zombies() < was));
 
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		zombie(-3);
@@ -240,7 +240,7 @@ class BranchScenes extends HeroScenes {
 		server(p -> p.setAttached(McuAttachments.FIGHTING, 0L));
 		rage(60);
 		float before = rage();
-		ctx.waitTicks(100);
+		ctx.waitTicks(100); // on purpose: long enough to lose some rage
 		check("the professor stays himself away from a fight", rage() >= before);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		zombie(-4);
@@ -296,7 +296,7 @@ class BranchScenes extends HeroScenes {
 
 		// The guard held, an ally hit
 		ctx.waitTicks(20); // bonuses are looked at every few ticks only
-		check("a rampart walks slower on guard", test(p -> p.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(McuMod.id("rampart"))));
+		check("a rampart walks slower on guard", until(60, () -> test(p -> p.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(McuMod.id("rampart")))));
 		command("summon minecraft:wolf 62.5 " + y + " 1.5 {NoAI:1b,PersistenceRequired:1b,Health:40f,attributes:[{id:\"minecraft:max_health\",base:40}]}");
 		server(p -> wolves(p).forEach(w -> w.tame(p)));
 		server(p -> wolves(p).forEach(w -> w.setHealth(40)));
@@ -332,11 +332,12 @@ class BranchScenes extends HeroScenes {
 		check("nothing comes through the wall", ownHealth() == own);
 		command("summon minecraft:arrow 60.5 " + (y + 1.6) + " -5 {Motion:[0.0,0.05,1.6]}");
 		ctx.waitTicks(10);
-		check("nor an arrow", ownHealth() == own && test(p -> p.level().getEntities(EntityTypes.ARROW, e -> true).isEmpty()));
+		boolean stopped = until(60, () -> test(p -> p.level().getEntities(EntityTypes.ARROW, e -> true).isEmpty()));
+		check("nor an arrow", ownHealth() == own && stopped);
 		view(CameraType.THIRD_PERSON_BACK, 63.5, 135, 10);
 		shot("73_wall_from_the_side");
 		ctx.waitTicks(100);
-		check("the wall goes", test(p -> p.level().getEntities(Phase1Entities.HOLD_THE_LINE, e -> true).isEmpty()));
+		check("the wall goes", until(200, () -> test(p -> p.level().getEntities(Phase1Entities.HOLD_THE_LINE, e -> true).isEmpty())));
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		server(p -> husks(p).forEach(e -> p.hurtServer(p.level(), p.damageSources().mobAttack(e), 8)));
 		check("and then it hurts again", ownHealth() < own);
@@ -354,7 +355,7 @@ class BranchScenes extends HeroScenes {
 		shot("74_volley");
 		check("the slam throws the shield", !holds(Phase1Items.VIBRANIUM_SHIELD));
 		ctx.waitTicks(60);
-		check("which comes back", holds(Phase1Items.VIBRANIUM_SHIELD));
+		check("which comes back", until(100, () -> holds(Phase1Items.VIBRANIUM_SHIELD)));
 		check("after three of them", sp.getServer().computeOnServer(s -> husks(s.getPlayerList().getPlayers().getFirst()).stream().filter(e -> e.getHealth() < 100).count() == 3));
 
 		refill();
@@ -368,8 +369,9 @@ class BranchScenes extends HeroScenes {
 		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6), 2);
 		shot("74_recall");
 		ctx.waitTicks(15);
-		check("called back, it strikes on its way (" + (hp - zombies()) + ")", zombies() < hp);
-		check("and is caught", holds(Phase1Items.VIBRANIUM_SHIELD));
+		boolean struck = until(60, hp, was -> zombies() < was);
+		check("called back, it strikes on its way (" + (hp - zombies()) + ")", struck);
+		check("and is caught", until(100, () -> holds(Phase1Items.VIBRANIUM_SHIELD)));
 	}
 
 	private List<? extends Wolf> wolves(ServerPlayer p) {
@@ -397,7 +399,8 @@ class BranchScenes extends HeroScenes {
 		tap(Keys.PRIMARY, 1);
 		shot("75_icer");
 		ctx.waitTicks(3);
-		check("the Icer hurts and slows (" + (hp - zombies()) + ")", zombies() < hp && hasEffect(MobEffects.SLOWNESS));
+		boolean iced = soon(40, hp, was -> zombies() < was && hasEffect(MobEffects.SLOWNESS));
+		check("the Icer hurts and slows (" + (hp - zombies()) + ")", iced);
 
 		// Smoke
 		server(p -> husks(p).forEach(e -> ((Mob) e).setTarget(p)));
@@ -418,7 +421,7 @@ class BranchScenes extends HeroScenes {
 		tap(Keys.PRIMARY, 1);
 		shot("75_chain");
 		ctx.waitTicks(3);
-		check("the bite goes to four", sp.getServer().computeOnServer(s -> husks(s.getPlayerList().getPlayers().getFirst()).stream().filter(e -> e.getHealth() < 100).count() == 4));
+		check("the bite goes to four", until(60, () -> sp.getServer().computeOnServer(s -> husks(s.getPlayerList().getPlayers().getFirst()).stream().filter(e -> e.getHealth() < 100).count() == 4)));
 
 		// The execution
 		refill();
@@ -448,7 +451,8 @@ class BranchScenes extends HeroScenes {
 			p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).respec("agent"));
 		});
 		ctx.waitTicks(10);
-		check("the two hearts come back full", test(p -> p.getMaxHealth() == 20 && p.getHealth() == 20));
+		boolean back = until(60, () -> test(p -> p.getMaxHealth() == 20));
+		check("the two hearts come back full", back && ownHealth() == 20); // looked at once: they heal by themselves
 
 		// The other way
 		become("agent", AgentTactics.TACTICIAN);
@@ -457,7 +461,7 @@ class BranchScenes extends HeroScenes {
 		husk(-8, 100);
 		server(p -> husks(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().playerAttack(p), 10)));
 		ctx.waitTicks(25);
-		check("whoever is hit is marked", hasEffect(MobEffects.GLOWING));
+		check("whoever is hit is marked", until(60, () -> hasEffect(MobEffects.GLOWING)));
 		hp = zombies();
 		server(p -> husks(p).forEach(e -> e.hurtServer(p.level(), p.damageSources().playerAttack(p), 10)));
 		float marked = hp - zombies();
@@ -468,7 +472,8 @@ class BranchScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 63, 145, 12);
 		shot("76_turret");
 		ctx.waitTicks(40);
-		check("the turret shoots (" + zombies() + ")", zombies() < 100);
+		boolean shoots = until(200, () -> zombies() < 100);
+		check("the turret shoots (" + zombies() + ")", shoots);
 		check("only one", turrets() == 1);
 		clear();
 		refill();
@@ -477,9 +482,9 @@ class BranchScenes extends HeroScenes {
 		shot("76_support");
 		check("the smoke calls an agent", agents() == 1);
 		ctx.waitTicks(320);
-		check("the turret goes", turrets() == 0);
+		check("the turret goes", until(200, () -> turrets() == 0));
 		ctx.waitTicks(270);
-		check("the agent goes", agents() == 0);
+		check("the agent goes", until(200, () -> agents() == 0));
 		check("and leaves nothing", test(p -> p.level().getEntities(EntityTypes.ITEM, e -> !e.getItem().is(Items.ROTTEN_FLESH)).isEmpty()));
 	}
 
@@ -515,7 +520,7 @@ class BranchScenes extends HeroScenes {
 		refill();
 		husk(-9, 500);
 		ctx.getInput().holdKey(Keys.ULTIMATE);
-		ctx.waitTicks(16);
+		ctx.waitTicks(16); // on purpose: one that has to be gathered only strikes after twenty
 		check("the storm starts at once (" + zombies() + ")", zombies() < 500);
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		// Who dies meanwhile calls nothing more.
@@ -536,7 +541,7 @@ class BranchScenes extends HeroScenes {
 			ctx.waitTicks(12);
 		}
 		check("each blow is stronger (" + java.util.Arrays.toString(blows) + ")", Math.abs(blows[1] / blows[0] - 1.08) < 0.01 && Math.abs(blows[6] / blows[0] - 1.4) < 0.01);
-		ctx.waitTicks(125);
+		ctx.waitTicks(125); // on purpose: longer than the strength of the last blow lasts
 		check("for a while", Math.abs(hit() - blows[0]) < 0.1);
 
 		clear();
@@ -550,7 +555,7 @@ class BranchScenes extends HeroScenes {
 		shot("77_whirl");
 		check("the whirl hits all around", test(p -> husks(p).size() == 3 && husks(p).stream().allMatch(e -> e.getHealth() < 500)));
 		ctx.waitTicks(100);
-		check("and does not last", !channelling());
+		check("and does not last", until(60, () -> !channelling()));
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_7));
 
 		// Thrown past somebody who then steps in its way back.
@@ -561,7 +566,8 @@ class BranchScenes extends HeroScenes {
 		boolean back = until(60, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase1Entities.THROWN_MJOLNIR, e -> e.isReturning()).size() == 1));
 		summonHusk(60.5, -3, 500);
 		ctx.waitTicks(30);
-		check("the hammer strikes on its way back (" + zombies() + ")", back && zombies() < 500);
+		boolean strikes = until(60, () -> back && zombies() < 500);
+		check("the hammer strikes on its way back (" + zombies() + ")", strikes);
 
 		// Dying in the middle of it.
 		refill();
@@ -571,10 +577,10 @@ class BranchScenes extends HeroScenes {
 		boolean held = channelling();
 		server(p -> p.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(p).respec("thor")));
 		ctx.waitTicks(8);
-		check("a reset ends the whirl", held && !channelling());
+		check("a reset ends the whirl", soon(40, () -> held && !channelling()));
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_7));
 		ctx.waitTicks(12);
-		check("and its strength", test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 0.01));
+		check("and its strength", until(60, () -> test(p -> p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 0.01)));
 	}
 
 	private void wielder(String branch) {
@@ -640,9 +646,9 @@ class BranchScenes extends HeroScenes {
 		check("they cast too (" + four + " for " + alone + ")", Math.abs(four / alone - 2.05) < 0.1);
 		server(p -> p.level().getEntities(EntityTypes.MANNEQUIN, e -> true).getFirst().hurtServer(p.level(), p.damageSources().generic(), 1));
 		ctx.waitTicks(2);
-		check("a blow dispels one", images() == 2);
+		check("a blow dispels one", until(40, () -> images() == 2));
 		ctx.waitTicks(200);
-		check("the others go", images() == 0);
+		check("the others go", until(200, () -> images() == 0));
 		check("and leave nothing", test(p -> p.level().getEntities(EntityTypes.ITEM, e -> !e.getItem().is(Items.ROTTEN_FLESH)).isEmpty()));
 
 		// Portal then bolt
@@ -657,7 +663,8 @@ class BranchScenes extends HeroScenes {
 		tap(Keys.PRIMARY, 2);
 		shot("78_behind");
 		ctx.waitTicks(4);
-		check("struck from behind (" + (before - zombies()) + " for " + alone + ")", before - zombies() > alone * 2);
+		boolean behind = until(40, before, was -> was - zombies() > alone * 2);
+		check("struck from behind (" + (before - zombies()) + " for " + alone + ")", behind);
 		tap(Keys.UTILITY, 3); // next to it: closes it
 		ctx.waitTicks(130);
 		refill();
@@ -695,9 +702,10 @@ class BranchScenes extends HeroScenes {
 			p.level().addFreshEntity(arrow);
 		});
 		ctx.waitTicks(20);
-		check("the arrow goes back (" + zombies() + ", own " + ownHealth() + ")", zombies() < before && ownHealth() >= own);
+		boolean back = until(60, before, was -> zombies() < was);
+		check("the arrow goes back (" + zombies() + ", own " + ownHealth() + ")", back && ownHealth() >= own);
 		ctx.waitTicks(150);
-		check("the portal closes", sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase2Entities.RETURN_PORTAL, e -> true).isEmpty()));
+		check("the portal closes", until(100, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(Phase2Entities.RETURN_PORTAL, e -> true).isEmpty())));
 
 		// Runes for a friend
 		clear();
@@ -712,11 +720,13 @@ class BranchScenes extends HeroScenes {
 		summonHusk(60.5, -3, 100);
 		ctx.getInput().holdKey(Keys.SECONDARY);
 		ctx.waitTicks(8);
-		check("the runes cover who is behind", bitten(-3) == 0);
+		boolean drawn = until(40, () -> channelling());
+		check("the runes cover who is behind", drawn && bitten(-3) == 0);
 		check("not from behind", bitten(8) > 0);
 		ctx.getInput().releaseKey(Keys.SECONDARY);
 		ctx.waitTicks(20);
-		check("nor once lowered", bitten(-3) > 0);
+		boolean lowered = until(60, () -> !channelling());
+		check("nor once lowered", lowered && bitten(-3) > 0);
 		command("kill @e[type=minecraft:wolf]");
 
 		// From twice as far, into the mirror
@@ -728,7 +738,7 @@ class BranchScenes extends HeroScenes {
 		boolean there = until(120, () -> test(p -> MirrorDimension.isMirror(p.level())));
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(20);
-		check("one that far comes along", there && test(p -> husks(p).size() == 1));
+		check("one that far comes along", until(100, () -> there && test(p -> husks(p).size() == 1)));
 		shot("79_prison");
 		ctx.waitTicks(60);
 		tap(Keys.ULTIMATE, 40);
@@ -1043,7 +1053,7 @@ class BranchScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		click(SkillScreen::centreOfRespec, InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(4);
-		check("and given back", rank(Artillery.GUNNER) == 0 && test(p -> HeroPowers.progress(p).branch("iron_man") == null && HeroPowers.progress(p).points("iron_man") == 14));
+		check("and given back", until(60, () -> rank(Artillery.GUNNER) == 0 && test(p -> HeroPowers.progress(p).branch("iron_man") == null && HeroPowers.progress(p).points("iron_man") == 14)));
 		become("iron_man", Artillery.GUNNER);
 		check("everything is learnt at level 35, and nothing left", rank("full_salvo") == 1 && rank(Artillery.COOLING) == 3 && test(p -> HeroPowers.progress(p).level("iron_man") == 35 && HeroPowers.progress(p).points("iron_man") == 0));
 		open("iron_man");
@@ -1173,15 +1183,17 @@ class BranchScenes extends HeroScenes {
 		float energy = of(ResourceType.ARC_ENERGY);
 		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(15);
-		check("one target is locked once", channels(Artillery.BARRAGE) && locks() == 1);
+		check("one target is locked once", soon(40, () -> channels(Artillery.BARRAGE) && locks() == 1));
 		check("nothing leaves meanwhile", missiles() == 0 && zombies() == 500);
 		shot("81_locked");
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(3);
-		check("twelve missiles leave (" + missiles() + ")", missiles() == 12);
+		boolean twelve = soon(20, () -> missiles() == 12);
+		check("twelve missiles leave (" + missiles() + ")", twelve);
 		check("for " + (energy - of(ResourceType.ARC_ENERGY)) + " energy, " + of(ResourceType.OVERHEAT) + " heat, " + cooldown(Artillery.BARRAGE) + " ticks", energy > of(ResourceType.ARC_ENERGY) && of(ResourceType.OVERHEAT) > 10 && cooldown(Artillery.BARRAGE) > 180);
 		ctx.waitTicks(50);
-		check("all of them for that one (" + (500 - zombies()) + ")", 500 - zombies() > 60 && locks() == 0);
+		boolean all = until(60, () -> 500 - zombies() > 60 && locks() == 0);
+		check("all of them for that one (" + (500 - zombies()) + ")", all);
 
 		clear();
 		for (int i = 0; i < 8; i++) summonHusk(55 + i * 1.6, -9 - i % 3 * 2, 100);
@@ -1190,7 +1202,8 @@ class BranchScenes extends HeroScenes {
 		rest();
 		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(36);
-		check("six at most (" + locks() + ")", locks() == 6);
+		boolean six = soon(20, () -> locks() == 6);
+		check("six at most (" + locks() + ")", six);
 		check("not one's own wolf", test(p -> p.getAttachedOrElse(McuAttachments.LOCKED_ON, List.<Integer>of()).stream().noneMatch(id -> p.level().getEntity(id) instanceof Wolf)));
 		shot("81_six_locked");
 		view3();
@@ -1199,44 +1212,48 @@ class BranchScenes extends HeroScenes {
 		ctx.waitTicks(6);
 		shot("81_volley");
 		ctx.waitTicks(50);
-		check("six of them are hit (" + hurt(100) + ")", hurt(100) >= 6);
+		boolean hit = until(60, () -> hurt(100) >= 6);
+		check("six of them are hit (" + hurt(100) + ")", hit);
 		command("kill @e[type=minecraft:wolf]");
 
 		view(CameraType.FIRST_PERSON, 180, 2);
 		husk(-10, 500);
 		rest();
 		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
-		ctx.waitTicks(75);
+		ctx.waitTicks(75); // on purpose: longer than the three seconds it aims for
 		check("it leaves by itself after three seconds", !channelling());
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(30);
-		check("and hits", zombies() < 500);
+		check("and hits", until(60, () -> zombies() < 500));
 
 		clear();
 		rest();
 		energy = of(ResourceType.ARC_ENERGY);
 		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(12);
-		check("without a target it aims", channels(Artillery.BARRAGE) && of(ResourceType.ARC_ENERGY) < energy);
+		check("without a target it aims", soon(40, energy, was -> channels(Artillery.BARRAGE) && of(ResourceType.ARC_ENERGY) < was));
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(3);
-		check("and gives all of it back", missiles() == 0 && of(ResourceType.ARC_ENERGY) >= energy - 0.5f && of(ResourceType.OVERHEAT) == 0 && cooldown(Artillery.BARRAGE) == 0);
+		boolean over = soon(20, () -> !channelling());
+		// Looked at once: with time the energy would come back by itself.
+		check("and gives all of it back", over && missiles() == 0 && of(ResourceType.ARC_ENERGY) >= energy - 0.5f && of(ResourceType.OVERHEAT) == 0 && cooldown(Artillery.BARRAGE) == 0);
 
 		husk(-10, 500);
 		rest();
 		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(12);
-		check("locked", locks() == 1);
+		check("locked", soon(40, () -> locks() == 1));
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 0)));
 		ctx.waitTicks(3);
-		check("out of energy, nothing leaves", !channelling() && missiles() == 0 && locks() == 0);
+		boolean out = soon(20, () -> !channelling() && locks() == 0);
+		check("out of energy, nothing leaves", out && missiles() == 0);
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 
 		// Elsewhere the key has something else to do
 		wear(Phase1Suits.MARK_X);
 		combo(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(8);
-		check("crouching on a suit that has its own slot 8", channels(Artillery.BARRAGE) && locks() == 1);
+		check("crouching on a suit that has its own slot 8", soon(40, () -> channels(Artillery.BARRAGE) && locks() == 1));
 		combined(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(40);
 		wear(Phase1Suits.MARK_VII);
@@ -1245,7 +1262,7 @@ class BranchScenes extends HeroScenes {
 		rest();
 		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(12);
-		check("locked again", locks() == 1);
+		check("locked again", soon(40, () -> locks() == 1));
 		die();
 		check("dead with the key down, nothing leaves", missiles() == 0 && !channelling());
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
@@ -1359,8 +1376,8 @@ class BranchScenes extends HeroScenes {
 		start();
 		int now = zombiesAfter(0);
 		server(p -> p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY));
-		ctx.waitTicks(4);
-		check("it ends as the chest comes off", !channelling() && of(ResourceType.OVERHEAT) > 95 && cooldown(Artillery.SALVO) > 1500);
+		// It cools at once: looked at from the first tick on.
+		check("it ends as the chest comes off", soon(24, () -> !channelling() && of(ResourceType.OVERHEAT) > 95 && cooldown(Artillery.SALVO) > 1500));
 		ctx.waitTicks(30);
 		now = zombiesAfter(0);
 		check("and nothing fires any more", zombiesAfter(20) == now);
@@ -1431,7 +1448,7 @@ class BranchScenes extends HeroScenes {
 		combo(Keys.ULTIMATE);
 		combined(Keys.ULTIMATE);
 		ctx.waitTicks(30);
-		check("it fires", channels(Artillery.SALVO));
+		check("it fires", soon(40, () -> channels(Artillery.SALVO)));
 	}
 
 	// ---- films

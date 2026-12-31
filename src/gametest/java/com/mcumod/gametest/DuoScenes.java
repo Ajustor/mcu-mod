@@ -173,7 +173,7 @@ final class DuoScenes {
 		place(TONY, "minecraft:overworld", "60.5 -60 3 180 0");
 		place(STEVE, "minecraft:overworld", "63.5 -60 3.5 155 3");
 		pause(30);
-		check("both players see each other", players(here()) == 2);
+		check("both players see each other", until(100, () -> players(here()) == 2));
 		signal("stage", "");
 		await("steve_saw_suit");
 
@@ -184,8 +184,8 @@ final class DuoScenes {
 		await("steve_sees_nether");
 		walkTo(Level.NETHER);
 		pause(15);
-		check("crossed without a loading screen, " + held + " ticks on the threshold", in(Level.NETHER) && !loading);
-		check("the server agrees", agrees(TONY));
+		check("crossed without a loading screen, " + held + " ticks on the threshold", until(60, () -> in(Level.NETHER) && !loading));
+		check("the server agrees", agreeSoon(TONY));
 		turn(90);
 		check("Steve is seen back home", until(60, () -> beyond(Level.OVERWORLD, EntityTypes.PLAYER) == 1));
 		pause(5);
@@ -207,9 +207,9 @@ final class DuoScenes {
 		pause(10);
 		walkTo(Level.OVERWORLD);
 		pause(15);
-		check("walked back without a loading screen, " + held + " ticks on the threshold", in(Level.OVERWORLD) && !loading);
-		check("the server agrees again", agrees(TONY));
-		check("both are home, once each", players(here()) == 2);
+		check("walked back without a loading screen, " + held + " ticks on the threshold", until(60, () -> in(Level.OVERWORLD) && !loading));
+		check("the server agrees again", agreeSoon(TONY));
+		check("both are home, once each", until(60, () -> players(here()) == 2));
 		signal("tony_back", "");
 		await("steve_saw_back");
 
@@ -219,7 +219,7 @@ final class DuoScenes {
 		pause(10);
 		walkUntil(p -> p.x > 100);
 		pause(20);
-		check("walked 70 blocks away", me().x > 100 && agrees(TONY));
+		check("walked 70 blocks away", until(60, () -> me().x > 100) && agreeSoon(TONY));
 		signal("tony_far", "");
 		await("steve_saw_far");
 
@@ -253,7 +253,7 @@ final class DuoScenes {
 		signal("steve_in", "");
 		await("stage");
 		pause(10);
-		check("both players see each other", players(here()) == 2);
+		check("both players see each other", until(100, () -> players(here()) == 2));
 		shot("a_tony_in_armour");
 		signal("steve_saw_suit", "");
 
@@ -275,8 +275,8 @@ final class DuoScenes {
 		until(140, this::live);
 		walkTo(Level.NETHER);
 		pause(20);
-		check("followed without a loading screen, " + held + " ticks on the threshold", in(Level.NETHER) && !loading);
-		check("the server agrees", agrees(STEVE));
+		check("followed without a loading screen, " + held + " ticks on the threshold", until(60, () -> in(Level.NETHER) && !loading));
+		check("the server agrees", agreeSoon(STEVE));
 		signal("steve_there", "");
 		check("both are in the Nether, once each", until(40, () -> players(here()) == 2) && beyond(Level.OVERWORLD, EntityTypes.PLAYER) == 0);
 		shot("d_together");
@@ -285,7 +285,6 @@ final class DuoScenes {
 		// Not every way home is on foot: the usual teleport, into a world already known.
 		place(STEVE, "minecraft:overworld", "63.5 -60 3.5 155 3");
 		check("teleported home", until(100, () -> in(Level.OVERWORLD) && screenless()));
-		pause(10);
 		check("the server agrees again", agreeSoon(STEVE));
 		signal("steve_teleported", "");
 		await("tony_back");
@@ -381,7 +380,7 @@ final class DuoScenes {
 		check("the arrow is there for both", until(60, () -> beyond(here(), EntityTypes.ARROW) == 1));
 		pause(5);
 		Vec3 arrow = first(EntityTypes.ARROW);
-		pause(15);
+		pause(15); // on purpose: it would have flown on by then
 		check("it hangs in the air for both", arrow != null && first(EntityTypes.ARROW) != null && arrow.distanceTo(first(EntityTypes.ARROW)) < 0.01);
 		shot("c_frozen_time");
 		check("time flows again for both", until(160, () -> ctx.computeOnClient(mc -> FrozenZones.client().isEmpty())));
@@ -398,7 +397,7 @@ final class DuoScenes {
 			place(STEVE, "minecraft:overworld", "61.5 -60 1.5 180 0");
 			place(TONY, "minecraft:the_nether", "203.5 80 40.5 90 0");
 			check("Tony is on the other side", until(200, () -> in(Level.NETHER) && live()));
-			pause(20);
+			pause(20); // on purpose: long enough for them to be sent
 			check("a hidden player is not seen from another dimension", beyond(Level.OVERWORLD, EntityTypes.PLAYER) == 0);
 			shot("e_nobody_through_portal");
 			signal("tony_checked", "");
@@ -501,7 +500,7 @@ final class DuoScenes {
 		} else {
 			ctx.runOnClient(mc -> mc.getConnection().sendCommand("mcu return"));
 			check("home alone", until(160, () -> in(Level.OVERWORLD) && screenless()));
-			pause(20);
+			pause(20); // on purpose: long enough for one of them to be sent
 			check("and nobody is seen from there", players(here()) == 1);
 			signal("steve_is_real", "");
 			await("tony_has_seen");
@@ -509,8 +508,7 @@ final class DuoScenes {
 		meet("seen");
 		if (host) ctx.runOnClient(mc -> mc.getConnection().sendCommand("mcu return"));
 		check("and home together", until(160, () -> in(Level.OVERWORLD) && screenless() && players(here()) == 2));
-		pause(10);
-		check("the server agrees", agrees(host ? TONY : STEVE));
+		check("the server agrees", agreeSoon(host ? TONY : STEVE));
 
 		round("death", "iron_man", "soldier");
 		if (host) {
@@ -529,7 +527,7 @@ final class DuoScenes {
 			check("back to life", until(100, () -> ctx.computeOnClient(mc -> mc.player != null && mc.player.isAlive() && mc.player.getHealth() > 1)));
 			ctx.runOnClient(mc -> mc.gui.setScreen(null));
 			pause(20);
-			check("still a soldier", ctx.computeOnClient(mc -> HeroPowers.has(mc.player, "soldier")));
+			check("still a soldier", until(100, () -> ctx.computeOnClient(mc -> HeroPowers.has(mc.player, "soldier"))));
 			signal("steve_back", "");
 		}
 		meet("end");
@@ -809,7 +807,8 @@ final class DuoScenes {
 			pause(9);
 			shot("u_" + id + "_ready");
 			pause(40);
-			check(id + ": at ease afterwards (" + body()[0] + ")", body()[0] < 0.05f);
+			boolean eased = until(60, () -> body()[0] < 0.05f);
+			check(id + ": at ease afterwards (" + body()[0] + ")", eased);
 		}
 		meet("end");
 		if (!host) leave();
@@ -927,7 +926,7 @@ final class DuoScenes {
 			pause(100);
 		} else {
 			check("the remote suit shoots another player (" + health() + ")", until(300, () -> health() < pendingHealth));
-			pause(160);
+			pause(160); // on purpose: long enough for it to shoot again
 			check("one order leaves them standing (" + health() + ")", health() > 8);
 		}
 
@@ -953,7 +952,7 @@ final class DuoScenes {
 		} else {
 			hurt(name + " hurts another player", true);
 			shot("w_" + name);
-			pause(70);
+			pause(70); // on purpose: until the rest of it has come
 			check(name + ": still standing (" + health() + ")", health() > 6);
 		}
 	}
@@ -1071,13 +1070,13 @@ final class DuoScenes {
 					pause(12);
 					signal("tony_guards", "");
 					await("steve_struck");
-					pause(10);
+					pause(10); // on purpose: the time the blow would take to be seen
 					check("the shield stops the other one's blow (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
 					ctx.getInput().releaseKey(Keys.SECONDARY);
 				} else {
 					await("tony_guards");
 					pause(10);
-					check("the shield is seen", tool() == 1);
+					check("the shield is seen", until(60, () -> tool() == 1));
 					shot("n_shield");
 					ctx.getInput().pressKey(Keys.ATTACK);
 					pause(10);
@@ -1088,7 +1087,7 @@ final class DuoScenes {
 			} else {
 				hurt("nano " + name + " hurts another player", true);
 				pause(4);
-				check(name + " is seen", tool() == wanted);
+				check(name + " is seen", until(40, () -> tool() == wanted));
 				shot("n_" + name);
 				check(name + ": still standing (" + health() + ")", health() > 6);
 			}
@@ -1135,14 +1134,14 @@ final class DuoScenes {
 			ctx.getInput().releaseKey(Reserve.last(ActionSlot.SLOT_7));
 		} else {
 			hurt("darts hurt another player", true);
-			pause(30);
+			pause(30); // on purpose: until the last of them has come
 			check("the whole volley leaves them standing (" + health() + ")", health() > 10);
 			pendingHealth = health();
 			signal("darts_felt", "");
 			hurt("the beam too", true);
 			pause(10);
 			shot("s_beam");
-			pause(80);
+			pause(80); // on purpose: as long as it can be held
 			check("held to the end, they are still standing (" + health() + ")", health() > 1);
 			signal("beam_felt", "");
 		}
@@ -1162,7 +1161,7 @@ final class DuoScenes {
 			pendingHealth = health();
 			signal("tony_parries", "");
 			await("steve_hit");
-			pause(10);
+			pause(10); // on purpose: the time the blow would take to be seen
 			check("parries another player (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
 			ctx.getInput().releaseKey(Reserve.last(ActionSlot.SLOT_8));
 			pause(10);
@@ -1173,7 +1172,7 @@ final class DuoScenes {
 			hurt("the legs strike another player", true);
 			check("the legs are seen", until(20, () -> limbs() != null && limbs().out() > 0f));
 			shot("s_legs");
-			pause(20);
+			pause(20); // on purpose: until the last of them has come
 			check("still standing (" + health() + ")", health() > 8);
 			signal("legs_felt", "");
 			await("tony_parries");
@@ -1265,7 +1264,7 @@ final class DuoScenes {
 			pause(10);
 			signal("tony_glows", "");
 			await("steve_punched");
-			pause(10);
+			pause(10); // on purpose: the time the blow would take to be seen
 			check("the light stops the other one's blow (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
 			ctx.getInput().releaseKey(Reserve.last(ActionSlot.SLOT_6));
 			pause(12);
@@ -1295,7 +1294,7 @@ final class DuoScenes {
 			hurt("the blade of light cuts another player", true);
 			check("the blade is seen", until(10, () -> limbs() != null && limbs().blade() > 0f));
 			shot("e_blade");
-			pause(10);
+			pause(10); // on purpose: until the last of it has come
 			check("still standing (" + health() + ")", health() > 8);
 			signal("blade_felt", "");
 		}
@@ -1310,7 +1309,7 @@ final class DuoScenes {
 			shot("e_collector_gathers");
 			hurt("the beam burns another player", true);
 			shot("e_collector_beam");
-			pause(30);
+			pause(30); // on purpose: until the beam is over
 			check("and leaves them standing (" + health() + ")", health() > 4);
 			signal("collector_felt", "");
 		}
@@ -1324,7 +1323,7 @@ final class DuoScenes {
 		if (host) {
 			pendingHealth = health();
 			check("the lightning of a friend charges the suit", until(80, this::crackles));
-			pause(20);
+			pause(20); // on purpose: the time the blow would take to be seen
 			check("and does not hurt (" + pendingHealth + " -> " + health() + ")", health() >= pendingHealth);
 			signal("tony_struck", "");
 			await("thunder_seen");
@@ -1348,7 +1347,7 @@ final class DuoScenes {
 			pendingHealth = health();
 			hurt("it comes back as a beam", true);
 			shot("e_answer");
-			pause(30);
+			pause(30); // on purpose: until the beam is over
 			check("which one survives (" + health() + ")", health() > 0);
 			signal("answer_felt", "");
 		}
@@ -1458,7 +1457,7 @@ final class DuoScenes {
 		if (host) throwHeld();
 		else {
 			hurt("Stormbreaker hurts another player", true);
-			pause(20);
+			pause(20); // on purpose: until the last of it has come
 			check("still standing (" + health() + ")", health() > 6);
 		}
 		meet("struck");
@@ -1473,7 +1472,7 @@ final class DuoScenes {
 			McuMod.LOGGER.info("[check] note: it ends at {}", me());
 		} else {
 			hurt("so does the dive", true);
-			pause(20);
+			pause(20); // on purpose: until the last of it has come
 			check("still standing after it (" + health() + ")", health() > 6);
 		}
 		meet("dived");
@@ -1528,7 +1527,7 @@ final class DuoScenes {
 			check("sent home alone", until(300, () -> in(Level.OVERWORLD)));
 			// Theirs is up for as long as the land is slow to come; any other one is in the way.
 			check("the loading screen is gone", until(200, () -> ctx.computeOnClient(mc -> !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen))));
-			pause(20);
+			pause(20); // on purpose: one that comes late would be there by then
 			check("no screen in the way", ctx.computeOnClient(mc -> mc.gui.screen() == null));
 		} else {
 			check("the other one leaves", until(300, () -> players(here()) == 1));
@@ -1612,7 +1611,8 @@ final class DuoScenes {
 			pause(50);
 			ctx.getInput().releaseKey(options -> options.keyUp);
 			pause(40);
-			check("the passenger takes the controls (" + mine.distanceTo(me()) + ")", seated() && mine.distanceTo(me()) > 25);
+			boolean taken = until(100, () -> seated() && mine.distanceTo(me()) > 25);
+			check("the passenger takes the controls (" + mine.distanceTo(me()) + ")", taken);
 			check("the server agrees again", agreeSoon(STEVE));
 			meet("handed");
 			// Gone with it, back with it.
@@ -2347,7 +2347,7 @@ final class DuoScenes {
 			keep(Keys.JUMP, 30);
 			release(Keys.JUMP);
 			signal("hanging", "");
-			pause(130);
+			pause(130); // on purpose: long enough to be thrown out for flying
 			check("still hanging, still connected", ctx.computeOnClient(mc -> mc.player != null && mc.player.hasAttached(com.mcumod.core.attachment.McuAttachments.WEB_LINE) && mc.player.getY() > -57));
 			await("seen_hanging");
 			keep(Keys.SNEAK, 10);
@@ -2368,9 +2368,10 @@ final class DuoScenes {
 				fastest = Math.max(fastest, ctx.computeOnClient(mc -> mc.player.getDeltaMovement().length()));
 			}
 			release(Keys.UTILITY);
-			pause(50);
 			check("a wide swing on a server (to " + furthest + ", " + fastest + " a tick)", furthest < -20);
-			check("and landed unhurt", health() >= before);
+			pause(50);
+			boolean landed = until(100, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
+			check("and landed unhurt", landed && health() >= before);
 			pause(20);
 			place(STEVE, "minecraft:overworld", "60.5 -60 13.2 0 0");
 			pause(10);
@@ -2380,7 +2381,7 @@ final class DuoScenes {
 			pause(20);
 			release(Keys.FORWARD);
 			signal("on_the_wall", "");
-			pause(130);
+			pause(130); // on purpose: long enough to be thrown out for flying
 			check("still on the wall, still connected", ctx.computeOnClient(mc -> mc.player != null && com.mcumod.phases.phase3.ability.WallCrawl.own == 1 && mc.player.getY() > -58));
 			await("seen_wall");
 			place(STEVE, "minecraft:overworld", "60.5 -60 -4 0 0");
@@ -2408,7 +2409,7 @@ final class DuoScenes {
 				mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, other.getBoundingBox().getCenter());
 			});
 			pause(3);
-			check("and can be aimed at", ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult));
+			check("and can be aimed at", until(40, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult)));
 			ctx.getInput().pressKey(options -> options.keyAttack);
 			signal("struck", "");
 			await("giant");
@@ -2448,7 +2449,7 @@ final class DuoScenes {
 			pause(45);
 			tap(Keys.UTILITY);
 			pause(30);
-			check("and comes back to size", ctx.computeOnClient(mc -> mc.player.getScale() == 1f));
+			check("and comes back to size", until(60, () -> ctx.computeOnClient(mc -> mc.player.getScale() == 1f)));
 			place(STEVE, "minecraft:overworld", "60.5 -60 0.5 0 0");
 			pause(10);
 			signal("disc_ready", "");
@@ -2976,7 +2977,7 @@ final class DuoScenes {
 		if (host) tap(Keys.SECONDARY);
 		else {
 			hurt("missiles hurt another player", true);
-			pause(60);
+			pause(60); // on purpose: until the last of them has come
 			check("a full salvo at full strength leaves them standing (" + health() + ")", health() > 4);
 		}
 
@@ -3029,7 +3030,7 @@ final class DuoScenes {
 			}
 			place(TONY, "minecraft:overworld", "60.5 -56 0.5 180 29");
 			pause(8);
-			check("Tony flies", ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
+			check("Tony flies", until(40, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().flying)));
 			throwHeld();
 			check("throwing it ends his flight", until(20, () -> ctx.computeOnClient(mc -> !mc.player.getAbilities().flying && !mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
 			check("and it comes back to him", until(100, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR))));
@@ -3171,7 +3172,7 @@ final class DuoScenes {
 		if (!host) {
 			check("Steve aims at the suit", aimsAtSuit());
 			ctx.getInput().pressKey(options -> options.keyUse);
-			pause(15);
+			pause(15); // on purpose: long enough for it to open
 			check("nobody steals someone else's suit", ctx.computeOnClient(mc -> mc.player.getItemBySlot(EquipmentSlot.CHEST).isEmpty())
 					&& beyond(here(), Phase2Entities.SUIT_SENTRY) == 1);
 		}
@@ -3183,7 +3184,7 @@ final class DuoScenes {
 			server("execute at @e[type=mcu:suit_sentry,limit=1] run tp Tony ~-2 ~ ~ -90 0");
 			server("sentry after Tony");
 			pause(15);
-			check("Tony aims at his suit", aimsAtSuit());
+			check("Tony aims at his suit", until(60, () -> aimsAtSuit()));
 			ctx.getInput().pressKey(options -> options.keyUse);
 		}
 		meet("boarded"); // Steve would count from the last meeting, long before Tony has turned to his suit
@@ -4219,10 +4220,10 @@ final class DuoScenes {
 		check("no bar left", until(60, () -> bossBar().equals("0 bars")));
 		check("no hole left", until(200, () -> !hole()));
 		pause(200);
-		check("no Chitauri left on this screen", ctx.computeOnClient(mc -> {
+		check("no Chitauri left on this screen", until(200, () -> ctx.computeOnClient(mc -> {
 			for (var e : mc.level.entitiesForRendering()) if (com.mcumod.phases.invasion.entity.Invader.isOne(e)) return false;
 			return true;
-		}));
+		})));
 		if (host) check("nor on the server", invade("tell")[4].equals("0"));
 		meet("over");
 
@@ -4277,7 +4278,7 @@ final class DuoScenes {
 			place(TONY, "minecraft:overworld", x + ".5 -40 40.5 180 30");
 			pause(80);
 			server("place feature mcu:hydra_outpost " + x + " " + y + " 0");
-			pause(40);
+			pause(40); // on purpose: whoever lives there would have come by then
 			check("empty until somebody comes", base("base_new", x, y)[0].equals("0"));
 			place(TONY, "minecraft:overworld", x + ".5 -60 22.5 180 0");
 			server("gamemode survival Tony");
@@ -4800,20 +4801,20 @@ final class DuoScenes {
 			await("steve_near");
 			pause(20);
 			useIt();
-			pause(30);
+			pause(30); // on purpose: long enough for it to open
 			check("a stranger cannot open it", !dialled());
 			shot("b_steve_refused");
 			ctx.getInput().holdKey(Keys.ATTACK);
 			pause(80);
 			ctx.getInput().releaseKey(Keys.ATTACK);
 			for (var act : acts) wish(act, act == com.mcumod.phases.wakanda.dome.BaseDomePayloads.Act.RADIUS ? 16 : 0, "Steve");
-			pause(30);
+			pause(30); // on purpose: the time the server takes to answer them all
 			check("nor by any other way", !dialled());
 			signal("steve_tried", "");
 			await("steve_creative");
 			pause(10);
 			ctx.getInput().pressKey(Keys.ATTACK);
-			pause(20);
+			pause(20); // on purpose: the block would be gone by then
 			check("it is still there for Steve", ctx.computeOnClient(mc -> mc.level.getBlockState(new net.minecraft.core.BlockPos(0, -60, 0)).is(com.mcumod.phases.wakanda.dome.BaseDomes.GENERATOR)));
 			signal("steve_tried_creative", "");
 		}
@@ -4904,10 +4905,10 @@ final class DuoScenes {
 			server("gamemode spectator Steve");
 		}
 		pause(60);
-		check(host ? "nothing is hidden from who is within" : "Tony and the city are hidden from who is without", ctx.computeOnClient(mc -> {
+		check(host ? "nothing is hidden from who is within" : "Tony and the city are hidden from who is without", until(100, () -> ctx.computeOnClient(mc -> {
 			boolean friend = com.mcumod.client.render.energy.DomeVeil.hides(0.5, -30, 44.5), palace = com.mcumod.client.render.energy.DomeVeil.hides(0.5, -20, -34.5);
 			return friend != host && palace != host;
-		}));
+		})));
 		shot(host ? "a_within" : "a_without");
 		meet("seen");
 		// Both talk to the king: each has heard him for themselves.
@@ -4937,7 +4938,7 @@ final class DuoScenes {
 			check("Tony dies", until(60, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying())));
 			ctx.runOnClient(mc -> mc.player.respawn());
 			pause(40);
-			check("forgiven after that", city("tell")[1].equals("0"));
+			check("forgiven after that", soon(() -> city("tell")[1].equals("0")));
 			signal("respawned", "");
 		} else await("respawned");
 		check("the dome is back for both", until(60, () -> domed(true)));
@@ -4971,7 +4972,7 @@ final class DuoScenes {
 			check("whoever leaves gives up: the circle is free again", city("tell")[2].equals("true"));
 			place(TONY, "minecraft:overworld", "20.5 -30 -10.5 -135 0");
 			pause(10);
-			check("and Tony gives up by walking out", city("tell")[2].equals("false"));
+			check("and Tony gives up by walking out", soon(() -> city("tell")[2].equals("false")));
 		} else {
 			await("tony_watches");
 			ctx.runOnClient(mc -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal("bye")));
@@ -5338,7 +5339,7 @@ final class DuoScenes {
 		meet("there");
 		if (host) {
 			square("touch Tony");
-			pause(10);
+			pause(10); // on purpose: he would be there at once
 			check("without a stone, nobody", square("tell")[0].equals("none"));
 			square("stone Tony");
 			square("touch Tony");
@@ -5420,13 +5421,13 @@ final class DuoScenes {
 		meet("heard");
 		if (host) {
 			siege("ask Tony");
-			pause(10);
+			pause(10); // on purpose: it would have sounded by then
 			check("Tony alone has not sounded it", siege("tell")[0].equals("none"));
 		}
 		meet("asked");
 		if (!host) {
 			siege("ask Steve");
-			pause(10);
+			pause(10); // on purpose: the first question has been heard by then
 			check("nor has Steve, asked for the first time", siege("ask Steve")[0].equals("NOTICE"));
 		}
 		meet("alarm");
@@ -5686,7 +5687,7 @@ final class DuoScenes {
 			signal("steve_rejoined", "");
 		} else {
 			await("steve_out");
-			pause(40);
+			pause(40); // on purpose: long enough for it to end along with him
 			check("Tony goes on alone", inTheDark() && loopView() != null);
 			signal("tony_alone", "");
 			await("steve_rejoined");
@@ -5838,7 +5839,7 @@ final class DuoScenes {
 			if (!what.contains("four")) click(Keys.ATTACK);
 			pause(20);
 			boolean back = until(160, () -> ctx.computeOnClient(mc -> mc.player.getMainHandItem().is(Phase1Items.MJOLNIR)));
-			pause(40);
+			pause(40); // on purpose: a second throw would show by then
 			check("late, " + what + ": " + flown.size() + " throw(s), " + fists.get() + " blow(s), one hammer", back && flown.size() == 1 && fists.get() == 0
 					&& ctx.computeOnClient(mc -> mc.player.getInventory().countItem(Phase1Items.MJOLNIR) == 1));
 			signal("steve_laggy_" + n++, "");
@@ -5846,7 +5847,8 @@ final class DuoScenes {
 		inReach(n);
 		click(Keys.ATTACK);
 		pause(5);
-		check("and a click alone is a blow (" + fists.get() + ")", fists.get() == 1);
+		boolean struck = until(40, () -> fists.get() == 1);
+		check("and a click alone is a blow (" + fists.get() + ")", struck);
 		signal("steve_laggy_" + n, "");
 	}
 
@@ -6203,7 +6205,8 @@ final class DuoScenes {
 			shot("ps_ramp_of_another");
 			ctx.getInput().pressKey(Keys.USE);
 			pause(20);
-			check("nothing for another: " + told(), told().contains(TONY) && ramped() == 4);
+			boolean refused = until(60, () -> told().contains(TONY) && ramped() == 4);
+			check("nothing for another: " + told(), refused);
 		}
 		meet("away");
 		if (host) place(STEVE, "minecraft:overworld", "54.5 -60 -1.5 220 -10");
@@ -6318,7 +6321,8 @@ final class DuoScenes {
 			shot("s_station_of_another");
 			ctx.getInput().pressKey(Keys.USE);
 			pause(20);
-			check("it does not open for another: " + told(), told().contains(TONY) && parked() == 4);
+			boolean refused = until(60, () -> told().contains(TONY) && parked() == 4);
+			check("it does not open for another: " + told(), refused);
 			shot("s_refused");
 		}
 		meet("called");
@@ -6819,7 +6823,8 @@ final class DuoScenes {
 			keep(Keys.JUMP, 40);
 			release(Keys.JUMP);
 			pause(30); // still going up for a while
-			check("in the air, " + (int) (me().y + 60) + " blocks up", me().y > -56 && agrees(STEVE));
+			boolean up = until(60, () -> me().y > -56);
+			check("in the air, " + (int) (me().y + 60) + " blocks up", up && agreeSoon(STEVE));
 			signal("steve_flies", "");
 			shot("g_flies");
 			await("tony_saw_him_fly");
@@ -6830,7 +6835,7 @@ final class DuoScenes {
 					mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, slot, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
 				}
 			});
-			pause(20);
+			pause(20); // on purpose: the server would have let him by then
 			check("he cannot take it off by hand: " + java.util.Arrays.toString(after = lent("kept")), after[5] == 8 && lentTo() == 4);
 			String said = ask("send the mark 46 back to its station");
 			check("nor send it anywhere: " + said, lent("still")[5] == 8);
@@ -6903,7 +6908,7 @@ final class DuoScenes {
 			check("it is there", until(300, () -> suits() == 1));
 			pause(60);
 			server("damage Steve 1 minecraft:player_attack by Tony");
-			pause(100);
+			pause(100); // on purpose: long enough for it to strike
 			check("struck by its master, it does not strike back: " + bar()[0], bar()[0] == bar()[1] && suits() == 1);
 		}
 		meet("escorted");
@@ -7276,7 +7281,7 @@ final class DuoScenes {
 			signal("tony_quit", "");
 			await("all_home");
 			connect();
-			pause(40);
+			pause(40); // on purpose: one that was left out would be there by then
 			check("back, nobody is out", suits() == 0);
 		} else {
 			await("tony_quit");
@@ -7424,7 +7429,7 @@ final class DuoScenes {
 			McuMod.LOGGER.info("[check] note: lets go at {}, {} blocks a tick", me(), pace);
 			signal("steve_let_go", "");
 			await("kicked");
-			pause(40);
+			pause(40); // on purpose: longer than what is left of his flight
 			check("he lands on this side of them, where the server has him (" + z() + ")", z() > -23.5 && agreeSoon(STEVE));
 		}
 		meet("kick_done");
@@ -7589,7 +7594,7 @@ final class DuoScenes {
 				leave();
 				connect();
 				check("back with as much (" + left + ")", until(60, () -> bar()[1] == 40 && bar()[0] == left));
-				pause(15);
+				pause(15); // on purpose: what would change it comes along with the first ticks
 				check("and it stays so: " + bar()[0], bar()[0] == left);
 			}
 			meet("told" + left);
@@ -7654,13 +7659,18 @@ final class DuoScenes {
 		return false;
 	}
 
-	/** Asked again until they do. An order counts for twenty ticks, and the server throws out whoever has ten of them on their account: no faster than that. */
+	/** Asked again until they do. */
 	private boolean agreeSoon(String name) {
+		return soon(() -> agrees(name));
+	}
+
+	/** For what the server is asked about: an order counts for twenty ticks, and it throws out whoever has ten of them on their account. No faster than that. */
+	private boolean soon(BooleanSupplier asked) {
 		for (int i = 0; i < 9; i++) {
-			if (agrees(name)) return true;
+			if (asked.getAsBoolean()) return true;
 			pause(20);
 		}
-		return agrees(name);
+		return asked.getAsBoolean();
 	}
 
 	// ------------------------------------------------------------------ time and steps

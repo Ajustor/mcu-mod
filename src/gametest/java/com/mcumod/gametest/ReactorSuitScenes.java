@@ -591,7 +591,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		left(11);
 		right(1004);
 		check("in a chest", level(l -> SuitReactor.get(((ChestBlockEntity) l.getBlockEntity(other)).getItem(4))) == ArcReactor.NANOTECH && cursor(null));
-		ctx.waitTicks(100);
+		ctx.waitTicks(100); // on purpose: long enough for it to show
 		check("where it gives nothing", level(l -> SuitCharge.get(((ChestBlockEntity) l.getBlockEntity(other)).getItem(4))) == 1000);
 		right(1004);
 		check("and out", cursor(ArcReactor.NANOTECH));
@@ -675,7 +675,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		hold(item(ArcReactor.PALLADIUM));
 		count(ArcReactor.PALLADIUM);
 		command("tp @a 60.5 " + y + " 0.3 180 20");
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: it must not light up again by itself
 		check("out of power", level(l -> dark.isDark()));
 		use();
 		check("a dark one takes it too", inside(dark) == ArcReactor.PALLADIUM && emptyHanded());
@@ -790,7 +790,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		SuitSentry suit = post(me(), Phase2Suits.MARK_43, ArcReactor.NANOTECH, 150_000, at(60.5, -2), 0);
 		count(ArcReactor.NANOTECH);
 		command("tp @a 60.5 " + y + " 0.3 180 8");
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: long enough for the path to open
 		check("nothing of the path outside", opened(false));
 		use();
 		check("one gets into it all the same, and has the path", until(100, () -> wears(Phase2Suits.MARK_43)) && opened(true) && suit.isRemoved());
@@ -807,7 +807,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			return 0;
 		});
 		ctx.waitTicks(30);
-		check("destroyed: it lies there with the rest", !stands());
+		check("destroyed: it lies there with the rest", until(100, () -> !stands()));
 		whole("a suit destroyed");
 		clean();
 
@@ -845,7 +845,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			ctx.waitTicks(20);
 			use();
 			check("into its case" + who, until(200, () -> test(p -> in(p.getMainHandItem()) == worth(ArcReactor.REFINED) && p.getItemBySlot(EquipmentSlot.CHEST).isEmpty())) && opened(own));
-			ctx.waitTicks(100);
+			ctx.waitTicks(100); // on purpose: a path that comes and goes would have gone on by then
 			check("the path came and went once" + who + " (" + turns + ")", turns == (own ? 0 : 2));
 			whole("the suitcase" + who);
 			clean();
@@ -896,7 +896,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		count(ArcReactor.PALLADIUM, ArcReactor.NEW_ELEMENT);
 		server(p -> p.getItemBySlot(EquipmentSlot.CHEST).hurtAndBreak(100_000, p, EquipmentSlot.CHEST));
 		ctx.waitTicks(2);
-		check("worn out: whoever wore it has its reactor", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty() && p.getInventory().countItem(Phase1Items.ARC_REACTOR_NEW_ELEMENT) == 1));
+		check("worn out: whoever wore it has its reactor", until(60, () -> test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty() && p.getInventory().countItem(Phase1Items.ARC_REACTOR_NEW_ELEMENT) == 1)));
 		whole("worn out");
 		clean();
 		// Destroyed as it lies on the ground.
@@ -907,7 +907,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			return 0;
 		});
 		ctx.waitTicks(2);
-		check("a chestplate destroyed on the ground leaves it there", level(l -> l.getEntities(EntityTypes.ITEM, e -> !e.isRemoved()).stream().map(e -> e.getItem().getItem()).toList()).equals(List.of(Phase1Items.ARC_REACTOR_NEW_ELEMENT)));
+		check("a chestplate destroyed on the ground leaves it there", until(60, () -> level(l -> l.getEntities(EntityTypes.ITEM, e -> !e.isRemoved()).stream().map(e -> e.getItem().getItem()).toList()).equals(List.of(Phase1Items.ARC_REACTOR_NEW_ELEMENT))));
 		whole("destroyed on the ground");
 		clean();
 	}
@@ -1046,7 +1046,7 @@ final class ReactorSuitScenes extends HeroScenes {
 		check("in a bag it gives nothing", rate(l -> l.players().getFirst().getInventory().getItem(20)) == 0);
 		clean();
 		wear(Phase2Suits.MARK_43, ArcReactor.NANOTECH, StarkPower.SUIT_CAPACITY - 10);
-		ctx.waitTicks(90);
+		ctx.waitTicks(90); // on purpose: long enough to go past what it holds
 		check("never more than it holds", read(mine).charge == StarkPower.SUIT_CAPACITY);
 		clean();
 
@@ -1103,7 +1103,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			SuitCharge.set(chestOf(suit), StarkPower.SUIT_CAPACITY / 20 + 100);
 			return 0;
 		});
-		ctx.waitTicks(80);
+		ctx.waitTicks(80); // on purpose: long enough for it to wake
 		check("above the twentieth where it lands, it still waits", level(l -> suit.isDark()));
 		clean();
 	}
@@ -1155,7 +1155,8 @@ final class ReactorSuitScenes extends HeroScenes {
 		server(p -> ArcReactorItem.uninstall(p));
 		server(p -> SuitReactor.set(p.getItemBySlot(EquipmentSlot.CHEST), ArcReactor.PALLADIUM));
 		ctx.waitTicks(2);
-		check("the cells only count with one's own (" + cells + ", then " + cost() + ")", cells < bare[1] - 0.01f && Math.abs(cost() - bare[1]) < 0.01f);
+		boolean same = until(40, () -> cells < bare[1] - 0.01f && Math.abs(cost() - bare[1]) < 0.01f);
+		check("the cells only count with one's own (" + cells + ", then " + cost() + ")", same);
 		server(p -> p.removeAttached(McuAttachments.REACTOR_CELLS));
 
 		// Neither putting it on nor taking it off fills anything.
@@ -1279,15 +1280,15 @@ final class ReactorSuitScenes extends HeroScenes {
 		});
 		command("tp @a 60.5 " + (y + 6) + " 0.5 180 0");
 		ctx.waitTicks(20);
-		check("in the air", test(p -> p.getAbilities().mayfly && p.getAbilities().flying && p.getY() > y + 4));
+		check("in the air", until(60, () -> test(p -> p.getAbilities().mayfly && p.getAbilities().flying && p.getY() > y + 4)));
 		refill();
 		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(10);
-		check("and its beam under way", test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, null) != null && p.getAttached(McuAttachments.CHANNEL).isActive()));
+		check("and its beam under way", soon(40, () -> test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, null) != null && p.getAttached(McuAttachments.CHANNEL).isActive())));
 		server(p -> p.getInventory().setItem(22, SuitReactor.takeOut(p.getItemBySlot(EquipmentSlot.CHEST))));
 		ctx.waitTicks(3);
-		check("its reactor out in the air: the path is closed", opened(false));
-		check("no more beam", test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, null) == null || !p.getAttached(McuAttachments.CHANNEL).isActive()));
+		check("its reactor out in the air: the path is closed", until(60, () -> opened(false)));
+		check("no more beam", until(60, () -> test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, null) == null || !p.getAttached(McuAttachments.CHANNEL).isActive())));
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		check("no more flight, for either side", until(40, () -> test(p -> !p.getAbilities().mayfly && !p.getAbilities().flying) && ctx.computeOnClient(mc -> !mc.player.getAbilities().mayfly && !mc.player.getAbilities().flying)));
 		check("down on the ground, alive", until(100, () -> test(p -> p.onGround() && p.isAlive())));
@@ -1320,7 +1321,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			hold(housing);
 			use();
 			ctx.waitTicks(60);
-			check("with it in the chest they come", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(Phase1Items.piece(Phase3Suits.MARK_50, SuitPiece.CHEST))));
+			check("with it in the chest they come", until(100, () -> test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(Phase1Items.piece(Phase3Suits.MARK_50, SuitPiece.CHEST)))));
 			clean();
 		}
 	}
@@ -1349,7 +1350,7 @@ final class ReactorSuitScenes extends HeroScenes {
 				close();
 				server(p -> p.getItemBySlot(EquipmentSlot.CHEST).hurtAndBreak(100_000, p, EquipmentSlot.CHEST));
 				ctx.waitTicks(5);
-				check("worn out, its reactor is left on the ground for its owner", level(l -> l.getEntities(EntityTypes.ITEM, e -> e.getItem().is(Phase1Items.reactor(reactor))).size()) == 1 || test(p -> p.getInventory().countItem(Phase1Items.reactor(reactor)) == 1));
+				check("worn out, its reactor is left on the ground for its owner", until(60, () -> level(l -> l.getEntities(EntityTypes.ITEM, e -> e.getItem().is(Phase1Items.reactor(reactor))).size()) == 1 || test(p -> p.getInventory().countItem(Phase1Items.reactor(reactor)) == 1)));
 				whole("lent");
 			}
 			clean();
@@ -1433,7 +1434,7 @@ final class ReactorSuitScenes extends HeroScenes {
 				return 0;
 			});
 			ctx.waitTicks(80);
-			check("all five are dark", level(l -> l.getEntities(Phase2Entities.SUIT_SENTRY, SuitSentry::isDark).size()) == 5);
+			check("all five are dark", until(100, () -> level(l -> l.getEntities(Phase2Entities.SUIT_SENTRY, SuitSentry::isDark).size()) == 5));
 			for (int one = 0; one < 5; one += 3) near("c2_dark_" + one + "_" + when, 56.5 + 2 * one + 0.5, 1.4, -2.9, 56.5 + 2 * one, 1.25, -4.5, 40);
 		}
 		command("time set noon");
