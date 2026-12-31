@@ -5619,13 +5619,17 @@ final class DuoScenes {
 		ctx.getInput().releaseKey(options -> options.keyUse);
 	}
 
-	/** What his ship and those it brings do on this screen, a tick after the other. @return the longest step of the ship, of the others, how high they were first seen, and how many of them */
+	/** What his ship and those it brings do on this screen, a tick after the other. @return the longest step of the ship for one tick of the clock, of the others, how high they were first seen, and how many of them */
 	private double[] comeDown() {
 		java.util.Map<Integer, Vec3> was = new java.util.HashMap<>();
 		Set<Integer> seen = new java.util.HashSet<>();
 		double[] most = {0, 0, 0, 0};
+		long[] clock = {0};
 		until(700, () -> ctx.computeOnClient(mc -> {
 			int down = 0;
+			// The server puts the clock of this game right now and then, and its picture with it: a few ticks at once on a bad line.
+			long now = mc.level.getGameTime(), gone = Math.max(1, Math.abs(now - clock[0]));
+			clock[0] = now;
 			for (Entity one : mc.level.entitiesForRendering()) {
 				boolean ship = one instanceof DarkCruiser;
 				if (!ship && !(one instanceof Malekith) && !(one instanceof DarkElf)) continue;
@@ -5638,7 +5642,9 @@ final class DuoScenes {
 					at = at.add(way[0], way[1], way[2]);
 				} else if (seen.add(one.getId())) most[2] = Math.max(most[2], at.y - SvartalfPlan.GROUND);
 				Vec3 before = was.put(one.getId(), at);
-				if (before != null) most[ship ? 0 : 1] = Math.max(most[ship ? 0 : 1], at.distanceTo(before));
+				if (ship && before != null && at.distanceTo(before) > 3.6) McuMod.LOGGER.info("[check] note: the ship is {} blocks further, {} ticks at once, {} blocks from here", at.distanceTo(before), gone, at.distanceTo(mc.player.position()));
+				if (ship && before != null) most[0] = Math.max(most[0], at.distanceTo(before) / gone);
+				else if (before != null) most[1] = Math.max(most[1], at.distanceTo(before));
 			}
 			most[3] = seen.size();
 			return down == 1 + MalekithRules.escort(2);
@@ -5662,8 +5668,7 @@ final class DuoScenes {
 		stands();
 		check("both see his ship", ship);
 		double[] steps = comeDown();
-		// Three and a half at its fastest, far away; twice that at the tick when the server puts the clock of this game right.
-		check("it slides on this screen (" + steps[0] + " blocks in a tick)", steps[0] > 1 && steps[0] < 3.5 * (2.2 + Rough.leap()));
+		check("it slides on this screen (" + steps[0] + " blocks at most for a tick of the game's clock)", steps[0] > 1 && steps[0] < 3.6);
 		check("he and five of his are seen from high up (" + steps[2] + ", " + steps[3] + ")", steps[2] > 14 && steps[3] == 1 + MalekithRules.escort(2));
 		check("they come down without a jump (" + steps[1] + " blocks in a tick)", steps[1] > 0.1 && steps[1] < 1);
 		shot("a_landed");
