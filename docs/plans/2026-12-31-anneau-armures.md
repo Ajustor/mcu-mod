@@ -32,5 +32,10 @@ Demandé par l'auteur le 31 décembre 2026. À faire après la 1.11.1, avant la 
 - Préparer une autre armure renvoie d'abord la première à sa station.
 - Mêmes droits qu'aujourd'hui : seulement ses propres armures.
 
-## 4. Ordre
-Stations et JARVIS d'abord (la plateforme s'en sert aussitôt), puis l'anneau et son animation, puis scènes, captures et GIF.
+## 4. Trois corrections demandées par l'auteur
+- **Réacteur à 0** : on ne vole plus. En l'air, l'armure s'éteint et l'on tombe.
+- **Mark I sans JARVIS** : ni voix, ni ordres, ni affichage sur la visière. Elle a été faite dans une grotte.
+- **Casque de la Mark I** : il s'ouvre, comme ceux des premières armures ; il ne disparaît plus en entier.
+
+## 5. Ordre
+Les corrections d'abord, puis les stations et JARVIS (la plateforme s'en sert aussitôt), puis l'anneau et son animation, puis scènes, captures et GIF.
