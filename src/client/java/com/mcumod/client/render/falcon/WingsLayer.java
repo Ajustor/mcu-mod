@@ -1,6 +1,7 @@
 package com.mcumod.client.render.falcon;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.client.render.SuitModelLoader;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -18,6 +19,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 /** The pack, its two wings of three segments each, and a pistol in each hand while they fire. Drawn by tools/gen_falcon.py, with the same joints. */
@@ -27,7 +29,7 @@ public class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	private static final String[] SEGMENTS = {"inner", "middle", "outer"};
 	/** How long each is, and where its blades come out from under their cover, in pixels. */
 	private static final float[] LONG = {9, 11, 13}, ROOT = {2.4f, 2.4f, 1.9f};
-	private static final float JOINT_X = 2.5f, JOINT_Y = 2.5f, JOINT_Z = 4.2f;
+	private static final float JOINT_X = 2.5f, JOINT_Y = 2.5f, JOINT_Z = 4.2f, NOZZLE_X = 2.75f, NOZZLE_Y = 10.6f, NOZZLE_Z = 4.15f;
 	/** Degrees of each segment from the one before, folded, half way, spread: around z. And in front of the chest: around y, then around z. */
 	private static final float[][] FOLDED = {{-86, 175, -177}, {-28, 52, -40}, {14, -6, -8}};
 	private static final float[] AROUND = {-32, -88, -52}, RAISED = {22, -6, -4};
@@ -87,6 +89,13 @@ public class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		getParentModel().body.translateAndRotate(pose);
 		draw(pack, pose, collector, light);
 		collector.order(1).submitModelPart(pack, pose, glow, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, (int) (70 + 185 * frame.push()) << 24 | 0xFFFFFF);
+		if (frame.push() > 0.03f) {
+			float length = (0.35f + 0.75f * frame.push()) * (0.9f + 0.1f * Mth.sin(state.ageInTicks * 2.3f));
+			for (int side = -1; side <= 1; side += 2) {
+				Vec3 from = new Vec3(side * NOZZLE_X / 16, NOZZLE_Y / 16, NOZZLE_Z / 16);
+				BeamRenderer.jet(pose, collector, from, from.add(0, length, 0), 0.13f * frame.push());
+			}
+		}
 		for (int side = 0; side < 2; side++) wing(side, frame, pose, collector, light);
 		pose.popPose();
 	}

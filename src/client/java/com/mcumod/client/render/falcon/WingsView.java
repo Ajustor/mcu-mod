@@ -1,5 +1,7 @@
 package com.mcumod.client.render.falcon;
 
+import com.mcumod.client.fx.ThrusterFx;
+import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.client.render.portal.ForeignWorlds;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
@@ -10,10 +12,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -35,9 +33,12 @@ public final class WingsView {
 	public record Frame(float open, float shield, float push, float bank, float flex, float guns) {
 	}
 
+	private static final int JET = 0x7FDFFF;
 	private static final Map<Player, WingsView> ALL = new WeakHashMap<>();
 
 	private float open, openBefore, shield, shieldBefore, push, pushBefore, bank, bankBefore, guns, gunsBefore, yaw;
+	/** Where the engines were a tick ago, null while they are off. */
+	private Vec3[] trail;
 
 	private WingsView() {
 	}
@@ -46,13 +47,13 @@ public final class WingsView {
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			if (ForeignWorlds.isActing()) return;
 			for (Player player : level.players()) {
-				if (FalconFlight.wears(player)) ALL.computeIfAbsent(player, p -> new WingsView()).tick(level, player);
+				if (FalconFlight.wears(player)) ALL.computeIfAbsent(player, p -> new WingsView()).tick(player);
 				else ALL.remove(player);
 			}
 		});
 	}
 
-	private void tick(ClientLevel level, Player player) {
+	private void tick(Player player) {
 		openBefore = open;
 		shieldBefore = shield;
 		pushBefore = push;
@@ -66,18 +67,18 @@ public final class WingsView {
 		float turned = Mth.wrapDegrees(player.getYRot() - yaw);
 		yaw = player.getYRot();
 		bank += ((glides ? Mth.clamp(turned * 0.05f, -0.45f, 0.45f) : 0) - bank) * 0.25f;
-		if (pushed) burn(level, player);
+		if (pushed) burn(player);
+		else trail = null;
 	}
 
-	private static void burn(ClientLevel level, Player player) {
-		Vec3 pace = new Vec3(player.getX() - player.xo, player.getY() - player.yo, player.getZ() - player.zo), look = player.getLookAngle();
-		Vec3 right = Vec3.directionFromRotation(0, player.getYRot() + 90).scale(0.17), at = player.position().add(0, 0.4, 0).subtract(look.scale(0.5));
-		for (int side = -1; side <= 1; side += 2) {
-			Vec3 from = at.add(right.scale(side));
-			level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, from.x, from.y, from.z, pace.x * 0.6 - look.x * 0.2, pace.y * 0.6 - look.y * 0.2, pace.z * 0.6 - look.z * 0.2);
-			if (player.tickCount % 2 == 0) level.addParticle(ParticleTypes.CLOUD, from.x - look.x, from.y - look.y, from.z - look.z, 0, 0, 0);
-		}
-		if (player.tickCount % 5 == 0) level.playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 0.16f, 0.6f, false);
+	/** Two lines of light behind the engines: at that pace flames would be scattered dots, and a wall for whoever follows. */
+	private void burn(Player player) {
+		ThrusterFx.roar(player, 0.8f, 1.35f);
+		Vec3 right = Vec3.directionFromRotation(0, player.getYRot() + 90).scale(0.17), at = player.position().add(0, 0.35, 0).subtract(player.getLookAngle().scale(0.7));
+		Vec3[] now = {at.subtract(right), at.add(right)}, last = trail;
+		trail = now;
+		if (last == null) return;
+		for (int i = 0; i < 2; i++) if (last[i].distanceToSqr(now[i]) < 36) BeamRenderer.add(last[i], now[i], JET, 0.025f, 5);
 	}
 
 	/** Null for whoever has none, or is not to be seen with them. */
