@@ -301,7 +301,7 @@ rocks:rules                 420   30  finished  world    -
 hydrabase:rules             900   56  finished  world    -
 hydrabase:sides             900   33  finished  world    -
 firstplaces:rules_crater    600   26  finished  world    -
-firstplaces:rules_church    600   40  finished  world    -
+firstplaces:rules_church    600   41  finished  world    -
 firstplaces:rules_land      600    6  finished  world    -
 firstplaces:rules_mystics   600   22  finished  world    -
 firstplaces:rules_vault     600   24  finished  world    -
@@ -349,7 +349,7 @@ duo:branches                480   30  -         duo      -
 duo:loki                    780   43  -         duo      -
 duo:lokipath                480   37  -         duo      -
 duo:skull                   480   24  -         duo      -
-duo:ultron                  660   35  -         duo      -
+duo:ultron                  660   43  -         duo      -
 duo:hela                    600   41  -         duo      -
 duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
