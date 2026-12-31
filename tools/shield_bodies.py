@@ -451,7 +451,27 @@ def fury():
     return torso + arms + legs + k.boots(6, 0.08), head
 
 
-BODIES = {"shield_agent": agent, "enthralled_agent": enthralled, "captive_agent": captive, "shield_senior_agent": senior, "nick_fury": fury}
+ROGERS = Face("#E2B596", "#B08A52", "#4F7FA6", "crop", temples="#9C7842")
+ROGERS.old = False
+
+
+def rogers():
+    """Steve Rogers in the dark suit he wears on a mission, without its helmet: nobody takes him for a player in the costume of the shield."""
+    kept = dict(g.PAL["captain_suit"])
+    g.PAL["captain_suit"].update(blue="#2B3A55", red="#6E7A8C", white="#D5DBE3", leather="#4A3426")
+    try:
+        slots = g.captain_america()
+    finally:
+        g.PAL["captain_suit"].clear()
+        g.PAL["captain_suit"].update(kept)
+    navy, light = hexc("#2B3A55"), hexc("#52658A")
+    collar = sewn(cloth(shade(navy, 1.1), 221, 0.05), around=line(light, (0, 0.2), (7, 0.2), w=0.09))
+    body = [b for slot in ("chest", "legs", "feet") for b in slots[slot]]
+    body += [*pair("body", -3.2, -1.1, -2.7, 0.5, 1.5, 5.5, collar, rot=(0, 0, -6)), Box("body", -3, -1.1, 2.6, 6, 1.5, 0.5, collar, rot=(-6, 0, 0))]
+    return body, head_of(ROGERS, wired=False)
+
+
+BODIES = {"captain_rogers": rogers, "shield_agent": agent, "enthralled_agent": enthralled, "captive_agent": captive, "shield_senior_agent": senior, "nick_fury": fury}
 
 
 def parts_of(boxes):
