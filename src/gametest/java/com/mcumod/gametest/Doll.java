@@ -1,5 +1,6 @@
 package com.mcumod.gametest;
 
+import com.mcumod.core.attachment.McuAttachments;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
@@ -49,12 +50,14 @@ final class Doll {
 
 	/** All of that way at once, as the server hears of it when it has fallen behind: one step after the other, but in the same tick. */
 	static void walk(ServerPlayer doll, List<Vec3> steps) {
+		doll.connection.resetPosition(); // where it stands now, and not where it came into the world
 		doll.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
 		for (Object said : List.copyOf(LINES.get(doll).outboundMessages())) {
 			if (said instanceof ClientboundPlayerPositionPacket put) doll.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(put.id(), doll.getX(), doll.getY(), doll.getZ(), doll.getYRot(), doll.getXRot()));
 		}
 		for (Vec3 at : steps) {
 			doll.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(at, false, false));
+			if (doll.position().distanceTo(at) > 0.01 && !doll.hasAttached(McuAttachments.WEBBED)) throw new IllegalStateException("the server did not take the step to " + at + " but has it at " + doll.position());
 			doll.connection.handleClientTickEnd(ServerboundClientTickEndPacket.INSTANCE);
 		}
 	}

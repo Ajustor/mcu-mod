@@ -34,7 +34,6 @@ public final class SpiderMotion {
 	private static boolean touches;
 	private static int free;
 	private static boolean jumped;
-	private static int trace;
 	private static int told;
 
 	private SpiderMotion() {
@@ -57,24 +56,12 @@ public final class SpiderMotion {
 				told = WallCrawl.own = WallCrawl.NONE;
 			}
 			boolean jump = mc.options.keyJump.isDown();
-			if (kicked != null) trace = 12;
-			boolean says = trace-- > 0;
-			if (says) com.mcumod.McuMod.LOGGER.info("[kick] before {} at {} going {} ground {} below {} kicked {} touches {}", player.tickCount, player.position(), player.getDeltaMovement(), player.onGround(), player.verticalCollisionBelow, kicked == null ? null : kicked.position(), touches);
 			swing(mc, player, jump);
-			if (says) com.mcumod.McuMod.LOGGER.info("[kick] after {} going {}", player.tickCount, player.getDeltaMovement());
 			glide(player);
 			crawl(mc, player, jump);
 			WebWings.busy = free > 0 || line != null;
 			jumped = jump;
 		});
-	}
-
-	/**
-	 * The key is up: the line is no more, without waiting for the server to say so. On a slow line he would swing on meanwhile,
-	 * past whoever he means to kick.
-	 */
-	public static void letGo(LocalPlayer player) {
-		player.removeAttached(McuAttachments.WEB_LINE);
 	}
 
 	private static Vec3 wish(LocalPlayer player) {
