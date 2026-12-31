@@ -905,7 +905,7 @@ class ErrandScenes extends ContractScenes {
 		check("four agents this time", squad(600, 4) == 0 && ask(p -> troops(p).stream().allMatch(t -> t instanceof ShieldAgent)));
 		tell(p -> troops(p).getFirst().hurtServer(p.level(), p.damageSources().playerAttack(p), 1000));
 		ctx.waitTicks(3);
-		check("three are left", until(100, () -> men() == 3));
+		check("three are left", until(100, () -> ask(p -> troops(p).size()) == 3));
 	}
 
 	private void betrayalAgain() {

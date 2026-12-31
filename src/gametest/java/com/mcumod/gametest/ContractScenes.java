@@ -226,8 +226,14 @@ class ContractScenes extends HydraFights {
 		return job == null ? List.of() : troops(p).stream().filter(t -> job.roster().people().stream().anyMatch(one -> one.wanted() && one.id().equals(t.getUUID()))).toList();
 	}
 
+	/** Those of the contract the player is on. One of an earlier contract may be found again where its land comes back, for the second it takes them to go. */
+	static List<Trooper> theirs(ServerPlayer p) {
+		Job job = Contracts.of(p);
+		return job == null ? troops(p) : troops(p).stream().filter(t -> job.roster().people().stream().anyMatch(one -> one.id().equals(t.getUUID()))).toList();
+	}
+
 	int men() {
-		return ask(p -> troops(p).size());
+		return ask(p -> theirs(p).size());
 	}
 
 	void safe() {
@@ -256,7 +262,7 @@ class ContractScenes extends HydraFights {
 
 	/** Goes within sight of the place, and waits for its people. @return how many appeared before somebody's eyes, or -1 when they did not all come */
 	int approach(double from) {
-		Set<UUID> known = new HashSet<>(ask(p -> troops(p).stream().map(Trooper::getUUID).toList()));
+		Set<UUID> known = new HashSet<>(ask(p -> theirs(p).stream().map(Trooper::getUUID).toList()));
 		int[] seen = {0};
 		boolean[] came = {false};
 		BlockPos at = null;
@@ -269,9 +275,9 @@ class ContractScenes extends HydraFights {
 			command("tp @a " + (to.getX() + from) + " " + y + " " + (to.getZ() + 0.5) + " 90 0");
 			ctx.waitTicks(3);
 			soon(500, p -> {
-				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
+				for (Trooper one : theirs(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
 					seen[0]++;
-					McuMod.LOGGER.info("[note] seen as it came: {} age {} from {} looking {}", one.position(), one.tickCount, p.position(), p.getLookAngle());
+					McuMod.LOGGER.info("[note] seen as it came: {} at {}, age {}, from {}", one, one.position(), one.tickCount, p.position());
 				}
 				ContractView.Current now = Contracts.view(p).current().orElse(null);
 				came[0] = now != null && now.total() > 0 && wanted(p).size() >= now.total();
@@ -601,9 +607,9 @@ class ContractScenes extends HydraFights {
 			Set<UUID> known = new HashSet<>();
 			int[] seen = {0};
 			boolean all = soon(1000, p -> {
-				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
+				for (Trooper one : theirs(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
 					seen[0]++;
-					McuMod.LOGGER.info("[note] seen as it came: {} age {} from {} looking {}", one.position(), one.tickCount, p.position(), p.getLookAngle());
+					McuMod.LOGGER.info("[note] seen as it came: {} at {}, age {}, from {}", one, one.position(), one.tickCount, p.position());
 				}
 				return wanted(p).size() >= 4;
 			});
