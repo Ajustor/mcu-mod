@@ -105,7 +105,8 @@ final class OutworldModel extends HumanoidModel<State> {
 		}
 		if (look == Look.KORATH) return CROSSED.to(new Stance(turn(rightArm), turn(leftArm), CROSSED.held(), 0, 0.05f), 0.35f * stride);
 		float open = state.aether ? 0.20f + breath : 0.06f;
-		return new Stance(turn(rightArm).plus(0, 0, open), turn(leftArm).plus(0, 0, -open), SABRE, 0, 0);
+		// The blade keeps its slope while the arm swings: its point would scrape the ground.
+		return new Stance(turn(rightArm).plus(0, 0, open), turn(leftArm).plus(0, 0, -open), SABRE.plus(-rightArm.xRot, 0, 0), 0, 0);
 	}
 
 	private Stance aimed(boolean gun) {

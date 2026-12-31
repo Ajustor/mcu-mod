@@ -351,6 +351,7 @@ class PortraitScenes extends HeroScenes {
 			for (int i = 0; i < 4; i++) stand(p, four.get(i), (i - 1.5) * 1.7, 0, 30).act(Trooper.STAGGER);
 		}, "outworld_staggered", 12, 2);
 		// Beside those one knows.
+		nearer = 0;
 		crowd(p -> {
 			stand(p, StoryEntities.NICK_FURY, -3, 0, 0, 0);
 			for (int i = 0; i < 3; i++) stand(p, List.of(KORATH, SAKAARANS.get(0), MALEKITH).get(i), (i - 1) * 1.5, 0, 0);
