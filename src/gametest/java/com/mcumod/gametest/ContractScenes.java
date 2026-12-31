@@ -265,10 +265,14 @@ class ContractScenes extends HydraFights {
 			BlockPos to = ask(p -> Contracts.of(p) == null ? null : Contracts.of(p).place());
 			if (to == null || to.equals(at)) break;
 			at = to;
-			move("@a", to.getX() + from, to.getZ() + 0.5);
-			tell(p -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 90, 0));
+			// Turned at once: whoever came behind their back would be before their eyes a moment later.
+			command("tp @a " + (to.getX() + from) + " " + y + " " + (to.getZ() + 0.5) + " 90 0");
+			ctx.waitTicks(3);
 			soon(500, p -> {
-				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) seen[0]++;
+				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
+					seen[0]++;
+					McuMod.LOGGER.info("[note] seen as it came: {} age {} from {} looking {}", one.position(), one.tickCount, p.position(), p.getLookAngle());
+				}
 				ContractView.Current now = Contracts.view(p).current().orElse(null);
 				came[0] = now != null && now.total() > 0 && wanted(p).size() >= now.total();
 				return came[0] || Contracts.of(p) == null || Math.hypot(Contracts.of(p).place().getX() - to.getX(), Contracts.of(p).place().getZ() - to.getZ()) > 30;
@@ -420,7 +424,8 @@ class ContractScenes extends HydraFights {
 		tell(p -> troops(p).stream().filter(t -> t.isNoAi()).forEach(t -> t.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000)));
 		ctx.waitTicks(5); // on purpose: the time a fall takes to be counted
 		check("a stranger's fall does not count", view().current().orElseThrow().count() == 0);
-		check("they fight", soon(200, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p)));
+		// Some of them may still be on their way there, on foot, from up to 48 blocks on the other side.
+		check("they fight", soon(600, p -> troops(p).stream().anyMatch(t -> t.getTarget() == p)));
 		check("and call for help", soon(500, p -> troops(p).size() > all));
 		int more = men();
 		check("who are not asked for (" + more + ")", view().current().orElseThrow().total() == all);
@@ -596,7 +601,10 @@ class ContractScenes extends HydraFights {
 			Set<UUID> known = new HashSet<>();
 			int[] seen = {0};
 			boolean all = soon(1000, p -> {
-				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) seen[0]++;
+				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) {
+					seen[0]++;
+					McuMod.LOGGER.info("[note] seen as it came: {} age {} from {} looking {}", one.position(), one.tickCount, p.position(), p.getLookAngle());
+				}
 				return wanted(p).size() >= 4;
 			});
 			check("they come, unseen (" + ask(p -> Contracts.of(p).place()) + ", " + known.size() + ", " + seen[0] + ")", all && seen[0] == 0);
@@ -664,9 +672,7 @@ class ContractScenes extends HydraFights {
 		// All down while they lie dead: it waits for them, somebody has to be paid.
 		command("gamerule immediate_respawn false");
 		int trust = ask(p -> Sides.of(p).trust());
-		McuMod.LOGGER.info("[kill] before {}", (Object) ask(p -> p.isAlive() + " health " + p.getHealth() + " id " + p.getId() + " loaded " + p.connection.hasClientLoaded() + " changing " + p.isChangingDimension() + " cooldown " + p.damageCooldownTime + " immune " + p.isInvulnerableTo(p.level(), p.damageSources().genericKill()) + " mode " + p.gameMode() + " invulnerable " + p.isInvulnerable() + " age " + p.tickCount));
 		command("kill " + ME);
-		McuMod.LOGGER.info("[kill] after {}", (Object) ask(p -> p.isAlive() + " health " + p.getHealth() + " id " + p.getId() + " loaded " + p.connection.hasClientLoaded() + " changing " + p.isChangingDimension() + " cooldown " + p.damageCooldownTime + " immune " + p.isInvulnerableTo(p.level(), p.damageSources().genericKill()) + " mode " + p.gameMode() + " invulnerable " + p.isInvulnerable() + " age " + p.tickCount));
 		ctx.waitTicks(5);
 		fell(ContractScenes::me, 9);
 		boolean waits = never(60, p -> Contracts.of(p) == null) && ask(p -> !p.isAlive() && Sides.of(p).trust() == trust);

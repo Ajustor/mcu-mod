@@ -2721,7 +2721,7 @@ final class DuoScenes {
 	}
 
 	/** Husks all along the way of the flight. */
-	private static final int ROW = 12;
+	private static final int ROW = 16;
 
 	/** Steve, small, on the shoulder of Tony, who really flies: what both games make of it, then all that puts an end to it. */
 	private void shoulder() {
@@ -2764,6 +2764,7 @@ final class DuoScenes {
 			turned = Math.max(turned, Math.abs(net.minecraft.util.Mth.wrapDegrees(now[4] - yaw)));
 			if (before != null && i > 12) {
 				Vec3 leap = place.subtract(last).subtract(last.subtract(before));
+				if (leap.length() > 0.45) McuMod.LOGGER.info("[note] a jolt of {} at {}, {} for whoever carries him", leap, i, carried.subtract(mount));
 				jolt = Math.max(jolt, leap.length());
 				beyond = Math.max(beyond, leap.subtract(carried.subtract(mount).subtract(mount.subtract(then))).length());
 			}
@@ -2772,6 +2773,7 @@ final class DuoScenes {
 			then = mount;
 			mount = carried;
 		}
+		meet("passenger_measured"); // one game stands still while it takes its picture: the other may not be done looking at it
 		check("on the shoulder as it is drawn, all the way (" + off + ")", off < 0.02);
 		// On a line that wavers the one who carries him is himself seen to stop and to catch up, like anybody in the air.
 		check("without a jolt (" + jolt + ", " + beyond + " more than whoever carries him)", jolt < 0.45 || !host && Rough.ON && beyond < 0.45);
