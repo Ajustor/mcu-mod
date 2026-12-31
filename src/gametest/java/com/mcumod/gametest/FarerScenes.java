@@ -83,6 +83,12 @@ final class FarerScenes extends HeroScenes {
 				McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 				return;
 			}
+			if ("side".equals(Played.part(""))) {
+				scenes.fromTheSide();
+				scenes.open();
+				McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+				return;
+			}
 			if ("open".equals(Played.part(""))) {
 				scenes.open();
 				McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
@@ -200,6 +206,8 @@ final class FarerScenes extends HeroScenes {
 		check("one is told", until(200, () -> ctx.computeOnClient(mc -> String.valueOf(com.mcumod.client.assistant.AssistantHud.last()).contains("airtight"))) && !inSpace());
 		shot("b0_told");
 		check("any suit goes there", until(900, this::inSpace));
+		Vec3 out = at();
+		check("right above the middle, wherever one came in the last time (" + out + ")", Math.abs(out.x) < 10 && Math.abs(out.z) < 10);
 		ctx.getInput().releaseKey(o -> o.keyJump);
 		float air = air(), life = ownHealth();
 		check("without air", until(60, () -> air() < air - 40));

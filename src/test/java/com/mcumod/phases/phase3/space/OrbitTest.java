@@ -56,4 +56,21 @@ class OrbitTest {
 			assertTrue(in, "never in from " + a + ", " + b + ": " + x + " " + y + " " + z);
 		}
 	}
+
+	/** Nothing but the key to go down held: from above the middle or from above its edge, nobody is left hanging there. */
+	@Test
+	void straightDownLeadsInToo() {
+		for (int side = 0; side <= Orbit.RADIUS + 10; side += 5) {
+			double x = -side, y = 230;
+			ShipFlight.Motion v = new ShipFlight.Motion(0, 0, 0);
+			boolean in = false;
+			for (int t = 0; t < 700 && !in; t++) {
+				v = Orbit.steer(new Orbit.Point(x, y, 0), new ShipFlight.Motion(v.x() * 0.6, (v.y() - 0.15) * 0.6, 0));
+				x += v.x();
+				y += v.y();
+				in = Orbit.enters(new Orbit.Point(x, y, 0), v.y());
+			}
+			assertTrue(in, "left hanging from " + side + ": " + x + " " + y);
+		}
+	}
 }

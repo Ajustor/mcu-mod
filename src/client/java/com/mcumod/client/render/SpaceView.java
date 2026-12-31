@@ -146,9 +146,14 @@ public final class SpaceView {
 		if (waiting) wanted = 1;
 		// All the ground shows: one will leave from right above it, where the server puts the ship, not from where one came in.
 		if (wanted == 0 && veil == 0) aside = Vec3.ZERO;
+		else if (climbs(mc)) aside = aside.scale(Math.exp(-passed)); // up again without having been down: little by little
 		// Only the return may lag behind the altitude, and then it clears within two seconds.
 		veil = wanted >= veil ? wanted : Math.max(wanted, now - since < PATIENCE + 2000 ? veil - passed / 2 : wanted);
 		return veil;
+	}
+
+	private static boolean climbs(Minecraft mc) {
+		return mc.player != null && mc.player.getRootVehicle().getDeltaMovement().y > 0.1;
 	}
 
 	/** The ship tells the altitude; the camera may be well above it. */

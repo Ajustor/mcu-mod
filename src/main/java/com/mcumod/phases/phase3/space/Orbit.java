@@ -17,6 +17,8 @@ public final class Orbit {
 	private static final double LOWEST = 0.5, POWER = (EDGE - LEAVING) / (HEIGHT - LOWEST);
 	/** Coming back is only possible over this share of the planet, the ship is led there. */
 	private static final double ENTRY = RADIUS + 20;
+	/** From here up nobody is led anywhere; below, whoever comes in from the side is kept that far. */
+	private static final double LED = ENTRY + 8, KEPT = RADIUS + HEIGHT + 6;
 	/** How far up and down one may fly in space. */
 	private static final double TOP = 230, BOTTOM = -170;
 
@@ -51,9 +53,9 @@ public final class Orbit {
 		return t * t * (3 - 2 * t);
 	}
 
-	/** On its way down over the top of the planet. The place is counted from its middle. */
+	/** On its way down over the top of the planet, or over its shoulder, where one is kept a little further. The place is counted from its middle. */
 	public static boolean enters(Point at, double up) {
-		return up < 0 && at.y > ENTRY && at.length() < RADIUS + HEIGHT;
+		return up < 0 && at.y > ENTRY && at.length() < (at.y > LED ? RADIUS + HEIGHT : KEPT + 2);
 	}
 
 	/** There is a top and a bottom to space. */
@@ -69,17 +71,17 @@ public final class Orbit {
 		double far = at.length();
 		if (far >= RADIUS + HEIGHT + 12) return level(at, now);
 		double ox = at.x / far, oy = at.y / far, oz = at.z / far, in = now.x() * ox + now.y() * oy + now.z() * oz;
-		double out = Math.max(in, (RADIUS + HEIGHT + 6 - far) * 0.05) - in;
+		double out = Math.max(in, (KEPT - far) * 0.05) - in;
 		return level(at, new ShipFlight.Motion(now.x() + ox * out, now.y() + oy * out, now.z() + oz * out));
 	}
 
 	/** Nobody flies into the planet: from the side or from below, the ship is led around, to where one can go down. */
 	public static ShipFlight.Motion steer(Point at, ShipFlight.Motion now) {
 		double x = now.x(), y = now.y(), z = now.z(), far = at.length();
-		if (far < RADIUS + HEIGHT + 12 && at.y <= ENTRY + 8 || far < RADIUS + 15) {
+		if (far < RADIUS + HEIGHT + 12 && at.y <= LED || far < RADIUS + 15) {
 			double ox = at.x / far, oy = at.y / far, oz = at.z / far, in = x * ox + y * oy + z * oz;
 			// Never closer, and out again if it is too close.
-			double out = Math.max(in, (RADIUS + HEIGHT + 6 - far) * 0.05) - in;
+			double out = Math.max(in, (KEPT - far) * 0.05) - in;
 			x += ox * out;
 			y += oy * out;
 			z += oz * out;
