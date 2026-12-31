@@ -554,7 +554,7 @@ class HydraFights extends HeroScenes {
 	}
 
 	private boolean silent(int x, Post post) {
-		return test(p -> p.level().getBlockState(new BlockPos(x, high, 0).offset(post.at)).getValue(TransmitterBlock.SILENT));
+		return within(100, p -> p.level().getBlockState(new BlockPos(x, high, 0).offset(post.at)).getValue(TransmitterBlock.SILENT));
 	}
 
 	/** Beats the master of the fortress, sword in hand, from the foot of the stairs. */

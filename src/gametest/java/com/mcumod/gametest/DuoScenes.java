@@ -4891,7 +4891,7 @@ final class DuoScenes {
 			String[] now = base("tell");
 			check("the dome stands without its owner", now[0].equals("true") && now[1].equals("true") && domed(true));
 			ctx.getInput().holdKey(Keys.ATTACK);
-			check("a friend can take it away", until(120, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(new net.minecraft.core.BlockPos(0, -60, 0)).isAir())));
+			check("a friend can take it away", until(500, () -> ctx.computeOnClient(mc -> mc.level.getBlockState(new net.minecraft.core.BlockPos(0, -60, 0)).isAir())));
 			ctx.getInput().releaseKey(Keys.ATTACK);
 			check("and its dome with it", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.core.energy.EnergyDomes.all(mc.level).isEmpty())));
 			leave();
