@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -47,6 +48,10 @@ public class SuitRingBlockEntity extends DresserBlockEntity {
 
 	/** On the server: whoever is slowed down, and when a ring last saw to them. */
 	private static final Map<UUID, Integer> CARRIED = new HashMap<>();
+
+	static {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> CARRIED.clear());
+	}
 
 	private final RingWalk walk = new RingWalk();
 	private UUID wearer;
