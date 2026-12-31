@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "full=false": {
+      "model": "mcu:block/aether_altar_empty"
+    },
+    "full=true": {
+      "model": "mcu:block/aether_altar"
+    }
+  }
+}

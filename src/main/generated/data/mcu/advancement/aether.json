@@ -1,5 +1,5 @@
 {
-  "parent": "mcu:vibranium",
+  "parent": "mcu:svartalfheim",
   "criteria": {
     "done": {
       "conditions": {

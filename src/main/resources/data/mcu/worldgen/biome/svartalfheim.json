@@ -1,0 +1,41 @@
+{
+ "attributes": {
+  "minecraft:audio/ambient_sounds": {
+   "loop": "mcu:svartalf_wind"
+  },
+  "minecraft:gameplay/natural_mob_spawns": {
+   "argument": {
+    "spawn_costs": {},
+    "spawns_by_category": {}
+   },
+   "modifier": "overlay"
+  },
+  "minecraft:visual/ambient_particles": {
+   "argument": [
+    {
+     "particle": {
+      "type": "minecraft:white_ash"
+     },
+     "probability": 0.03
+    },
+    {
+     "particle": {
+      "type": "minecraft:ash"
+     },
+     "probability": 0.012
+    }
+   ],
+   "modifier": "append"
+  }
+ },
+ "carvers": [],
+ "downfall": 0.0,
+ "effects": {
+  "water_color": "#30323a",
+  "grass_color": "#3c3e42",
+  "foliage_color": "#3c3e42"
+ },
+ "features": [],
+ "has_precipitation": false,
+ "temperature": 0.5
+}

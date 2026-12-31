@@ -1,0 +1,28 @@
+{
+  "parent": "mcu:vibranium",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "to": "mcu:svartalfheim"
+      },
+      "trigger": "minecraft:changed_dimension"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.svartalfheim.description"
+    },
+    "icon": {
+      "id": "minecraft:basalt"
+    },
+    "title": {
+      "translate": "advancements.mcu.svartalfheim.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

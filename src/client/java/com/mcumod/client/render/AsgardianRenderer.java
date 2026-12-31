@@ -63,7 +63,7 @@ public class AsgardianRenderer extends HumanoidMobRenderer<Asgardian, AsgardianR
 		public void setupAnim(State state) {
 			super.setupAnim(state);
 			hat.visible = state.role != Asgardian.Role.CITIZEN && state.role != Asgardian.Role.SMITH && state.role != Asgardian.Role.EITRI;
-			wings.visible = state.role == Asgardian.Role.GUARD;
+			wings.visible = state.role == Asgardian.Role.GUARD || state.role == Asgardian.Role.SENTINEL;
 			horns.visible = state.role == Asgardian.Role.HEIMDALL;
 			robe.visible = state.role == Asgardian.Role.CITIZEN || state.role == Asgardian.Role.KEEPER;
 			cape.visible = state.role != Asgardian.Role.SMITH && state.role != Asgardian.Role.EITRI;
@@ -99,7 +99,7 @@ public class AsgardianRenderer extends HumanoidMobRenderer<Asgardian, AsgardianR
 
 	@Override
 	public Identifier getTextureLocation(State state) {
-		String who = state.role.getSerializedName();
+		String who = (state.role == Asgardian.Role.SENTINEL ? Asgardian.Role.GUARD : state.role).getSerializedName(); // one of them
 		return McuMod.id("textures/entity/asgardian/" + (state.role == Asgardian.Role.CITIZEN ? who + "_" + state.look : who) + ".png");
 	}
 }

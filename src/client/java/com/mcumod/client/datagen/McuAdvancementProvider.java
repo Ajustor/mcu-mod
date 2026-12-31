@@ -158,7 +158,8 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("neural_link", cradle, Phase2Items.NEURAL_LINK, AdvancementType.GOAL, has(Phase2Items.NEURAL_LINK));
 		add("infinity_gauntlet", vibranium, Phase2Items.INFINITY_GAUNTLET, AdvancementType.CHALLENGE, has(Phase2Items.INFINITY_GAUNTLET));
 		add("soul_stone", vibranium, Phase2Items.SOUL_STONE, AdvancementType.CHALLENGE, has(Phase2Items.SOUL_STONE));
-		add("aether", vibranium, Phase2Items.AETHER_VESSEL, AdvancementType.GOAL, has(Phase2Items.AETHER_VESSEL));
+		AdvancementHolder dark = add("svartalfheim", vibranium, Items.BASALT, AdvancementType.TASK, ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(com.mcumod.phases.phase3.svartalfheim.Svartalfheim.KEY));
+		add("aether", dark, Phase2Items.AETHER_VESSEL, AdvancementType.GOAL, has(Phase2Items.AETHER_VESSEL));
 	}
 
 	private AdvancementHolder task(String id, AdvancementHolder parent, Item icon) {
