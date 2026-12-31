@@ -11,10 +11,19 @@ import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.assistant.Someone;
 import com.mcumod.assistant.Suits;
 import com.mcumod.assistant.Understanding;
+import com.mcumod.assistant.mind.MindClient.Fault;
+import com.mcumod.assistant.mind.MindReply;
+import com.mcumod.assistant.travel.Spot;
+import com.mcumod.assistant.travel.Travel;
 import com.mcumod.client.OldWorld;
+import com.mcumod.client.assistant.mind.Mind;
+import com.mcumod.client.assistant.mind.Persona;
+import com.mcumod.client.assistant.travel.Autopilot;
+import com.mcumod.client.assistant.travel.Spots;
 import com.mcumod.client.assistant.voice.Listener;
 import com.mcumod.client.assistant.voice.Place;
 import com.mcumod.client.assistant.voice.Speaker;
+import com.mcumod.client.compat.map.XaeroPlaces;
 import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.ModLanguage;
 import com.mcumod.client.gui.jarvis.JarvisServerScreen;
@@ -29,6 +38,7 @@ import com.mcumod.phases.phase3.space.Vacuum;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -54,9 +64,6 @@ public final class AssistantClient {
 	/** After its name alone, how long the order may take to come without it. */
 	private static final int ATTENTION = 6 * 20;
 	private static final int EXAMPLES = 3;
-
-	/** Whoever answers what is no order; null for nobody. */
-	public static Conversation conversation;
 
 	private static final Alarm ENERGY = new Alarm(0.2f, 0.4f), OXYGEN = new Alarm(0.25f, 0.5f);
 	/** How far it still is to space, for whoever flies there: from 500 blocks up. */
@@ -85,6 +92,8 @@ public final class AssistantClient {
 			Speaker.close();
 		});
 		AssistantHud.register();
+		Autopilot.register();
+		XaeroPlaces.register();
 		JarvisBase.register();
 		BaseRoutines.register();
 		BaseTalking.register();
@@ -107,6 +116,7 @@ public final class AssistantClient {
 		attentive = 0;
 		doubt = null;
 		BaseTalking.reset();
+		Mind.leave();
 		AssistantHud.clear();
 		Speaker.silence();
 	}
@@ -116,6 +126,7 @@ public final class AssistantClient {
 		boolean here = player != null && mc.level != null && Assistants.available(player);
 		BaseTalking.tick();
 		PlayerNames.tick();
+		if (player != null && player.tickCount % 100 == 0) Spots.tick();
 		Listener.tick(here);
 		Speaker.tick(mc);
 		if (!Speaker.busy()) {
@@ -137,26 +148,32 @@ public final class AssistantClient {
 				return;
 			}
 			Assistant base = BaseTalking.who();
-			answer(player, sentence, List.of(ClientSettings.get().name()), base == null ? List.of() : List.of(ClientSettings.get().name(base)), false);
+			answer(player, sentence, "", List.of(ClientSettings.get().name()), base == null ? List.of() : List.of(ClientSettings.get().name(base)), false);
 		});
 		return 1;
 	}
 
-	/** Out of the microphone. Whatever is not said to it is forgotten there and then. */
-	public static void heard(String sentence) {
+	/**
+	 * Out of the microphone. Whatever is not said to it is forgotten there and then.
+	 *
+	 * @param free the same without expecting any word: worse for orders, better for everything else; empty if nobody listened that way
+	 */
+	public static void heard(String sentence, String free) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null || !Assistants.available(player)) return;
 		Assistant near = BaseTalking.who();
 		List<String> own = called(Listener.names(), ClientSettings.get().assistant), base = near == null ? Listener.baseNames() : called(Listener.baseNames(), near);
 		if (Understanding.addressed(sentence, both(own, base)) != null) {
-			answer(player, sentence, own, base, true);
+			answer(player, sentence, free, own, base, true);
 		} else if (attentive > 0) {
 			boolean meant = there && JarvisBase.hearing() != null || !Assistants.shows(player);
 			if (tells(player, sentence, true)) return;
+			if (travels(player, sentence, meant) || travels(player, free, meant)) return;
 			List<Someone> players = PlayerNames.spoken();
 			Understanding.Meant wanted = Understanding.read(sentence, ModLanguage.french(), players, true);
 			if (BaseTalking.takes(sentence, meant, true)) settled();
 			else if (wanted != null && wanted.request().order() != Order.HELLO) ask(player, wanted, meant);
+			else if (Mind.isOn() && free.strip().contains(" ")) think(player, free, meant);
 		}
 	}
 
@@ -191,11 +208,13 @@ public final class AssistantClient {
 		return Stream.concat(own.stream(), base.stream()).distinct().toList();
 	}
 
-	/** @param own what the assistant they wear is called; base: the one of the base that hears them; heard: by the microphone, which may be mistaken */
-	private static void answer(LocalPlayer player, String whole, List<String> own, List<String> base, boolean heard) {
+	/** @param free see {@link #heard}; own: what the assistant they wear is called; base: the one of the base that hears them; heard: by the microphone, which may be mistaken */
+	private static void answer(LocalPlayer player, String whole, String free, List<String> own, List<String> base, boolean heard) {
 		boolean french = ModLanguage.french(), meant = BaseTalking.isMeant(player, whole, own, base);
 		String bare = BaseUnderstanding.without(whole, both(own, base)), rest = Understanding.addressed(whole, both(own, base)), sentence = rest == null ? whole : rest;
 		if (tells(player, rest == null ? whole : bare, heard)) return;
+		String open = free.isBlank() ? sentence : BaseUnderstanding.without(free, both(own, base));
+		if (travels(player, sentence, meant) || travels(player, open, meant)) return;
 		List<Someone> players = heard ? PlayerNames.spoken() : PlayerNames.written();
 		// What the microphone could not tell counts there too: it may have been a name.
 		Understanding.Meant wanted = Understanding.read(heard ? bare : sentence, french, players, heard);
@@ -207,16 +226,84 @@ public final class AssistantClient {
 			ask(player, wanted, meant);
 			return;
 		}
-		if (conversation != null) {
-			Minecraft mc = Minecraft.getInstance();
-			conversation.answer(sentence, voice(meant), french).whenComplete((words, error) -> mc.execute(() -> {
-				if (mc.player == null) return;
-				if (error != null || words == null || words.isBlank()) say(List.of(Line.UNKNOWN.with()), meant);
-				else say(voice(meant), meant ? BaseTalking.from() : null, Component.literal(words));
-			}));
+		if (Mind.isOn() && !open.isBlank()) {
+			think(player, open, meant);
 			return;
 		}
 		if (!meant || !BaseTalking.send(BaseRequest.unknown())) say(List.of(Line.UNKNOWN.with()), meant);
+	}
+
+	/** What is no order goes to the player's own language model, if they have one. Orders go on meanwhile: nothing waits for this. */
+	private static void think(LocalPlayer player, String sentence, boolean meant) {
+		settled();
+		if (!Mind.ask(player, voice(meant), sentence, ModLanguage.french(), (reply, fault) -> thought(reply, fault, meant))) say(List.of(Line.MIND_BUSY.with()), meant);
+	}
+
+	private static void thought(MindReply reply, Fault fault, boolean meant) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null || !Assistants.available(player)) return;
+		if (reply == null) {
+			say(List.of(Line.MIND_AWAY.with()), meant);
+			player.sendOverlayMessage(Component.translatable("settings.mcu.mind_fault." + fault.name().toLowerCase(Locale.ROOT)));
+			return;
+		}
+		if (!reply.words().isEmpty()) say(voice(meant), meant ? BaseTalking.from() : null, Component.literal(reply.words()));
+		reply.orders().forEach(order -> obey(player, order, meant));
+		if (Listener.open()) {
+			attentive = ATTENTION; // one may go on without its name
+			there = meant;
+		}
+	}
+
+	/** What the model wants done is read like anything a player says, and goes the same way: the server decides. */
+	private static void obey(LocalPlayer player, String order, boolean meant) {
+		if (travels(player, order, meant)) return;
+		Understanding.Meant wanted = Understanding.read(order, ModLanguage.french(), List.of(), false);
+		if (wanted == null || !wanted.which().isEmpty() || !Persona.may(wanted.request().order()) || wanted.request().order() == Order.SEND_SUIT && !player.onGround()) {
+			McuMod.LOGGER.debug("The language model wanted something it may not do: {}", order);
+			return;
+		}
+		if (wanted.request().order() == Order.LAND) Autopilot.stop();
+		order(player, wanted.request());
+	}
+
+	// ------------------------------------------------------------------------------------------------ where to
+
+	/** The pilot, if that is for it. */
+	private static boolean travels(LocalPlayer player, String sentence, boolean meant) {
+		if (sentence.isBlank()) return false;
+		Travel.Wish wish = Travel.read(sentence, ModLanguage.french());
+		if (wish == null) {
+			if (!Autopilot.isOn() || !Travel.isHalt(sentence)) return false;
+			wish = Travel.HALT;
+		}
+		List<Line.Said> said;
+		switch (wish.kind()) {
+			case STOP -> said = List.of((Autopilot.stop() ? Line.PILOT_OFF : Line.PILOT_NONE).with());
+			case WHERE -> said = List.of(places(player));
+			default -> {
+				int[] at = wish.at();
+				Spot spot = at == null ? Travel.choose(wish.name(), Spots.all(player), Spots.world(player), player.getX(), player.getZ())
+						: new Spot(Arrays.stream(at).mapToObj(String::valueOf).collect(Collectors.joining(", ")), Spots.world(player), at[0], at.length == 3 ? at[1] : 0, at[at.length - 1], at.length == 3);
+				if (spot == null && (!wish.sure() || wish.name().isEmpty() && !sentence.contains("pilot"))) return false;
+				said = List.of(spot != null ? Autopilot.go(player, spot) : wish.name().isEmpty() ? places(player) : Line.PILOT_UNKNOWN.with(wish.name()));
+			}
+		}
+		settled();
+		say(said, meant);
+		return true;
+	}
+
+	/** The nearest ones there are. */
+	private static Line.Said places(LocalPlayer player) {
+		String all = Spots.all(player).stream().filter(spot -> spot.world().equals(Spots.world(player))).sorted(Comparator.comparingDouble((Spot spot) -> spot.from(player.getX(), player.getZ()))).limit(6)
+				.map(spot -> spot.name() + " (" + Autopilot.distance(spot.from(player.getX(), player.getZ())).getString() + ")").collect(Collectors.joining(", "));
+		return all.isEmpty() ? Line.PILOT_NO_PLACES.with() : Line.PILOT_PLACES.with(all);
+	}
+
+	/** Something that happened, by the one they wear. */
+	public static void tell(Line.Said said) {
+		say(said);
 	}
 
 	/** @param meant for the base that hears them, whose assistant then answers what needs no server */
@@ -248,7 +335,10 @@ public final class AssistantClient {
 				ClientSettings.get().save();
 				say(List.of(Line.SILENT.with()), meant);
 			}
-			default -> order(player, request);
+			default -> {
+				if (request.order() == Order.LAND) Autopilot.stop();
+				order(player, request);
+			}
 		}
 	}
 
@@ -303,7 +393,7 @@ public final class AssistantClient {
 	private static void say(Assistant who, Place from, Component text) {
 		// One line, whatever a creature is called.
 		String words = text.getString().replaceAll("[\\p{Cntrl}\\s]+", " ").strip();
-		if (words.length() > 400) words = words.substring(0, 400);
+		if (words.length() > MindReply.LONGEST + 1) words = words.substring(0, MindReply.LONGEST);
 		McuMod.LOGGER.debug("Assistant: {}", words);
 		AssistantHud.show(who, words);
 		Speaker.say(words, who, from);

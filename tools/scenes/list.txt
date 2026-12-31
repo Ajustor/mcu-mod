@@ -78,6 +78,8 @@ arsenal:late                300   10  finished  iron     -
 helmet                      300   26  finished  iron     -
 helmet:fr                   300   13  finished  iron     -
 jarvis                      420   64  finished  iron     -
+autopilot                   600   30  finished  iron     -
+mind                        420   40  finished  iron     -
 voices                      300   11  finished  iron     -
 firstperson:hands           420   81  finished  iron     -
 firstperson:body            420   72  finished  iron     -

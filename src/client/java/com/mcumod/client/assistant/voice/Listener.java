@@ -4,9 +4,12 @@ import com.mcumod.assistant.BaseUnderstanding;
 import com.mcumod.assistant.Someone;
 import com.mcumod.assistant.SpokenName;
 import com.mcumod.assistant.Understanding;
+import com.mcumod.assistant.travel.Travel;
 import com.mcumod.client.assistant.Assistant;
 import com.mcumod.client.assistant.AssistantClient;
 import com.mcumod.client.assistant.BaseTalking;
+import com.mcumod.client.assistant.mind.Mind;
+import com.mcumod.client.assistant.travel.Spots;
 import com.mcumod.client.config.ClientSettings;
 import com.mcumod.client.config.ModLanguage;
 import java.io.IOException;
@@ -33,7 +36,7 @@ import org.vosk.Model;
 
 /**
  * The microphone. Open only while the player asked for it and wears something to talk through or is heard by a base of theirs, or while they test it in the
- * settings; closed the rest of the time. What it hears is turned into words here, and nothing is kept or sent.
+ * settings; closed the rest of the time. What it hears is turned into words here, and nothing is kept or sent, but what the player's own language model is to answer once they have set one up.
  */
 public final class Listener {
 
@@ -109,18 +112,20 @@ public final class Listener {
 
 	private static String setting() {
 		ClientSettings settings = ClientSettings.get();
-		return ModLanguage.french() + "|" + settings.microphone + "|" + settings.name() + "|" + settings.own().heardAs
+		return ModLanguage.french() + "|" + Mind.isOn() + "|" + Spots.names() + "|" + settings.microphone + "|" + settings.name() + "|" + settings.own().heardAs
 				+ (BaseTalking.near() instanceof BaseTalking.Near near ? "|" + near + "|" + settings.name(near.who()) + "|" + settings.own(near.who()).heardAs : "");
 	}
 
 	private static void run(Session mine) {
 		if (mine.stopped) return;
 		TargetDataLine line = null;
-		Ear ear = null;
+		Ear ear = null, open = null;
+		StringBuilder freely = new StringBuilder();
 		try {
 			Path path = ListeningModel.of(mine.french).installed();
 			List<Someone> known = players;
 			if (path != null) ear = ear(path, mine.french, mine.near, known);
+			if (ear != null && Mind.isOn() && !mine.test) open = Ear.open(model, RATE, null);
 			if (mine.stopped) return;
 			line = line(mine.microphone);
 			line.open(FORMAT, 8192);
@@ -143,11 +148,16 @@ public final class Listener {
 					ear.close();
 					ear = other;
 				}
+				if (open != null && open.hear(buffer, read) instanceof String part) freely.append(part).append(' ');
 				String said = ear.hear(buffer, read);
-				if (said == null || said.isBlank() || mine.stopped) continue;
+				if (said == null) continue;
+				if (open != null) freely.append(open.rest());
+				String free = freely.toString().strip();
+				freely.setLength(0);
+				if (said.isBlank() || mine.stopped) continue;
 				if (mine.test) mine.heard = said.replace("[unk]", "...");
 				else Minecraft.getInstance().execute(() -> {
-					if (!mine.stopped) AssistantClient.heard(said);
+					if (!mine.stopped) AssistantClient.heard(said, free);
 				});
 			}
 		} catch (LinkageError e) {
@@ -163,6 +173,7 @@ public final class Listener {
 			mine.stopped = true;
 			if (line != null) line.close();
 			if (ear != null) ear.close();
+			if (open != null) open.close();
 		}
 	}
 
@@ -190,6 +201,8 @@ public final class Listener {
 			for (String name : Stream.concat(near.names().stream(), near.routines().stream()).toList()) SpokenName.words(name, french, words::knows).stream().filter(words::knows).forEach(expected::add);
 		}
 		Understanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
+		Travel.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
+		for (String name : Spots.names()) SpokenName.words(name, french, words::knows).stream().map(word -> words.heardAs(word, french)).filter(Objects::nonNull).forEach(expected::add);
 		for (Someone one : players) one.spoken(french, words::knows).stream().map(word -> words.heardAs(word, french)).filter(Objects::nonNull).forEach(expected::add);
 		(french ? FRENCH_OTHERS : ENGLISH_OTHERS).stream().filter(words::knowsAll).forEach(expected::add);
 		return Ear.open(model, RATE, expected);

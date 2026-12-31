@@ -8103,7 +8103,7 @@ final class DuoScenes {
 
 	/** The same, out of the microphone. */
 	private String hear(String sentence) {
-		return answer(sentence, mc -> com.mcumod.client.assistant.AssistantClient.heard(sentence));
+		return answer(sentence, mc -> com.mcumod.client.assistant.AssistantClient.heard(sentence, ""));
 	}
 
 	private String answer(String sentence, java.util.function.Consumer<net.minecraft.client.Minecraft> say) {

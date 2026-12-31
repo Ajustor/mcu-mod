@@ -1,6 +1,7 @@
 package com.mcumod.client.assistant;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.assistant.mind.Mind;
 import com.mcumod.client.assistant.voice.Listener;
 import com.mcumod.client.assistant.voice.Speaker;
 import com.mcumod.client.config.ClientSettings;
@@ -73,6 +74,7 @@ public final class AssistantHud {
 		Font font = mc.font;
 		Subtitle now = WAITING.peek();
 		if (now == null) {
+			if (Mind.isThinking()) thinking(g, font);
 			microphone(g, g.guiWidth() / 2 - 3, g.guiHeight() - BOTTOM - 9);
 			return;
 		}
@@ -91,6 +93,19 @@ public final class AssistantHud {
 		g.text(font, now.name, x + 8, y + 4, now.color, false);
 		for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), x + 8, y + 14 + 10 * i, Sheet.WHITE, false);
 		microphone(g, x + w - 12, y + 4);
+	}
+
+	/** Its name, and dots that come and go: orders are heard all the same. */
+	private static void thinking(GuiGraphicsExtractor g, Font font) {
+		ClientSettings settings = ClientSettings.get();
+		int w = font.width(settings.name()) + 34, x = (g.guiWidth() - w) / 2, y = g.guiHeight() - BOTTOM - 26;
+		Sheet.plate(g, x, y, w, 14, 0xD0111B26, 4, 0);
+		g.fill(x, y, x + 2, y + 14, settings.assistant.color);
+		g.text(font, settings.name(), x + 8, y + 3, settings.assistant.color, false);
+		for (int i = 0; i < 3; i++) {
+			int dot = x + w - 20 + 5 * i;
+			g.fill(dot, y + 7, dot + 2, y + 9, System.currentTimeMillis() / 300 % 4 > i ? Sheet.WHITE : Sheet.SOFT);
+		}
 	}
 
 	/** Only while it is open, brighter when it hears something. */

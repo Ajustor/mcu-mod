@@ -5,6 +5,7 @@ import com.mcumod.assistant.BaseRequest.Kind;
 import com.mcumod.assistant.BaseUnderstanding;
 import com.mcumod.assistant.Line;
 import com.mcumod.assistant.Understanding;
+import com.mcumod.client.assistant.mind.Mind;
 import com.mcumod.client.assistant.voice.Place;
 import com.mcumod.client.assistant.voice.Speaker;
 import com.mcumod.client.config.ModLanguage;
@@ -113,7 +114,7 @@ public final class BaseTalking {
 		boolean french = ModLanguage.french();
 		BaseRequest request = completed(sentence, french);
 		if (request == null) request = BaseUnderstanding.read(sentence, french, hearing.names(), routines(), !meant);
-		if (request == null || request.kind() == Kind.UNKNOWN && AssistantClient.conversation != null || strict && (request.kind() == Kind.UNKNOWN || request.kind() == Kind.NOWHERE)) return false;
+		if (request == null || request.kind() == Kind.UNKNOWN && Mind.isOn() || strict && (request.kind() == Kind.UNKNOWN || request.kind() == Kind.NOWHERE)) return false;
 		return send(request);
 	}
 

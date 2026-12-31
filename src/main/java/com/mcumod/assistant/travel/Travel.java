@@ -56,7 +56,15 @@ public final class Travel {
 			Map.entry("nine", 9), Map.entry("ten", 10), Map.entry("eleven", 11), Map.entry("twelve", 12), Map.entry("thirteen", 13), Map.entry("fourteen", 14), Map.entry("fifteen", 15), Map.entry("sixteen", 16), Map.entry("seventeen", 17), Map.entry("eighteen", 18),
 			Map.entry("nineteen", 19), Map.entry("twenty", 20), Map.entry("thirty", 30), Map.entry("forty", 40), Map.entry("fifty", 50), Map.entry("sixty", 60), Map.entry("seventy", 70), Map.entry("eighty", 80), Map.entry("ninety", 90));
 
+	/** What {@link #isHalt} means. */
+	public static final Wish HALT = Wish.of(Kind.STOP);
+
 	private Travel() {
+	}
+
+	/** Only with a pilot at work: anybody else may be told so too. */
+	public static boolean isHalt(String sentence) {
+		return plain(sentence).matches("(stop|arrete|arrete toi|arretez|halte|halt|on s arrete|stoppe|stop there|stop here|arrete la)");
 	}
 
 	/** Every word a microphone has to expect for it, names of places aside. */

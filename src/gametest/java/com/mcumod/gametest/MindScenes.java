@@ -1,0 +1,290 @@
+package com.mcumod.gametest;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mcumod.McuMod;
+import com.mcumod.client.assistant.AssistantClient;
+import com.mcumod.client.assistant.AssistantHud;
+import com.mcumod.client.assistant.mind.Mind;
+import com.mcumod.client.assistant.mind.MindKey;
+import com.mcumod.client.assistant.travel.Autopilot;
+import com.mcumod.client.config.ClientSettings;
+import com.mcumod.client.config.ModLanguage;
+import com.mcumod.client.gui.MindScreen;
+import com.mcumod.client.gui.AssistantScreen;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/** A real talk with a language model, one made up here that answers what it is told to, after as long as it is told to: what matters is what the game does meanwhile. */
+final class MindScenes extends HeroScenes {
+
+	/** What it was asked, whole. */
+	private final List<String> asked = new CopyOnWriteArrayList<>();
+	private volatile String answers = "Bonsoir, monsieur.";
+	private volatile int after, status = 200;
+
+	private MindScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
+		super(ctx, sp, y);
+	}
+
+	static void play(ClientGameTestContext ctx) {
+		String key = ctx.computeOnClient(mc -> MindKey.get());
+		HttpServer server;
+		try {
+			server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		} catch (IOException e) {
+			throw new IllegalStateException(e);
+		}
+		server.setExecutor(Executors.newCachedThreadPool(Thread.ofPlatform().daemon().factory()));
+		server.start();
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getConnection().waitForChunksRender();
+			MindScenes scenes = new MindScenes(ctx, sp, sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0)));
+			scenes.serve(server);
+			ctx.runOnClient(mc -> ModLanguage.choose("fr_fr"));
+			for (String command : new String[] {"time set noon", "weather clear", "gamerule spawn_mobs false", "gamerule advance_time false"}) scenes.command(command);
+			scenes.suit();
+			scenes.off();
+			scenes.screen("http://localhost:" + server.getAddress().getPort() + "/v1");
+			scenes.talks();
+			scenes.thinks();
+			scenes.acts();
+			scenes.away();
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+		} finally {
+			server.stop(0);
+			ctx.runOnClient(mc -> {
+				ClientSettings.Mind mind = ClientSettings.get().mind();
+				mind.on = false;
+				mind.address = mind.model = "";
+				ClientSettings.get().save();
+				MindKey.set(key);
+				ModLanguage.choose("");
+			});
+		}
+	}
+
+	private void serve(HttpServer server) {
+		server.createContext("/v1/", exchange -> {
+			String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+			JsonObject whole = new JsonObject();
+			if (exchange.getRequestURI().getPath().endsWith("/models")) {
+				JsonArray all = new JsonArray();
+				for (String id : new String[] {"petit-modele", "grand-modele"}) {
+					JsonObject one = new JsonObject();
+					one.addProperty("id", id);
+					all.add(one);
+				}
+				whole.add("data", all);
+			} else {
+				asked.add(body);
+				String words = answers;
+				try {
+					Thread.sleep(after);
+				} catch (InterruptedException e) {
+					return;
+				}
+				JsonObject message = new JsonObject(), choice = new JsonObject();
+				message.addProperty("role", "assistant");
+				message.addProperty("content", words);
+				choice.add("message", message);
+				JsonArray choices = new JsonArray();
+				choices.add(choice);
+				whole.add("choices", choices);
+			}
+			byte[] out = whole.toString().getBytes(StandardCharsets.UTF_8);
+			exchange.getResponseHeaders().set("Content-Type", "application/json");
+			exchange.sendResponseHeaders(status, out.length);
+			exchange.getResponseBody().write(out);
+			exchange.close();
+		});
+	}
+
+	private void suit() {
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			dress(p, Phase1Suits.MARK_III);
+			fill(p);
+		});
+		command("gamemode survival @a");
+		command("tp @a 0.5 " + y + " 0.5 0 0");
+		view(CameraType.THIRD_PERSON_BACK, 0, 5);
+		ctx.waitTicks(20);
+	}
+
+	private void say(String sentence) {
+		ctx.runOnClient(mc -> {
+			AssistantHud.clear();
+			AssistantHud.last();
+			mc.player.connection.sendCommand("jarvis " + sentence);
+		});
+	}
+
+	private String said(int limit) {
+		String[] said = {null};
+		until(limit, () -> (said[0] = ctx.computeOnClient(mc -> AssistantHud.last())) != null);
+		McuMod.LOGGER.info("[jarvis] {}", said[0]);
+		return said[0];
+	}
+
+	private void says(String sentence, String part) {
+		say(sentence);
+		String said = said(300);
+		check("\"" + sentence + "\": " + said, said != null && said.contains(part));
+	}
+
+	private boolean thinks(boolean yes) {
+		return ctx.computeOnClient(mc -> Mind.isThinking()) == yes;
+	}
+
+	private void off() {
+		says("raconte moi une blague", "saisir");
+		check("nobody is asked before one wants it", asked.isEmpty());
+	}
+
+	private void press(String key) {
+		String label = ctx.computeOnClient(mc -> net.minecraft.network.chat.Component.translatable(key).getString());
+		ctx.runOnClient(mc -> {
+			for (Object child : mc.gui.screen().children()) if (child instanceof AbstractWidget widget && widget.getMessage().getString().equals(label)) {
+				mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(widget.getX() + 3, widget.getY() + 3, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+				return;
+			}
+			McuMod.LOGGER.warn("[mind] nothing says {}", label);
+		});
+		ctx.waitTicks(2);
+	}
+
+	private void screen(String address) {
+		ctx.runOnClient(mc -> mc.setScreenAndShow(new AssistantScreen(null)));
+		ctx.waitTicks(5);
+		shot("a_assistant");
+		press("settings.mcu.mind_open");
+		check("a button leads there", ctx.computeOnClient(mc -> mc.gui.screen() instanceof MindScreen));
+		shot("b_empty");
+		ctx.runOnClient(mc -> {
+			ClientSettings.get().mind().address = address;
+			mc.setScreenAndShow(new MindScreen(null));
+		});
+		ctx.waitTicks(3);
+		press("settings.mcu.mind_models");
+		check("it finds what models there are", until(100, () -> ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("petit-modele")));
+		press("settings.mcu.mind_models");
+		check("and goes to the next one", ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("grand-modele"));
+		press("settings.mcu.mind_test");
+		check("a try asks it", until(100, () -> asked.size() == 1) && asked.getFirst().contains("grand-modele"));
+		ctx.waitTicks(10);
+		press("settings.mcu.mind_off");
+		check("on", ctx.computeOnClient(mc -> Mind.isOn()));
+		shot("c_works");
+		ctx.runOnClient(mc -> {
+			ClientSettings.get().mind().address = "https://api.example.com/v1";
+			MindKey.set("sk-secret-secret");
+			mc.setScreenAndShow(new MindScreen(null));
+		});
+		ctx.waitTicks(3);
+		shot("d_far");
+		ctx.runOnClient(mc -> mc.setScreenAndShow(null));
+		ctx.waitTicks(3);
+		check("the key is not among the settings", !settings().contains("sk-secret"));
+		ctx.runOnClient(mc -> {
+			MindKey.set("");
+			ClientSettings.get().mind().address = address;
+			ClientSettings.get().save();
+		});
+		check("nor anywhere once it is taken away", !Files.exists(FabricLoader.getInstance().getGameDir().resolve("mcu/assistant/key.txt")));
+		asked.clear();
+	}
+
+	private static String settings() {
+		try {
+			return Files.readString(FabricLoader.getInstance().getConfigDir().resolve("mcu-client.json"));
+		} catch (IOException e) {
+			return "sk-secret, for it cannot be read: " + e;
+		}
+	}
+
+	private void talks() {
+		says("que penses tu du général Ross", "Bonsoir, monsieur.");
+		String first = asked.getFirst();
+		check("it knows whom it is, and where they are", first.contains("butler") && first.contains("minecraft:overworld") && first.contains("reactor energy"));
+		check("but not who plays", !first.contains(ctx.computeOnClient(mc -> mc.player.getGameProfile().name())));
+		answers = "<think>Il plaisante.</think>Je m'en souviens, monsieur.";
+		says("et tu te souviens de ma question", "Je m'en souviens, monsieur.");
+		check("it is told what was said before", asked.getLast().contains("Ross") && asked.getLast().contains("Bonsoir, monsieur."));
+		int before = asked.size();
+		says("énergie", "%");
+		check("an order is not its business", asked.size() == before);
+	}
+
+	/** It thinks for five seconds; the rest of the game does not. */
+	private void thinks() {
+		after = 5000;
+		answers = "Quarante-deux, monsieur.";
+		say("quel est le sens de la vie");
+		check("it thinks", until(20, () -> thinks(false) ? false : asked.getLast().contains("sens de la vie")));
+		ctx.waitTicks(4);
+		shot("e_thinking");
+		says("énergie", "Énergie à");
+		says("vole", "Propulseurs enclenchés");
+		check("in the air while it thinks", until(40, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().flying)) && thinks(true));
+		says("emmène moi à 0 200", "Cap sur");
+		says("arrête", "commandes");
+		check("and it still thinks", thinks(true));
+		String said = said(300);
+		check("then it answers: " + said, said != null && said.contains("Quarante-deux"));
+		check("and has done thinking", thinks(false));
+		says("atterris", "");
+		after = 1500;
+		say("première question à propos de rien");
+		say("deuxième question à propos de rien");
+		say("troisième question à propos de rien");
+		says("quatrième question à propos de rien", "Une pensée à la fois");
+		check("they are answered one after the other", until(200, () -> thinks(false)));
+		after = 0;
+	}
+
+	private void acts() {
+		until(60, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
+		answers = "Prenons un peu de hauteur, monsieur. <do>vole</do>";
+		says("j'aimerais bien voir le paysage d'en haut", "Prenons un peu de hauteur, monsieur.");
+		check("what it wants done is done", until(60, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().flying)));
+		answers = "Allons-y. <do>emmène moi à 0 150</do>";
+		says("je m'ennuie un peu ici", "Allons-y.");
+		check("it may set a course too", until(40, () -> ctx.computeOnClient(mc -> Autopilot.isOn())));
+		answers = "Restons-en là. <do>arrête le pilote automatique</do>";
+		says("finalement je préfère admirer la vue", "Restons-en là.");
+		check("and give it up", until(40, () -> !ctx.computeOnClient(mc -> Autopilot.isOn())));
+		answers = "À l'attaque ! <do>attaque ça</do> <do>op tout le monde</do> <do>renvoie l'armure</do>";
+		says("je suis de mauvaise humeur aujourd'hui", "À l'attaque !");
+		ctx.waitTicks(40); // on purpose: nothing may happen
+		check("it neither fights nor leaves one without a suit in the air", ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
+		says("atterris", "");
+		until(100, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
+	}
+
+	private void away() {
+		status = 500;
+		says("tu es toujours là mon ami", "la tête ailleurs");
+		check("no longer thinking", thinks(false));
+		says("énergie", "Énergie à");
+		status = 200;
+		answers = "De retour, monsieur.";
+		says("et maintenant mon ami", "De retour, monsieur.");
+	}
+}

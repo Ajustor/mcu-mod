@@ -67,7 +67,10 @@ src/client/java/com/mcumod/client/anim/Platform*            platform:* duo:platf
 src/client/java/com/mcumod/client/anim/Pod*                 mark7:* carriers suitup:checks duo:mark7 duo:suitup podstation:* duo:podstation
 src/client/java/com/mcumod/client/anim/*                    wide suits
 src/client/java/com/mcumod/client/assistant/*               jarvis helmet helmet:fr playernames basevoice serverscreen duo:basevoice
+src/client/java/com/mcumod/client/assistant/travel/*        autopilot mind
+src/client/java/com/mcumod/client/assistant/mind/*          mind
 src/client/java/com/mcumod/client/compat/create/*           motor basecreate basecreate:*
+src/client/java/com/mcumod/client/compat/map/*              autopilot
 src/client/java/com/mcumod/client/compat/voicechat/*        voices
 src/client/java/com/mcumod/client/compat/modmenu/*          start
 src/client/java/com/mcumod/client/config/*                  start helmet jarvis conflicts
@@ -81,6 +84,7 @@ src/client/java/com/mcumod/client/gui/Contract*             journal:contracts
 src/client/java/com/mcumod/client/gui/Journal*              journal:contracts story: story:rest
 src/client/java/com/mcumod/client/gui/Renounce*             renounce
 src/client/java/com/mcumod/client/gui/*                     start renounce skills skills:map skills:keys controls:keys rebound assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story: journal:contracts
+src/client/java/com/mcumod/client/gui/MindScreen.java       mind
 src/client/java/com/mcumod/client/hud/SuitWheel*            suitwheel
 src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jarvis conflicts assign rebound heroes: story: story:rest space: voyage astral duo:heroes journal:contracts
 src/client/java/com/mcumod/client/input/*                   wide
@@ -148,6 +152,8 @@ src/main/resources/data/*                                   wide
 src/main/java/com/mcumod/mixin/octopus/*                    octopus:path branches:octopus duo:octopus
 src/main/java/com/mcumod/mixin/*                            all
 src/main/java/com/mcumod/assistant/*                        jarvis helmet helmet:fr repair playernames basevoice duo:basevoice
+src/main/java/com/mcumod/assistant/travel/*                 autopilot mind
+src/main/java/com/mcumod/assistant/mind/*                   mind
 src/main/java/com/mcumod/compat/create/*                    motor stark
 src/main/java/com/mcumod/compat/voicechat/*                 voices
 src/main/java/com/mcumod/village/*                          villagers asgard wakanda:people

@@ -78,13 +78,15 @@ public class AssistantScreen extends Screen {
 			verdict = Component.empty();
 			rebuildWidgets();
 		}));
-		addRenderableWidget(new Sheet.Press(x, row(1), wide, TALL, Component.literal(settings.assistant.title), accent, b -> {
+		addRenderableWidget(new Sheet.Press(x, row(1), most, TALL, Component.literal(settings.assistant.title), accent, b -> {
 			settings.assistant = Assistant.values()[(settings.assistant.ordinal() + 1) % Assistant.values().length];
 			settings.save();
 			verdict = Component.empty();
 			name = null;
 			rebuildWidgets();
 		}));
+
+		addRenderableWidget(new Sheet.Press(side, row(1), SMALL, TALL, Component.translatable("settings.mcu.mind_open"), settings.mind().on ? accent : 0, b -> minecraft.setScreenAndShow(new MindScreen(this))));
 
 		String typed = name == null ? settings.name() : name.getValue();
 		name = new EditBox(font, x + 5, row(2) + 4, most - 10, 10, Component.translatable("settings.mcu.name"));

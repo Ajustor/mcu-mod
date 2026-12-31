@@ -26,6 +26,21 @@ final class AssistantTexts {
 		line(Line.LOW_OXYGEN, "I would not linger, sir: %s%% of oxygen.", "Je ne m'attarderais pas, monsieur : %s %% d'oxygène.", "Air's running out, boss: %s%%.", "L'air va manquer, patron : %s %%.", "Warning. Oxygen at %s%%.", "Alerte. Oxygène à %s %%.", "You need air soon, only %s%% left!", "Il vous faut de l'air, plus que %s %% !");
 		line(Line.NOT_AIRTIGHT, "Sir, space is just above, and what you wear is not airtight.", "Monsieur, l'espace est juste au-dessus, et votre tenue n'est pas étanche.", "Boss, that's space up there, and you're not airtight.", "Patron, c'est l'espace là-haut, et vous n'êtes pas étanche.", "Warning. Space ahead. This outfit is not airtight.", "Alerte. Espace proche. Tenue non étanche.", "Space is right above, and you have no air to breathe there!", "L'espace est juste au-dessus, et vous n'aurez pas d'air là-haut !");
 
+		line(Line.PILOT_GO, "Course set for %s, sir: %s. Do sit back.", "Cap sur %s, monsieur : %s. Laissez-moi faire.", "Heading to %s, boss: %s.", "En route pour %s, patron : %s.", "Course: %s. Distance: %s.", "Cap : %s. Distance : %s.", "Off to %s! %s to go, enjoy the view.", "En route pour %s ! %s à faire, profitez de la vue.");
+		line(Line.PILOT_THERE, "We have arrived, sir: %s.", "Nous y sommes, monsieur : %s.", "Here we are, boss: %s.", "On y est, patron : %s.", "Destination reached: %s.", "Destination atteinte : %s.", "Here we are: %s!", "Nous voilà arrivés : %s !");
+		line(Line.PILOT_NEAR, "This is as near to %s as I can bring you, sir: %s.", "Je ne puis vous rapprocher davantage, monsieur. %s est à %s.", "Closest I can get to %s, boss: %s.", "Pas mieux, patron. %s est à %s.", "No way in to %s. Remaining: %s.", "Accès fermé : %s. Reste %s.", "I cannot get any closer to %s, it is %s away.", "Je ne peux pas aller plus près : %s est à %s.");
+		line(Line.PILOT_OFF, "You have the controls, sir.", "Les commandes sont à vous, monsieur.", "All yours, boss.", "À vous, patron.", "Autopilot disengaged.", "Pilote automatique désengagé.", "You are flying now!", "C'est vous qui pilotez !");
+		line(Line.PILOT_NONE, "We are not headed anywhere, sir.", "Nous n'allons nulle part, monsieur.", "We're not going anywhere, boss.", "On ne va nulle part, patron.", "Autopilot already off.", "Pilote automatique déjà coupé.", "But we are not going anywhere!", "Mais nous n'allons nulle part !");
+		line(Line.PILOT_UNKNOWN, "I have no such place on the map, sir: %s.", "Je n'ai rien de tel sur la carte, monsieur : %s.", "Not on the map, boss: %s.", "Pas sur la carte, patron : %s.", "Destination unknown: %s.", "Destination inconnue : %s.", "I cannot find that on the map: %s.", "Je ne trouve pas ça sur la carte : %s.");
+		line(Line.PILOT_ELSEWHERE, "%s is in another world, sir. I can only fly in this one.", "%s se trouve dans un autre monde, monsieur. Je ne vole que dans celui-ci.", "%s isn't in this world, boss.", "%s n'est pas dans ce monde, patron.", "%s: another world. Out of range.", "%s : autre monde. Hors de portée.", "%s is in another world, we need a portal first!", "%s est dans un autre monde, il faut d'abord un portail !");
+		line(Line.PILOT_STUCK, "I see no way through, sir. I shall leave this to you.", "Je ne vois pas de passage, monsieur. Je vous laisse la main.", "Can't find a way, boss. Over to you.", "Pas de passage, patron. À vous.", "No route found. Manual control.", "Aucun passage. Pilotage manuel.", "I cannot find a way, sorry. Your turn!", "Je ne trouve pas de chemin, désolée. À vous !");
+		line(Line.PILOT_LOW, "Only %s%% of energy, sir. I am setting us down.", "Plus que %s %% d'énergie, monsieur. Je nous pose.", "%s%% left, boss. Putting us down.", "Plus que %s %%, patron. On se pose.", "Power at %s%%. Landing.", "Énergie à %s %%. Atterrissage.", "Only %s%% left, let us land before we fall!", "Plus que %s %%, posons-nous avant de tomber !");
+		line(Line.PILOT_LOST, "Something no longer carries us, sir. The controls are yours.", "Plus rien ne nous porte, monsieur. À vous les commandes.", "Lost thrust, boss. You're on your own.", "Plus de poussée, patron. À vous de jouer.", "Flight lost. Autopilot off.", "Vol perdu. Pilote automatique coupé.", "We cannot fly any more! Careful!", "On ne peut plus voler ! Attention !");
+		line(Line.PILOT_PLACES, "I can take you to these, sir: %s.", "Je puis vous mener à ces lieux, monsieur : %s.", "Take your pick, boss: %s.", "Au choix, patron : %s.", "Known destinations: %s.", "Destinations connues : %s.", "I know these places: %s.", "Je connais ces endroits : %s.");
+		line(Line.PILOT_NO_PLACES, "Your map holds no place here, sir. Coordinates will do.", "Votre carte n'indique aucun lieu ici, monsieur. Des coordonnées suffiront.", "Nothing on the map, boss. Give me coordinates.", "Rien sur la carte, patron. Donnez-moi des coordonnées.", "No destination known. State coordinates.", "Aucune destination connue. Donnez des coordonnées.", "There is nothing on the map here. Coordinates work too!", "Il n'y a rien sur la carte ici. Des coordonnées marchent aussi !");
+		line(Line.MIND_BUSY, "One thought at a time, sir.", "Une pensée à la fois, monsieur.", "Still thinking, boss.", "Je réfléchis encore, patron.", "Processing. Wait.", "Traitement en cours.", "Wait, I am still thinking!", "Attendez, je réfléchis encore !");
+		line(Line.MIND_AWAY, "My thoughts are elsewhere, sir. Orders still work.", "J'ai la tête ailleurs, monsieur. Les ordres, eux, fonctionnent.", "Can't think straight, boss. Orders still work.", "Je n'ai plus les idées claires, patron. Les ordres marchent encore.", "Conversation unavailable. Orders operational.", "Conversation indisponible. Ordres opérationnels.", "I cannot find my words. Orders still work, though!", "Je ne trouve plus mes mots. Mais les ordres marchent toujours !");
+
 		line(Line.ALREADY, "That is already the case, sir.", "C'est déjà le cas, monsieur.", "Already done, boss.", "C'est déjà fait, patron.", "No change required.", "Aucun changement nécessaire.", "It already is!", "C'est déjà fait !");
 		line(Line.CANNOT, "Your present equipment does not allow it, sir.", "Votre équipement actuel ne le permet pas, monsieur.", "Can't, boss. Wrong gear.", "Impossible, patron. Pas avec cet équipement.", "Required equipment missing.", "Équipement requis absent.", "You do not have what it takes on you.", "Vous n'avez pas ce qu'il faut sur vous.");
 		line(Line.REFUSED, "Not at this moment, sir.", "Pas en ce moment, monsieur.", "No can do right now, boss.", "Pas maintenant, patron.", "Unable to comply.", "Exécution impossible.", "Not just now, sorry.", "Pas tout de suite, désolée.");
@@ -203,6 +218,36 @@ final class AssistantTexts {
 		McuTranslations.add("settings.mcu.privacy", "The microphone opens only with a helmet or glasses, near a base that hears you, or for this test. What you say stays on this computer.",
 				"Le micro n'est ouvert qu'avec casque ou lunettes, près d'une base qui vous entend, ou pour ce test. Ce que vous dites reste sur cet ordinateur.");
 		McuTranslations.add("settings.mcu.players", "Players…", "Joueurs…");
+		McuTranslations.add("settings.mcu.mind", "Conversation", "Conversation");
+		McuTranslations.add("settings.mcu.mind_open", "Talk…", "Discuter…");
+		McuTranslations.add("settings.mcu.mind_state", "Conversation", "Conversation");
+		McuTranslations.add("settings.mcu.mind_on", "On: it answers whatever you say", "Allumée : il répond à tout");
+		McuTranslations.add("settings.mcu.mind_off", "Off: orders only", "Éteinte : les ordres seulement");
+		McuTranslations.add("settings.mcu.mind_preset", "On this PC", "Sur ce PC");
+		McuTranslations.add("settings.mcu.mind_address", "Address", "Adresse");
+		McuTranslations.add("settings.mcu.mind_model", "Model", "Modèle");
+		McuTranslations.add("settings.mcu.mind_models", "Find", "Chercher");
+		McuTranslations.add("settings.mcu.mind_models_none", "It answers, but has no model yet.", "Il répond, mais n'a encore aucun modèle.");
+		McuTranslations.add("settings.mcu.mind_models_found", "%s models found. Press again for the next one.", "%s modèles trouvés. Appuyez encore pour le suivant.");
+		McuTranslations.add("settings.mcu.mind_key", "Key", "Clé");
+		McuTranslations.add("settings.mcu.mind_key_none", "none: not needed on this PC", "aucune : inutile sur ce PC");
+		McuTranslations.add("settings.mcu.mind_test", "Try it", "Essayer");
+		McuTranslations.add("settings.mcu.mind_asking", "Waiting for an answer…", "J'attends sa réponse…");
+		McuTranslations.add("settings.mcu.mind_works", "It works: %s", "Ça marche : %s");
+		McuTranslations.add("settings.mcu.mind_privacy", "Any server that speaks like OpenAI's: Ollama, LM Studio… It is told what you say, and what your suit knows of your game. The Minecraft server never sees any of it.", "Tout serveur qui parle comme celui d'OpenAI : Ollama, LM Studio… Il reçoit ce que vous dites et ce que votre armure sait de la partie. Le serveur Minecraft n'en voit rien.");
+		McuTranslations.add("settings.mcu.mind_privacy_far", "This address is on the Internet: what you say to your assistant, your position and the places on your map will be sent there, and it may cost you money.", "Cette adresse est sur Internet : ce que vous dites à votre assistant, votre position et les lieux de votre carte y seront envoyés, et cela peut vous être facturé.");
+		McuTranslations.add("settings.mcu.mind_fault.address", "This is not an address.", "Ce n'est pas une adresse.");
+		McuTranslations.add("settings.mcu.mind_fault.not_private", "The key would travel in the clear: this address needs https.", "La clé voyagerait en clair : il faut une adresse en https.");
+		McuTranslations.add("settings.mcu.mind_fault.nobody", "Nobody answers at that address.", "Personne ne répond à cette adresse.");
+		McuTranslations.add("settings.mcu.mind_fault.slow", "It takes too long to answer.", "Il met trop longtemps à répondre.");
+		McuTranslations.add("settings.mcu.mind_fault.key", "The key is refused.", "La clé est refusée.");
+		McuTranslations.add("settings.mcu.mind_fault.model", "There is no such model there, or the address is incomplete.", "Ce modèle n'existe pas là-bas, ou l'adresse est incomplète.");
+		McuTranslations.add("settings.mcu.mind_fault.server", "The server refuses.", "Le serveur refuse.");
+		McuTranslations.add("settings.mcu.mind_fault.nothing", "It answered nothing.", "Il n'a rien répondu.");
+		McuTranslations.add("assistant.mcu.objective", "Objective", "Objectif");
+		McuTranslations.add("assistant.mcu.metres", "%s metres", "%s mètres");
+		McuTranslations.add("assistant.mcu.kilometres", "%s kilometres", "%s kilomètres");
+		McuTranslations.add("hud.mcu.autopilot", "%s, %s", "%s, %s");
 
 		McuTranslations.add("screen.mcu.player_names", "Names of the players", "Noms des joueurs");
 		McuTranslations.add("screen.mcu.player_names_say", "Say this name to %s to talk about somebody.", "Dites ce nom à %s pour parler de quelqu'un.");

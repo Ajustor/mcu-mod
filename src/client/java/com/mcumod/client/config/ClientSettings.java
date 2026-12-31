@@ -34,8 +34,20 @@ public final class ClientSettings {
 	public boolean listening;
 	/** Empty for that of the system. */
 	public String microphone = "";
+	private Mind mind = new Mind();
 	private Map<Assistant, Own> assistants = new EnumMap<>(Assistant.class);
 	private Map<String, Nicknames.Entry> nicknames = new LinkedHashMap<>();
+
+	/** The language model that answers what is no order. Its key is kept elsewhere: see {@code MindKey}. */
+	public static final class Mind {
+		/** Off until the player says otherwise. */
+		public boolean on;
+		public String address = "", model = "";
+	}
+
+	public Mind mind() {
+		return mind;
+	}
 
 	/** What is set for each assistant apart. */
 	public static final class Own {
@@ -118,6 +130,9 @@ public final class ClientSettings {
 		if (language == null) language = "";
 		if (assistant == null) assistant = Assistant.JARVIS;
 		if (microphone == null) microphone = "";
+		if (mind == null) mind = new Mind();
+		if (mind.address == null) mind.address = "";
+		if (mind.model == null) mind.model = "";
 		volume = Math.clamp(volume, 0, 100);
 		suitVoices = Math.clamp(suitVoices, 0, 100);
 		Map<Assistant, Own> kept = new EnumMap<>(Assistant.class);

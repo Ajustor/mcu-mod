@@ -34,6 +34,8 @@ class OldWorldTest {
 			Map.entry("OldWorld.FORGET", "what forgets"),
 			Map.entry("ViewGrass.MAPS", "each closed with its view, and LivePortals closes them all"),
 			Map.entry("AssistantHud.WAITING", "by AssistantClient.leave"),
+			Map.entry("Mind.SAID", "by AssistantClient.leave"),
+			Map.entry("Spots.SOURCES", "the maps there are, the same in every world"),
 			Map.entry("Speaker.READY", "by AssistantClient.leave"),
 			Map.entry("AlertBanner.WAITING", "by its own tick, without a world"),
 			Map.entry("ArtilleryFx.MARKED", "each tick, what one does not aim at"),

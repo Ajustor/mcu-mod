@@ -37,8 +37,9 @@ public final class Ear implements AutoCloseable {
 		return new Model(File.separatorChar == '\\' ? name : toNative(name));
 	}
 
-	/** @param rate samples a second of what it will be given */
-	static Ear open(Model model, float rate, Collection<String> expected) {
+	/** @param rate samples a second of what it will be given; expected: null for anything at all */
+	static Ear open(Model model, float rate, Collection<String> expected) throws IOException {
+		if (expected == null) return new Ear(new Recognizer(model, rate));
 		JsonArray words = new JsonArray();
 		expected.forEach(words::add);
 		words.add("[unk]");

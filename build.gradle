@@ -124,6 +124,10 @@ dependencies {
 	// Only so that a scene can be played along with it: it hides whoever the player's own eye cannot see (CullingBridge).
 	gametestCompileOnly "maven.modrinth:entityculling:${project.entityculling_version}"
 
+	// Likewise: places on the maps of others, for the pilot (compat/map).
+	clientCompileOnly "maven.modrinth:diorama-map:${project.diorama_version}"
+	clientCompileOnly "maven.modrinth:xaeros-minimap:${project.xaero_version}"
+
 	// Likewise: voices through helmets (compat/voicechat). All rights reserved: never in our jar, players bring the mod themselves.
 	compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
 
