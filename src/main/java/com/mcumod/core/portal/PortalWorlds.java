@@ -58,6 +58,8 @@ public final class PortalWorlds {
 	private static final Map<UUID, Map<ServerLevel, Sight>> SIGHTS = new HashMap<>();
 	/** The world a player has just gone to, for those who already saw it: it takes the game a while to tell them itself who is there. */
 	private static final Map<UUID, Sight> ARRIVED = new HashMap<>();
+	/** The kinds of packets that could not be passed on, each told of once. */
+	private static final Set<String> UNSENT = new HashSet<>();
 
 	/** What else but portals shows other dimensions to players. */
 	private static final List<BiConsumer<ServerPlayer, Map<ServerLevel, List<Vec3>>>> OTHERS = new ArrayList<>();
@@ -158,7 +160,14 @@ public final class PortalWorlds {
 			}
 			@SuppressWarnings("unchecked")
 			Packet<? super ClientGamePacketListener> game = (Packet<? super ClientGamePacketListener>) packet;
-			byte[] bytes = WorldPackets.encode(game, level.registryAccess());
+			byte[] bytes;
+			try {
+				bytes = WorldPackets.encode(game, level.registryAccess(), player.connection);
+			} catch (RuntimeException e) {
+				// Whatever another mod did to it: they miss a detail in a view. This is called from the middle of the tick of a world, and would take the server down.
+				if (UNSENT.add(packet.type().id().toString())) McuMod.LOGGER.error("Could not show a {} of {} through a portal", packet.type().id(), level.dimension().identifier(), e);
+				return;
+			}
 			if (size + bytes.length > BATCH) flush();
 			outbox.add(bytes);
 			size += bytes.length;

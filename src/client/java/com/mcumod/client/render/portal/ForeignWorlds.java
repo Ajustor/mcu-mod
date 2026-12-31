@@ -249,7 +249,7 @@ public final class ForeignWorlds {
 		in(world, () -> {
 			for (byte[] bytes : payload.packets()) {
 				try {
-					WorldPackets.decode(bytes, listener.registryAccess()).handle(listener);
+					WorldPackets.decode(bytes, listener.registryAccess(), listener).handle(listener);
 				} catch (RuntimeException e) {
 					McuMod.LOGGER.warn("A packet about {} was skipped", payload.dimension(), e);
 				}

@@ -2,6 +2,8 @@ package com.mcumod.core.network;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContextProvider;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.ProtocolInfo;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -22,7 +24,12 @@ public final class WorldPackets {
 		return GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(registries));
 	}
 
-	public static byte[] encode(Packet<? super ClientGamePacketListener> packet, RegistryAccess registries) {
+	/** @param to whoever it is for: other mods write a packet differently for each, and refuse to when nobody says who it is for */
+	public static byte[] encode(Packet<? super ClientGamePacketListener> packet, RegistryAccess registries, PacketContextProvider to) {
+		return PacketContext.supplyWithContext(to, () -> encode(packet, registries));
+	}
+
+	private static byte[] encode(Packet<? super ClientGamePacketListener> packet, RegistryAccess registries) {
 		ByteBuf buffer = Unpooled.buffer();
 		try {
 			protocol(registries).codec().encode(buffer, packet);
@@ -34,7 +41,7 @@ public final class WorldPackets {
 		}
 	}
 
-	public static Packet<? super ClientGamePacketListener> decode(byte[] bytes, RegistryAccess registries) {
-		return protocol(registries).codec().decode(Unpooled.wrappedBuffer(bytes));
+	public static Packet<? super ClientGamePacketListener> decode(byte[] bytes, RegistryAccess registries, PacketContextProvider from) {
+		return PacketContext.supplyWithContext(from, () -> protocol(registries).codec().decode(Unpooled.wrappedBuffer(bytes)));
 	}
 }
