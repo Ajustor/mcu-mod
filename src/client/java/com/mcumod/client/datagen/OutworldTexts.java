@@ -18,6 +18,7 @@ final class OutworldTexts {
 
 	private static void malekith() {
 		add("entity.mcu.dark_lance", "Dark Lance", "Lance de matière noire");
+		add("entity.mcu.red_wave", "Wave of the Aether", "Vague de l'Éther");
 		add("entity.mcu.dark_sphere", "Dark Matter", "Matière noire");
 		add("entity.mcu.dark_cruiser", "Ship of the Dark Elves", "Vaisseau des Elfes noirs");
 		add("alert.mcu.malekith", "Malekith", "Malekith");

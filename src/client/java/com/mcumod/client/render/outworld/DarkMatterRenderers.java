@@ -8,8 +8,10 @@ import com.mcumod.phases.phase3.svartalfheim.DarkCruiser;
 import com.mcumod.phases.phase3.svartalfheim.DarkLance;
 import com.mcumod.phases.phase3.svartalfheim.DarkSphere;
 import com.mcumod.phases.phase3.svartalfheim.MalekithRules;
+import com.mcumod.phases.phase3.svartalfheim.RedWave;
 import com.mcumod.phases.phase3.svartalfheim.SvartalfEntities;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -42,6 +44,7 @@ final class DarkMatterRenderers {
 		EntityRendererRegistry.register(SvartalfEntities.DARK_CRUISER, Ship::new);
 		EntityRendererRegistry.register(SvartalfEntities.DARK_LANCE, Lance::new);
 		EntityRendererRegistry.register(SvartalfEntities.DARK_SPHERE, Sphere::new);
+		EntityRendererRegistry.register(SvartalfEntities.RED_WAVE, Wave::new);
 	}
 
 	private static Identifier picture(String name) {
@@ -183,6 +186,70 @@ final class DarkMatterRenderers {
 		@Override
 		protected AABB getBoundingBoxForCulling(DarkLance one, float partialTick) {
 			return super.getBoundingBoxForCulling(one, partialTick).inflate(1, 0, 1).expandTowards(0, MalekithRules.LANCE_HIGH, 0);
+		}
+	}
+
+	/** A low wall of light that widens, as high as one has to jump, and what it leaves on the ground for a moment. */
+	private static final class Wave extends EntityRenderer<RedWave, Wave.State> {
+
+		static final class State extends EntityRenderState {
+			private float far, seen;
+		}
+
+		private static final RenderType LIGHT = RenderTypes.entityTranslucentEmissive(picture("beam"));
+		private static final int RED = 0xFF3347;
+		private static final double TRAIL = 1.8;
+
+		Wave(EntityRendererProvider.Context context) {
+			super(context);
+			shadowRadius = 0;
+		}
+
+		@Override
+		public State createRenderState() {
+			return new State();
+		}
+
+		@Override
+		public void extractRenderState(RedWave one, State state, float partialTick) {
+			super.extractRenderState(one, state, partialTick);
+			state.far = (float) MalekithRules.wave(one.tickCount + (double) partialTick);
+			// It dies away as it reaches its end, it is not cut off.
+			state.seen = Mth.clamp((float) (MalekithRules.WAVE_FAR - state.far) / 2.5f, 0.25f, 1f);
+		}
+
+		@Override
+		public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+			if (state.far > 0) {
+				int full = RuneDisc.argb(RED, 0.95f * state.seen), top = RuneDisc.argb(RED, 0.25f * state.seen), low = RuneDisc.argb(RED, 0.5f * state.seen), none = RuneDisc.argb(RED, 0);
+				double far = state.far, back = Math.max(0, far - TRAIL);
+				out.submitCustomGeometry(pose, LIGHT, (p, vc) -> {
+					band(p, vc, back, 0.05, none, far, 0.05, low);
+					band(p, vc, far, 0.05, full, far - 0.1, MalekithRules.WAVE_HIGH, top);
+				});
+			}
+			super.submit(state, pose, out, camera);
+		}
+
+		/** Between two circles around the middle, each with its colour. */
+		private static void band(PoseStack.Pose pose, VertexConsumer vc, double from, double fromUp, int fromColour, double to, double toUp, int toColour) {
+			int parts = 72;
+			for (int i = 0; i < parts; i++) {
+				double a = Math.PI * 2 * i / parts, b = Math.PI * 2 * (i + 1) / parts;
+				at(pose, vc, a, from, fromUp, fromColour);
+				at(pose, vc, b, from, fromUp, fromColour);
+				at(pose, vc, b, to, toUp, toColour);
+				at(pose, vc, a, to, toUp, toColour);
+			}
+		}
+
+		private static void at(PoseStack.Pose pose, VertexConsumer vc, double angle, double far, double up, int colour) {
+			vc.addVertex(pose, (float) (Math.cos(angle) * far), (float) up, (float) (Math.sin(angle) * far)).setColor(colour).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+		}
+
+		@Override
+		protected AABB getBoundingBoxForCulling(RedWave one, float partialTick) {
+			return super.getBoundingBoxForCulling(one, partialTick).inflate(MalekithRules.WAVE_FAR, 0, MalekithRules.WAVE_FAR);
 		}
 	}
 

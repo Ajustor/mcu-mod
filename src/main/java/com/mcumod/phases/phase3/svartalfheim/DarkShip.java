@@ -64,11 +64,11 @@ record DarkShip(double x, double y, double z, Kind kind, double from, double to,
 		return kind != Kind.SMALL;
 	}
 
-	/** Low lights that still burn, against the walls between two of the great lamps, on one side then the other; at the foot and in the room at the top of the one that stands. */
+	/** Low lights that still burn, against the walls between two of the great lamps; at the foot and in the room at the top of the one that stands. */
 	private boolean glimmers(int by, double a, double b, double c, double m) {
 		if (kind == Kind.SWORD) return (by == GROUND || by == GROUND + CLIMB + 1) && Math.abs(Math.abs(b) - 3.6) < 0.55 && Math.abs(c - 2.6) < 0.55;
 		int frame = (int) Math.floor(a / FRAMES);
-		return c < DECK + 1.2 && frame % 2 == 0 && Math.abs(a % FRAMES - 3.5) < 0.6 && b * (frame % 4 == 0 ? 1 : -1) > 0 && m > INNER - 0.5 && Math.abs(Math.abs(b) - 3.1) < 0.6;
+		return c < DECK + 1.2 && frame % 2 == 0 && Math.abs(a % FRAMES - 3.5) < 0.6 && m > INNER - 0.5 && Math.abs(Math.abs(b) - 3.1) < 0.6;
 	}
 
 	/** From the line between its two ends, seen from above. */

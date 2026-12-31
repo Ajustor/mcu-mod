@@ -321,7 +321,7 @@ class SvartalfPlanTest {
 				else standing++;
 			}
 		}
-		assertTrue(lying >= 4 && lying <= 16, lying + " in the two that lie");
+		assertTrue(lying >= 8 && lying <= 24, lying + " in the two that lie");
 		assertTrue(standing >= 2 && standing <= 6, standing + " in the one that stands");
 	}
 }

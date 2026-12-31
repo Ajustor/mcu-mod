@@ -396,9 +396,10 @@ final class MalekithScenes extends HydraFights {
 
 		// Whoever stands still is drawn in and hurt; whoever walks away is not.
 		check("he throws it again", waits(MalekithRules.SINGULARITY, 8));
+		ctx.waitTicks(3);
 		Vec3 stood = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().position());
 		go(stood.x + 3.5, 0, stood.z, 0, 0);
-		ctx.waitTicks(MalekithRules.SINGULARITY_SIGN + 32);
+		ctx.waitTicks(MalekithRules.SINGULARITY_SIGN + 28);
 		Vec3 now = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().position());
 		check("it pulls whoever stays (" + now.subtract(stood).horizontalDistance() + ")", now.subtract(stood).horizontalDistance() < 2.5);
 		ctx.waitTicks(40);
@@ -409,7 +410,7 @@ final class MalekithScenes extends HydraFights {
 		ctx.waitTicks(8);
 		walk(true);
 		boolean out = true;
-		for (int i = 0; i < 26; i++) {
+		for (int i = 0; i < 48; i++) {
 			ctx.waitTick();
 			out &= test(p -> p.getHealth() >= p.getMaxHealth());
 		}
@@ -445,8 +446,9 @@ final class MalekithScenes extends HydraFights {
 			if (now != MalekithRules.UPHEAVAL) return;
 			until(200, () -> action() == Trooper.DAZED);
 			look();
-			while (action() == Trooper.DAZED && open[0] < 200) {
-				if (open[0]++ == 20) shot("c3_open");
+			for (int i = 0; action() == Trooper.DAZED && i < 200; i++) {
+				open[0] = his(Trooper::actionTime, 0);
+				if (i == 10) shot("c3_open");
 				ctx.waitTick();
 			}
 		}, MalekithRules.WAVES, MalekithRules.LANCES, MalekithRules.BLINK, MalekithRules.UPHEAVAL);
@@ -456,18 +458,27 @@ final class MalekithScenes extends HydraFights {
 
 		// A wave is jumped over.
 		check("waves again", waits(MalekithRules.WAVES, 9));
+		apart(10);
 		unhurt();
-		boolean clean = true;
+		boolean clean = true, holds = false;
 		for (int i = 0; i < 90 && action() == MalekithRules.WAVES; i++) {
 			int since = his(Trooper::actionTime, 0) - MalekithRules.WAVE_SIGN;
-			double away = test(p -> true) ? there(level -> level.players().getFirst().position().subtract(malekith(level).position()).horizontalDistance()) : 0;
+			double away = there(level -> level.players().getFirst().position().subtract(malekith(level).position()).horizontalDistance());
+			boolean now = false;
+			// The keys take a tick or two to reach the server.
 			for (int k = 0; k < 2; k++) {
-				double wave = MalekithRules.wave(since - k * MalekithRules.WAVE_APART);
-				if (wave >= 0 && away - wave > 1.4 && away - wave <= 3.0) ctx.getInput().holdKey(options -> options.keyJump);
-				else if (wave >= 0 && wave > away - 1.4 && wave < away + 1) ctx.getInput().releaseKey(options -> options.keyJump);
+				double left = away - MalekithRules.wave(since - k * MalekithRules.WAVE_APART);
+				now |= left <= away && left > 1.2 && left <= 4.6;
+			}
+			if (now != holds) {
+				if (now) ctx.getInput().holdKey(options -> options.keyJump);
+				else ctx.getInput().releaseKey(options -> options.keyJump);
+				holds = now;
 			}
 			ctx.waitTick();
-			clean &= test(p -> p.getHealth() >= p.getMaxHealth());
+			boolean whole = test(p -> p.getHealth() >= p.getMaxHealth());
+			if (clean && !whole) McuMod.LOGGER.info("[check] note: touched {} ticks after the first left him, {} away, at {}", since, away, playerY());
+			clean &= whole;
 		}
 		ctx.getInput().releaseKey(options -> options.keyJump);
 		check("whoever jumps in time is not touched", clean);

@@ -628,7 +628,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Combat de Malekith** (`AetherWatch`, sauvegardé avec ce monde ; scène `malekith`, `MCU_PART=arrival|phase1|phase2|defeat|leave`) : quatre moments, `COMES`, `FIGHT`, `FALLEN`, `LEAVES`, dont `WatchRules` (pur, testé) décide. Seul `FIGHT` reprend après un redémarrage ; tout autre moment s'efface, ceux qui en étaient aussi.
   - **La pierre n'est jamais à lui** : `drawn` dit seulement qu'on la voit sur lui et plus sur l'autel (`Aether.shows`). `UniqueStones` continue de la dire à personne, il n'y a donc rien à perdre ni à doubler.
   - `Malekith` est un `StoryBoss` ; `MalekithRules` (pur, testé) a tous les nombres et le chemin du vaisseau, dont un test vérifie qu'il ne traverse rien. `DarkCruiser` est au-dessus du terrain dès le début, seule son image vient de loin ; `Lift` fait descendre et remonter ceux qui sont dans sa lumière.
-  - `DarkSphere` attire : chaque jeu y attire son propre joueur, le serveur les autres. `DarkLance` montre sa marque, puis sort. Ni l'un ni l'autre, ni le vaisseau, ne sont enregistrés.
+  - `DarkSphere` attire : chaque jeu y attire son propre joueur, le serveur les autres. `DarkLance` montre sa marque, puis sort. `RedWave` n'est que l'image d'une vague, à la hauteur qu'il faut sauter ; `Malekith` dit qui elle touche. Rien de tout cela n'est enregistré, le vaisseau non plus.
   - Pour essayer : `/mcu malekith start|stop`, sur place, même s'il a déjà été battu. Vaisseau, lance et marques : `tools/dark_matter.py`.
 - **Sentinelle** (`Role.SENTINEL`, l'allure des gardes d'Asgard) : à l'arrivée, elle ouvre le choix de destinations.
 - Ciel, autel, butin et données du monde : `tools/gen_svartalfheim.py` ; le vent dans `tools/gen_sounds.py`.

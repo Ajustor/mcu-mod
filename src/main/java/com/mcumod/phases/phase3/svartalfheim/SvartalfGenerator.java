@@ -80,7 +80,7 @@ public final class SvartalfGenerator extends FlatLevelSource {
 				case FLOOR, DECK, EDGE -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
 				case STEP -> Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH);
 				case SLAB -> Blocks.POLISHED_BLACKSTONE_SLAB.defaultBlockState();
-				case CANDLES -> Blocks.DYED_CANDLE.pick(DyeColor.BLACK).defaultBlockState().setValue(CandleBlock.CANDLES, 3).setValue(CandleBlock.LIT, true);
+				case CANDLES -> Blocks.DYED_CANDLE.pick(DyeColor.BLACK).defaultBlockState().setValue(CandleBlock.CANDLES, 4).setValue(CandleBlock.LIT, true);
 				case CLOTH -> Blocks.CARPET.pick(DyeColor.RED).defaultBlockState();
 				case ALTAR -> Svartalfheim.ALTAR.defaultBlockState();
 				case HULL -> Blocks.CONCRETE.pick(DyeColor.BLACK).defaultBlockState();

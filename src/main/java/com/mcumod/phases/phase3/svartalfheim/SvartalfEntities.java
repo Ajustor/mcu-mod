@@ -23,6 +23,8 @@ public final class SvartalfEntities {
 			EntityType.Builder.<DarkLance>of(DarkLance::new, MobCategory.MISC).sized(1f, 2f).clientTrackingRange(8).updateInterval(20).fireImmune().noSave().noSummon());
 	public static final EntityType<DarkSphere> DARK_SPHERE = register("dark_sphere",
 			EntityType.Builder.<DarkSphere>of(DarkSphere::new, MobCategory.MISC).sized(0.8f, 0.8f).clientTrackingRange(8).updateInterval(20).fireImmune().noSave().noSummon());
+	public static final EntityType<RedWave> RED_WAVE = register("red_wave",
+			EntityType.Builder.<RedWave>of(RedWave::new, MobCategory.MISC).sized(1f, 1f).clientTrackingRange(8).updateInterval(20).fireImmune().noSave().noSummon());
 	/** Seen from as far as one sees: its picture comes from much further than where it is. */
 	public static final EntityType<DarkCruiser> DARK_CRUISER = register("dark_cruiser",
 			EntityType.Builder.<DarkCruiser>of(DarkCruiser::new, MobCategory.MISC).sized(4f, 4f).clientTrackingRange(20).updateInterval(20).fireImmune().noSave().noSummon());

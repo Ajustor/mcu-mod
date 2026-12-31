@@ -16,7 +16,7 @@ public final class MalekithRules {
 	/** And at which others come to help him. */
 	private static final double CALLS = 0.4;
 	/** Of his attacks, before what the difficulty makes of them. */
-	public static final float CUT = 5, CORE = 2, COLLAPSE = 5, WAVE = 6, LANCE = 7;
+	public static final float CUT = 5, CORE = 2, COLLAPSE = 5, WAVE = 7, LANCE = 8;
 	/** Ticks between the first sign of an attack and its first blow. */
 	public static final int CUT_SIGN = 14, SINGULARITY_SIGN = 20, WAVE_SIGN = 26, LANCE_SIGN = 24, BLINK_SIGN = 22, UPHEAVAL_SIGN = 44;
 	/** From when his aim no longer changes: time to step aside. */
@@ -75,7 +75,7 @@ public final class MalekithRules {
 	}
 
 	public static int rest(boolean aether) {
-		return aether ? 24 : 36;
+		return aether ? 18 : 36;
 	}
 
 	public static int cuts(boolean aether) {
@@ -110,7 +110,7 @@ public final class MalekithRules {
 	}
 
 	/** How far the first of the waves is, that long after it left him; less than nothing before, or once it is gone. */
-	public static double wave(int since) {
+	public static double wave(double since) {
 		double far = 1.2 + since * WAVE_SPEED;
 		return since < 0 || far > WAVE_FAR ? -1 : far;
 	}

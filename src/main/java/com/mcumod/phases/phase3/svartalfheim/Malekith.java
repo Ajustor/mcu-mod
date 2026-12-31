@@ -206,10 +206,10 @@ public class Malekith extends StoryBoss {
 
 	/** Part of the way from one to the other, in an arch: the head of it goes first, all of it follows. */
 	static void stream(ServerLevel level, Vec3 from, Vec3 to, double part) {
-		for (int i = 0; i < 26; i++) {
-			double t = part * (1 - i / 26.0 * 0.7);
+		for (int i = 0; i < 44; i++) {
+			double t = part * (1 - i / 44.0 * 0.85);
 			Vec3 at = from.lerp(to, t).add(0, Math.sin(Math.PI * t) * 4, 0);
-			level.sendParticles(new DustParticleOptions(RED, 2f), true, true, at.x, at.y, at.z, 1, 0.18, 0.18, 0.18, 0);
+			level.sendParticles(new DustParticleOptions(RED, 2f), true, true, at.x, at.y, at.z, 3, 0.22, 0.22, 0.22, 0);
 		}
 	}
 
@@ -338,8 +338,8 @@ public class Malekith extends StoryBoss {
 				hit.put(i, new HashSet<>());
 				playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.1f, 1.3f);
 				from[i] = position();
+				RedWave.roll(level, from[i]);
 			}
-			circle(level, from[i], far);
 			for (LivingEntity e : Combat.around(this, net.minecraft.world.phys.AABB.ofSize(from[i], far * 2 + 2, 6, far * 2 + 2))) {
 				Vec3 off = e.position().subtract(from[i]);
 				double ground = Footing.at(level, e.getX(), e.getY(), e.getZ());
@@ -352,10 +352,10 @@ public class Malekith extends StoryBoss {
 	private final Vec3[] from = {Vec3.ZERO, Vec3.ZERO, Vec3.ZERO};
 
 	private void circle(ServerLevel level, Vec3 at, double wide) {
-		int dots = (int) Math.max(12, wide * 6);
+		int dots = 12;
 		for (int i = 0; i < dots; i++) {
 			double angle = Math.PI * 2 * i / dots;
-			level.sendParticles(new DustParticleOptions(RED, 1.4f), true, true, at.x + Math.cos(angle) * wide, at.y + 0.2, at.z + Math.sin(angle) * wide, 1, 0, 0.08, 0, 0);
+			level.sendParticles(new DustParticleOptions(RED, 1.7f), true, true, at.x + Math.cos(angle) * wide, at.y + 0.25, at.z + Math.sin(angle) * wide, 3, 0.22, 0.1, 0.22, 0);
 		}
 	}
 
