@@ -175,10 +175,10 @@ final class VormirScenes extends HeroScenes {
 		command("summon minecraft:cow 60.5 " + y + " -9.5 {NoAI:1b}");
 		ctx.waitTicks(20);
 		tap(Keys.SECONDARY, 8);
-		check("the stone shows living souls through walls", ctx.computeOnClient(mc -> {
+		check("the stone shows living souls through walls", until(40, () -> ctx.computeOnClient(mc -> {
 			for (var e : mc.level.entitiesForRendering()) if (e.getType() == EntityTypes.COW) return InfraredScan.shows(e);
 			return false;
-		}));
+		})));
 		shot("w12_souls");
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}

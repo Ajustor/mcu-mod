@@ -34,25 +34,26 @@ public final class Strangers {
 		}
 	};
 
-	private static final ProfileResolver PROFILES = new ProfileResolver() {
+	/** @param real whom anybody else is asked of, such as whose head lies about */
+	private record Profiles(ProfileResolver real) implements ProfileResolver {
 		@Override
 		public Optional<GameProfile> fetchByName(String name) {
-			return NAMES.findProfileByName(name).flatMap(found -> fetchById(found.id()));
+			return name.equals(KNOWN) ? fetchById(ONE.id()) : real.fetchByName(name);
 		}
 
 		@Override
 		public Optional<GameProfile> fetchById(UUID id) {
-			if (!id.equals(ONE.id())) return Optional.empty();
+			if (!id.equals(ONE.id())) return real.fetchById(id);
 			String looks = "{\"timestamp\":0,\"profileId\":\"" + id.toString().replace("-", "") + "\",\"profileName\":\"" + KNOWN + "\",\"textures\":{\"SKIN\":{\"url\":\"" + SKIN + "\"}}}";
 			Property textures = new Property("textures", Base64.getEncoder().encodeToString(looks.getBytes(StandardCharsets.UTF_8)));
 			return Optional.of(new GameProfile(id, KNOWN, new PropertyMap(ImmutableMultimap.of("textures", textures))));
 		}
-	};
+	}
 
 	private Strangers() {
 	}
 
 	public static Services instead(Services real) {
-		return new Services(real.sessionService(), real.servicesKeySet(), NAMES, real.nameToIdCache(), PROFILES);
+		return new Services(real.sessionService(), real.servicesKeySet(), NAMES, real.nameToIdCache(), new Profiles(real.profileResolver()));
 	}
 }
