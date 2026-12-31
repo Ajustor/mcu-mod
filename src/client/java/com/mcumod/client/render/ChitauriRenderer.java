@@ -1,9 +1,9 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.GunHold;
 import com.mcumod.phases.invasion.entity.Chitauri;
 import com.mcumod.phases.invasion.entity.InvasionEntities;
-import com.mcumod.phases.story.entity.Trooper;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.HumanoidModel;
@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
 
 /** The foot soldiers of the Chitauri: a long skull swept back, plates over thin limbs, a spine that glows. They stand bent, and fall feet first. */
 public class ChitauriRenderer extends HumanoidMobRenderer<Chitauri, ChitauriRenderer.State, ChitauriRenderer.Model> {
@@ -63,19 +64,11 @@ public class ChitauriRenderer extends HumanoidMobRenderer<Chitauri, ChitauriRend
 		@Override
 		public void setupAnim(State state) {
 			super.setupAnim(state);
-			float t = state.time, in = Mth.clamp(t / 5f, 0f, 1f), breath = Mth.sin(state.ageInTicks * 0.09f) * 0.04f;
+			float t = state.time, breath = Mth.sin(state.ageInTicks * 0.09f) * 0.04f;
 			jaw.xRot = 0.12f + Math.max(0, breath) * 2;
 			// Never quite upright.
 			float bend = 0.16f, down = 0.6f;
 			switch (state.action) {
-				case Trooper.AIM -> {
-					rightArm.xRot = Mth.lerp(in, rightArm.xRot, -Mth.HALF_PI + head.xRot);
-					rightArm.yRot = Mth.lerp(in, rightArm.yRot, head.yRot - 0.08f);
-					leftArm.xRot = Mth.lerp(in, leftArm.xRot, -Mth.HALF_PI + head.xRot + 0.08f);
-					leftArm.yRot = Mth.lerp(in, leftArm.yRot, head.yRot + 0.6f);
-					rightArm.zRot *= 1 - in;
-					leftArm.zRot *= 1 - in;
-				}
 				case Chitauri.DIVE -> {
 					// Arms up, one knee bent, the weapon held out.
 					bend = -0.12f;
@@ -89,11 +82,14 @@ public class ChitauriRenderer extends HumanoidMobRenderer<Chitauri, ChitauriRend
 				case Chitauri.SLASH -> {
 					// Drawn behind the shoulder, then all the way through.
 					float draw = Mth.clamp(t / 9f, 0f, 1f), cut = Mth.clamp((t - 10f) / 3f, 0f, 1f);
-					rightArm.xRot = Mth.lerp(cut, Mth.lerp(draw, rightArm.xRot, -2.5f), -0.5f);
-					rightArm.yRot = Mth.lerp(cut, -0.5f * draw, 0.7f);
-					rightArm.zRot = Mth.lerp(cut, 0.5f * draw, 0f);
-					leftArm.xRot = Mth.lerp(cut, Mth.lerp(draw, leftArm.xRot, -1.2f), 0.4f);
-					body.yRot = Mth.lerp(cut, 0.4f * draw, -0.4f);
+					boolean mirrored = state.mainArm == HumanoidArm.LEFT;
+					ModelPart main = mirrored ? leftArm : rightArm, other = mirrored ? rightArm : leftArm;
+					float side = mirrored ? -1 : 1;
+					main.xRot = Mth.lerp(cut, Mth.lerp(draw, main.xRot, -2.5f), -0.5f);
+					main.yRot = Mth.lerp(cut, -0.5f * draw, 0.7f) * side;
+					main.zRot = Mth.lerp(cut, 0.5f * draw, 0f) * side;
+					other.xRot = Mth.lerp(cut, Mth.lerp(draw, other.xRot, -1.2f), 0.4f);
+					body.yRot = Mth.lerp(cut, 0.4f * draw, -0.4f) * side;
 					bend += Mth.lerp(cut, -0.1f * draw, 0.3f);
 				}
 				case Chitauri.CROUCH -> {
@@ -113,6 +109,7 @@ public class ChitauriRenderer extends HumanoidMobRenderer<Chitauri, ChitauriRend
 				}
 				default -> { }
 			}
+			GunHold.apply(this, state);
 			body.xRot += bend;
 			for (ModelPart part : new ModelPart[]{body, head, rightArm, leftArm}) {
 				part.y += down;
@@ -158,6 +155,7 @@ public class ChitauriRenderer extends HumanoidMobRenderer<Chitauri, ChitauriRend
 		super.extractRenderState(one, state, partialTick);
 		state.action = one.action();
 		state.time = one.actionTime() + partialTick;
+		state.setData(McuRenderData.GUN, GunHold.of(one, state.time));
 	}
 
 	@Override

@@ -3,6 +3,8 @@ package com.mcumod.phases.story.entity;
 import com.mcumod.phases.phase2.stone.MindControl;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.story.item.EnergyWeaponItem;
 import com.mcumod.phases.story.item.InsigniaItem;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -126,8 +129,10 @@ public abstract class Trooper extends PathfinderMob {
 
 	/** Where the shot leaves the barrel. */
 	public Vec3 muzzle() {
-		double yaw = Math.toRadians(yHeadRot);
-		return getEyePosition().add(getViewVector(1f).scale(0.9)).add(-Math.cos(yaw) * 0.25, -0.25, -Math.sin(yaw) * 0.25);
+		// Those of other worlds always hold theirs in the right arm.
+		boolean ours = getMainHandItem().getItem() instanceof EnergyWeaponItem || getMainHandItem().is(Phase2Items.LOKI_SCEPTER);
+		double yaw = Math.toRadians(yHeadRot), side = ours && getMainArm() == HumanoidArm.LEFT ? -0.25 : 0.25;
+		return getEyePosition().add(getViewVector(1f).scale(0.9)).add(-Math.cos(yaw) * side, -0.25, -Math.sin(yaw) * side);
 	}
 
 	/** Lets go what {@link ShootGoal} aimed. */

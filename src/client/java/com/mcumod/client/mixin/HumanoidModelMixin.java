@@ -2,6 +2,7 @@ package com.mcumod.client.mixin;
 
 import com.mcumod.client.anim.BodyAnim;
 import com.mcumod.client.anim.CasePose;
+import com.mcumod.client.anim.GunHold;
 import com.mcumod.client.anim.PlatformStep;
 import com.mcumod.client.anim.PodPose;
 import com.mcumod.client.render.McuRenderData;
@@ -20,6 +21,7 @@ public abstract class HumanoidModelMixin {
 
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
 	private void mcu$gestures(HumanoidRenderState state, CallbackInfo ci) {
+		if (state instanceof AvatarRenderState) GunHold.apply((HumanoidModel<?>) (Object) this, state);
 		if (state instanceof AvatarRenderState avatar) BodyAnim.apply((HumanoidModel<?>) (Object) this, avatar);
 		CasePose.Frame suitcase = state.getData(McuRenderData.SUITCASE);
 		if (suitcase != null && state instanceof AvatarRenderState avatar) CasePose.apply((HumanoidModel<?>) (Object) this, avatar, suitcase);

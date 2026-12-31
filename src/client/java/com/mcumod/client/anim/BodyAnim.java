@@ -64,7 +64,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BodyAnim {
 
-	private static final int RX = 0, LX = 3, RIGHT = 6, LEFT = 7, AIM = 8, LEAN = 9, ROLL = 10, AIR = 11, LEGS = 12, PULL = 13, KICK = 14, SIZE = 15;
+	private static final int RX = 0, LX = 3, RIGHT = 6, LEFT = 7, AIM = 8, LEAN = 9, ROLL = 10, AIR = 11, LEGS = 12, PULL = 13, KICK = 14, RAISED = 15, SIZE = 16;
 	private static final float GLIDE = 0.5f, SLOW_GLIDE = 0.22f;
 	/** Ticks the nanites of the Iron Spider take to run over a piece: no plate closes there, see {@link PlateSequence}. */
 	private static final int SPREAD = 28;
@@ -85,6 +85,11 @@ public final class BodyAnim {
 	private final float[] before = new float[SIZE];
 	private int gripped;
 	private Gesture gesture;
+	/** The arm with the weapon that has just been used; null when it was none. */
+	private HumanoidArm armed;
+	/** When a gun that takes both hands last fired, and ticks it stays at the shoulder. */
+	private long shot = Long.MIN_VALUE / 2;
+	private static final int STAYS_UP = 16;
 	private long started = Long.MIN_VALUE / 2;
 	private String channel = "";
 	private long channelStart;
@@ -310,14 +315,32 @@ public final class BodyAnim {
 		else if (ability.startsWith("mcu:nano_") && !ability.equals(NanoSuit.REPAIR.toString())) of(player).toolUsed = player.level().getGameTime();
 		if (ability.equals(IronSpider.LEGS.toString())) SuitLimbs.strike(player);
 		OwnWeapons.cast(player, ability);
-		Gesture gesture = Gesture.of(ability);
+		HumanoidArm arm = GunHold.arm(player, ability);
+		if (GunHold.gun(ability) != null && GunHold.of(player, 1f, 1f, 0f) instanceof GunHold.Frame gun && gun.arm() == arm) {
+			of(player).shot = player.level().getGameTime();
+			return;
+		}
+		Gesture gesture = GunHold.gun(ability) != null ? Gesture.POINT : Gesture.of(ability);
 		if (gesture == null || gesture == Gesture.CALL && player.level().getGameTime() < of(player).formed) return; // the call itself may be heard of last
 		of(player).play(gesture, player.level().getGameTime());
+		of(player).armed = arm;
+	}
+
+	/** How that player holds a gun that takes both hands; null without one. @param free how much of the arms nothing else needs */
+	public static GunHold.Frame gun(Player player, float partial, float free) {
+		float[] p = frame(player, partial).pose;
+		return GunHold.of(player, GunHold.smooth(p[RAISED]), free * (1f - Math.max(p[RIGHT], p[LEFT])), 0f);
+	}
+
+	/** Whether what the right arm of a gesture does is done with the left one. @param armed the one with the weapon it takes, or null */
+	private static boolean isLeft(Player player, HumanoidArm armed) {
+		return armed == null ? SuitParts.isLeftHanded(player) || PulledFlight.arm(player) == HumanoidArm.LEFT : armed == HumanoidArm.LEFT;
 	}
 
 	private void play(Gesture next, long time) {
 		gesture = next;
 		started = time;
+		armed = null;
 	}
 
 	/** Flying with a suit, the cloak or a hammer. One's own game knows at once, the server tells about the others. */
@@ -352,7 +375,7 @@ public final class BodyAnim {
 	/** 1 right after a shot, then back to 0: pushes the first person arm back. */
 	public static float kick(Player player, float partial) {
 		BodyAnim anim = of(player);
-		if (SuitParts.isLeftHanded(player) || anim.gesture != Gesture.POINT && anim.gesture != Gesture.SWEEP) return 0f;
+		if (SuitParts.isLeftHanded(player) || anim.armed != null || anim.gesture != Gesture.POINT && anim.gesture != Gesture.SWEEP) return 0f;
 		float age = player.level().getGameTime() - anim.started + partial;
 		return age < 0 || age > 7 ? 0f : (1 - age / 7) * (1 - age / 7);
 	}
@@ -412,12 +435,13 @@ public final class BodyAnim {
 
 		HumanoidArm puller = PulledFlight.arm(player);
 		HammerSpinView.Frame spin = HammerSpinView.frame(player, 1f);
-		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = SuitParts.isLeftHanded(player) || puller == HumanoidArm.LEFT ? target.mirrored() : target;
+		if (holding != Gesture.PARRY && (holding != null || gesture != null)) target = isLeft(player, holding == null ? armed : GunHold.arm(player, channel)) ? target.mirrored() : target;
 
 		if (holding == null && !player.isDeadOrDying()) target = HammerSpinView.arm(player, target);
 
 		// The whole body faces what it aims at, not only the head.
-		if (target.aim > 0f) player.yBodyRot = Mth.rotLerp(0.6f, player.yBodyRot, player.getYHeadRot());
+		boolean raised = time - shot < STAYS_UP;
+		if (target.aim > 0f || raised) player.yBodyRot = Mth.rotLerp(0.6f, player.yBodyRot, player.getYHeadRot());
 
 		boolean air = flies(player) && !player.onGround() && !player.isPassenger();
 		float lean = target.lean, roll = 0f;
@@ -470,6 +494,7 @@ public final class BodyAnim {
 		glide(AIR, air || web != null || WebWings.glides(player) ? 1f : 0f, SLOW_GLIDE);
 		glide(LEGS, target.legs, GLIDE);
 		glide(KICK, target.kick, GLIDE);
+		glide(RAISED, raised ? 1f : 0f, GLIDE);
 	}
 
 	/** @param flying where it is in the air, for as long as no gesture needs it; null on the ground */

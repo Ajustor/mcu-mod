@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.anim.GunHold;
 import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.client.light.DynamicLights;
 import com.mcumod.core.combat.Combat;
@@ -127,16 +128,16 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 			if (legs != null) sit(state.action == Trooper.SIT || state.action == Trooper.RISE, state, breath);
 			switch (state.action) {
 				case Trooper.SIT, Trooper.RISE -> { }
-				case Trooper.AIM, Trooper.VOLLEY, Trooper.BEAM -> aim(in, look.aimsWithBoth() || state.action == Trooper.BEAM);
+				case Trooper.AIM, Trooper.VOLLEY, Trooper.BEAM -> aim(main, other, side, in, look.aimsWithBoth() || state.action == Trooper.BEAM);
 				case Trooper.CHARGE -> {
 					float shake = Mth.sin(t * 2.2f) * 0.04f * Mth.clamp(t / 30f, 0f, 1f);
-					arms(in, -1.05f + shake, -0.15f, -1.15f + shake, 0.7f);
+					turn(main, in, -1.05f + shake, -0.15f * side);
+					turn(other, in, -1.15f + shake, 0.7f * side);
 					body.xRot += 0.12f * in;
 				}
 				case Trooper.RADIO -> {
-					leftArm.xRot = Mth.lerp(in, leftArm.xRot, -2.35f);
-					leftArm.yRot = Mth.lerp(in, leftArm.yRot, 0.75f);
-					head.zRot = -0.18f * in;
+					turn(other, in, -2.35f, 0.75f * side);
+					head.zRot = -0.18f * in * side;
 				}
 				case Trooper.WIND_UP -> {
 					float low = Mth.clamp(t / 12f, 0f, 1f);
@@ -151,9 +152,9 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 					lean(0.55f, 1.2f);
 				}
 				case Trooper.BURST -> {
-					leftArm.xRot = Mth.lerp(in, leftArm.xRot, -2.9f);
-					leftArm.zRot = -0.25f * in + breath * 3;
-					rightArm.xRot = Mth.lerp(in, rightArm.xRot, 0.3f);
+					other.xRot = Mth.lerp(in, other.xRot, -2.9f);
+					other.zRot = (-0.25f * in + breath * 3) * side;
+					main.xRot = Mth.lerp(in, main.xRot, 0.3f);
 					head.xRot = Mth.lerp(in, head.xRot, 0.15f);
 				}
 				case Trooper.THROW -> {
@@ -199,6 +200,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 					}
 				}
 			}
+			GunHold.apply(this, state);
 			float stride = Math.min(1f, state.walkAnimationSpeed);
 			if (cape != null) cape.xRot = Math.max(0.05f, 0.08f + stride * 0.75f + breath - body.xRot * 0.4f); // never into his back
 			if (look.coat) {
@@ -230,21 +232,17 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		}
 
 		/** Along the look; the other hand under the barrel of what takes two. */
-		private void aim(float in, boolean both) {
-			rightArm.xRot = Mth.lerp(in, rightArm.xRot, -Mth.HALF_PI + head.xRot);
-			rightArm.yRot = Mth.lerp(in, rightArm.yRot, head.yRot - 0.08f);
-			rightArm.zRot *= 1 - in;
+		private void aim(ModelPart main, ModelPart other, float side, float in, boolean both) {
+			turn(main, in, -Mth.HALF_PI + head.xRot, head.yRot - 0.08f * side);
+			main.zRot *= 1 - in;
 			if (!both) return;
-			leftArm.xRot = Mth.lerp(in, leftArm.xRot, -Mth.HALF_PI + head.xRot + 0.08f);
-			leftArm.yRot = Mth.lerp(in, leftArm.yRot, head.yRot + 0.6f);
-			leftArm.zRot *= 1 - in;
+			turn(other, in, -Mth.HALF_PI + head.xRot + 0.08f, head.yRot + 0.6f * side);
+			other.zRot *= 1 - in;
 		}
 
-		private void arms(float in, float right, float rightTurn, float left, float leftTurn) {
-			rightArm.xRot = Mth.lerp(in, rightArm.xRot, right);
-			rightArm.yRot = Mth.lerp(in, rightArm.yRot, rightTurn);
-			leftArm.xRot = Mth.lerp(in, leftArm.xRot, left);
-			leftArm.yRot = Mth.lerp(in, leftArm.yRot, leftTurn);
+		private static void turn(ModelPart arm, float in, float x, float y) {
+			arm.xRot = Mth.lerp(in, arm.xRot, x);
+			arm.yRot = Mth.lerp(in, arm.yRot, y);
 		}
 
 		/** Forward and down, the legs staying where they are. */
@@ -324,6 +322,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		state.dress = trooper instanceof Apprentice one ? one.look() : 0;
 		state.time = trooper.actionTime() + partialTick;
 		state.face = Trooper.face(trooper.getUUID());
+		state.setData(McuRenderData.GUN, GunHold.of(trooper, state.time));
 	}
 
 	@Override

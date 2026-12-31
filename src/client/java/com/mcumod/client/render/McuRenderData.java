@@ -63,6 +63,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<float[]> NANO_STIRS = RenderStateDataKey.create(() -> "mcu:nano_stirs");
 	/** Ticks since they left to tap the reactor of their chest, less than 0 the rest of the time. */
 	public static final RenderStateDataKey<Float> REACTOR_TAPS = RenderStateDataKey.create(() -> "mcu:reactor_taps");
+	/** Whoever has a rifle, a cannon or a lance in the hands, and how; null the rest of the time. */
+	public static final RenderStateDataKey<com.mcumod.client.anim.GunHold.Frame> GUN = RenderStateDataKey.create(() -> "mcu:gun");
 	/** What its right arm has become, and how far. */
 	public static final RenderStateDataKey<com.mcumod.client.anim.BodyAnim.Tool> NANO_TOOL = RenderStateDataKey.create(() -> "mcu:nano_tool");
 	/** The Mark V suitcase becoming the armour on them, or the armour the suitcase; null the rest of the time. */

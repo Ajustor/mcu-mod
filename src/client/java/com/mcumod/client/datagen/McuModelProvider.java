@@ -7,6 +7,8 @@ import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.EmptyModel;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.resources.model.sprite.Material;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import java.util.Locale;
 import java.util.ArrayList;
 import com.mcumod.phases.hela.HelaItems;
@@ -313,7 +315,8 @@ public class McuModelProvider extends FabricModelProvider {
 				Phase1Items.VIBRANIUM_INGOT, Phase1Items.REPULSOR_EMITTER, Phase1Items.SUPER_SOLDIER_SERUM, Phase1Items.GAMMA_SERUM)) {
 			items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		}
-		for (Item flat : Phase2Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		for (Item flat : Phase2Items.all()) if (flat != Phase2Items.ICER && flat != Phase2Items.GRAPPLE_GUN) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		for (Item gun : List.of(Phase2Items.ICER, Phase2Items.GRAPPLE_GUN)) flatGun(items, gun);
 		for (Item scepter : List.of(Phase2Items.LOKI_SCEPTER, Phase2Items.SCEPTER_EMPTY)) items.itemModelOutput.accept(scepter,
 				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(scepter).getPath()))); // tools/gen_scepter.py
 		items.itemModelOutput.accept(Phase2Items.INFINITY_GAUNTLET, ItemModelUtils.select(new DisplayContext(), gauntlet("infinity_gauntlet_worn", "infinity_gauntlet_worn_"),
@@ -371,6 +374,37 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Item piece : Phase1Items.allSuitPieces()) {
 			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);
 		}
+	}
+
+	/** A pistol drawn from the side, its muzzle to the right: in a hand it is turned to point ahead, and made as thick as it should be. The game mirrors what it is given for the left hand. */
+	private static void flatGun(ItemModelGenerators items, Item gun) {
+		JsonObject model = new JsonObject(), textures = new JsonObject(), display = new JsonObject();
+		String path = "item/" + BuiltInRegistries.ITEM.getKey(gun).getPath();
+		textures.addProperty("layer0", McuMod.id(path).toString());
+		for (boolean right : new boolean[]{true, false}) {
+			String hand = right ? "_righthand" : "_lefthand";
+			display.add("thirdperson" + hand, held(right, 0f, 0f, -0.5f));
+			display.add("firstperson" + hand, held(right, 1f, 4.2f, 0.2f));
+		}
+		model.addProperty("parent", "minecraft:item/generated");
+		model.add("textures", textures);
+		model.add("display", display);
+		items.modelOutput.accept(McuMod.id(path), () -> model);
+		items.itemModelOutput.accept(gun, ItemModelUtils.plainModel(McuMod.id(path)));
+	}
+
+	private static JsonObject held(boolean right, float x, float y, float z) {
+		JsonObject one = new JsonObject();
+		one.add("rotation", numbers(0f, right ? 90f : -90f, 0f));
+		one.add("translation", numbers(x, y, z));
+		one.add("scale", numbers(0.42f, 0.42f, 1.3f));
+		return one;
+	}
+
+	private static JsonArray numbers(float... all) {
+		JsonArray array = new JsonArray();
+		for (float one : all) array.add(one);
+		return array;
 	}
 
 	/** The glove, and each gem it holds: flags of the custom model data, in the order of the stones (tools/gen_gauntlet.py). */

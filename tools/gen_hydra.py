@@ -170,25 +170,24 @@ def gun_textures():
     write_png(TEX / "item" / "gun_glow.png", 16, 16, lambda x, y: shade(rgba(GLOW), 1.15 if 4 < y < 11 else 0.95))
 
 
-def model(boxes, scale, hold):
-    """Barrel towards the north. boxes: (x1, y1, z1, x2, y2, z2, texture)."""
+def model(boxes, scale, grip, seen):
+    """Barrel towards the north. boxes: (x1, y1, z1, x2, y2, z2, texture). grip: moved by that, its handle is in the closed hand; seen: the same in one's own eyes."""
     elements = []
     for *b, tex in boxes:
         e = box(*b, six((0, 0, 16, 16), f"#{tex}"))
         if tex == "glow":
             e["light_emission"] = 15
         elements.append(e)
-    x, y, z = hold
     return {"textures": {"particle": "mcu:item/gun_steel", **{k: f"mcu:item/gun_{k}" for k in ("steel", "dark", "grip", "silver", "glow")}},
             "elements": elements,
-            "display": {"thirdperson_righthand": t([0, 0, 0], [x, y, z], scale), "thirdperson_lefthand": t([0, 0, 0], [x, y, z], scale),
-                        "firstperson_righthand": t([0, 0, 0], [x + 1, y + 2, z], scale), "firstperson_lefthand": t([0, 0, 0], [x + 1, y + 2, z], scale),
+            "display": {"thirdperson_righthand": t([0, 0, 0], grip, scale), "thirdperson_lefthand": t([0, 0, 0], grip, scale),
+                        "firstperson_righthand": t([0, 0, 0], seen, scale), "firstperson_lefthand": t([0, 0, 0], seen, scale),
                         "gui": t([20, 130, 0], [0, 0, 0], scale * 0.95 if len(boxes) > 7 else scale * 1.3), "ground": t([0, 0, 0], [0, 2, 0], scale * 0.6),
                         "fixed": t([0, 90, 0], [0, 0, 0], scale)}}
 
 
 def guns():
-    # A grip at z 9..11, where the hand is.
+    # A grip at z 9..11: once in the hand, what is above it lies on the fist (see GunHold.FIST).
     pistol = [(7, 4, 9, 9, 8, 11, "grip"), (6.75, 8, 4, 9.25, 10, 11.5, "steel"), (7.25, 8.25, 1, 8.75, 9.75, 4, "dark"), (7.25, 10, 6, 8.75, 11, 9, "glow"), (7.5, 6.5, 7, 8.5, 7, 9, "dark")]
     skull_gun = [(7, 3.5, 9, 9, 8, 11.5, "grip"), (6.5, 8, 4, 9.5, 11, 12, "silver"), (7, 8.5, -1, 9, 10.5, 4, "dark"), (6.4, 9, 5, 9.6, 10, 9, "glow"), (7, 11, 7, 9, 12, 11, "silver"),
                  (6.75, 8.25, -1.5, 9.25, 10.75, -0.5, "silver"), (7.5, 6.5, 7, 8.5, 7, 9, "dark")]
@@ -197,9 +196,9 @@ def guns():
              (7, 5.5, -1, 9, 8, 2, "steel"), (7.5, 10.5, 4, 8.5, 12, 9, "dark"), (6.9, 7.6, -9, 9.1, 9.9, -7, "steel")]
     cannon = [(7, 3, 9, 9, 7, 11, "grip"), (5, 7, 0, 11, 12, 14, "steel"), (5.5, 7.5, -9, 10.5, 11.5, 0, "dark"), (4.8, 8.5, 2, 11.2, 10.5, 11, "glow"), (4.9, 6.9, -11, 11.1, 12.1, -8, "steel"),
               (6, 8, -11.2, 10, 11, -10.9, "glow"), (6, 7, 14, 10, 11, 18, "dark"), (7, 4, -4, 9, 7.5, -2, "grip"), (6, 12, 3, 10, 13.5, 9, "dark")]
-    for name, boxes, scale, hold in (("hydra_pistol", pistol, 0.62, (0, 2.2, 1)), ("red_skull_pistol", skull_gun, 0.66, (0, 2.2, 1)), ("shield_pistol", shield, 0.6, (0, 2.2, 1)),
-                                     ("hydra_rifle", rifle, 0.72, (0, 2.6, 1)), ("hydra_cannon", cannon, 0.78, (0, 2.8, 1))):
-        dump(ASSETS / "models" / "item" / f"{name}.json", model(boxes, scale, hold))
+    for name, boxes, scale, grip, seen in (("hydra_pistol", pistol, 0.62, [0, 0, 0.3], [1, 4.2, 1]), ("red_skull_pistol", skull_gun, 0.66, [0, 0, 0], [1, 4.2, 1]), ("shield_pistol", shield, 0.6, [0, 0, 0.3], [1, 4.2, 1]),
+                                           ("hydra_rifle", rifle, 0.72, [0, 0.35, 0], [1, 4.6, 1]), ("hydra_cannon", cannon, 0.78, [0, 0.8, 0], [1, 4.8, 1])):
+        dump(ASSETS / "models" / "item" / f"{name}.json", model(boxes, scale, grip, seen))
 
 
 def icons():

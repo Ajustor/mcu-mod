@@ -65,7 +65,7 @@ class GunScenes extends HeroScenes {
 					new Man(InvasionEntities.CHITAURI_LANCER, InvasionItems.CHITAURI_LANCE)));
 
 	private final List<ServerPlayer> wide = new ArrayList<>(), slim = new ArrayList<>();
-	private int number;
+	private int number, shots, strays;
 
 	GunScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -82,6 +82,7 @@ class GunScenes extends HeroScenes {
 		if (part == null || part.isEmpty() || part.equals("players")) players();
 		if (part == null || part.isEmpty() || part.equals("soldiers")) soldiers();
 		if (part == null || part.isEmpty() || part.equals("own")) own();
+		if (shots + strays > 0) check(shots + " shots left from the hand that has the gun, " + strays + " did not", strays == 0);
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 
@@ -141,6 +142,10 @@ class GunScenes extends HeroScenes {
 	private void fire(List<ServerPlayer> crew, List<Item> rack, boolean seen) {
 		sp.getServer().runOnServer(s -> {
 			for (int i = 0; i < rack.size(); i++) if (rack.get(i) instanceof EnergyWeaponItem gun) gun.use(crew.get(i).level(), crew.get(i), InteractionHand.MAIN_HAND);
+			for (Entity bolt : s.overworld().getEntities(StoryEntities.ENERGY_BOLT, e -> e.tickCount == 0)) {
+				ServerPlayer by = crew.stream().min(java.util.Comparator.comparingDouble(bolt::distanceToSqr)).orElseThrow();
+				leaves(by.position(), by.getYRot(), by.getMainArm(), bolt.position());
+			}
 			if (!seen) s.overworld().getEntities(StoryEntities.ENERGY_BOLT, e -> true).forEach(Entity::discard);
 		});
 		List<UUID> ids = crew.stream().map(Entity::getUUID).toList();
@@ -151,6 +156,13 @@ class GunScenes extends HeroScenes {
 				if (one != null) BodyAnim.cast(one, power);
 			}
 		});
+	}
+
+	/** What is shot leaves from the side of the arm that has the gun. */
+	private void leaves(Vec3 feet, float yaw, HumanoidArm arm, Vec3 from) {
+		double a = Math.toRadians(yaw), right = -(from.x - feet.x) * Math.cos(a) - (from.z - feet.z) * Math.sin(a);
+		if (arm == HumanoidArm.RIGHT ? right > 0.1 : right < -0.1) shots++;
+		else strays++;
 	}
 
 	private void aimed(List<ServerPlayer> crew, List<Item> rack, float yaw, float pitch, String name) {
@@ -248,8 +260,9 @@ class GunScenes extends HeroScenes {
 				one.setYBodyRot(yaw);
 				one.setYHeadRot(yaw);
 				p.level().addFreshEntity(one);
-				one.act(action);
+				one.act(action == Trooper.AIM && men.get(i).type == StoryEntities.HYDRA_HEAVY ? Trooper.CHARGE : action);
 				all.add(one);
+				leaves(one.position(), yaw, one.getMainArm(), one.muzzle());
 			}
 		});
 		if (action == Trooper.NONE && ticks < 0) {
