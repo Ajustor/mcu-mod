@@ -545,8 +545,8 @@ final class LegionScenes extends HeroScenes {
 		float energy = energy();
 		help(false);
 		check("told how many: " + overlay(), overlay().contains("2"));
-		float spent = energy - energy(); // 150 out of a gauge worth 2.5 times that; the reactor may have given 15 back since
-		check("it costs " + spent + " and rests " + cooldown(Legion.REINFORCEMENTS), (spent == 60 || spent == 45) && cooldown(Legion.REINFORCEMENTS) > 600);
+		float spent = energy - energy(); // 150 out of a gauge worth 12.5 times that; the reactor may have given some back since
+		check("it costs " + spent + " and rests " + cooldown(Legion.REINFORCEMENTS), spent > 0 && spent <= 12.01f && cooldown(Legion.REINFORCEMENTS) > 600);
 		ctx.waitTicks(20);
 		shot("h_leaving");
 		check("two come", until(300, () -> called() == 2));

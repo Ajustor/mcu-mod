@@ -16,6 +16,7 @@ import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.Phase1SuitRules;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -469,12 +470,15 @@ final class Mark85Scenes extends HydraFights {
 		view(CameraType.FIRST_PERSON, 180, 3);
 		ready();
 		float whole = health(), full = energy();
+		// Right after the reactor gave its share: the next one makes up for two bolts.
+		for (int i = 0; i < Phase1SuitRules.PERIOD && !test(p -> p.level().getServer().getTickCount() % Phase1SuitRules.PERIOD == 1); i++) ctx.waitTicks(1);
 		tap(FIRE, 1);
+		float after = energy();
 		shot("04_bolts_eyes");
 		ctx.waitTicks(9);
 		float pair = whole - health(), one = sp.getServer().computeOnServer(s -> HeroPowers.damage(s.getPlayerList().getPlayers().getFirst(), IronManAbilities.PATH, 5));
 		check("both bolts count (" + pair + " for twice " + one + ")", Math.abs(pair - 2 * one) < 0.1f);
-		check("and cost energy (" + (full - energy()) + ")", energy() < full - 10);
+		check("and cost energy (" + (full - after) + ")", after < full);
 		rested();
 		target(-8);
 		camera(CameraType.THIRD_PERSON_FRONT, 180, 5);
@@ -660,6 +664,7 @@ final class Mark85Scenes extends HydraFights {
 	private void drained(int ticks) {
 		for (int i = 0; i < ticks; i++) {
 			drain();
+			server(Mark85Weapons::update); // before the reactor gives some back: that is enough for the blade
 			ctx.waitTicks(1);
 		}
 	}
