@@ -425,7 +425,7 @@ final class DuoScenes {
 			check("and gives Steve away", until(40, () -> !hidden(STEVE)));
 		} else {
 			await("tony_waits");
-			arrived();
+			aims();
 			tap(Reserve.key(ctx, ActionSlot.SLOT_6));
 			await("tony_blind");
 			pause(5);
@@ -1076,7 +1076,7 @@ final class DuoScenes {
 					ctx.getInput().releaseKey(Keys.SECONDARY);
 				} else {
 					await("tony_guards");
-					pause(10);
+					aims();
 					check("the shield is seen", until(60, () -> tool() == 1));
 					shot("n_shield");
 					ctx.getInput().pressKey(Keys.ATTACK);
@@ -1177,7 +1177,7 @@ final class DuoScenes {
 			check("still standing (" + health() + ")", health() > 8);
 			signal("legs_felt", "");
 			await("tony_parries");
-			pause(10);
+			aims();
 			shot("s_guard");
 			ctx.getInput().pressKey(Keys.ATTACK);
 			pause(8);
@@ -1274,6 +1274,7 @@ final class DuoScenes {
 			signal("tony_punched", "");
 		} else {
 			await("tony_glows");
+			aims();
 			check("the shield is seen", until(20, () -> ctx.computeOnClient(mc -> com.mcumod.core.energy.EnergyShields.up(other(mc)))));
 			shot("e_shield");
 			ctx.getInput().pressKey(Keys.ATTACK);
@@ -3374,7 +3375,7 @@ final class DuoScenes {
 				if (at == null) break;
 				place(TONY, "minecraft:overworld", at.x + " " + above(at.y) + " " + (at.z + 2) + " 180 15");
 				pause(14);
-				arrived();
+				aims();
 				tap(Keys.ATTACK);
 			}
 			check("beaten, Steve drops it", until(60, () -> !carries(false)) && errandIs("retrieve.again"));
@@ -3631,8 +3632,8 @@ final class DuoScenes {
 			place(STEVE, "minecraft:overworld", "1600.5 -60 0.5 0 0");
 		}
 		pause(30);
-		arrived();
-		if (host) until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == other(mc))); // the other one may be seen there later than the server knows it
+		if (host) aims();
+		else arrived();
 		pendingHealth = health();
 		meet(name + "_ready");
 		if (host) tap(Keys.ATTACK);
@@ -7664,6 +7665,12 @@ final class DuoScenes {
 		boolean there = read(report).trim().equals("yes");
 		if (!there) McuMod.LOGGER.info("[check] note: the server still does not know that {} is there, or on the ground", host ? TONY : STEVE);
 		return there;
+	}
+
+	/** Before a blow at the other one: the server knows where one is, and they are seen right in front, which on a slow line comes later than the server knows it. */
+	private void aims() {
+		arrived();
+		if (!until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == other(mc)))) McuMod.LOGGER.info("[check] note: {} does not aim at the other one", host ? TONY : STEVE);
 	}
 
 	/** Tony is put there by the server, and his own game has heard of it. */
