@@ -1,6 +1,6 @@
 # 04 — Reprise du projet
 
-État au 31 décembre 2026, version **1.11.3** publiée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
+État au 31 décembre 2026, version **1.11.4** publiée (la 1.0.0, même contenu que l’alpha.20, est la première release publique ; le mod s’appelle désormais « MCU », fichier `mcu-<version>.jar`, identifiant `mcu` inchangé). À lire en premier pour reprendre ; à tenir à jour à chaque version.
 
 - Ce que contient le mod : [`README.md`](../README.md)
 - Comment il est fait : [`02-blueprint.md`](02-blueprint.md) (§8 bis : Phase 3, §9 : scènes de test)
@@ -18,6 +18,7 @@
 | Anneau de la tour Stark, stations comme supports, JARVIS qui prépare une armure ([plan](plans/2026-12-31-anneau-armures.md) ; scènes `ring:*`, `platform:stations`, `duo:ring`) | codé (1.11.2) |
 | Réacteurs plus puissants, coups à main nue en armure (scènes `suitreactor:*`, `autonomous:*`) | codé (1.11.2) |
 | Poussée en vol (scène `flightboost`), prêter une armure en nommant un joueur (`UnderstandingTest`) | codé (1.11.3) |
+| L'espace sans vaisseau (`farer`, `farer:others`), la roue des armures (`suitwheel`), l'anneau qui sort du sol et les bras d'Octopus pour les machines (`ring:*`, `platform:*`) | codé (1.11.4) |
 | Chaîne de production : une armure entière, des coffres au support, à l'écran ou par JARVIS | fait (1.10.6, scènes `line:*`, `duo:line`) |
 | Nidavellir, forge de Mjolnir et de Stormbreaker, appel à Heimdall | fait (alpha.16) |
 | Pouvoirs incompatibles, écrans redessinés | fait (alpha.16) |
@@ -76,6 +77,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.11.1 : Morag, le monde des Elfes noirs, le dôme avec Voxy, la Mark I ([plan](plans/2026-12-31-morag-elfes-noirs.md)) | `feat/1.11.1` | Tous les essais sont verts, publiée le 31 décembre 2026. Notes : [`notes/1.11.1.md`](notes/1.11.1.md) |
 | 1.11.2 : l'anneau d'enfilage, les stations, les réacteurs, les bras d'Octopus, Immersive VFX ([plan](plans/2026-12-31-anneau-armures.md)) | `feat/anneau` | Publiée le 31 décembre 2026. Notes : [`notes/1.11.2.md`](notes/1.11.2.md) |
 | 1.11.3 : la poussée en vol, les propulseurs de la Mark 50 et de la Mark 85, les armures prêtées à la voix | `feat/1.11.3` | Publiée le 31 décembre 2026. Notes : [`notes/1.11.3.md`](notes/1.11.3.md) |
+| 1.11.4 : l'espace en armure, la roue des armures, l'anneau rangé au repos | `feat/1.11.4` | Publiée le 31 décembre 2026. Notes : [`notes/1.11.4.md`](notes/1.11.4.md) |
 
 `feat/combos` (combos d'équipe) puis `feat/pouvoirs` (Docteur Octopus, Loki, sérum de Crâne Rouge) sont réunies dans `feat/1.11.0` avant la publication : rien n'est publié séparément. Toutes touchent les textes, `list.txt`, `paths.txt` et `DuoScenes` : à chaque réunion, régénérer (`./gradlew runDatagen`) et rejouer `sides`, `contracts:rival` et `duo:rivals`.
 
