@@ -131,9 +131,17 @@ class GunScenes extends HeroScenes {
 		});
 	}
 
-	private void fire(List<ServerPlayer> crew, List<Item> rack) {
+	/** The body follows the head by itself, but not all the way: for each of them to be seen from the same side. */
+	private void face(List<ServerPlayer> crew, float yaw) {
+		List<UUID> ids = crew.stream().map(Entity::getUUID).toList();
+		ctx.runOnClient(mc -> ids.stream().map(mc.level::getPlayerByUUID).forEach(one -> one.yBodyRot = one.yBodyRotO = yaw));
+	}
+
+	/** @param seen whether what they shoot is left to fly */
+	private void fire(List<ServerPlayer> crew, List<Item> rack, boolean seen) {
 		sp.getServer().runOnServer(s -> {
 			for (int i = 0; i < rack.size(); i++) if (rack.get(i) instanceof EnergyWeaponItem gun) gun.use(crew.get(i).level(), crew.get(i), InteractionHand.MAIN_HAND);
+			if (!seen) s.overworld().getEntities(StoryEntities.ENERGY_BOLT, e -> true).forEach(Entity::discard);
 		});
 		List<UUID> ids = crew.stream().map(Entity::getUUID).toList();
 		ctx.runOnClient(mc -> {
@@ -146,11 +154,16 @@ class GunScenes extends HeroScenes {
 	}
 
 	private void aimed(List<ServerPlayer> crew, List<Item> rack, float yaw, float pitch, String name) {
+		aimed(crew, rack, yaw, pitch, false, name);
+	}
+
+	private void aimed(List<ServerPlayer> crew, List<Item> rack, float yaw, float pitch, boolean seen, String name) {
 		place(crew, yaw, pitch);
 		ctx.waitTicks(24); // whatever they did before is over
-		fire(crew, rack);
+		face(crew, yaw);
+		fire(crew, rack, false);
 		ctx.waitTicks(6);
-		fire(crew, rack);
+		if (seen) fire(crew, rack, true);
 		ctx.waitTicks(1);
 		picture(name);
 		sp.getServer().runOnServer(s -> s.overworld().getEntities(StoryEntities.ENERGY_BOLT, e -> true).forEach(Entity::discard));
@@ -158,7 +171,7 @@ class GunScenes extends HeroScenes {
 
 	private void players() {
 		recruit();
-		look(5.2);
+		look(5.5);
 		for (int r = 0; r < RACKS.size(); r++) for (List<ServerPlayer> crew : List.of(wide, slim)) {
 			List<Item> rack = RACKS.get(r);
 			String who = (r == 0 ? "small_" : "long_") + (crew == wide ? "wide_right_" : "slim_left_");
@@ -167,7 +180,9 @@ class GunScenes extends HeroScenes {
 			});
 			AROUND.forEach((from, yaw) -> {
 				place(crew, yaw, 0);
-				ctx.waitTicks(12);
+				ctx.waitTicks(8);
+				face(crew, yaw);
+				ctx.waitTicks(4);
 				picture(who + "rest_" + from);
 			});
 			for (float yaw : new float[]{-90, 40}) {
@@ -185,6 +200,8 @@ class GunScenes extends HeroScenes {
 				picture(who + "walking_" + (int) yaw);
 			}
 			AROUND.forEach((from, yaw) -> aimed(crew, rack, yaw, 0, who + "aiming_" + from));
+			aimed(crew, rack, 180, 0, true, who + "shooting_5_back");
+			aimed(crew, rack, 40, 0, true, who + "shooting_2_three_quarters");
 			aimed(crew, rack, 90, -40, who + "aiming_up");
 			aimed(crew, rack, 90, 40, who + "aiming_down");
 			sp.getServer().runOnServer(s -> crew.forEach(one -> one.setShiftKeyDown(true)));
@@ -194,13 +211,21 @@ class GunScenes extends HeroScenes {
 			sp.getServer().runOnServer(s -> crew.forEach(one -> dress(one, suit)));
 			ctx.waitTicks(40);
 			place(crew, 40, 0);
-			ctx.waitTicks(24);
+			ctx.waitTicks(20);
+			face(crew, 40);
+			ctx.waitTicks(4);
 			picture(who + "suit_rest");
 			aimed(crew, rack, 40, 0, who + "suit_aiming");
 			sp.getServer().runOnServer(s -> crew.forEach(this::reset));
 			ctx.waitTicks(30);
 		}
-		place(List.of(), 0, 0);
+		sp.getServer().runOnServer(s -> {
+			List<ServerPlayer> all = new ArrayList<>(wide);
+			all.addAll(slim);
+			wide.clear();
+			slim.clear();
+			all.forEach(s.getPlayerList()::remove);
+		});
 		FixedCamera.leave(ctx);
 	}
 
@@ -242,7 +267,7 @@ class GunScenes extends HeroScenes {
 	}
 
 	private void soldiers() {
-		look(5.2);
+		look(5.5);
 		String[] names = {"hydra", "shield", "long"};
 		for (int i = 0; i < SQUADS.size(); i++) {
 			List<Man> men = SQUADS.get(i);
