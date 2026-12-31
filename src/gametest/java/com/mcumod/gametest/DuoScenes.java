@@ -6794,8 +6794,46 @@ final class DuoScenes {
 			await("boosted");
 			signal("boost_seen", "");
 		}
+		boostNanites();
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The same with the Mark 85, whose boots and back change: whoever looks on has to see it too. */
+	private void boostNanites() {
+		meet("nanites");
+		if (host) {
+			server("boost nanites");
+			place(TONY, "minecraft:overworld", "60.5 -45 40.5 180 0");
+			pause(30);
+			signal("nanites_ready", "");
+			for (int i = 0; i < 4 && !ctx.computeOnClient(mc -> mc.player.getAbilities().flying); i++) {
+				pause(12);
+				tap(Keys.JUMP);
+				pause(2);
+				tap(Keys.JUMP);
+				pause(3);
+			}
+			ctx.getInput().holdKey(options -> options.keyUp);
+			ctx.getInput().holdKey(options -> options.keySprint);
+			check("his boots are one thruster", until(100, () -> ctx.computeOnClient(mc -> com.mcumod.client.anim.BodyAnim.jets(mc.player, 1f)) == 1f));
+			await("nanites_seen");
+			ctx.getInput().releaseKey(options -> options.keySprint);
+			ctx.getInput().releaseKey(options -> options.keyUp);
+		} else {
+			await("nanites_ready");
+			float[] seen = {0, 0};
+			check("Steve sees the boots of the Mark 85 become one thruster, and its back too", until(400, () -> {
+				ctx.runOnClient(mc -> {
+					Player tony = other(mc);
+					if (tony == null) return;
+					seen[0] = Math.max(seen[0], com.mcumod.client.anim.BodyAnim.jets(tony, 1f));
+					seen[1] = Math.max(seen[1], com.mcumod.client.anim.BodyAnim.thrusters(tony, 1f));
+				});
+				return seen[0] == 1 && seen[1] == 1;
+			}));
+			signal("nanites_seen", "");
+		}
 	}
 
 	/** Tony walks through the ring, seen by Steve who is in his way: it stops with him, for both. Then he leaves the game in the middle of it, and comes back. */
