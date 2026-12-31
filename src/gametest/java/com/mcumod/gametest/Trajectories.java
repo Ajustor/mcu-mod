@@ -38,7 +38,7 @@ final class Trajectories {
 	/** Blocks a tick, and how much of that may change within one: a little more than what the paths are tested for. */
 	private static final double SPEED = 3.6, PULL = 1.3;
 	/** Degrees a tick around itself, twice what it takes to go half round on the way. */
-	private static final float TURN = 30;
+	private static final float TURN = 16;
 
 	private static volatile List<BlockPos> stations = List.of();
 	private static boolean registered, on;
@@ -140,6 +140,7 @@ final class Trajectories {
 				// A body or a suit that stands turns as it likes.
 				float turn = one.by.equals("flying") || "flying".equals(WHO.get(part)) ? Math.abs(Mth.wrapDegrees(one.yaw - YAW.get(part))) : 0;
 				turned = Math.max(turned, turn);
+				if (part == SuitPart.HELMET) for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SuitSentry suit) com.mcumod.McuMod.LOGGER.info("HEAD {} {} body {} head {} y {} turn {}", time, suit.mode(), suit.yBodyRot, suit.yHeadRot, suit.getYRot(), turn);
 				if (turn > TURN) wrong("%s snaps round by %.0f degrees, from %s to %s".formatted(part, turn, WHO.get(part), one.by));
 				if (one.by.equals("flying") && speed > 0.02) LEFT.putIfAbsent(part, time);
 				if (!one.by.equals("flying") && "flying".equals(WHO.get(part))) THERE.put(part, time);
