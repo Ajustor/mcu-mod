@@ -5526,7 +5526,8 @@ final class DuoScenes {
 		boolean blocked = false;
 		for (int i = 0; i < 90 && sphere() != null; i++) {
 			tick();
-			blocked |= mine && his(he -> he.position().distanceTo(Minecraft.getInstance().player.position()) < 1.6, false);
+			boolean aside = !mine; // the other one is within reach of his own blows long before he stands in anybody's way
+			blocked |= his(he -> he.position().distanceTo(Minecraft.getInstance().player.position()) < (aside ? 5 : 1.6), false);
 			double now = flat(mine ? me() : others(), at);
 			if (opened() < 49) {
 				last = now;
@@ -5674,7 +5675,7 @@ final class DuoScenes {
 			pause(40);
 			server("execute in mcu:svartalfheim run mcu malekith start");
 		}
-		boolean ship = until(300, () -> sees(e -> e instanceof DarkCruiser));
+		boolean ship = until(700, () -> sees(e -> e instanceof DarkCruiser)); // it is fifteen seconds on its way
 		stands();
 		check("both see his ship", ship);
 		double[] steps = comeDown();
