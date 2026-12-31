@@ -86,7 +86,7 @@ public final class MoragLand {
 	/** From the way out of the temple to the ships, above the sea whatever the tide does. */
 	private static final double[][] PATH = {{37, -45}, {43, -40}, {44, -27}, {39, -12}, {36, 2}, {36, 30}, {33, 48}, {24, 63}, {13, 74}, {0, 82}};
 
-	private static double path(double x, double z) {
+	static double path(double x, double z) {
 		double best = 99;
 		if (x < -8 || x > 56 || z < -58 || z > 94) return best;
 		for (int i = 0; i + 1 < PATH.length; i++) {
