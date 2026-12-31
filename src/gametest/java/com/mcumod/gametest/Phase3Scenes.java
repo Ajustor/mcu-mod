@@ -1090,7 +1090,8 @@ final class Phase3Scenes extends HeroScenes {
 
 	/** Somebody whose line is slow: his game hears of the leap half a second after the server, and tells of all of it at once. */
 	private void latePounce() {
-		target(-6);
+		clearTargets();
+		golem(65.5, -6); // not where the first one leapt: he would be the prey
 		float hp = health();
 		String cast = sp.getServer().computeOnServer(s -> {
 			ServerPlayer other = Doll.join(s);
@@ -1098,7 +1099,7 @@ final class Phase3Scenes extends HeroScenes {
 			maxOut(other, PantherAbilities.PATH);
 			dress(other, Phase3Suits.BLACK_PANTHER);
 			fill(other);
-			other.teleportTo(other.level(), 60.5, y, 0.5, java.util.Set.of(), 180, 0, false);
+			other.teleportTo(other.level(), 65.5, y, 0.5, java.util.Set.of(), 180, 0, false);
 			other.setOnGround(true);
 			return com.mcumod.core.McuCore.PIPELINE.cast(PantherAbilities.POUNCE, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1)).toString();
 		});
