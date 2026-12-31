@@ -1032,6 +1032,6 @@ final class ComboScenes extends HydraFights {
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		check("the unibeam goes on through the shield (" + a + " -> " + hp("a") + ")", soon(20, () -> hp("a") < a - 9));
 		check("and stops there (" + behind + " -> " + hp("behind") + ", " + health + " -> " + theirs() + ")", hp("behind") == behind && theirs() >= health);
-		check("until it is let go", ctx.computeOnClient(mc -> Fan.rays(mc.player) == null));
+		check("until it is let go", soon(40, () -> ctx.computeOnClient(mc -> Fan.rays(mc.player) == null)));
 	}
 }

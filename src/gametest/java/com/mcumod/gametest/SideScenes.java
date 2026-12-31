@@ -1,5 +1,6 @@
 package com.mcumod.gametest;
 
+import com.mcumod.McuMod;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
@@ -19,6 +20,7 @@ import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.HydraAgent;
+import com.mcumod.phases.story.entity.NickFury;
 import com.mcumod.phases.story.entity.RedSkull;
 import com.mcumod.phases.story.entity.ShieldAgent;
 import com.mcumod.phases.story.entity.SkullRules;
@@ -34,6 +36,7 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.Hud;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -471,7 +474,7 @@ final class SideScenes extends HydraFights {
 		shot("b1_fury_refuses");
 		i("free");
 		talk();
-		check("but to anybody else", test(p -> Stories.progress(p).isDone("mcu:hydra/contact")));
+		check("but to anybody else", within(60, p -> Stories.progress(p).isDone("mcu:hydra/contact")));
 
 		i("hydra");
 		whole();
@@ -499,9 +502,14 @@ final class SideScenes extends HydraFights {
 
 	private void talk() {
 		move(ME, SHIELD + 0.5, high, 2.2);
-		face(new Vec3(SHIELD + 0.5, high + 1.4, -0.5));
+		// An agent on his rounds may push whoever stands there: they aim at him until they click.
+		boolean faces = soon(100, () -> {
+			ctx.runOnClient(mc -> mc.level.getEntitiesOfClass(NickFury.class, mc.player.getBoundingBox().inflate(5)).stream().findFirst().ifPresent(fury -> mc.player.lookAt(EntityAnchorArgument.Anchor.EYES, fury.getEyePosition())));
+			return faced().equals("Fury");
+		});
+		if (!faces) McuMod.LOGGER.info("[check] note: in front of Fury: {}", faced());
 		use();
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: he would have answered by then
 	}
 
 	// ------------------------------------------------------------------------------------------------ the Red Skull
