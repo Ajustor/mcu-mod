@@ -2358,7 +2358,6 @@
   "screen.mcu.suit_parts": "Mark XLII",
   "screen.mcu.suit_parts_hint": "Click or 1-8: call a part, or send it off",
   "screen.mcu.suit_parts_other": "Click or 1-8: a part. Tab: the other suit",
-  "screen.mcu.without_key": "No key",
   "settings.mcu.assistant": "Assistant",
   "settings.mcu.heard": "Heard: %s",
   "settings.mcu.language": "Mod language",

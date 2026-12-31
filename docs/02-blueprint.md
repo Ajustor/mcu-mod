@@ -263,7 +263,7 @@ donne de l'expérience ; un niveau = un point à dépenser dans l'écran **K**. 
 - *Réclamées* (`claim`) : une touche que l'arme retrouve d'un instant à l'autre (marteau, bouclier, pistolet, outils d'agent) n'est jamais remplie entre-temps.
 - *Accroupi* (`registerCrouched`) : la seconde capacité suit la première, quelle que soit sa touche.
 - *À tour de rôle* (`takeTurns`) : gadgets et armes en nanites ; la touche donnée à l'une fait celle qui est choisie.
-- *Choix du joueur* : il passe devant s'il peut servir ou si l'équipement l'offre ; dans une armure qui ne l'a pas, la touche retombe sur ce qu'elle offre. Ce qui reste (`withoutKey`) est montré dans l'écran K, « Sans touche ».
+- *Choix du joueur* : il passe devant s'il peut servir ou si l'équipement l'offre ; dans une armure qui ne l'a pas, la touche retombe sur ce qu'elle offre. Ce qui reste (`withoutKey`) se prend dans l'arbre de l'écran K ; ce qu'aucun arbre ne contient attend à droite du panneau.
 - *Anciennes parties* (`FiveKeys`, `KeyAssignment.moveFromReserve`) : ce qui était sur les places 6 à 8 va une fois sur une touche libre qui ne cache rien ; sinon il est retiré et le joueur en est prévenu à la connexion, une fois.
 
 Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre que les voies possédées (aucune : « simple humain »), et les capacités d'une voie perdue ne répondent plus. Commandes d'opérateur : `/mcu path <voie>` (avec son équipement), `/mcu renounce <voie> [joueur]` (mêmes refus que l'écran), `/mcu xp <voie> <quantité>`, `/mcu config starting_power <valeur>`, `/mcu config all_starting_powers <true|false>`.

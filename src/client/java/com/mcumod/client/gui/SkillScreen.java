@@ -19,7 +19,6 @@ import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
@@ -61,9 +60,7 @@ public class SkillScreen extends Screen {
 	private static final int TAB = 24;
 	private static final int SLOT = 24;
 	/** Between the keys and what has none, the rule in the middle. */
-	private static final int ASIDE = 9;
 	/** Between two of these. */
-	private static final int BESIDE = 4;
 
 	private static String lastPath;
 	/** Skill last clicked, and where the map was left, by path. As long as the game runs. */
@@ -244,7 +241,7 @@ public class SkillScreen extends Screen {
 	}
 
 	private int slotX(ActionSlot slot) {
-		return keysX(Math.min(spare().size(), beside())) + slot.ordinal() * (SLOT + slotGap());
+		return keysX() + slot.ordinal() * (SLOT + slotGap());
 	}
 
 	private int slotGap() {
@@ -255,21 +252,14 @@ public class SkillScreen extends Screen {
 		return ActionSlot.keys().size() * (SLOT + slotGap()) - slotGap();
 	}
 
-	/** The keys, and what is beside them, in the middle, or as near to it as the button on their left lets them. */
-	private int keysX(int beside) {
-		int total = keysWidth() + (beside == 0 ? 0 : 2 * ASIDE + beside * (NODE + BESIDE) - BESIDE);
-		return Math.max(left() + footerX(), (width - total) / 2);
+	/** In the middle, or as near to it as the button on their left lets them. */
+	private int keysX() {
+		return Math.max(left() + footerX(), (width - keysWidth()) / 2);
 	}
 
 	/** Where the keys may begin, from the edge of the sheet. */
 	private int footerX() {
 		return path == null ? 8 : 10 + font.width(renounceLabel()) + 8;
-	}
-
-	/** How many of those without a key there is room for beside the keys: none where what is written under them has none. */
-	private int beside() {
-		int room = panelWidth() - 8 - footerX() - keysWidth() - 2 * ASIDE;
-		return room + ASIDE < 5 + font.width(Component.translatable("screen.mcu.without_key")) ? 0 : Math.min(6, (room + BESIDE) / (NODE + BESIDE));
 	}
 
 	private int slotY() {
@@ -346,7 +336,7 @@ public class SkillScreen extends Screen {
 		return new int[]{foldX() + 8 + textWidth() / 2, learnY() + 8};
 	}
 
-	/** On no key: there are not enough of them, or the player's choices pushed it aside. First what is in no skill tree to be taken from. */
+	/** On no key, and in no tree of theirs to be taken from: what a suit or an item offers besides. */
 	private List<AbilityId> spare() {
 		if (spare == null) spare = findSpare();
 		return spare;
@@ -357,35 +347,34 @@ public class SkillScreen extends Screen {
 		if (player == null || !hasSlots()) return List.of();
 		PlayerCaster caster = new PlayerCaster(player);
 		Set<AbilityId> spare = McuCore.INPUT_ROUTER.withoutKey(caster);
-		for (AbilityId offered : McuCore.INPUT_ROUTER.offers(caster)) if (SkillTree.forAbility(offered) == null) spare.add(offered);
+		spare.addAll(McuCore.INPUT_ROUTER.offers(caster));
+		spare.removeIf(ability -> SkillTree.forAbility(ability) instanceof SkillNode node && canAssign(node)); // taken from the tree
 		for (ActionSlot slot : ActionSlot.keys()) {
 			carried(player, slot).ifPresent(spare::remove);
 			now(player, slot).ifPresent(spare::remove); // on that key until what was put there wakes up
 		}
-		int out = Math.max(0, (panelHeight() - 53) / (NODE + 5));
-		return spare.stream().sorted(Comparator.comparing(ability -> SkillTree.forAbility(ability) != null)).limit(beside() + out).toList();
+		return spare.stream().limit(Math.max(0, (panelHeight() - 53) / (NODE + 5))).toList();
 	}
 
-	private int spareX(int index) {
-		int beside = beside();
-		return index >= beside ? left() + panelWidth() + 3 : keysX(Math.min(spare().size(), beside)) + keysWidth() + 2 * ASIDE + index * (NODE + BESIDE);
+	/** Outside the sheet, across from the tabs. */
+	private int spareX() {
+		return left() + panelWidth() + 3;
 	}
 
 	private int spareY(int index) {
-		int beside = beside();
-		return index >= beside ? top() + 53 + (index - beside) * (NODE + 5) : slotY() + (SLOT - NODE) / 2;
+		return top() + 53 + index * (NODE + 5);
 	}
 
 	/** Middle of what is offered and on no key, on the screen; null if it is not there. */
 	public int[] centreOfSpare(String ability) {
 		List<AbilityId> spare = spare();
-		for (int i = 0; i < spare.size(); i++) if (spare.get(i).path().equals(ability)) return new int[]{spareX(i) + NODE / 2, spareY(i) + NODE / 2};
+		for (int i = 0; i < spare.size(); i++) if (spare.get(i).path().equals(ability)) return new int[]{spareX() + NODE / 2, spareY(i) + NODE / 2};
 		return null;
 	}
 
 	private AbilityId spareAt(double mx, double my) {
 		List<AbilityId> spare = spare();
-		for (int i = 0; i < spare.size(); i++) if (inside(mx, my, spareX(i), spareY(i), NODE, NODE)) return spare.get(i);
+		for (int i = 0; i < spare.size(); i++) if (inside(mx, my, spareX(), spareY(i), NODE, NODE)) return spare.get(i);
 		return null;
 	}
 
@@ -526,19 +515,11 @@ public class SkillScreen extends Screen {
 	private void over(GuiGraphicsExtractor g, LocalPlayer player, int mouseX, int mouseY) {
 		List<AbilityId> spare = spare();
 		for (int i = 0; i < spare.size(); i++) {
-			int x = spareX(i), y = spareY(i);
+			int x = spareX(), y = spareY(i);
 			boolean pointed = spare.get(i).equals(spareAt(mouseX, mouseY));
 			Sheet.plate(g, x, y, NODE, NODE, Sheet.WELL, 4, 0);
 			dashes(g, x, y, NODE, pointed ? Sheet.WHITE : Sheet.SOFT);
 			HeroHud.icon(g, spare.get(i), x + 4, y + 4, pointed ? 0xFFFFFFFF : 0xFFB0B0B0);
-		}
-		int beside = Math.min(spare.size(), beside());
-		if (beside > 0) {
-			int rule = spareX(0) - ASIDE, last = spareX(beside - 1) + NODE;
-			g.fill(rule, slotY() - 1, rule + 1, slotY() + SLOT + 11, Sheet.EDGE);
-			Component none = Component.translatable("screen.mcu.without_key");
-			int centre = Math.min((spareX(0) + last) / 2, left() + panelWidth() - 8 - font.width(none) / 2);
-			g.centeredText(font, none, Math.max(centre, rule + 5 + font.width(none) / 2), slotY() + SLOT + 3, Sheet.SOFT);
 		}
 		AbilityId loose = spareAt(mouseX, mouseY);
 		if (loose != null && picked == null) {

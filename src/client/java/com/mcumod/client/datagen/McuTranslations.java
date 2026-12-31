@@ -285,7 +285,6 @@ final class McuTranslations {
 		add("screen.mcu.requires", "Requires: %s", "Nécessite : %s");
 		add("screen.mcu.assign_tip", "Drag it onto a key, or press the key", "Glissez-la sur une touche, ou appuyez sur la touche");
 		add("screen.mcu.no_key", "On no key: drag it onto one", "Sur aucune touche : glissez-la sur l'une d'elles");
-		add("screen.mcu.without_key", "No key", "Sans touche");
 		add("screen.mcu.slot_crouching", "Crouching: %s", "Accroupi : %s");
 		add("message.mcu.five_keys", "Powers now have five keys instead of eight. These no longer have one: %s. Press %s and drag them onto the key you want.",
 				"Les pouvoirs ont maintenant cinq touches au lieu de huit. Ceux-ci n'en ont plus : %s. Appuyez sur %s, puis glissez-les sur la touche de votre choix.");

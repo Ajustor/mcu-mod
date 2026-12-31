@@ -181,10 +181,15 @@ final class KeysScenes extends HydraFights {
 		check("and what was there is told in its turn", spare("forearm_shield"));
 		hover(s -> s.centreOfSpare("lightning_collector"));
 		tap(Keys.SLOT_5, 4);
-		check("pointed at, a key takes it", now(ActionSlot.SLOT_5).equals("lightning_collector") && spare("suit_call"));
+		check("pointed at, a key takes it", now(ActionSlot.SLOT_5).equals("lightning_collector"));
+		check("what a tree has is taken from there, and is not told twice", !spare("suit_call"));
 		shot("c_given");
 		click(s -> s.centre(ActionSlot.SLOT_5), InputConstants.MOUSE_BUTTON_RIGHT);
 		check("a right click gives the key back", until(40, () -> now(ActionSlot.SLOT_5).equals("suit_call") && spare("lightning_collector")));
+		drag(s -> s.centre("suit_call"), s -> s.centre(ActionSlot.PRIMARY));
+		check("dragged from the tree onto a key, it is there", until(40, () -> now(ActionSlot.PRIMARY).equals("suit_call")));
+		click(s -> s.centre(ActionSlot.PRIMARY), InputConstants.MOUSE_BUTTON_RIGHT);
+		check("and gives it back", until(40, () -> now(ActionSlot.SLOT_5).equals("suit_call")));
 		closed();
 		server(p -> {
 			for (var piece : com.mcumod.core.suit.SuitPiece.values()) p.getItemBySlot(com.mcumod.phases.phase1.block.ArmorGantryBlockEntity.slotOf(piece)).setDamageValue(200);
