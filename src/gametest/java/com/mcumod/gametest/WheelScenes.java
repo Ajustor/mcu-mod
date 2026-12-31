@@ -114,8 +114,7 @@ final class WheelScenes extends HeroScenes {
 		ctx.getInput().holdKey(Keys.FORWARD);
 		ctx.waitTicks(10);
 		point(Phase3Suits.MARK_85);
-		ctx.waitTicks(10);
-		check("one walks on meanwhile (" + (playerZ() - before) + ")", playerZ() < before - 2 && open());
+		check("one walks on meanwhile", until(60, () -> playerZ() < before - 2) && open());
 		check("the mouse turns no head", ctx.computeOnClient(mc -> mc.player.getYRot()) == yaw && ctx.computeOnClient(mc -> mc.player.getXRot()) == pitch);
 		check("it points at the Mark 85", pointsAt(Phase3Suits.MARK_85));
 		shot("w1_pointed");
@@ -124,14 +123,13 @@ final class WheelScenes extends HeroScenes {
 		ctx.getInput().releaseKey(Keys.FORWARD);
 		check("the wheel is gone", !open());
 		ctx.getInput().moveCursor(200, 0);
-		ctx.waitTicks(2);
-		check("and the mouse turns the head again", ctx.computeOnClient(mc -> mc.player.getYRot()) != yaw);
+		check("and the mouse turns the head again", soon(20, () -> ctx.computeOnClient(mc -> mc.player.getYRot()) != yaw));
 
 		ready();
 		ctx.getInput().holdKey(Keys.SLOT_5);
 		check("open once more", soon(40, this::open));
 		ctx.getInput().releaseKey(Keys.SLOT_5);
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: a suit that must not come has had the time to
 		check("let go of in the middle: nothing", test(p -> Suits.worn(p) == null));
 	}
 
@@ -148,7 +146,7 @@ final class WheelScenes extends HeroScenes {
 		ctx.waitTicks(2);
 		shot("w3_middle");
 		ctx.getInput().releaseKey(Keys.SLOT_5);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: a suit that must not come has had the time to
 		check("choosing calls nothing", test(p -> Suits.worn(p) == null));
 		tap(Keys.SLOT_5, 1);
 		check("a tap calls it", until(100, () -> on(Phase3Suits.MARK_50)));
