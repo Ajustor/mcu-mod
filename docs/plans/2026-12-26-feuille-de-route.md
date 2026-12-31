@@ -26,6 +26,7 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.10.8 | Les premières structures refaites : silhouette, abords, intérieur, habitants ([plan](2026-12-30-premieres-structures.md)) |
 | 1.11 | En une seule version ([plan](2026-12-30-combos-contrats-vilains.md)) : camps et contrats, de Fury ou d'HYDRA ; combos d'équipe ; Loki, Crâne Rouge en variante du super-soldat, Docteur Octopus |
 | 1.11.1 | Morag et le monde des Elfes noirs, leurs deux Pierres, le dôme avec Voxy, la Mark I au départ ([plan](2026-12-31-morag-elfes-noirs.md)) |
+| 1.11.2 | L’anneau de la tour Stark, les supports d’armure, JARVIS qui prépare l’armure où on le lui dit ([plan](2026-12-31-anneau-armures.md)) |
 | 1.12.0 | Captain America, le Faucon et le Soldat de l'hiver ([plan](2026-12-30-missions-rivaux-faucon.md)) |
 | 1.12.1 | Rivaux et missions personnelles (même plan) |
 | 1.13 | War Machine ([notes](2026-12-28-war-machine-faucon.md)), Wanda, Hawkeye, les symbiotes (sur les nanites qui se déplacent, `MovingMatter`) |
