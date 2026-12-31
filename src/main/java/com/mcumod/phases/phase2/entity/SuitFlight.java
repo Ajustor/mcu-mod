@@ -184,6 +184,11 @@ public class SuitFlight extends SuitAloft {
 
 	// ------------------------------------------------------------------------------------------------ being looked at
 
+	@Override
+	protected ItemStack piece(SuitPart part) {
+		return piece(ArmorGantryBlockEntity.slotOf(part.piece()));
+	}
+
 	public ItemStack piece(EquipmentSlot slot) {
 		for (SuitPiece piece : SuitPiece.values()) if (ArmorGantryBlockEntity.slotOf(piece) == slot) return entityData.get(PIECES.get(piece.ordinal()));
 		return ItemStack.EMPTY;
