@@ -720,7 +720,7 @@ final class DuoScenes {
 		}
 		boolean turns = until(60, () -> pull(arm)[0] > 0.9f && pullLeft(arm) == 0f);
 		if (!host) for (int i = 0; i < 3; i++) shot("m_spin_" + hand + "_" + i);
-		check("the " + hand + " arm turns the hammer while he flies on", turns);
+		check("the " + hand + " arm turns the hammer while he flies on (" + pull(arm)[0] + ", pulled by " + pullLeft(arm) + ")", turns);
 		meet("spin_end_" + hand);
 		if (host) ctx.getInput().releaseKey(options -> options.keyUse);
 		boolean pulls = until(80, () -> pullLeft(arm) > 0.9f);
