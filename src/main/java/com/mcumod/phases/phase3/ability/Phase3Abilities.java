@@ -41,6 +41,11 @@ public final class Phase3Abilities {
 		Mark45Weapons.register(McuCore.ABILITIES);
 		NanoSuit.register(McuCore.ABILITIES);
 		Mark85Weapons.register(McuCore.ABILITIES);
+		NanoGauntlet.register(McuCore.ABILITIES);
+		// Crouching, with the shield of the same forearm; the hand once made, with the stone in use, which has that key then: the same one makes and unmakes it.
+		McuCore.INPUT_ROUTER.registerCrouched(HELD_PRIORITY, (caster, slot) -> caster.handle(Player.class)
+				.filter(player -> !NanoGauntlet.chest(player).isEmpty() && slot == (NanoGauntlet.worn(player).isEmpty() ? ActionSlot.SLOT_6 : ActionSlot.UTILITY))
+				.map(player -> new AbilityProvider.Grant(NanoGauntlet.ID, AbilitySource.SUIT, 1)));
 		provide(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SECONDARY && NanoSuit.armed(player) ? NanoSuit.Weapon.of(player).id
 				: slot == ActionSlot.SLOT_7 && !NanoSuit.worn(player).isEmpty() ? NanoSuit.REPAIR : null);
 		provide(Phase1Abilities.SUIT_PRIORITY, AbilitySource.SUIT, (player, slot) -> AntAbilities.able(player) ? AntAbilities.suited(player) ? ant(player, slot) : wasp(player, slot) : null);

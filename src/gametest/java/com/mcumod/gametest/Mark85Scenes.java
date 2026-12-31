@@ -1,15 +1,18 @@
 package com.mcumod.gametest;
 
+import com.mcumod.client.gui.SuitPartsScreen;
+import com.mcumod.client.gui.SuitStonesScreen;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.energy.EnergyShields;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
-import com.mcumod.core.attachment.HeroProfile;
+import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
@@ -17,8 +20,16 @@ import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.ability.StoneAbilities;
+import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.item.SuitCarrierItem;
+import com.mcumod.phases.phase2.stone.GauntletAbilities;
+import com.mcumod.phases.phase2.stone.GauntletStones;
+import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.UniqueStones;
 import com.mcumod.phases.phase3.ability.Mark85Weapons;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
@@ -28,12 +39,14 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.Item;
@@ -54,6 +67,7 @@ final class Mark85Scenes extends HydraFights {
 
 	static void play(ClientGameTestContext ctx) {
 		if ("look".equals(Played.part())) twice(ctx, Mark85Scenes::new, Mark85Scenes::look, null);
+		else if ("stones".equals(Played.part())) twice(ctx, Mark85Scenes::new, Mark85Scenes::stones, Mark85Scenes::stonesAgain);
 		else twice(ctx, Mark85Scenes::new, Mark85Scenes::all, Mark85Scenes::openedAgain);
 	}
 
@@ -156,6 +170,222 @@ final class Mark85Scenes extends HydraFights {
 
 	private void lightning() {
 		command("execute at @a run summon minecraft:lightning_bolt ~ ~ ~");
+	}
+
+	// ------------------------------------------------------------------------------------------------ the stones
+
+	private float strain() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(StoneAbilities.OVERLOAD));
+	}
+
+	private int set() {
+		return sp.getServer().computeOnServer(s -> InfinityGauntletItem.stones(s.getPlayerList().getPlayers().getFirst().getItemBySlot(EquipmentSlot.CHEST)).set());
+	}
+
+	private int worn(SuitPiece piece) {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).getDamageValue());
+	}
+
+	/** No part is still on its way back: until then it cannot be called. */
+	private boolean settled() {
+		return test(p -> p.getAttachedOrElse(McuAttachments.NANO_FOLDING, 0) == 0);
+	}
+
+	private void crouched(KeyMapping key) {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(4);
+		tap(key, 3);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		ctx.waitTicks(3);
+	}
+
+	private boolean shows(Class<?> screen) {
+		return ctx.computeOnClient(mc -> screen.isInstance(mc.gui.screen()));
+	}
+
+	private void close() {
+		ctx.runOnClient(mc -> mc.gui.setScreen(null));
+		ctx.waitTicks(3);
+	}
+
+	private void calm() {
+		server(p -> {
+			p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY);
+			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(StoneAbilities.OVERLOAD, -100f));
+		});
+	}
+
+	private void stones() {
+		command("gamemode survival @a");
+		command("gamerule send_command_feedback false");
+		housed(null);
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		tap(Keys.SLOT_5, 4);
+		check("the suit is on", until(100, () -> suited()));
+
+		crouched(Keys.UTILITY);
+		check("no stone yet: the panel opens", shows(SuitStonesScreen.class) && test(p -> NanoGauntlet.worn(p).isEmpty()));
+		server(p -> {
+			for (InfinityStone stone : InfinityStone.values()) if (stone != InfinityStone.SOUL) p.getInventory().setItem(10 + stone.ordinal(), new ItemStack(stone.bare()));
+		});
+		ctx.waitTicks(3);
+		int[] at = ctx.computeOnClient(mc -> new int[]{mc.gui.screen().width / 2, Math.max(4, (mc.gui.screen().height - 192) / 2) + 26 + 11});
+		ctx.runOnClient(mc -> mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(at[0], at[1], new net.minecraft.client.input.MouseButtonInfo(0, 0)), false));
+		check("a click sets one", until(100, () -> set() == 1 && test(p -> p.getInventory().getItem(10).isEmpty())));
+		press(1);
+		press(2);
+		shot("20_panel_half");
+		press(3);
+		press(4);
+		press(5);
+		check("five of them, not the one that is missing", set() == 0b11111 && test(p -> !InfinityStone.carriesBare(p)));
+		check("the world knows where they are", test(p -> UniqueStones.onThem(p).size() == 5));
+		press(4);
+		check("one comes out again", set() == 0b01111 && test(p -> p.getInventory().contains(s -> s.is(InfinityStone.TIME.bare()))));
+		press(4);
+		check("and goes back", set() == 0b11111);
+		close();
+		calm();
+		ctx.waitTicks(40); // on purpose: long enough for a bare stone to strain them
+		check("in the suit they burn nobody", strain() == 0);
+
+		crouched(Keys.SLOT_5);
+		check("the panel of the parts", shows(SuitPartsScreen.class));
+		shot("21_parts");
+		close();
+
+		crouched(Keys.UTILITY);
+		check("the gauntlet is made, on both sides", until(100, () -> test(p -> !NanoGauntlet.worn(p).isEmpty()) && ctx.computeOnClient(mc -> !NanoGauntlet.worn(mc.player).isEmpty())));
+		check("its keys (" + now(ActionSlot.PRIMARY) + ", " + now(ActionSlot.SECONDARY) + ")", now(ActionSlot.UTILITY).equals("next_stone") && now(ActionSlot.SLOT_8).equals("lightning_collector") && now(ActionSlot.ULTIMATE).equals("unibeam"));
+		ctx.waitTicks(15); // the stones are down for the pictures
+		int fov = ctx.computeOnClient(mc -> mc.options.fov().get());
+		ctx.runOnClient(mc -> mc.options.fov().set(30));
+		ctx.getInput().resizeWindow(1600, 900);
+		camera(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		shot("22_front");
+		ctx.runOnClient(mc -> {
+			mc.player.setYBodyRot(270);
+			mc.player.yBodyRotO = mc.player.yBodyRot;
+		});
+		shot("22_side");
+		ctx.runOnClient(mc -> {
+			mc.player.setYBodyRot(90);
+			mc.player.yBodyRotO = mc.player.yBodyRot;
+		});
+		shot("22_other_side");
+		ctx.runOnClient(mc -> mc.options.fov().set(fov));
+		camera(CameraType.FIRST_PERSON, 180, 5);
+		ctx.waitTicks(5);
+		shot("23_eyes");
+
+		crouched(Keys.UTILITY);
+		check("the same key gives the suit its weapons back", until(100, () -> test(p -> NanoGauntlet.worn(p).isEmpty())) && now(ActionSlot.UTILITY).equals("forearm_shield"));
+		ctx.waitTicks(15);
+		crouched(Keys.UTILITY);
+		check("and makes it again", until(100, () -> test(p -> !NanoGauntlet.worn(p).isEmpty())));
+
+		// A power: half of the strain for the body, the rest for the suit.
+		for (int i = 0; i < 8 && !test(p -> InfinityGauntletItem.selected(p) == InfinityStone.POWER); i++) tap(Keys.UTILITY, 6);
+		check("the Power in use", test(p -> InfinityGauntletItem.selected(p) == InfinityStone.POWER) && now(ActionSlot.PRIMARY).equals("power_blast"));
+		calm();
+		target(-5);
+		float whole = health();
+		int before = worn(SuitPiece.CHEST);
+		tap(Keys.PRIMARY, 3);
+		float suited = strain();
+		int cost = worn(SuitPiece.CHEST) - before;
+		check("it strikes (" + (whole - health()) + "), the suit wears out (" + cost + ")", health() < whole && cost > 10);
+		clearTargets();
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, InfinityGauntletItem.put(new ItemStack(Phase2Items.INFINITY_GAUNTLET), new GauntletStones(GauntletStones.ALL, InfinityStone.POWER.ordinal()))));
+		calm();
+		ctx.waitTicks(3);
+		before = worn(SuitPiece.CHEST);
+		tap(Keys.PRIMARY, 3);
+		check("the real one strains twice as much (" + strain() + " for " + suited + ") and leaves the suit alone", strain() > suited * 1.7f && worn(SuitPiece.CHEST) <= before);
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+		calm();
+
+		// Without the arm, no gauntlet; the stones follow the torso.
+		server(p -> NanoSuit.toggle(p, SuitPart.RIGHT_GLOVE.ordinal()));
+		check("no hand, no gauntlet", until(100, () -> test(p -> NanoGauntlet.worn(p).isEmpty()) && set() == 0b11111 && settled()));
+		ready();
+		server(p -> NanoSuit.toggle(p, SuitPart.TORSO.ordinal()));
+		check("the torso takes them to its housing", until(100, () -> set() == 0 && test(p -> UniqueStones.onThem(p).size() == 5) && settled()));
+		ready();
+		server(p -> NanoSuit.toggle(p, SuitPart.TORSO.ordinal()));
+		ctx.waitTicks(25);
+		ready();
+		server(p -> NanoSuit.toggle(p, SuitPart.RIGHT_GLOVE.ordinal()));
+		check("and brings them back", until(100, () -> suited() && set() == 0b11111 && settled()));
+
+		// The snap, with the sixth.
+		server(p -> {
+			p.getInventory().setItem(20, new ItemStack(InfinityStone.SOUL.bare()));
+			NanoGauntlet.toggle(p, InfinityStone.SOUL.ordinal());
+			p.setHealth(p.getMaxHealth());
+			for (SuitPiece piece : SuitPiece.values()) p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).setDamageValue(0);
+		});
+		crouched(Keys.UTILITY);
+		calm();
+		check("complete: the snap", set() == GauntletStones.ALL && now(ActionSlot.ULTIMATE).equals(GauntletAbilities.SNAP.path()));
+		camera(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		ctx.waitTicks(10);
+		shot("24_six");
+		hold(Keys.ULTIMATE, 45);
+		shot("24_fingers");
+		ctx.waitTicks(30);
+		release(Keys.ULTIMATE);
+		check("the bearer keeps three hearts at most (" + ownHealth() + ")", test(p -> p.isAlive() && p.getHealth() <= 8 && p.getHealth() > 2));
+		check("the suit is nearly gone", worn(SuitPiece.CHEST) > 1000 && worn(SuitPiece.HELMET) > 500 && suited());
+
+		// Struck until it breaks: nothing is lost.
+		server(p -> {
+			ItemStack chest = p.getItemBySlot(EquipmentSlot.CHEST);
+			chest.hurtAndBreak(5000, p, EquipmentSlot.CHEST);
+		});
+		check("the breastplate broken, the six are in the bag", until(100, () -> test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty() && UniqueStones.onThem(p).size() == 6 && InfinityStone.carriesBare(p))));
+
+		// Bodies of metal.
+		server(p -> {
+			reset(p);
+			p.setAttached(McuAttachments.SYNTHETIC, SyntheticBody.ULTRON);
+			p.getInventory().setItem(10, new ItemStack(InfinityStone.POWER.bare()));
+			p.setHealth(p.getMaxHealth());
+		});
+		calm();
+		ctx.waitTicks(140); // on purpose: long enough for a bare stone to burst
+		check("a bare stone does nothing to Ultron", strain() == 0 && test(p -> p.getHealth() >= p.getMaxHealth()));
+		server(p -> {
+			p.setAttached(McuAttachments.SYNTHETIC, SyntheticBody.VISION);
+			p.setItemInHand(InteractionHand.MAIN_HAND, InfinityGauntletItem.complete());
+		});
+		calm();
+		ctx.waitTicks(5);
+		tap(Keys.SECONDARY, 4);
+		check("nor the powers to Vision", strain() == 0);
+		hold(Keys.ULTIMATE, 75);
+		release(Keys.ULTIMATE);
+		check("nor the snap (" + ownHealth() + ")", test(p -> !p.getAttachedOrCreate(McuAttachments.COOLDOWNS).isReady(GauntletAbilities.SNAP.toString(), p.level().getGameTime() + 6000) && p.getHealth() >= p.getMaxHealth()));
+
+		// For the game opened again.
+		server(p -> p.setAttached(McuAttachments.SYNTHETIC, SyntheticBody.HUMAN));
+		housed(null);
+		tap(Keys.SLOT_5, 4);
+		ctx.waitTicks(40);
+		server(p -> {
+			p.getInventory().setItem(20, new ItemStack(InfinityStone.MIND.bare()));
+			NanoGauntlet.toggle(p, InfinityStone.MIND.ordinal());
+		});
+		check("one for later", set() == 1 << InfinityStone.MIND.ordinal());
+	}
+
+	private void press(int stone) {
+		ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_1 + stone);
+		ctx.waitTicks(4);
+	}
+
+	private void stonesAgain() {
+		check("saved with the suit", until(100, () -> set() == 1 << InfinityStone.MIND.ordinal() && test(p -> NanoGauntlet.worn(p).isEmpty())));
 	}
 
 	// ------------------------------------------------------------------------------------------------ the scene

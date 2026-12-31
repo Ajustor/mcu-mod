@@ -1,5 +1,6 @@
 package com.mcumod.client.input;
 
+import com.mcumod.client.gui.SuitStonesScreen;
 import com.mcumod.core.network.ToggleHelmetPayload;
 import com.mcumod.client.gui.GearScreen;
 import com.mcumod.client.gui.JournalScreen;
@@ -10,6 +11,8 @@ import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.SuitCall;
+import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.phases.stark.ward.Lent;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +27,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -69,6 +73,10 @@ public final class McuKeyMappings {
 						client.setScreenAndShow(SuitPartsScreen.of(client.player));
 						continue;
 					}
+					if (opensStones(client.player, slot)) {
+						client.setScreenAndShow(new SuitStonesScreen());
+						continue;
+					}
 					ClientPlayNetworking.send(new ActivateSlotPayload(slot));
 					HELD.add(slot);
 				}
@@ -90,8 +98,20 @@ public final class McuKeyMappings {
 		return offers(player, slot, SuitCall.ID) && SuitPartsScreen.of(player) != null;
 	}
 
+	/** There is nothing to make a gauntlet of yet: one is shown where the stones go. */
+	private static boolean opensStones(Player player, ActionSlot slot) {
+		return offers(player, slot, NanoGauntlet.ID) && InfinityGauntletItem.stones(NanoGauntlet.chest(player)).isEmpty();
+	}
+
 	private static boolean offers(Player player, ActionSlot slot, AbilityId ability) {
 		return McuCore.INPUT_ROUTER.resolve(new PlayerCaster(player), slot).map(AbilityProvider.Grant::ability).filter(ability::equals).isPresent();
+	}
+
+	/** The key that does it for whoever crouches, if any. */
+	public static Optional<KeyMapping> crouching(Player player, AbilityId ability) {
+		PlayerCaster caster = new PlayerCaster(player);
+		return ActionSlot.keys().stream().filter(slot -> McuCore.INPUT_ROUTER.crouching(caster, slot).or(() -> McuCore.INPUT_ROUTER.standing(caster, slot))
+				.filter(grant -> grant.ability().equals(ability)).isPresent()).findFirst().map(KEYS::get);
 	}
 
 	public static KeyMapping key(ActionSlot slot) {

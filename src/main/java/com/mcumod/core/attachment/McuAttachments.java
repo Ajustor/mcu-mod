@@ -204,6 +204,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Long> ENERGY_BLADE = AttachmentRegistry.create(McuMod.id("energy_blade"),
 			b -> b.initializer(() -> 0L).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
 
+	/** The Mark 85 wears its stones on its right hand. Synced to everyone, who must see them. Never saved. */
+	public static final AttachmentType<Boolean> NANO_GAUNTLET = AttachmentRegistry.create(McuMod.id("nano_gauntlet"),
+			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
 	/** The Mark 85 took lightning in, and has not fired it back yet. Synced to everyone, who must see it crackle. Never saved. */
 	public static final AttachmentType<Boolean> OVERCHARGED = AttachmentRegistry.create(McuMod.id("overcharged"),
 			b -> b.initializer(() -> false).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));

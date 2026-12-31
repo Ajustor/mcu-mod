@@ -4,6 +4,7 @@ import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.phase1.ability.SoldierTactics;
 import com.mcumod.phases.skull.SkullPath;
 import com.mcumod.phases.phase1.ability.ThorTactics;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.NanoMatter;
 import com.mcumod.phases.phase3.ability.Phase3SuitWeapons;
 import com.mcumod.phases.phase2.stone.MindControl;
@@ -52,6 +53,7 @@ public abstract class LivingEntityMixin {
 	@Inject(method = "onEquippedItemBroken", at = @At("HEAD"))
 	private void mcu$keepReactor(ItemStack broken, EquipmentSlot slot, CallbackInfo ci) {
 		SuitReactor.broken((LivingEntity) (Object) this, broken);
+		NanoGauntlet.broken((LivingEntity) (Object) this, broken);
 	}
 
 	/** Hands that stick make a ladder of any wall. */

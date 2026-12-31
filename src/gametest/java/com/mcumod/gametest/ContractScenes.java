@@ -265,17 +265,27 @@ class ContractScenes extends HydraFights {
 
 	/** Goes within sight of the place, and waits for its people. @return how many appeared before somebody's eyes, or -1 when they did not all come */
 	int approach(double from) {
-		BlockPos at = ask(p -> Contracts.of(p).place());
-		move("@a", at.getX() + from, at.getZ() + 0.5);
-		tell(p -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 90, 0));
 		Set<UUID> known = new HashSet<>(ask(p -> troops(p).stream().map(Trooper::getUUID).toList()));
 		int[] seen = {0};
-		boolean all = soon(500, p -> {
-			for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) seen[0]++;
-			ContractView.Current now = Contracts.view(p).current().orElse(null);
-			return now != null && now.total() > 0 && wanted(p).size() >= now.total();
-		});
-		if (!all) McuMod.LOGGER.info("[note] they did not all come: {} {}, asked at {}, now {}", men(), view().current(), at, (Object) ask(p -> Contracts.of(p) == null ? "over" : Contracts.of(p).place() + " " + p.position()));
+		boolean[] came = {false};
+		BlockPos at = null;
+		// Something may stand there, which is only known from near: the contract goes elsewhere then, and whoever follows its marker too.
+		for (int i = 0; i < 6 && !came[0]; i++) {
+			BlockPos to = ask(p -> Contracts.of(p) == null ? null : Contracts.of(p).place());
+			if (to == null || to.equals(at)) break;
+			at = to;
+			move("@a", to.getX() + from, to.getZ() + 0.5);
+			tell(p -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 90, 0));
+			soon(500, p -> {
+				for (Trooper one : troops(p)) if (known.add(one.getUUID()) && isInSight(p, one)) seen[0]++;
+				ContractView.Current now = Contracts.view(p).current().orElse(null);
+				came[0] = now != null && now.total() > 0 && wanted(p).size() >= now.total();
+				return came[0] || Contracts.of(p) == null || Math.hypot(Contracts.of(p).place().getX() - to.getX(), Contracts.of(p).place().getZ() - to.getZ()) > 30;
+			});
+		}
+		boolean all = came[0];
+		BlockPos asked = at;
+		if (!all) McuMod.LOGGER.info("[note] they did not all come: {} {}, asked at {}, now {}", men(), view().current(), asked, (Object) ask(p -> Contracts.of(p) == null ? "over" : Contracts.of(p).place() + " " + p.position()));
 		return all ? seen[0] : -1;
 	}
 

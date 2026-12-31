@@ -352,6 +352,7 @@ public class SkillScreen extends Screen {
 		for (ActionSlot slot : ActionSlot.keys()) {
 			carried(player, slot).ifPresent(spare::remove);
 			now(player, slot).ifPresent(spare::remove); // on that key until what was put there wakes up
+			McuCore.INPUT_ROUTER.crouching(caster, slot).ifPresent(grant -> spare.remove(grant.ability()));
 		}
 		return spare.stream().limit(Math.max(0, (panelHeight() - 53) / (NODE + 5))).toList();
 	}

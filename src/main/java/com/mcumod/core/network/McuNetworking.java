@@ -28,6 +28,7 @@ import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.WallCrawl;
 import com.mcumod.phases.phase3.space.Benatar;
@@ -53,6 +54,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(DestinationPayload.TYPE, DestinationPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PortalWorldLeftPayload.TYPE, PortalWorldLeftPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitPartPayload.TYPE, SuitPartPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SuitStonePayload.TYPE, SuitStonePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OpenGearPayload.TYPE, OpenGearPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ToggleHelmetPayload.TYPE, ToggleHelmetPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ThrowWeaponPayload.TYPE, ThrowWeaponPayload.CODEC);
@@ -109,6 +111,7 @@ public final class McuNetworking {
 			if (payload.nano()) NanoSuit.toggle(context.player(), payload.part());
 			else ModularSuit.toggle(context.player(), payload.part());
 		});
+		ServerPlayNetworking.registerGlobalReceiver(SuitStonePayload.TYPE, (payload, context) -> NanoGauntlet.toggle(context.player(), payload.stone()));
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStartPayload.TYPE, (payload, context) -> StartingPower.choose(context.player(), payload.path()));
 		ServerPlayNetworking.registerGlobalReceiver(OpenGearPayload.TYPE, (payload, context) -> Gear.open(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(ToggleHelmetPayload.TYPE, (payload, context) -> {

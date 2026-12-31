@@ -524,6 +524,15 @@ def draw():
     d.poly([(16, 5), (25.4, 7.4), (27.4, 15), (23.6, 23.6), (15.4, 26), (12.6, 16)], "#5FD8FF", round_=3, outline=0)
     for p in ([(12.6, 16), (27.4, 15)], [(19.5, 15.6), (16, 5)], [(19.5, 15.6), (15.4, 26)]):
         d.path(p, .9, "#E8FBFF", flat=True, outline=0)
+    d = new("nano_gauntlet")
+    for i, colour in enumerate(("#A64DFF", "#3A86FF", "#E0243C", "#FF8A1F")):
+        d.path([(8.6 + i * 4.9, 15), (8.6 + i * 4.9, 5 + abs(i - 1.4) * 1.3)], 4.4, RED, round_=1.8)
+    d.poly([(6, 12), (26, 12), (25, 23), (22, 30), (10, 30), (7, 23)], RED, round_=1.8)
+    d.path([(27, 21), (30, 14)], 4.4, RED, round_=1.8)
+    d.path([(9.6, 26.6), (22.4, 26.6)], 2.6, "#E8B040", flat=True, outline=.3)
+    for i, colour in enumerate(("#A64DFF", "#3A86FF", "#E0243C", "#FF8A1F")):
+        d.oval(8.6 + i * 4.9, 13.4, 1.9, 1.9, colour, flat=True, outline=.5)
+    d.oval(16, 20.4, 3.4, 3.4, "#FFD23F", flat=True, outline=.6).oval(29.2, 15.6, 1.7, 1.7, "#38E8B0", flat=True, outline=.5)
     d = new("energy_blade")
     d.path([(9, 23), (28, 4)], 5.4, "#2FA8D8", flat=True, outline=0).path([(9, 23), (28, 4)], 3.6, "#7FE8FF", flat=True, outline=0).path([(9, 23), (27.4, 4.6)], 1.6, "#FFFFFF", flat=True, outline=0)
     d.path([(4, 28), (11, 21)], 8, RED, round_=1.8).path([(7.4, 19), (13, 24.6)], 2.6, "#E8B040", round_=.7)
