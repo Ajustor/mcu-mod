@@ -18,7 +18,8 @@ from gen_suit_models import Box, cloth, hexc, pair, panel, rect, seam, sewn, sha
 from hydra_bodies import BLACK, Kit, line, ring  # noqa: E402
 from suit_finish import fine  # noqa: E402
 
-BONE, BLUE = hexc("#D9D5CB"), hexc("#7FE3FF")
+BONE, BLUE, CORE, EYES = hexc("#D9D5CB"), hexc("#7FE3FF"), hexc("#F2FDFF"), hexc("#E0762A")
+LIGHTS = [BLUE, CORE, EYES]
 
 
 # ---------------------------------------------------------------------------------------------------------------- Crossbones
@@ -41,6 +42,14 @@ def painted_skull(face, x, y, w, h):
     if m < 12.4 - max(0, y - 19) * 0.55 and y > 3.5 and not worn:
         return shade(BONE, 1.02 - 0.018 * m - (0.12 if y < 6 else 0))
     return black
+
+
+def wide(face_of_seven):
+    """The same drawing on a head of eight."""
+    @fine
+    def paint(face, x, y, w, h):
+        return face_of_seven(face, x * 27 / 31, y, w, h)
+    return paint
 
 
 def crossbones():
@@ -75,7 +84,9 @@ def crossbones():
         Box("head", -3.5, -8, -3.5, 7, 8, 7, painted_skull, grow=0.3), Box("head", -3.5, -8.7, -3.5, 7, 0.5, 7, cloth(hexc("#17181B"), 419, 0.05)),
         *pair("head", -4.4, -5.6, -1.2, 0.5, 2, 2.5, panel(shade(k.hide, 1.6))), Box("head", -0.5, -8.9, -3.4, 1, 0.5, 7, st),
     ]
-    return torso + arms + legs + k.boots(6.2, 0.08), mask, mask
+    # A head of flesh is one unit wider than theirs.
+    worn = [Box("head", -4, -8, -4, 8, 8, 8, wide(painted_skull), grow=0.55), *pair("head", -5, -5.6, -1.2, 0.5, 2, 2.5, panel(shade(k.hide, 1.6)))]
+    return torso + arms + legs + k.boots(6.2, 0.08), mask, worn
 
 
 # ---------------------------------------------------------------------------------------------------------------- Whiplash
@@ -93,7 +104,7 @@ def whiplash():
         Box("body", -4, 0, -2, 8, 12, 4, sewn(cloth(skin, 432, 0.04), front=chest + marks, back=line(shade(skin, 0.75), (4, 0), (4, 9), w=0.1) + [t for y in (2, 4, 6) for t in line(ink, (1.6, y), (6.4, y + 0.3), w=0.16)]), grow=0.16),
         # The harness, and in the middle of it a reactor like only one other man could make.
         *(Box("body", -0.5, -0.7, z, 1, 9, 0.5, panel(shade(steel, 0.8), around=line(d, (0, 2), (1, 2)) + line(d, (0, 5), (1, 5))), rot=(0, 0, t)) for z in (-2.75, 2.3) for t in (33, -33)),
-        Box("body", -1.75, 2.2, -3.3, 3.5, 3.5, 1, panel(shade(steel, 0.75), front=[("disc", d, 1.75, 1.75, 1.6), ("disc", shade(BLUE, 0.55), 1.75, 1.75, 1.35), ("disc", BLUE, 1.75, 1.75, 1.05), ("disc", hexc("#F2FDFF"), 1.75, 1.75, 0.5)])),
+        Box("body", -1.75, 2.2, -3.3, 3.5, 3.5, 1, panel(shade(steel, 0.75), front=[("disc", d, 1.75, 1.75, 1.6), ("disc", shade(BLUE, 0.55), 1.75, 1.75, 1.35), ("disc", BLUE, 1.75, 1.75, 1.05), ("disc", CORE, 1.75, 1.75, 0.5)])),
         Box("body", -4.4, 6.9, -2.4, 9, 1, 5, panel(shade(steel, 0.85), around=line(d, (0, 0.5), (9, 0.5)))),
         # The overalls, down to the waist, their sleeves tied there.
         Box("body", -4, 8.6, -2, 8, 3.5, 4, sewn(k.s, around=line(shade(k.suit, 1.4), (0, 0.3), (8, 0.3), w=0.12)), grow=0.42),
@@ -181,7 +192,7 @@ def monster(face, x, y, w, h):
     if face != "front":
         return shade(c, 0.9)
     if ((m - 6.4) / 2.0) ** 2 + ((y - 15.0) / 1.1) ** 2 < 1:
-        return hexc("#2A0D06") if abs(m - 6.4) < 0.6 else hexc("#E0762A")
+        return hexc("#2A0D06") if abs(m - 6.4) < 0.6 else EYES
     if ((m - 6.4) / 4.2) ** 2 + ((y - 14.6) / 3.0) ** 2 < 1:
         return shade(HIDE, 0.42)
     if m < 2.4 and 18.6 < y < 20.6:
@@ -248,12 +259,33 @@ def killmonger():
 MAKERS = {"crossbones": crossbones, "whiplash": whiplash, "mordo": mordo, "abomination": abomination, "killmonger": killmonger}
 
 
+def lit(name):
+    """What shines by itself of a body that was just drawn: textures/entity/rival/<name>_glow.png."""
+    path = g.ASSETS / "textures" / "entity" / "rival" / f"{name}.png"
+    art = np.array(Image.open(path).convert("RGBA"))
+    shines = np.zeros(art.shape[:2], bool)
+    for colour in LIGHTS:
+        shines |= (art[..., :3] == np.array(colour[:3])).all(-1)
+    # The veins of a suit that holds blows shine a little, all the time.
+    veins = (art[..., :3] == np.array(g.VEIN[:3])).all(-1)
+    gold = name == "killmonger"
+    art[veins] = shade(g.GLOWS_AS[g.VEIN], 0.7) if gold else 0
+    if gold:
+        shines |= veins | (art[..., 0] > 235) & (art[..., 1] > 200) & (art[..., 2] < 90)
+    art[~shines] = 0
+    if not shines.any():
+        return
+    Image.fromarray(art).save(path.with_name(f"{name}_glow.png"), optimize=True)
+
+
 def main():
+    g.GLOWING.update({c: c for c in LIGHTS} if isinstance(g.GLOWING, dict) else LIGHTS)
     (g.ASSETS / "textures" / "entity" / "rival").mkdir(parents=True, exist_ok=True)
     rows = []
     for name, make in MAKERS.items():
         body, head, trophy = make()
         ws.write(name, body + head, lambda boxes: {"all": s.parts_of(boxes)}, "rival")
+        lit(name)
         rows.append(s.turned(body + head))
         g.SUITS["trophy_" + name] = lambda make=make: {"head": make()[2]}  # a suit of one piece, with its icon
         sys.argv = [sys.argv[0], "trophy_" + name]

@@ -516,6 +516,15 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Le personnage** (`WinterSoldier extends StoryBoss`, jamais sauvegardé) : `WinterNights` le fait venir, la nuit, à ciel ouvert, loin des maisons et du point de départ (`Sites.isClear`). Trois apparitions (`mcu:winter_soldier_seen`), puis le combat ; à mi-vie il ne se retient plus. Mourir le met à genoux (`Trooper.KNEEL`, 35 s) ; le clic droit décide (`_saved` ou `_kept` selon le camp).
 - Scènes `winter`, `winter:powers`. Dessins : `tools/winter_soldier.py` (corps, Bucky, bras), `tools/gen_winter_soldier.py` (icônes, fiole, plans).
 
+**Rivaux** (`phases/rival`)
+- **Un seul socle** : `Rival extends StoryBoss` (jamais sauvegardé). Il fuit à 1/2 puis 1/4 de sa vie, puis vient le duel (à genoux, puis parti) ; ensuite, des revanches. Nombres purs et testés dans `RivalRules`. `RivalKind` : quel rival pour quelle voie, et le repaire du duel.
+- **Ce qui est retenu** : `Rivalry` (pièce jointe `mcu:rivals`, gardée après la mort) : prochaine rencontre, revanches, date, accoutumance par sorte de dégâts (+12,5 % par rencontre, 25 % au plus). L'histoire du joueur décide de la rencontre ; un appel par commande ne la dérègle pas.
+- **Quand il vient** (`Rivals`) : la mission en cours le demande, ou une revanche est due ; Surface, à ciel ouvert, `Sites.isClear`, personne d'autre à combattre à 96 blocs ; annoncé 5 s avant. Réglage `rivals` de `config/mcu.json`, `/mcu rivals on|off|call|forget`.
+- **Épreuves** (`Trials`) : ennemis vaincus à la manière du héros, comptés par `Stories.used("mcu:<rival>_trial")`.
+- **Missions d'un seul héros** : `hero` dans un acte (`data/mcu/mcu/act/rival_*.json`), visibles au niveau 5 de cette voie, une seule suite à la fois ; `points` dans une mission donne des points de compétence, une fois (`HeroProgress.won`).
+- **Trophées** (`Trophies`) : armures d'une pièce `trophy_<rival>_helmet`, sur la tête ou à l'emplacement du visage, sans pouvoir.
+- **Modèles** : `tools/rival_bodies.py`.
+
 **Faucon** (voie `falcon`, `phases/falcon`)
 - **Voie d'un équipement**, comme Octopus : portée au dos, elle s'ouvre. `FalconPlans.KNOWN` (attachement) garde l'atelier fermé sans les plans ; les plans sont ajoutés aux coffres des bases d'HYDRA, même déjà ouverts.
 - **Vol** (`GlideRules`, pur et testé ; `FalconFlight`) : 2,1 blocs par tic au sprint, un demi de plus en piqué ; au-dessus du sprint de la Mark 85, sous sa poussée. Pas de vol stationnaire.

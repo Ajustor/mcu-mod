@@ -76,7 +76,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		}
 
 		boolean glows() {
-			return isSculpted() && this != NICK_FURY && this != CAPTAIN_ROGERS && this != BUCKY_BARNES && this != WINTER_SOLDIER && this != LOKI_HIMSELF && this != CAPTIVE_AGENT;
+			return isSculpted() && this != CROSSBONES && this != MORDO && this != NICK_FURY && this != CAPTAIN_ROGERS && this != BUCKY_BARNES && this != WINTER_SOLDIER && this != LOKI_HIMSELF && this != CAPTIVE_AGENT;
 		}
 
 		/** The officers of HYDRA fire with one hand. */

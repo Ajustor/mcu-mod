@@ -115,6 +115,7 @@ final class NemesisScenes extends HydraFights {
 		for (RivalKind kind : RivalKind.values()) {
 			server(p -> {
 				p.getInventory().clearContent();
+				p.setHealth(p.getMaxHealth());
 				p.setAttached(McuAttachments.HERO_PROGRESS, HeroProgress.NEW);
 				HeroPowers.grantPath(p, kind.path());
 				HeroPowers.addXp(p, kind.path(), HeroProgress.xpForLevel(20));
@@ -152,7 +153,10 @@ final class NemesisScenes extends HydraFights {
 			});
 			boolean began = until(400, () -> {
 				facing();
-				return test(p -> him(p) != null && him(p).action() == action);
+				return test(p -> {
+					if (p.getHealth() < 8) p.setHealth(p.getMaxHealth());
+					return him(p) != null && him(p).action() == action;
+				});
 			});
 			if (began && tries == 0) {
 				ctx.waitTicks(8);
@@ -173,6 +177,7 @@ final class NemesisScenes extends HydraFights {
 		check("crossbones punches", does("f_piston", Trooper.THROW, 2, 60, NemesisScenes::hurt));
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHIELD)));
 		ctx.getInput().holdKey(o -> o.keyUse);
+		check("the shield is up", until(60, () -> test(ServerPlayer::isBlocking)));
 		check("no shield holds his fists", does("f_guard", Trooper.THROW, 2, 60, p -> p.getCooldowns().isOnCooldown(new ItemStack(Items.SHIELD))));
 		ctx.getInput().releaseKey(o -> o.keyUse);
 	}
@@ -249,13 +254,13 @@ final class NemesisScenes extends HydraFights {
 		check("killmonger leaps", does("j_leap", Trooper.WIND_UP, 7, 60, NemesisScenes::hurt));
 		check("killmonger claws", does("j_claws", Trooper.THROW, 2, 60, NemesisScenes::hurt));
 		server(p -> {
-			for (int i = 0; i < 5; i++) {
+			for (int i = 0; i < 8; i++) {
 				him(p).damageCooldownTime = 0;
 				him(p).hurtServer(p.level(), p.damageSources().magic(), 9);
 			}
 		});
 		float kept = sp.getServer().computeOnServer(s -> ((Killmonger) him(one(s))).charge());
-		check("his suit keeps the blows (" + kept + ")", kept > 0.4f);
+		check("his suit keeps the blows (" + kept + ")", kept > 0.55f);
 		check("and gives them back", does("j_wave", Trooper.BURST, 3, 60, NemesisScenes::hurt));
 		check("then it is empty", until(20, () -> test(p -> ((Killmonger) him(p)).charge() < 0.2f)));
 	}
@@ -314,6 +319,7 @@ final class NemesisScenes extends HydraFights {
 		ready();
 		wound(0.4f, false);
 		check("this time he holds longer", test(p -> him(p) != null && !him(p).isLeaving()));
+		risen();
 		wound(0.24f, false);
 		check("at a quarter he runs", until(80, () -> count() == 0) && goalOf("trial") == -1 && goalOf("duel") == 0);
 
@@ -325,6 +331,7 @@ final class NemesisScenes extends HydraFights {
 		ready();
 		wound(0.1f, false);
 		check("he does not run any more", test(p -> him(p) != null && !him(p).isLeaving()));
+		risen();
 		wound(0, true);
 		check("beaten, he is on his knees", until(20, () -> test(p -> him(p) != null && him(p).isLeaving() && him(p).action() == Trooper.KNEEL)));
 		facing();
@@ -352,6 +359,11 @@ final class NemesisScenes extends HydraFights {
 	private void ready() {
 		check("he gets up to it", until(120, () -> test(p -> him(p) != null && him(p).action() != Trooper.AWAKEN)));
 		until(40, () -> test(p -> him(p) != null && him(p).getTarget() != null));
+	}
+
+	/** Half his life gone, he gets up again, and nothing reaches him meanwhile. */
+	private void risen() {
+		check("he no longer holds back", until(40, () -> test(p -> him(p) != null && him(p).action() == Trooper.AWAKEN)) && until(120, () -> test(p -> him(p) != null && him(p).action() != Trooper.AWAKEN)));
 	}
 
 	/** Down to that part of his life, by a blow of theirs. */

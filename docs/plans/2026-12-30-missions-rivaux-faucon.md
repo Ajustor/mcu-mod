@@ -1,6 +1,6 @@
 # Missions personnelles, rivaux, le Faucon et le Soldat de l'hiver (1.12)
 
-Écrit le 30 décembre 2026. La 1.12.0 (parties 1 à 3) est codée, la 1.12.1 reste à faire.
+Écrit le 30 décembre 2026. La 1.12.0 (parties 1 à 3) est codée, la 1.12.1 (parties 4 et 5) aussi.
 
 ## Décidé par l'auteur, le 30 décembre 2026
 1. **Le Faucon** est un équipement, comme les bras de Docteur Octopus : le porter ouvre sa voie.
@@ -55,11 +55,11 @@ Base : [notes du 28 décembre](2026-12-28-war-machine-faucon.md).
 - **Branches**, dès le niveau 8 : **le Fantôme** (fusil, fumée, premier coup de dos) ou **le Poing de l'hiver** (le bras frappe tout autour, la jauge baisse moins vite).
 
 ## 4. Les missions personnelles
-Une suite courte par héros, dans le journal, proposée au niveau 5. Quatre étapes : un lieu, une première rencontre avec le rival, une épreuve propre au héros, le duel.
+Une suite courte par héros, dans le journal, proposée au niveau 5. Trois missions : un lieu et une première rencontre avec le rival, une épreuve propre au héros et une deuxième rencontre, le duel.
 
 - **À vous seul, mais pas forcément seul** : les alliés peuvent aider, l'histoire avance pour celui dont c'est la mission.
 - **Indépendantes du camp** et des cinq actes. On peut les ignorer.
-- **Récompense** : 2 points de compétence et un objet d'apparence du héros. Aucun nouveau nœud dans les arbres, aucune Pierre.
+- **Récompense** : 4 points de compétence en tout (1, 1 et 2) et un objet d'apparence du héros. Aucun nouveau nœud dans les arbres, aucune Pierre.
 - Qui a plusieurs pouvoirs a plusieurs suites, une seule active à la fois.
 
 ## 5. Les rivaux

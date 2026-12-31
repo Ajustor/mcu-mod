@@ -59,6 +59,8 @@ public final class McuTabs {
 			List.of("vibranium_body", "neural_link", "ultron_body", "ultron_core", "hela_helmet", "necrosword"),
 			suits("thanos"), List.of("thanos_blade", "proxima_spear"),
 			suits("space_suit"), List.of("space_mask_helmet", "oxygen_tank"),
+			// What the rivals of the heroes leave
+			List.of("trophy_crossbones_helmet", "trophy_whiplash_helmet", "trophy_mordo_helmet", "trophy_abomination_helmet", "trophy_killmonger_helmet"),
 			// The Infinity Stones, each before what holds it, and the Gauntlet
 			List.of("containment_orb", "space_stone", "space_vessel", "mind_stone", "reality_stone", "aether_vessel", "power_stone", "power_orb", "time_stone", "soul_stone", "soul_vessel", "infinity_gauntlet"));
 
