@@ -1159,6 +1159,7 @@ class OctopusPathScenes extends HeroScenes {
 	}
 
 	private void arrow() {
+		server(p -> p.damageCooldownTime = 0); // after a harder blow, nothing would be felt of it for half a second
 		command("summon minecraft:arrow " + X + " " + (y + 1.2) + " -12 {Motion:[0.0d,0.1d,1.8d]}");
 	}
 

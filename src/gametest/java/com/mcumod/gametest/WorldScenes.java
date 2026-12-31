@@ -191,6 +191,10 @@ final class WorldScenes extends ErrandScenes {
 	/** From wherever one can stand and see it: there are trees, steps and tall grass around it. */
 	private void takeThere() {
 		ctx.waitTicks(25); // those who fell on it are gone by then
+		server(p -> { // it may have come down in a tall flower, that stops the hand: anybody would pick it first
+			BlockPos in = one(p, Crate.class).blockPosition();
+			for (BlockPos pos : List.of(in, in.above())) if (p.level().getBlockState(pos).getCollisionShape(p.level(), pos).isEmpty()) p.level().destroyBlock(pos, false);
+		});
 		Vec3 crate = ask(p -> one(p, Crate.class).position()), from = ask(p -> {
 			ServerLevel level = p.level().getServer().overworld();
 			for (int i = 0; i < 96; i++) {
