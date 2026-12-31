@@ -187,7 +187,7 @@ def model(boxes, scale, grip, seen):
 
 
 def guns():
-    # A grip at z 9..11: once in the hand, what is above it lies on the fist (see GunHold.FIST).
+    # A grip at z 9..11: once in the hand, what is above it lies on the fist (see GunHold.FIST). The smallest one a little higher, for thick gloves not to hide it.
     pistol = [(7, 4, 9, 9, 8, 11, "grip"), (6.75, 8, 4, 9.25, 10, 11.5, "steel"), (7.25, 8.25, 1, 8.75, 9.75, 4, "dark"), (7.25, 10, 6, 8.75, 11, 9, "glow"), (7.5, 6.5, 7, 8.5, 7, 9, "dark")]
     skull_gun = [(7, 3.5, 9, 9, 8, 11.5, "grip"), (6.5, 8, 4, 9.5, 11, 12, "silver"), (7, 8.5, -1, 9, 10.5, 4, "dark"), (6.4, 9, 5, 9.6, 10, 9, "glow"), (7, 11, 7, 9, 12, 11, "silver"),
                  (6.75, 8.25, -1.5, 9.25, 10.75, -0.5, "silver"), (7.5, 6.5, 7, 8.5, 7, 9, "dark")]
@@ -196,7 +196,7 @@ def guns():
              (7, 5.5, -1, 9, 8, 2, "steel"), (7.5, 10.5, 4, 8.5, 12, 9, "dark"), (6.9, 7.6, -9, 9.1, 9.9, -7, "steel")]
     cannon = [(7, 3, 9, 9, 7, 11, "grip"), (5, 7, 0, 11, 12, 14, "steel"), (5.5, 7.5, -9, 10.5, 11.5, 0, "dark"), (4.8, 8.5, 2, 11.2, 10.5, 11, "glow"), (4.9, 6.9, -11, 11.1, 12.1, -8, "steel"),
               (6, 8, -11.2, 10, 11, -10.9, "glow"), (6, 7, 14, 10, 11, 18, "dark"), (7, 4, -4, 9, 7.5, -2, "grip"), (6, 12, 3, 10, 13.5, 9, "dark")]
-    for name, boxes, scale, grip, seen in (("hydra_pistol", pistol, 0.62, [0, 0, 0.3], [1, 4.2, 1]), ("red_skull_pistol", skull_gun, 0.66, [0, 0, 0], [1, 4.2, 1]), ("shield_pistol", shield, 0.6, [0, 0, 0.3], [1, 4.2, 1]),
+    for name, boxes, scale, grip, seen in (("hydra_pistol", pistol, 0.62, [0, 0, 0.3], [1, 4.2, 1]), ("red_skull_pistol", skull_gun, 0.66, [0, 0, 0], [1, 4.2, 1]), ("shield_pistol", shield, 0.6, [0, 0.5, -0.3], [1, 4.2, 1]),
                                            ("hydra_rifle", rifle, 0.72, [0, 0.35, 0], [1, 4.6, 1]), ("hydra_cannon", cannon, 0.78, [0, 0.8, 0], [1, 4.8, 1])):
         dump(ASSETS / "models" / "item" / f"{name}.json", model(boxes, scale, grip, seen))
 
