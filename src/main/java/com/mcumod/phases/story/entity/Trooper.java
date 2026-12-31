@@ -37,6 +37,8 @@ public abstract class Trooper extends PathfinderMob {
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Trooper.class, EntityDataSerializers.INT);
 	/** Since when, by one's own age: on both sides. */
 	private int since;
+	/** What they did before that, and for how long: where a gesture begins. */
+	private int shown, last, lasted;
 	/** The machine of the base they belong to. */
 	private BlockPos base;
 
@@ -55,7 +57,21 @@ public abstract class Trooper extends PathfinderMob {
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
 		super.onSyncedDataUpdated(data);
-		if (ACTION.equals(data)) since = tickCount;
+		if (!ACTION.equals(data) || action() == shown) return;
+		last = shown;
+		lasted = tickCount - since;
+		shown = action();
+		since = tickCount;
+	}
+
+	/** What they did before what they do now. */
+	public int lastAction() {
+		return last;
+	}
+
+	/** How long they had been at that. */
+	public int lastActionTime() {
+		return lasted;
 	}
 
 	/** Which of these faces: the same for everybody and after a reload, with nothing to save nor to send. */

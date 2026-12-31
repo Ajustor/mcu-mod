@@ -1,5 +1,6 @@
 package com.mcumod.client.render.outworld;
 
+import com.mcumod.client.render.outworld.KorathMoves.Pose;
 import com.mcumod.client.render.outworld.OutworldRenderer.Look;
 import com.mcumod.client.render.outworld.OutworldRenderer.State;
 import com.mcumod.client.render.outworld.Stance.Turn;
@@ -15,6 +16,8 @@ import org.joml.Vector3f;
 final class OutworldModel extends HumanoidModel<State> {
 
 	private static final float SHOULDER = 5;
+	/** Ticks to leave what was broken off. */
+	private static final float SETTLES = 5;
 
 	// Rifles: across the chest, at the shoulder; drawn back to one side, then shoved forward in both hands, low enough for the face to show.
 	/** What the shots leave from: {@link com.mcumod.phases.phase3.entity.Barrel}. */
@@ -68,6 +71,8 @@ final class OutworldModel extends HumanoidModel<State> {
 	public void setupAnim(State state) {
 		super.setupAnim(state);
 		for (int i = 0; i < faces.length; i++) faces[i].visible = gear[i].visible = i == state.look;
+		// Between the two, see gesture().
+		float drawn = look == Look.KORATH ? KorathMoves.drawn(state.action, state.time, state.last, state.lasted, !state.rifle) : 0;
 		if (rifle != null) rifle.visible = state.rifle;
 		if (sabre != null) sabre.visible = !state.rifle;
 		if (slung != null) slung.visible = !state.rifle;
@@ -79,18 +84,80 @@ final class OutworldModel extends HumanoidModel<State> {
 			rightLeg.xRot *= 0.8f;
 			leftLeg.xRot *= 0.8f;
 		}
-		hold(stance(state, stride, breath));
+		if (drawn > 0 && drawn < 1) gesture(state, drawn, stride, breath);
+		else hold(stance(state, stride, breath));
 		hang(state, stride, breath);
 	}
 
 	// ------------------------------------------------------------------------------------------------ what they are doing
 
 	private Stance stance(State state, float stride, float breath) {
-		float in = Stance.smooth(state.time / 6f);
+		if (look != Look.KORATH && look != Look.SAKAARAN) return stance(state, state.action, state.time, stride, breath);
+		// What was broken off is left from where it was: neither an arm nor a rifle is suddenly somewhere else.
+		Pose now = pose(state, state.action, state.time, stride, breath);
+		if (state.time < SETTLES && state.last != state.action) now = pose(state, state.last, state.lasted, stride, breath).to(now, Stance.smooth(state.time / SETTLES));
+		head.xRot += now.nod();
+		lower(now.low());
+		return now.stance();
+	}
+
+	private Pose pose(State state, int action, float time, float stride, float breath) {
+		if (look == Look.KORATH) {
+			Stance rest = rest(state, stride, breath);
+			Pose own = state.rifle ? KorathMoves.rifle(action, time, state.lit, rest, aimed(true), LOWERED) : KorathMoves.blades(action, time, state.lit, rest);
+			if (own != null) return own;
+		}
+		float chin = head.xRot;
+		Stance to = stance(state, action, time, stride, breath);
+		float nod = head.xRot - chin;
+		head.xRot = chin;
+		return new Pose(to, 0, nod);
+	}
+
+	/** The hips down, one leg in front and the other behind. */
+	private void lower(float by) {
+		if (by <= 0) return;
+		for (ModelPart part : new ModelPart[]{body, head, rightArm, leftArm, rightLeg, leftLeg}) part.y += by;
+		float apart = (float) Math.acos(1 - by / 12), in = Math.min(1, by / 2);
+		rightLeg.xRot = Mth.lerp(in, rightLeg.xRot, apart);
+		leftLeg.xRot = Mth.lerp(in, leftLeg.xRot, -apart);
+	}
+
+	/** The rifle to his back and the blades into his hands, or the other way. */
+	private void gesture(State state, float drawn, float stride, float breath) {
+		boolean rifled = state.rifle;
+		state.rifle = false;
 		Stance rest = rest(state, stride, breath);
-		return switch (state.action) {
+		state.rifle = true;
+		Stance ready = rest(state, stride, breath);
+		state.rifle = rifled;
+		float turned = 0.32f * Mth.sin(Mth.PI * Math.min(1, drawn / KorathMoves.GRASPED));
+		hold(Stance.both(ready.right(), ready.held(), Mth.lerp(drawn, ready.twist(), rest.twist()) + turned, Mth.lerp(drawn, ready.bend(), rest.bend())));
+		// The other shoulder comes back from where the rifle had drawn it.
+		float sin = Mth.sin(body.yRot) * SHOULDER, cos = Mth.cos(body.yRot) * SHOULDER, back = Stance.smooth(drawn * 4), leans = body.xRot * 10;
+		leftArm.setPos(Mth.lerp(back, leftArm.x, cos), Mth.lerp(back, leftArm.y, rightArm.y), Mth.lerp(back, leftArm.z, -sin - leans));
+		KorathMoves.Gesture at = KorathMoves.gesture(drawn, new Vector3f(rightArm.x, rightArm.y, rightArm.z), new Vector3f(leftArm.x, leftArm.y, leftArm.z), new Vector3f(body.x, body.y, body.z), KorathMoves.quaternion(turn(body)),
+				turn(rightArm), turn(leftArm), ready.held(), rest);
+		turn(rightArm, at.right());
+		turn(leftArm, at.left());
+		rifle.visible = !at.hung();
+		slung.visible = at.hung();
+		rifle.setPos(at.rifle().x, at.rifle().y, at.rifle().z);
+		turn(rifle, at.turned());
+		show(hilts, !at.grasped());
+		show(blades, at.grasped());
+		for (ModelPart blade : blades) {
+			turn(blade, at.blade());
+			blade.zScale = Math.max(0.05f, at.out());
+		}
+	}
+
+	private Stance stance(State state, int action, float time, float stride, float breath) {
+		float in = Stance.smooth(time / 6f);
+		Stance rest = rest(state, stride, breath);
+		return switch (action) {
 			case Trooper.AIM -> rest.to(aimed(state.rifle), in);
-			case Outworlder.STRIKE -> Stance.blow(state.time, Outworlder.STRIKE_SIGN, Outworlder.STRIKE_LASTS, rest, raised(state.rifle), struck(state.rifle));
+			case Outworlder.STRIKE -> Stance.blow(time, Outworlder.STRIKE_SIGN, Outworlder.STRIKE_LASTS, rest, raised(state.rifle), struck(state.rifle));
 			case Trooper.STAGGER, Trooper.DAZED -> {
 				head.xRot = Mth.lerp(in, head.xRot, 0.6f);
 				yield rest.to(state.rifle ? LOWERED : BEATEN, in);
@@ -165,7 +232,7 @@ final class OutworldModel extends HumanoidModel<State> {
 	}
 
 	private void hang(State state, float stride, float breath) {
-		if (slung != null) slung.setRotation(0, -Mth.HALF_PI, -0.72f);
+		if (slung != null) turn(slung, KorathMoves.ACROSS);
 		if (rightCoat != null) {
 			// Each half with the leg under it.
 			rightCoat.xRot = Math.max(0.10f + stride * 0.18f + breath, rightLeg.xRot) - body.xRot * 0.5f;

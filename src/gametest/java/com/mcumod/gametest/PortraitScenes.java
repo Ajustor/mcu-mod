@@ -283,7 +283,7 @@ class PortraitScenes extends HeroScenes {
 	}
 
 	/** One of those of Morag or of the Dark Elves, and what is particular to it. */
-	private record Outsider(String name, EntityType<? extends Outworlder> type, int look, java.util.function.Consumer<Outworlder> with) {
+	private record Outsider(String name, EntityType<? extends Trooper> type, int look, java.util.function.Consumer<Trooper> with) {
 	}
 
 	private static final Outsider KORATH = new Outsider("korath", MoragEntities.KORATH, 0, one -> { }), MALEKITH = new Outsider("malekith", SvartalfEntities.MALEKITH, 0, one -> { }),
@@ -292,8 +292,8 @@ class PortraitScenes extends HeroScenes {
 	private static final List<Outsider> SAKAARANS = java.util.stream.IntStream.range(0, Sakaaran.LOOKS).mapToObj(i -> new Outsider("sakaaran_" + i, MoragEntities.SAKAARAN, i, one -> { })).toList();
 	private static final float[] AROUND = {0, 40, -90, 180};
 
-	private Outworlder stand(net.minecraft.server.level.ServerPlayer p, Outsider who, double x, double back, float yaw) {
-		Outworlder one = (Outworlder) stand(p, who.type, x, back, yaw, new java.util.UUID(java.util.UUID.randomUUID().getMostSignificantBits(), who.look));
+	private Trooper stand(net.minecraft.server.level.ServerPlayer p, Outsider who, double x, double back, float yaw) {
+		Trooper one = (Trooper) stand(p, who.type, x, back, yaw, new java.util.UUID(java.util.UUID.randomUUID().getMostSignificantBits(), who.look));
 		who.with.accept(one);
 		return one;
 	}
@@ -320,7 +320,7 @@ class PortraitScenes extends HeroScenes {
 			}, who.name + "_walking");
 			crowd(p -> {
 				for (int i = 0; i < 4; i++) {
-					Outworlder one = stand(p, who, (i - 1.5) * 1.7, 0, AROUND[i]);
+					Trooper one = stand(p, who, (i - 1.5) * 1.7, 0, AROUND[i]);
 					one.setXRot(new float[]{0, -30, 25, 0}[i]);
 					if (i == 1) one.setYHeadRot(75);
 					one.act(Trooper.AIM);
@@ -336,7 +336,7 @@ class PortraitScenes extends HeroScenes {
 		List<Outsider> four = List.of(KORATH, SAKAARANS.get(2), AETHER, ELF);
 		crowd(p -> {
 			for (int i = 0; i < 4; i++) {
-				Outworlder one = stand(p, four.get(i), (i - 1.5) * 1.7, 0, 30);
+				Trooper one = stand(p, four.get(i), (i - 1.5) * 1.7, 0, 30);
 				one.hurtTime = one.hurtDuration = 10;
 				p.level().broadcastDamageEvent(one, p.level().damageSources().generic());
 			}

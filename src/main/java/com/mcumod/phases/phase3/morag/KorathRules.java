@@ -28,8 +28,8 @@ public final class KorathRules {
 	/** The weapons change hands: about half a second. One is on his back, or in his hand, from that part of it on. */
 	public static final int GESTURE = 12;
 	/** When each of the three cuts lands, and when he is through with them. */
-	public static final int[] CUTS = {8, 16, 28};
-	public static final int CUTS_LAST = 38;
+	public static final int[] CUTS = {8, 19, 32};
+	public static final int CUTS_LAST = 43;
 	public static final double REACH = 2.8, WIDE = 0.25;
 	/** His leap: where he will land is set that long before he leaves, and he is in the air that long. */
 	public static final int LEAP_SET = 5, AIR = 12;
@@ -58,6 +58,11 @@ public final class KorathRules {
 	/** Ticks the barrel shines before the first shot. */
 	public static int aims(boolean second) {
 		return second ? 20 : 26;
+	}
+
+	/** How long a burst takes, with the rifle up and down again. */
+	public static int burst(boolean second) {
+		return aims(second) + (SHOTS - 1) * SHOT_EVERY + 12;
 	}
 
 	/** Ticks he crouches before he leaps. */
@@ -210,7 +215,7 @@ public final class KorathRules {
 	}
 
 	/** So that nobody takes one of his for one of another boss. */
-	static boolean isGesture(int action) {
+	public static boolean isGesture(int action) {
 		return action == DRAW || action == SLING;
 	}
 

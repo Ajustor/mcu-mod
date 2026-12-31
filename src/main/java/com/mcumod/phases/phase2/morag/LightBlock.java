@@ -24,7 +24,7 @@ import net.minecraft.world.phys.AABB;
  * What the light of Morag runs through, from one block to the next: the field that shuts a room and the runes that lead to it. A signal
  * on any of them puts out all of them for a while. The light comes back by itself, never on somebody.
  */
-abstract class LightBlock extends Block {
+public abstract class LightBlock extends Block {
 
 	/** Put out. */
 	public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
@@ -57,7 +57,12 @@ abstract class LightBlock extends Block {
 
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, Orientation orientation, boolean moved) {
-		if (!(level instanceof ServerLevel here) || state.getValue(OPEN) || !level.hasNeighborSignal(pos)) return;
+		if (level instanceof ServerLevel here && level.hasNeighborSignal(pos)) putOut(here, pos);
+	}
+
+	/** The light that goes through there, for as long as a signal would. Nothing if there is none, or if it is out already. */
+	public static void putOut(ServerLevel level, BlockPos pos) {
+		if (!(level.getBlockState(pos).getBlock() instanceof LightBlock) || level.getBlockState(pos).getValue(OPEN)) return;
 		List<BlockPos> net = net(level, pos);
 		for (BlockPos at : net) {
 			BlockState there = level.getBlockState(at);
@@ -65,7 +70,7 @@ abstract class LightBlock extends Block {
 			level.setBlock(at, there.setValue(OPEN, true), Block.UPDATE_CLIENTS);
 			level.scheduleTick(at, there.getBlock(), HOLD);
 		}
-		here.playSound(null, heart(level, net), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1f, 1.3f);
+		level.playSound(null, heart(level, net), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1f, 1.3f);
 	}
 
 	/** Where it is heard: the field, if there is one. */

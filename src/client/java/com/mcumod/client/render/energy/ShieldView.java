@@ -83,7 +83,7 @@ final class ShieldView {
 		Vec3 middle = feet.add(0, carrier.getBbHeight() * (kind.isAround() ? 0.5 : 0.55), 0).subtract(eye);
 		double now = carrier.level().getGameTime() + (double) partial;
 		int left = (int) (240 * shield.reserve().left(kind.rules(), (long) now)), alpha = 255;
-		float yaw = EnergyShields.turned(carrier, partial) * Mth.DEG_TO_RAD;
+		float yaw = (EnergyShields.turned(carrier, partial) + (kind.behind() ? 180 : 0)) * Mth.DEG_TO_RAD;
 		boolean around = kind.isAround();
 		double radius = around ? kind.size() : AHEAD;
 		// A pane is a little narrower than what it covers, so that it does not close on itself.

@@ -122,6 +122,6 @@ public final class TempleWays {
 		Place then = way(here, to, surface).get(1);
 		// Already past it, or right on it.
 		boolean past = then.away(x, y, z) < then.away(here.x + 0.5, here.y, here.z + 0.5) - 1;
-		return here.away(x, y, z) < 2.5 || past ? then : here;
+		return here.away(x, y, z) < 3 || past ? then : here;
 	}
 }
