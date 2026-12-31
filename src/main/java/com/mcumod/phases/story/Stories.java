@@ -438,12 +438,16 @@ public final class Stories {
 		Speech.say(player, name, "story.mcu.nick_fury.scepter");
 	}
 
-	/** @return whether that is given to them now: it only ever is once */
+	/** @return whether that is given to them now: it only ever is once, and once more after each {@link #giveAgain} */
 	public static boolean giveOnce(ServerPlayer player, String what) {
-		String given = "given:" + what;
-		if (progress(player).deed(given) > 0) return false;
-		update(player, p -> p.atLeast(given, 1));
+		if (!progress(player).mayBeGiven(what)) return false;
+		update(player, p -> p.given(what));
 		return true;
+	}
+
+	/** They gave up what it led to: they may earn it once more. */
+	public static void giveAgain(ServerPlayer player, String what) {
+		update(player, p -> p.again(what));
 	}
 
 	private static void remindOfAll(ServerPlayer player, Story story) {

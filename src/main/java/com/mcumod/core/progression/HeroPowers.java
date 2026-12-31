@@ -3,6 +3,7 @@ package com.mcumod.core.progression;
 import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.phases.phase1.ability.ThorAbilities;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -152,6 +153,7 @@ public final class HeroPowers {
 		HeroProfile profile = profile(player);
 		if (profile.has(path) || refuses(player, path)) return;
 		player.setAttached(McuAttachments.HERO_PROFILE, profile.with(path));
+		if (path.equals(ThorAbilities.PATH)) player.removeAttached(McuAttachments.HAMMER_LAID_DOWN);
 		remember(player);
 		player.sendSystemMessage(Component.translatable("message.mcu.path_unlocked", pathName(player, path))
 				.withStyle(ChatFormatting.GOLD));

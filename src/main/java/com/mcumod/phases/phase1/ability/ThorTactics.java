@@ -7,6 +7,7 @@ import com.mcumod.core.abilities.AbilityRegistry;
 import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase1.entity.ThrownMjolnir;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import java.util.ArrayList;
@@ -67,6 +68,10 @@ public final class ThorTactics {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			ServerPlayer player = hammering(source);
 			if (player != null && victim != player && taken > 0) charge(player, victim);
+		});
+		Renunciation.ends(ThorAbilities.PATH, player -> {
+			CHARGES.remove(player.getUUID());
+			CALLS.removeIf(call -> call.player().equals(player.getUUID()));
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> CALLS.removeIf(ThorTactics::fall));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

@@ -65,6 +65,20 @@ public record StoryProgress(Map<String, Integer> deeds, Set<String> done, Map<St
 		return new StoryProgress(all, done, places, quiet, side);
 	}
 
+	/** Whether what is only given once still is: never yet, or not since they gave up what it led to. */
+	public boolean mayBeGiven(String what) {
+		return deed("given:" + what) <= deed("again:" + what);
+	}
+
+	public StoryProgress given(String what) {
+		return add("given:" + what, 1);
+	}
+
+	/** They gave up what it led to: it may be given to them once more. */
+	public StoryProgress again(String what) {
+		return atLeast("again:" + what, deed("given:" + what));
+	}
+
 	public StoryProgress finish(String mission) {
 		Set<String> all = new HashSet<>(done);
 		return all.add(mission) ? new StoryProgress(deeds, all, places, quiet, side) : this;

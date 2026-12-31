@@ -8,7 +8,9 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.combo.TeamCombos;
+import com.mcumod.phases.phase3.entity.Phase3Entities;
 import com.mcumod.phases.phase3.entity.ScoutDrone;
 import com.mcumod.phases.phase3.entity.WebGrenade;
 import java.util.List;
@@ -57,6 +59,9 @@ public final class SpiderGadgets {
 	}
 
 	static void register(AbilityRegistry registry) {
+		Renunciation.ends(SpiderAbilities.PATH, player -> {
+			for (ScoutDrone drone : player.level().getEntities(Phase3Entities.SCOUT_DRONE, d -> d.owner() == player)) drone.recall();
+		});
 		registry.register(new Switch());
 		registry.register(new Electric());
 		registry.register(new Grenade());

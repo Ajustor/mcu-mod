@@ -132,10 +132,7 @@ public final class TeamCombos {
 			frame.gesture.thrown.add(entity);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(TeamCombos::tick);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			TRACKER.forget(handler.player.getUUID());
-			HELD.keySet().removeIf(press -> press.who.equals(handler.player.getUUID()));
-		});
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player));
 		ServerLifecycleEvents.SERVER_STARTED.register(started -> server = started);
 		ServerLifecycleEvents.SERVER_STOPPED.register(stopped -> {
 			TRACKER.clear();
@@ -146,6 +143,12 @@ public final class TeamCombos {
 			ALL.forEach(ComboEffect::clear);
 			server = null;
 		});
+	}
+
+	/** What they had begun leads to nothing any more. */
+	public static void forget(ServerPlayer player) {
+		TRACKER.forget(player.getUUID());
+		HELD.keySet().removeIf(press -> press.who.equals(player.getUUID()));
 	}
 
 	// ------------------------------------------------------------------------------------------------ who

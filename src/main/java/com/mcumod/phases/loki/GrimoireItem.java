@@ -54,6 +54,11 @@ public final class GrimoireItem extends Item {
 		player.sendSystemMessage(Component.translatable("message.mcu.loki_grimoire_owed"));
 	}
 
+	/** They gave its power up: another is for whoever beats him again, not for whoever comes back into the game. */
+	static void renounced(ServerPlayer player) {
+		Stories.giveOnce(player, GIVEN);
+	}
+
 	private static boolean carries(ServerPlayer player) {
 		return player.getInventory().contains(stack -> stack.is(LokiModule.GRIMOIRE));
 	}

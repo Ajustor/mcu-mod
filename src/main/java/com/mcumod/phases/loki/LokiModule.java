@@ -2,6 +2,7 @@ package com.mcumod.phases.loki;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.item.ItemHints;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.story.entity.Loki;
 import java.util.UUID;
@@ -52,6 +53,10 @@ public final class LokiModule {
 			else if (victim instanceof ServerPlayer player) undo(player);
 		});
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> undo(player));
+		Renunciation.ends(LokiPath.PATH, player -> {
+			undo(player);
+			GrimoireItem.renounced(player);
+		});
 		ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> GrimoireItem.owed(connection.player));
 		ServerPlayConnectionEvents.DISCONNECT.register((connection, server) -> {
 			UUID left = connection.player.getUUID();

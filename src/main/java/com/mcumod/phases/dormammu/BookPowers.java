@@ -14,6 +14,7 @@ import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillTree;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.story.Stories;
@@ -68,6 +69,9 @@ public final class BookPowers {
 	}
 
 	static void register() {
+		Renunciation.ends(MysticAbilities.PATH, player -> {
+			if (LOOPS.containsKey(player.getUUID())) end(player);
+		});
 		McuCore.ABILITIES.register(new Rewind());
 		McuCore.ABILITIES.register(new Loop());
 		SkillTree.register(SkillNode.ability(REWIND, MysticAbilities.PATH, 4, 3, 0, BookRules.REWIND_LEVEL, Astral.ID.path()).taught(KNOWLEDGE));

@@ -59,6 +59,11 @@ final class StartScenes {
 		ctx.waitTicks(4);
 	}
 
+	/** As whoever may give powers. */
+	private static void choose(TestSingleplayerContext sp) {
+		sp.getServer().runOnServer(s -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withEntity(s.getPlayerList().getPlayers().getFirst()), "mcu choose"));
+	}
+
 	private static String chosen(ClientGameTestContext ctx) {
 		return ctx.computeOnClient(mc -> mc.gui.screen() instanceof StartScreen start ? start.chosen() : null);
 	}
@@ -125,9 +130,18 @@ final class StartScenes {
 			check("asked again on demand", asked(ctx));
 			check("among those that are open, for whoever is no operator", test(sp, p -> StartingPower.open(p).size() == 5));
 			ctx.setScreen(() -> null);
-			sp.getServer().runOnServer(s -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withEntity(s.getPlayerList().getPlayers().getFirst()), "mcu choose"));
+			choose(sp);
 			check("and for an operator too", asked(ctx));
-			check("an operator who asks may choose any", test(sp, p -> StartingPower.open(p).size() == HeroPath.all().size()));
+			check("who is a newcomer all the same: only those that are open", test(sp, p -> StartingPower.open(p).size() == 5));
+			click(ctx, s -> s.centre(""));
+			click(ctx, StartScreen::centreOfGo);
+			for (int i = 0; i < 100 && test(sp, StartingPower::isChoosing); i++) ctx.waitTick();
+			choose(sp);
+			check("asked later, once they have answered", asked(ctx));
+			check("an operator may choose any", test(sp, p -> StartingPower.open(p).size() == HeroPath.all().size()));
+			ctx.setScreen(() -> null);
+			choose(sp);
+			check("and still may when the screen was closed meanwhile", asked(ctx) && test(sp, p -> StartingPower.open(p).size() == HeroPath.all().size()));
 			for (HeroPath path : HeroPath.all()) {
 				click(ctx, s -> s.centre(path.id()));
 				check(path.id() + " can be chosen then", path.id().equals(chosen(ctx)));

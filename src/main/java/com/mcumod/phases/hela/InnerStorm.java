@@ -6,6 +6,7 @@ import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.hela.entity.Hela;
 import com.mcumod.phases.hela.entity.HelaRules;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
@@ -43,6 +44,7 @@ public final class InnerStorm {
 	}
 
 	static void register() {
+		Renunciation.ends(ThorAbilities.PATH, player -> AWAKE.remove(player.getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> AWAKE.clear());
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(InnerStorm::tick));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {

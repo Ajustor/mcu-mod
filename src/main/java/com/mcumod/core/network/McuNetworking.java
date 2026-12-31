@@ -5,6 +5,7 @@ import com.mcumod.assistant.Orders;
 import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.octopus.Octopus;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.core.abilities.AbilityId;
@@ -56,6 +57,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(ThrowWeaponPayload.TYPE, ThrowWeaponPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ChooseStartPayload.TYPE, ChooseStartPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenStartPayload.TYPE, OpenStartPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RenounceRefusedPayload.TYPE, RenounceRefusedPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenDestinationsPayload.TYPE, OpenDestinationsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BifrostTravelPayload.TYPE, BifrostTravelPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PortalWorldOpenPayload.TYPE, PortalWorldOpenPayload.CODEC);
@@ -152,6 +154,10 @@ public final class McuNetworking {
 			}
 			case SkillActionPayload.RESPEC -> {
 				if (!HeroExperience.isFighting(player)) after = before.respec(payload.id());
+			}
+			case SkillActionPayload.RENOUNCE -> {
+				Renunciation.ask(player, payload.id());
+				return;
 			}
 			default -> {
 			}

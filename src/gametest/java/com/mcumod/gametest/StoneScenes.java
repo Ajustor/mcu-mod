@@ -7,6 +7,7 @@ import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.MindControl;
+import com.mcumod.phases.story.entity.Baron;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
@@ -249,7 +250,8 @@ final class StoneScenes extends HeroScenes {
 		AABB all = new AABB(290, y - 14, -30, 350, y + 16, 30);
 		command("gamemode creative @a");
 		ctx.waitTicks(30);
-		check("five soldiers of HYDRA who stay", test(p -> p.level().getEntitiesOfClass(com.mcumod.phases.story.entity.HydraAgent.class, all, e -> e.isPersistenceRequired() && e.base() != null).size() == 5));
+		check("five soldiers of HYDRA who stay", soon(60, () -> test(p -> p.level().getEntitiesOfClass(com.mcumod.phases.story.entity.HydraAgent.class, all, e -> !(e instanceof Baron) && e.isPersistenceRequired() && e.base() != null).size() == 5)));
+		check("and Strucker, alone of his kind, who stays too", test(p -> p.level().getEntitiesOfClass(Baron.class, all, Baron::isPersistenceRequired).size() == 1));
 		command("gamemode spectator @a");
 		look(bunker, 6, -6, -8.6, -3, -7.5, -14);
 		shot("s10_hydra_laboratory");

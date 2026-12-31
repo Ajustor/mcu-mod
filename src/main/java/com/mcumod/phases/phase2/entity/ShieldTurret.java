@@ -10,6 +10,7 @@ import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -71,6 +72,11 @@ public class ShieldTurret extends Entity {
 
 	private boolean sees(ServerLevel level, Vec3 from, LivingEntity target) {
 		return level.clip(new ClipContext(from, target.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+	}
+
+	/** The one that player has out, if any. */
+	public static void pack(ServerPlayer player) {
+		for (ShieldTurret one : player.level().getEntities(Phase2Entities.SHIELD_TURRET, t -> player.getUUID().equals(t.owner))) one.leave(player.level());
 	}
 
 	private void leave(ServerLevel level) {

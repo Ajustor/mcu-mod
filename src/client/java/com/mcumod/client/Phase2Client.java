@@ -1,6 +1,8 @@
 package com.mcumod.client;
 
 import net.minecraft.world.entity.player.Player;
+import com.mcumod.client.gui.SkillScreen;
+import com.mcumod.core.network.RenounceRefusedPayload;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.loki.LokiPath;
@@ -95,6 +97,9 @@ final class Phase2Client {
 		ForeignWorlds.register();
 		// Asked while the world is still loading: shown once there is something behind it.
 		ClientPlayNetworking.registerGlobalReceiver(OpenStartPayload.TYPE, (payload, context) -> choosing = payload.open());
+		ClientPlayNetworking.registerGlobalReceiver(RenounceRefusedPayload.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof SkillScreen skills) skills.refused(payload);
+		});
 		OldWorld.forget(() -> choosing = null);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (choosing == null || client.player == null || client.gui.screen() != null || client.gui.overlay() != null) return;

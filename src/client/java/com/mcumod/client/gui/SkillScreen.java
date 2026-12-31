@@ -6,6 +6,7 @@ import com.mcumod.client.input.ShortKey;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.PlayerCaster;
+import com.mcumod.core.network.RenounceRefusedPayload;
 import com.mcumod.core.network.SkillActionPayload;
 import com.mcumod.core.progression.HeroExperience;
 import com.mcumod.core.progression.HeroPath;
@@ -45,7 +46,7 @@ import net.minecraft.sounds.SoundEvents;
  * on its edge leads to a skill that could be learnt further away. To put an ability on a key: drag it there,
  * click it then the slot (in any order), or point at it and press the key. That goes for the slots too, and for what has no key, after them
  * behind a rule, then out on the right when there is a lot of it. Right-click a slot to free it. An ordinary human who holds or wears something
- * that does more than there are keys has those alone.
+ * that does more than there are keys has those alone. Under the map, on the left, a power can be given up: see {@link RenounceQuestion}.
  * Everything shown comes from synced attachments; clicks are only requests to the server.
  */
 public class SkillScreen extends Screen {
@@ -86,6 +87,8 @@ public class SkillScreen extends Screen {
 	private List<AbilityId> spare;
 	/** Empty slot clicked first, waiting for an ability. */
 	private ActionSlot waiting;
+	/** Whether to give the power of this tab up, asked over everything else; or null. */
+	private RenounceQuestion question;
 
 	public SkillScreen() {
 		super(Component.translatable("screen.mcu.skills"));
@@ -118,14 +121,21 @@ public class SkillScreen extends Screen {
 		if (path == null && paths.isEmpty()) return; // whoever has none may be dragging what they hold
 		if (paths.stream().noneMatch(p -> p.id().equals(path))) {
 			path = paths.isEmpty() ? null : paths.getFirst().id();
+			question = null;
 			letGo();
 		}
 	}
 
 	public void select(String newPath) {
 		path = newPath;
+		question = null;
 		lastPath = newPath;
 		letGo();
+	}
+
+	/** The server says why that power stays for now. */
+	public void refused(RenounceRefusedPayload answer) {
+		if (question != null && answer.path().equals(path)) question.refuse(answer.why());
 	}
 
 	private void letGo() {
@@ -245,15 +255,21 @@ public class SkillScreen extends Screen {
 		return ActionSlot.keys().size() * (SLOT + slotGap()) - slotGap();
 	}
 
-	/** The keys, and what is beside them, in the middle. */
+	/** The keys, and what is beside them, in the middle, or as near to it as the button on their left lets them. */
 	private int keysX(int beside) {
 		int total = keysWidth() + (beside == 0 ? 0 : 2 * ASIDE + beside * (NODE + BESIDE) - BESIDE);
-		return (width - total) / 2;
+		return Math.max(left() + footerX(), (width - total) / 2);
 	}
 
-	/** How many of those without a key there is room for beside the keys. */
+	/** Where the keys may begin, from the edge of the sheet. */
+	private int footerX() {
+		return path == null ? 8 : 10 + font.width(renounceLabel()) + 8;
+	}
+
+	/** How many of those without a key there is room for beside the keys: none where what is written under them has none. */
 	private int beside() {
-		return Math.min(6, (panelWidth() - 16 - keysWidth() - 2 * ASIDE + BESIDE) / (NODE + BESIDE));
+		int room = panelWidth() - 8 - footerX() - keysWidth() - 2 * ASIDE;
+		return room + ASIDE < 5 + font.width(Component.translatable("screen.mcu.without_key")) ? 0 : Math.min(6, (room + BESIDE) / (NODE + BESIDE));
 	}
 
 	private int slotY() {
@@ -391,6 +407,46 @@ public class SkillScreen extends Screen {
 		return inside(mx, my, left() + panelWidth() - w - 18, top() + 9, w + 4, 14);
 	}
 
+	private Component renounceLabel() {
+		return Component.translatable("screen.mcu.renounce");
+	}
+
+	private int renounceY() {
+		return slotY() + 8;
+	}
+
+	private boolean onRenounce(double mx, double my) {
+		return path != null && inside(mx, my, left() + 8, renounceY() - 3, font.width(renounceLabel()) + 4, 15);
+	}
+
+	/** Middle of the button that asks whether to give this power up; of those that answer, once it is asked. */
+	public int[] centreOfRenounce() {
+		return new int[]{left() + 10 + font.width(renounceLabel()) / 2, renounceY() + 4};
+	}
+
+	public int[] centreOfCancel() {
+		return question.centreOfCancel();
+	}
+
+	public int[] centreOfConfirm() {
+		return question.centreOfConfirm();
+	}
+
+	/** The power that is about to be given up, or null. */
+	public String asked() {
+		return question == null ? null : path;
+	}
+
+	/** Whether a yes would be heard. */
+	public boolean isAnswerable() {
+		return question != null && question.isReady();
+	}
+
+	/** Why the server would not, or null. */
+	public Component refusal() {
+		return question == null ? null : question.refused();
+	}
+
 	private int learnY() {
 		return slotY() - 31;
 	}
@@ -413,6 +469,14 @@ public class SkillScreen extends Screen {
 		LocalPlayer player = minecraft.player;
 		if (player == null) return;
 		keepOwnedPath();
+		if (question == null) sheet(g, player, mouseX, mouseY);
+		else {
+			sheet(g, player, -1, -1); // nothing of it is pointed at through the question
+			question.draw(g, font, left(), top(), panelWidth(), panelHeight(), mouseX, mouseY);
+		}
+	}
+
+	private void sheet(GuiGraphicsExtractor g, LocalPlayer player, int mouseX, int mouseY) {
 		spare = findSpare();
 		if (path == null) {
 			human(g);
@@ -445,8 +509,17 @@ public class SkillScreen extends Screen {
 		g.disableScissor();
 		if (called >= 0) g.fill(foldX() - 1, called - 1, foldX() + 2, called + 2, Sheet.INK);
 		explain(g, player, progress, told, current, mouseX, mouseY);
+		renounce(g, mouseX, mouseY);
 		slots(g, player, mouseX, mouseY);
 		over(g, player, mouseX, mouseY);
+	}
+
+	private void renounce(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		boolean pointed = onRenounce(mouseX, mouseY) && picked == null;
+		int x = left() + 10, y = renounceY();
+		g.text(font, renounceLabel(), x, y, pointed ? Sheet.REFUSED : Sheet.SOFT);
+		g.fill(x, y + 10, x + font.width(renounceLabel()) - 1, y + 11, pointed ? Sheet.REFUSED : Sheet.EDGE);
+		if (pointed) tooltip(g, List.of(Component.translatable("screen.mcu.renounce_tip")), mouseX, mouseY);
 	}
 
 	/** What has no key, what is carried, and what is said of what is pointed at. */
@@ -715,6 +788,10 @@ public class SkillScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
 		double mx = event.x(), my = event.y();
+		if (question != null) {
+			answer(event);
+			return true;
+		}
 		if (!hasSlots()) return super.mouseClicked(event, doubled);
 		int tab = tabAt(mx, my);
 		if (tab >= 0) {
@@ -785,6 +862,11 @@ public class SkillScreen extends Screen {
 			return true;
 		}
 		letGo();
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && onRenounce(mx, my)) {
+			question = new RenounceQuestion(HeroPath.byId(path).as(serum()), HeroPowers.pathName(minecraft.player, path));
+			click(0.8f);
+			return true;
+		}
 		if (onRespec(mx, my)) {
 			if (HeroExperience.isFighting(minecraft.player)) return true;
 			send(SkillActionPayload.RESPEC, path, 0);
@@ -792,6 +874,17 @@ public class SkillScreen extends Screen {
 			return true;
 		}
 		return super.mouseClicked(event, doubled);
+	}
+
+	private void answer(MouseButtonEvent event) {
+		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return;
+		if (question.onCancel(event.x(), event.y())) {
+			question = null;
+			click(1f);
+		} else if (question.confirms(event.x(), event.y())) {
+			send(SkillActionPayload.RENOUNCE, path, 0);
+			click(0.6f);
+		}
 	}
 
 	/** The background of the map: what is held stays held, unless this turns out to be a mere click. */
@@ -815,7 +908,7 @@ public class SkillScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sideways, double up) {
-		if (!onMap(mx, my)) return super.mouseScrolled(mx, my, sideways, up);
+		if (question != null || !onMap(mx, my)) return super.mouseScrolled(mx, my, sideways, up);
 		boolean shift = minecraft.hasShiftDown();
 		slide((shift ? sideways + up : sideways) * NODE, shift ? 0 : up * NODE);
 		return true;
@@ -860,6 +953,13 @@ public class SkillScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		if (McuKeyMappings.skillsKey().matches(event)) {
 			onClose();
+			return true;
+		}
+		if (question != null) { // whichever it is, nothing is given up by a key
+			if (event.isEscape() || event.isConfirmation()) {
+				question = null;
+				click(1f);
+			}
 			return true;
 		}
 		AbilityId pointed = picked != null ? picked : abilityAt(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()),

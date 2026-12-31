@@ -229,6 +229,11 @@ public final class SuitOrders {
 		else if (one.sentry != null && !one.sentry.goHome()) one.sentry.obey(SuitTask.idle(one.sentry.position()));
 	}
 
+	/** Their owner orders nothing any more: each leaves what it was asked for. Whoever is in one is not put out of it. */
+	static void stopAll(ServerLevel level, UUID owner) {
+		for (One one : all(level, owner, Vec3.ZERO)) if (one.ward == null && (one.isBusy() || one.sentry != null && one.sentry.isRemote())) stop(level, owner, one);
+	}
+
 	/** Back to its station, whatever it does and whoever is in it. @param wanted null for the one that is busy, or else the nearest that is out */
 	public static Reply home(ServerLevel level, UUID owner, Vec3 near, SuitDefinition wanted) {
 		ServerPlayer master = level.getServer().getPlayerList().getPlayer(owner);

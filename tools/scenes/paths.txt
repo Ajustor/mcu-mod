@@ -7,7 +7,7 @@
 
 # One or two scenes of every part of the mod, for what everything stands on. The night plays the rest.
 @wide       arsenal:weapons arsenal:flight arsenal:late guard:attack guard:wear guard:save autonomous:flight station:calls branches:iron branches:legion_help suitreactor:standing suitreactor:lent
-@wide       carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis firstperson:hands voices energy reactors basedome:use repair jarvisbase basevoice heroes: conflicts oldworld branches:thor branches:hulk skills:map skills:keys gear gear2 hammer controls:* rebound hammerspin:throws thorflight:both spider ant panther start assign
+@wide       carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis firstperson:hands voices energy reactors basedome:use repair jarvisbase basevoice heroes: conflicts oldworld branches:thor branches:hulk skills:map skills:keys gear gear2 hammer controls:* rebound hammerspin:throws thorflight:both spider ant panther start renounce assign
 @wide       mystic: stones synth gauntlet vormir portal nether story: story:rest hydra:kinds loki:boss invasion ultron:boss hela:boss dormammu:loop outriders:lieutenants thanos:fight wakanda:ritual
 @wide       asgard ship space: planets:titan vacuum bifrost worldgen duo:portals duo:heroes duo:fight duo:arsenal duo:suits duo:guard duo:space duo:story duo:phase3 duo:reactor
 # Two players in suits.
@@ -74,7 +74,8 @@ src/client/java/com/mcumod/client/fx/*                      suits heroes mystic 
 src/client/java/com/mcumod/client/gui/jarvis/*              serverscreen basevoice duo:jarvisbase
 src/client/java/com/mcumod/client/gui/Contract*             journal:contracts
 src/client/java/com/mcumod/client/gui/Journal*              journal:contracts story: story:rest
-src/client/java/com/mcumod/client/gui/*                     start skills skills:map skills:keys controls:keys rebound assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story: journal:contracts
+src/client/java/com/mcumod/client/gui/Renounce*             renounce
+src/client/java/com/mcumod/client/gui/*                     start renounce skills skills:map skills:keys controls:keys rebound assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story: journal:contracts
 src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jarvis conflicts assign rebound heroes: story: story:rest space: voyage astral duo:heroes journal:contracts
 src/client/java/com/mcumod/client/input/*                   wide
 src/client/java/com/mcumod/client/light/*                   arsenal:* energy mystic
@@ -198,6 +199,8 @@ src/main/java/com/mcumod/phases/phase3/ability/SpiderTactics.java spider branche
 src/main/java/com/mcumod/phases/phase3/ability/AntTactics.java ant branches:ant_colossus branches:ant_tiny branches:boss_attack duo:branches
 src/main/java/com/mcumod/phases/phase3/*                    suits spider spider:* ant ant:* panther storm gear2 controls:flight hammerspin:throws thorflight:* duo:phase3 branches:panther_king branches:panther_hunter branches:spider_acrobat branches:spider_weaver branches:ant_colossus branches:ant_tiny branches:boss_attack duo:branches
 src/main/java/com/mcumod/phases/McuTabs.java               creativetabs creativetabs:create
+src/main/java/com/mcumod/phases/Renoun*                     renounce conflicts
+src/main/java/com/mcumod/phases/Renunciation*               renounce conflicts
 src/main/java/com/mcumod/phases/*                           wide
 src/main/java/com/mcumod/*                                  wide
 src/main/resources/*                                        all

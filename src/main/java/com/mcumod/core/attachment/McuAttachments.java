@@ -59,6 +59,13 @@ public final class McuAttachments {
 	public static final AttachmentType<Boolean> HAD_REACTOR = AttachmentRegistry.create(McuMod.id("had_reactor"),
 			b -> b.persistent(Codec.BOOL).copyOnDeath().syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
+	/**
+	 * They gave the power of Thor up: a hammer still in their inventory does not bring it back, only one they use or lift off the ground. Survives
+	 * death, and leaves with the power that comes back.
+	 */
+	public static final AttachmentType<Boolean> HAMMER_LAID_DOWN = AttachmentRegistry.create(McuMod.id("hammer_laid_down"),
+			b -> b.persistent(Codec.BOOL).copyOnDeath());
+
 	/** Levels, learned skills, key loadout and what was learnt in the world. Only the owner needs them. Survives death. */
 	public static final AttachmentType<HeroProgress> HERO_PROGRESS = AttachmentRegistry.create(McuMod.id("hero_progress"),
 			b -> b

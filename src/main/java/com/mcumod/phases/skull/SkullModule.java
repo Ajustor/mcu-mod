@@ -6,6 +6,8 @@ import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.item.ItemHints;
+import com.mcumod.core.progression.Serum;
+import com.mcumod.phases.Renunciation;
 import com.mcumod.phases.phase3.ability.PantherTactics;
 import com.mcumod.phases.story.entity.RedSkull;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
@@ -60,6 +62,10 @@ public final class SkullModule {
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> {
 			if (player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).ability().equals(SkullPath.BEAM.toString())) McuCore.PIPELINE.channels().end(new ServerPlayerCaster(player));
 			undo(player);
+		});
+		Renunciation.ends(Serum.PATH, player -> {
+			undo(player);
+			FlawedSerum.renounced(player);
 		});
 		ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> FlawedSerum.owed(connection.player));
 	}

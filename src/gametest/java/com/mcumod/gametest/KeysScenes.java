@@ -156,8 +156,8 @@ final class KeysScenes extends HydraFights {
 		});
 		view(CameraType.FIRST_PERSON, 180, 5);
 		refill();
-		ctx.waitTicks(20);
-		check("the shield of the Mark 85 takes the key that is free", now(ActionSlot.UTILITY).equals("forearm_shield"));
+		check("the shield of the Mark 85 takes the key that is free", until(40, () -> now(ActionSlot.UTILITY).equals("forearm_shield")));
+		cost();
 		for (String code : new String[]{"fr_fr", "en_us"}) {
 			language(code);
 			size(1920, 1080);
@@ -193,12 +193,27 @@ final class KeysScenes extends HydraFights {
 		check("pressed, it mends the suit", test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getDamageValue() < 200));
 
 		server(p -> dress(p, com.mcumod.phases.phase1.item.Phase1Suits.MARK_III));
-		ctx.waitTicks(20);
-		check("in a suit that has none, the key does what that suit offers: " + now(ActionSlot.UTILITY), now(ActionSlot.UTILITY).equals("flares"));
+		check("in a suit that has none, the key does what that suit offers: " + now(ActionSlot.UTILITY), until(40, () -> now(ActionSlot.UTILITY).equals("flares")));
 		check("the choice is kept", test(p -> HeroPowers.progress(p).assigned(ActionSlot.UTILITY).equals("mcu:nano_repair")));
 		server(p -> dress(p, Phase3Suits.MARK_85));
-		ctx.waitTicks(20);
-		check("and is there again with the first one", now(ActionSlot.UTILITY).equals("nano_repair"));
+		check("and is there again with the first one", until(40, () -> now(ActionSlot.UTILITY).equals("nano_repair")));
+	}
+
+	/** What the panel of the keys looks up for each picture, in the suit that offers the most, once the game has warmed up; then a press. Only told: other games may be running. */
+	private void cost() {
+		double[] cost = ctx.computeOnClient(mc -> {
+			double[] best = {Double.MAX_VALUE, Double.MAX_VALUE};
+			for (int round = 0; round < 12; round++) {
+				long from = System.nanoTime();
+				for (int i = 0; i < 500; i++) com.mcumod.client.hud.HeroHud.shown(mc.player);
+				best[0] = Math.min(best[0], (System.nanoTime() - from) / 500e6);
+				from = System.nanoTime();
+				for (int i = 0; i < 500; i++) McuCore.INPUT_ROUTER.resolve(new PlayerCaster(mc.player), ActionSlot.ULTIMATE);
+				best[1] = Math.min(best[1], (System.nanoTime() - from) / 500e6);
+			}
+			return best;
+		});
+		com.mcumod.McuMod.LOGGER.info("[check] note: the keys cost {} ms a picture, {} ms a press", "%.4f".formatted(cost[0]), "%.4f".formatted(cost[1]));
 	}
 
 	/** A game that was changed asks for what is no key. */
@@ -229,7 +244,7 @@ final class KeysScenes extends HydraFights {
 		shot("d_human");
 		String first = now(ActionSlot.SECONDARY);
 		drag(s -> s.centre(ActionSlot.SECONDARY), s -> s.centre(ActionSlot.ULTIMATE));
-		check("an ordinary human puts what they hold on the keys they like: " + first, some && !first.isEmpty() && now(ActionSlot.ULTIMATE).equals(first));
+		check("an ordinary human puts what they hold on the keys they like: " + first, some && !first.isEmpty() && until(20, () -> now(ActionSlot.ULTIMATE).equals(first)));
 		closed();
 		server(p -> p.getInventory().clearContent());
 		ctx.waitTicks(5);

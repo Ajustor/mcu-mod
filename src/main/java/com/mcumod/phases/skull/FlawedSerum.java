@@ -16,7 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** What HYDRA stole from Erskine before it was ready. One for each player, whoever they have it from; never crafted. */
+/** What HYDRA stole from Erskine before it was ready. One for each player, whoever they have it from, and another if they give its power up; never crafted. */
 public final class FlawedSerum extends SerumItem {
 
 	private static final double SHARED = 48;
@@ -34,7 +34,12 @@ public final class FlawedSerum extends SerumItem {
 		return left;
 	}
 
-	/** Theirs, once in a life, however they earned it. False if they had it already. */
+	/** They gave up what it made of them: they may earn another, by either of the ways there are. */
+	static void renounced(ServerPlayer player) {
+		if (HeroPowers.serum(player) == Serum.FLAWED) Stories.giveAgain(player, GIVEN);
+	}
+
+	/** Theirs, once in a life or since they gave its power up, however they earned it. False if they had it already. */
 	public static boolean give(ServerPlayer player) {
 		if (!Stories.giveOnce(player, GIVEN)) return false;
 		hand(player, new ItemStack(SkullModule.FLAWED_SERUM));
@@ -48,9 +53,9 @@ public final class FlawedSerum extends SerumItem {
 		}
 	}
 
-	/** Those who beat him before he had any on him: when they come back. */
+	/** Those who beat him before he had any on him: when they come back. Not whoever had theirs and gave its power up, who has to earn it again. */
 	static void owed(ServerPlayer player) {
-		if (Stories.progress(player).deed(BEATEN) > 0 && give(player)) player.sendSystemMessage(Component.translatable("message.mcu.flawed_serum_owed"));
+		if (Stories.progress(player).deed("given:" + GIVEN) == 0 && Stories.progress(player).deed(BEATEN) > 0 && give(player)) player.sendSystemMessage(Component.translatable("message.mcu.flawed_serum_owed"));
 	}
 
 	private static void hand(ServerPlayer player, ItemStack stack) {
