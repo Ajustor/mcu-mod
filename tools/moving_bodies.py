@@ -43,15 +43,15 @@ def flatten(moving):
 
 
 # ---------------------------------------------------------------------------------------------------------------- painters
-def plated(colour, edge, *cuts, top=True, w=0.13, **faces):
-    """A plate whose lower edge is of another metal, all around; `cuts` are lines on its front and back."""
+def plated(colour, edge, *cuts, topped=True, w=0.13, **faces):
+    """A plate whose lower edge is of another metal, all around, and that of its top with `topped`; `cuts` are lines on its front and back."""
     g_ = g.seam(colour)
 
     @fine
     def rim(face, x, y, wide, high):
         if face not in ("top", "bottom") and high > 3 and y >= high - 2:
             return edge if y < high - 1 or high < 6 else shade(edge, 0.62)
-        if top and face == "top" and min(wide, high) > 5 and y >= high - 1:
+        if topped and face == "top" and min(wide, high) > 5 and y >= high - 1:
             return shade(edge, 0.9)
         return run(body, face, x, y, wide, high)
     body = g.panel(colour, **{**faces, "front": [*[t for c in cuts for t in line(g_, *c, w=w)], *faces.get("front", ())], "back": [*[t for c in cuts for t in line(g_, *c, w=w)], *faces.get("back", ())]})
@@ -208,7 +208,8 @@ def reach(point, shoulder=(5, 2, 0)):
     return -np.arccos(d[1]), np.arctan2(-d[0], -d[2]), 0
 
 
-def shown(cloud, yaws, scale=11, wide=30, high=38, top=-13, tilt=0.0):
+def shown(cloud, yaws, scale=11, wide=30, high=38, top=-13, tilt=0.0, zoom=1):
+    """No more than 19 pixels to a unit: the points are 20 apart; beyond that, `zoom`."""
     points, colours = cloud
     out = []
     for yaw in yaws:
@@ -218,7 +219,7 @@ def shown(cloud, yaws, scale=11, wide=30, high=38, top=-13, tilt=0.0):
         order = np.argsort(-p[ok, 2], kind="stable")
         img = np.full((int(high * scale), int(wide * scale), 3), 122, np.uint8)
         img[y[ok][order], x[ok][order]] = np.clip(colours[ok][order], 0, 255)
-        out.append(img)
+        out.append(img.repeat(zoom, 0).repeat(zoom, 1))
     return np.concatenate(out, 1)
 
 

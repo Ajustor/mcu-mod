@@ -154,7 +154,7 @@ def korath():
     dark, low = hexc("#32363F"), hexc("#272A31")
     e, d, lit = BRONZE, seam(dark), shade(dark, 1.7)
     p = lambda light=1.0, *cuts, **f: plated(shade(dark, light), e, *cuts, **f)  # noqa: E731
-    q = lambda light=1.0, *cuts, **f: plated(shade(dark, light), shade(dark, 1.75 * light), *cuts, top=False, **f)  # noqa: E731    # those that do not need to be seen from afar
+    q = lambda light=1.0, *cuts, **f: plated(shade(dark, light), shade(dark, 1.75 * light), *cuts, topped=False, **f)  # noqa: E731    # those that do not need to be seen from afar
     plain = lambda light=1.0, **f: panel(shade(low, light), **f)  # noqa: E731
     b, db = lambda light=1.0, **f: panel(shade(BRONZE, light), **f), seam(BRONZE)  # noqa: E731
     weave = hexc("#33353E")
