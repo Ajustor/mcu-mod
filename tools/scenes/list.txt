@@ -152,7 +152,7 @@ spider:iron                 300   13  finished  heroes   -
 spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
 ant                         420   21  -         heroes   -
-panther                     300   25  finished  heroes   -
+panther                     300   26  finished  heroes   -
 start                       300   34  -         heroes,alone -  # what a game says that nobody has set up yet
 skills                      300    6  -         heroes   -
 assign                      300   15  finished  heroes   -

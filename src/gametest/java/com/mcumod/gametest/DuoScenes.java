@@ -528,6 +528,9 @@ final class DuoScenes {
 		meet(name + "_action");
 	}
 
+	/** Ticks the other one goes on looking: on a slow line what Tony has done is only seen after he is done. */
+	private static final int LATE = 40;
+
 	/** Strength of the arms' gesture and lean of Tony's body, on this screen. */
 	private float[] body() {
 		return ctx.computeOnClient(mc -> {
@@ -551,8 +554,9 @@ final class DuoScenes {
 			if (!host && (i == 5 || i == film - 1)) shot("m_" + name + (i == 5 ? "_a" : "_b"));
 		}
 		check(name + ": the arms move (" + arms + ")", arms > 0.6f);
-		pause(25);
-		check(name + ": and come back down (" + body()[0] + ")", body()[0] < 0.05f);
+		// Tony lets go of the key in his own time, and the other one hears of it later still.
+		boolean down = until(80, () -> body()[0] < 0.05f);
+		check(name + ": and come back down (" + body()[0] + ")", down);
 	}
 
 	private void quiet() {
@@ -607,6 +611,10 @@ final class DuoScenes {
 				lean = Math.max(lean, body()[1]);
 				if (!host && i % 3 == 2) shot("m_fly_" + suit + "_" + i);
 			}
+			for (int i = 0; i < LATE && !host && lean <= 20f; i++) {
+				pause(1);
+				lean = Math.max(lean, body()[1]);
+			}
 			if (host) ctx.getInput().releaseKey(Keys.FORWARD);
 			check(suit + ": leans into the flight (" + lean + ")", lean > 20f);
 			for (String way : new String[]{"level", "climb", "dive", "turn"}) {
@@ -640,7 +648,14 @@ final class DuoScenes {
 					check(suit + " " + way + ": goes where one looks (" + up + " blocks up)", way.equals("climb") ? up > 3 : way.equals("dive") ? up < -3 : Math.abs(up) < 0.5);
 					ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 				}
-				check(suit + " " + way + ": stretched out (" + lean + ")", way.equals("climb") ? lean > 40f : way.equals("dive") ? lean > 100f : lean > 75f);
+				float enough = way.equals("climb") ? 40 : way.equals("dive") ? 100 : 75;
+				for (int i = 0; i < LATE && !host && (lean <= enough || way.equals("turn") && roll <= 12f); i++) {
+					pause(1);
+					float[] now = body();
+					lean = Math.max(lean, now[1]);
+					roll = Math.max(roll, now[2]);
+				}
+				check(suit + " " + way + ": stretched out (" + lean + ")", lean > enough);
 				if (way.equals("turn")) check(suit + ": banks into a right turn (" + roll + ")", roll > 12f);
 			}
 		}
