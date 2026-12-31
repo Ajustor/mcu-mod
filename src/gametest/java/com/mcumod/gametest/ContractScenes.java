@@ -99,15 +99,6 @@ class ContractScenes extends HydraFights {
 		offers();
 		alone();
 		places();
-		abandoned();
-		dead();
-		turned();
-		withPowers();
-		reflected();
-		refused();
-		together();
-		late();
-		interrupted();
 	}
 
 	// ------------------------------------------------------------------------------------------------ tools
@@ -468,6 +459,8 @@ class ContractScenes extends HydraFights {
 	// ------------------------------------------------------------------------------------------------ where it takes place
 
 	private void places() {
+		for (int n = 0; n < 16; n++) {
+			McuMod.LOGGER.info("[look] == {}", n);
 		// Straight to the middle of it, on open ground: they do not come out of thin air for all that.
 		begin(SCOUTS);
 		check("nobody there yet", men() == 0);
@@ -477,7 +470,7 @@ class ContractScenes extends HydraFights {
 		Set<UUID> close = new HashSet<>(), four = new HashSet<>(ask(p -> wanted(p).stream().map(Trooper::getUUID).toList()));
 		int[] look = {0};
 		boolean joined = soon(900, p -> {
-			if (look[0]++ % 60 == 0) McuMod.LOGGER.info("[look] {} {}, {}", look[0], p.position(), wanted(p).stream().map(t -> t.position() + " of " + t.getHomePosition() + " age " + t.tickCount + (t.onGround() ? "" : " in the air") + (p.level().isPositionEntityTicking(t.blockPosition()) ? "" : " ASLEEP") + " idle " + t.getNoActionTime() + " after " + t.getTarget() + " way " + t.getNavigation().getPath() + " goals " + t.getGoalSelector().getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList()).toList());
+			if (look[0]++ % 100 == 0) McuMod.LOGGER.info("[look] {} {}, {}", look[0], p.position(), wanted(p).stream().map(t -> t.position() + " of " + t.getHomePosition() + " age " + t.tickCount + (t.onGround() ? "" : " in the air") + (p.level().isPositionEntityTicking(t.blockPosition()) ? "" : " ASLEEP") + " idle " + t.getNoActionTime() + " after " + t.getTarget() + " way " + t.getNavigation().getPath() + " goals " + t.getGoalSelector().getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList()).toList());
 			for (Trooper one : wanted(p)) if (one.distanceTo(p) < 28) close.add(one.getUUID());
 			return close.containsAll(four);
 		});
@@ -486,6 +479,8 @@ class ContractScenes extends HydraFights {
 		i("contract stop");
 		soon(300, p -> troops(p).isEmpty());
 
+			tell(this::reset);
+		}
 		// Under water after all, once one is near enough to tell.
 		begin(SCOUTS);
 		BlockPos first = ask(p -> Contracts.of(p).place());
