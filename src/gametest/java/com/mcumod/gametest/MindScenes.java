@@ -195,6 +195,8 @@ final class MindScenes extends HeroScenes {
 		ctx.waitTicks(3);
 		press("settings.mcu.mind_models");
 		check("it finds what models there are", waits(5, () -> ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("petit-modele")));
+		McuMod.LOGGER.info("[mind] {}", ctx.computeOnClient(mc -> ((MindScreen) mc.gui.screen()).verdict().getString()));
+		shot("b_found");
 		press("settings.mcu.mind_models");
 		check("and goes to the next one", ctx.computeOnClient(mc -> ClientSettings.get().mind().model).equals("grand-modele"));
 		press("settings.mcu.mind_test");

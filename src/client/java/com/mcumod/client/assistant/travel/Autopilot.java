@@ -21,6 +21,7 @@ import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.ability.SuitTraits;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.client.config.ClientSettings;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -267,9 +268,19 @@ public final class Autopilot {
 		return goal((a, b, c) -> new Cell(a, b, c).from(end) < 6, (a, b, c) -> new Cell(a, b, c).from(end));
 	}
 
-	/** Out into the open. */
+	/** Out into the open: above whatever stands around too, or the foot of a shaft would do. */
 	private static Goal open(Level level) {
-		return goal((x, y, z) -> isLoaded(level, x, z) && y > level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 2, (x, y, z) -> isLoaded(level, x, z) ? Math.max(0, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 3 - y) * 0.7 : 200);
+		Long2IntOpenHashMap tops = new Long2IntOpenHashMap();
+		Top top = (x, z) -> tops.computeIfAbsent(BlockPos.asLong(x, 0, z), key -> {
+			int most = level.getMinY();
+			for (int dx = -3; dx <= 3; dx += 3) for (int dz = -3; dz <= 3; dz += 3) if (isLoaded(level, x + dx, z + dz)) most = Math.max(most, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + dx, z + dz));
+			return most;
+		});
+		return goal((x, y, z) -> isLoaded(level, x, z) && y > top.at(x, z) + 1, (x, y, z) -> isLoaded(level, x, z) ? Math.max(0, top.at(x, z) + 2 - y) * 0.7 : 200);
+	}
+
+	private interface Top {
+		int at(int x, int z);
 	}
 
 	private interface Reached {
