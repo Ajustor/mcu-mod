@@ -22,6 +22,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
@@ -65,6 +66,7 @@ final class MindScenes extends HeroScenes {
 			scenes.screen("http://localhost:" + server.getAddress().getPort() + "/v1");
 			scenes.talks();
 			scenes.thinks();
+			scenes.hears();
 			scenes.acts();
 			scenes.away();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
@@ -276,6 +278,30 @@ final class MindScenes extends HeroScenes {
 		int before = asked.size();
 		say(sentence);
 		check("\"" + sentence + "\" is for it", waits(5, () -> asked.size() > before && thinks(false)));
+	}
+
+	/** By voice: the first ear only knows the words of orders, the other one takes longer. */
+	private void hears() {
+		CompletableFuture<String> free = new CompletableFuture<>();
+		answers = "Il était une fois, monsieur.";
+		int before = asked.size();
+		hear("jarvis vas contre moi glisse toi sur le cap tais ranger", free);
+		ctx.waitTicks(10); // on purpose: nothing may happen
+		check("nothing is made of words that make no sense", ctx.computeOnClient(mc -> AssistantHud.last()) == null && asked.size() == before);
+		hear("jarvis énergie", new CompletableFuture<>());
+		String said = said(5);
+		check("an order waits for no other ear: " + said, said != null && said.contains("Énergie à"));
+		free.complete("jarvis raconte moi une histoire sur le capitaine rogers");
+		check("the other ear knew better", waits(5, () -> asked.size() > before && asked.getLast().contains("une histoire sur le capitaine rogers")));
+		check("it is answered", waits(5, () -> thinks(false)));
+	}
+
+	private void hear(String sentence, CompletableFuture<String> free) {
+		ctx.runOnClient(mc -> {
+			AssistantHud.clear();
+			AssistantHud.last();
+			AssistantClient.heard(sentence, free);
+		});
 	}
 
 	private void acts() {

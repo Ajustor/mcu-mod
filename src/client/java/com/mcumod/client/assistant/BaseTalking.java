@@ -118,6 +118,14 @@ public final class BaseTalking {
 		return send(request);
 	}
 
+	/** Whether the base that listens would do something of it, as it is. */
+	static boolean knows(String sentence) {
+		if (!(JarvisBase.hearing() instanceof Hearing hearing)) return false;
+		BaseRequest request = completed(sentence, ModLanguage.french());
+		if (request == null) request = BaseUnderstanding.read(sentence, ModLanguage.french(), hearing.names(), routines(), true);
+		return request != null && request.kind() != Kind.UNKNOWN && request.kind() != Kind.NOWHERE;
+	}
+
 	/** What was asked before, now that what was missing is told; null if this does not tell it. */
 	private static BaseRequest completed(String sentence, boolean french) {
 		if (asked == null) return null;

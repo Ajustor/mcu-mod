@@ -56,6 +56,12 @@ public final class Ear implements AutoCloseable {
 		return isNothing(recognizer.getPartialResult());
 	}
 
+	/** Whether one of these is among what is being said, as far as it is heard. */
+	boolean isSaying(Collection<String> names) {
+		JsonElement said = JsonParser.parseString(fromNative(recognizer.getPartialResult())).getAsJsonObject().get("partial");
+		return said != null && names.stream().anyMatch(name -> (" " + said.getAsString() + " ").contains(" " + name + " "));
+	}
+
 	/** Before the first sound, and between two sentences, there is no "partial" in it at all. */
 	static boolean isNothing(String partial) {
 		JsonElement said = JsonParser.parseString(partial).getAsJsonObject().get("partial");

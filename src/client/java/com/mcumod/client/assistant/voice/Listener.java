@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Stream;
@@ -119,13 +120,13 @@ public final class Listener {
 	private static void run(Session mine) {
 		if (mine.stopped) return;
 		TargetDataLine line = null;
-		Ear ear = null, open = null;
-		StringBuilder freely = new StringBuilder();
+		Ear ear = null;
+		FreeEar open = null;
 		try {
 			Path path = ListeningModel.of(mine.french).installed();
 			List<Someone> known = players;
 			if (path != null) ear = ear(path, mine.french, mine.near, known);
-			if (ear != null && Mind.isOn() && !mine.test) open = Ear.open(model, RATE, null);
+			if (ear != null && Mind.isOn() && !mine.test) open = new FreeEar(() -> Ear.open(model, RATE, null));
 			if (mine.stopped) return;
 			line = line(mine.microphone);
 			line.open(FORMAT, 8192);
@@ -148,12 +149,11 @@ public final class Listener {
 					ear.close();
 					ear = other;
 				}
-				if (open != null && open.hear(buffer, read) instanceof String part) freely.append(part).append(' ');
+				if (open != null) open.hear(buffer, read, ear.isIdle(), AssistantClient.isAttentive() || ear.isSaying(names) || ear.isSaying(baseNames));
 				String said = ear.hear(buffer, read);
 				if (said == null) continue;
-				if (open != null) freely.append(open.rest());
-				String free = freely.toString().strip();
-				freely.setLength(0);
+				String over = said;
+				CompletableFuture<String> free = open == null ? null : open.end(!said.isBlank() && (AssistantClient.isAttentive() || Stream.concat(names.stream(), baseNames.stream()).anyMatch(over::contains)));
 				if (said.isBlank() || mine.stopped) continue;
 				if (mine.test) mine.heard = said.replace("[unk]", "...");
 				else Minecraft.getInstance().execute(() -> {
@@ -172,8 +172,8 @@ public final class Listener {
 			mine.open = false;
 			mine.stopped = true;
 			if (line != null) line.close();
-			if (ear != null) ear.close();
 			if (open != null) open.close();
+			if (ear != null) ear.close();
 		}
 	}
 

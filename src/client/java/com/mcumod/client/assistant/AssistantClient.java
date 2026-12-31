@@ -42,6 +42,8 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -69,7 +71,9 @@ public final class AssistantClient {
 	/** How far it still is to space, for whoever flies there: from 500 blocks up. */
 	private static final Alarm ABOVE = new Alarm(2 / 7f, 3 / 7f);
 	private static final Map<SuitPiece, Alarm> ARMOR = new EnumMap<>(SuitPiece.class);
-	private static int ticks, attentive, examples;
+	private static int ticks, examples;
+	/** Read by the thread that listens too. */
+	private static volatile int attentive;
 	/** Whoever is attentive is in the server of a base, and not in what the player wears. */
 	private static boolean there;
 	/** An order about one of several players, until the next sentence tells which; null for none. */
@@ -156,9 +160,35 @@ public final class AssistantClient {
 	/**
 	 * Out of the microphone. Whatever is not said to it is forgotten there and then.
 	 *
-	 * @param free the same without expecting any word: worse for orders, better for everything else; empty if nobody listened that way
+	 * @param free the same without expecting any word, once that is known: worse for orders, better for everything else; null if nobody listened that way
 	 */
-	public static void heard(String sentence, String free) {
+	public static void heard(String sentence, CompletableFuture<String> free) {
+		if (free == null || !Mind.isOn() || isClear(sentence)) heard(sentence, "");
+		else free.completeOnTimeout("", 8, TimeUnit.SECONDS).thenAccept(text -> Minecraft.getInstance().execute(() -> heard(sentence, text)));
+	}
+
+	/** An order beyond doubt, or nothing for the assistant: nobody waits then for what the other ear makes of it. */
+	private static boolean isClear(String sentence) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null) return true;
+		Assistant near = BaseTalking.who();
+		String rest = Understanding.addressed(sentence, both(called(Listener.names(), ClientSettings.get().assistant), near == null ? Listener.baseNames() : called(Listener.baseNames(), near)));
+		if (rest == null && attentive <= 0) return true;
+		String said = rest == null ? sentence : rest;
+		if (said.isBlank() || doubt != null || Autopilot.isOn() && Travel.isHalt(said) || BaseTalking.knows(said)) return true;
+		boolean french = ModLanguage.french();
+		if (Travel.read(said, french) instanceof Travel.Wish wish) return wish.kind() != Travel.Kind.GO || wish.at() != null || Travel.choose(wish.name(), Spots.all(player), Spots.world(player), player.getX(), player.getZ()) != null;
+		List<Someone> players = PlayerNames.spoken();
+		Understanding.Meant wanted = Understanding.read(said, french, players, true);
+		return wanted != null && (wanted.isAbout(players) || !Understanding.isTalk(said, wanted.request(), french));
+	}
+
+	/** Whether what comes next is for it, even without its name. Asked by the thread that listens. */
+	public static boolean isAttentive() {
+		return attentive > 0;
+	}
+
+	private static void heard(String sentence, String free) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null || !Assistants.available(player)) return;
 		Assistant near = BaseTalking.who();
@@ -172,7 +202,7 @@ public final class AssistantClient {
 			List<Someone> players = PlayerNames.spoken();
 			Understanding.Meant wanted = Understanding.read(sentence, ModLanguage.french(), players, true);
 			if (BaseTalking.takes(sentence, meant, true)) settled();
-			else if (wanted != null && wanted.request().order() != Order.HELLO) ask(player, wanted, meant);
+			else if (wanted != null && wanted.request().order() != Order.HELLO && (free.isBlank() || wanted.isAbout(players) || !Understanding.isTalk(free, wanted.request(), ModLanguage.french()))) ask(player, wanted, meant);
 			else if (Mind.isOn() && free.strip().contains(" ")) think(player, free, meant);
 		}
 	}
@@ -222,7 +252,7 @@ public final class AssistantClient {
 			settled();
 			return;
 		}
-		if (wanted != null && !(Mind.isOn() && !wanted.isAbout(players) && Understanding.isTalk(open, heard ? sentence : null, wanted.request(), french))) {
+		if (wanted != null && !(Mind.isOn() && !wanted.isAbout(players) && Understanding.isTalk(open, wanted.request(), french))) {
 			ask(player, wanted, meant);
 			return;
 		}

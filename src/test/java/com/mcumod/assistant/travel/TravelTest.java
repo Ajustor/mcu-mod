@@ -88,4 +88,12 @@ class TravelTest {
 	void nobodyKnowsThatPlace() {
 		assertNull(Travel.choose(Travel.read("emmène moi à Tombouctou", true).name(), SPOTS, HERE, 0, 0));
 	}
+
+	@Test
+	void whatAMicrophoneWrites() {
+		assertArrayEquals(new int[] {300, -200}, Travel.read("cap sur trois cent moins descends", true).at());
+		assertArrayEquals(new int[] {300, -200}, Travel.read("cap sur trois cents moins de cent", true).at());
+		assertEquals("vieux moulin", Travel.read("emmenez-moi au vieux moulin", true).name());
+		assertNull(Travel.read("descends", true));
+	}
 }

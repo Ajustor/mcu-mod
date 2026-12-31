@@ -135,7 +135,7 @@ final class PlayerNamesScenes extends HeroScenes {
 	/** As the microphone writes it. */
 	private String hear(String sentence) {
 		silent();
-		ctx.runOnClient(mc -> AssistantClient.heard(sentence, ""));
+		ctx.runOnClient(mc -> AssistantClient.heard(sentence, null));
 		return answer(sentence);
 	}
 

@@ -455,12 +455,9 @@ public final class Understanding {
 	/**
 	 * Whether a sentence is rather meant for a talk than for the order that was made out of it: "quel est le sens de la vie" asks for nobody to be scanned. Only
 	 * of use to whoever has somebody to talk to.
-	 *
-	 * @param heard what the microphone wrote with the words of orders alone, or null when it was typed: without a word it does not know, it is an order
 	 */
-	public static boolean isTalk(String sentence, String heard, Request request, boolean french) {
+	public static boolean isTalk(String sentence, Request request, boolean french) {
 		if (request == null) return true;
-		if (heard != null && !words(heard).contains(NOISE)) return false;
 		int others = 0, told = 0;
 		for (String word : words(sentence)) {
 			if (word.length() < 3 || word.equals(NOISE) || POLITE.contains(word)) continue;

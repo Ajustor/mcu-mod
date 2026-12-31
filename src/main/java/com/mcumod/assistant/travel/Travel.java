@@ -37,7 +37,7 @@ public final class Travel {
 	/** Only said to a pilot, and what comes next is where to. */
 	private static final Pattern SURE = Pattern.compile("(?:(?:active|activer|enclenche|mets|engage|enable|start|set) )?(?:le |the )?(?:pilote automatique|pilotage automatique|autopilote|autopilot|auto pilot|auto pilote)(?: |$)"
 			+ "|(?:mets |met |mettre |set )?(?:le |a |the )?(?:cap|course|heading)(?= )|(?:destination|direction)(?= )"
-			+ "|(?:emmene|emmener|conduis|conduire|amene|ramene|guide|transporte|depose|take|fly|bring|guide|get)(?: moi| nous| me| us)(?= )"
+			+ "|(?:emmene|emmenez|emmener|conduis|conduisez|conduire|amene|amenez|ramene|ramenez|menez|guide|guidez|transporte|depose|deposez|take|fly|bring|guide|get)(?: moi| nous| me| us)(?= )"
 			+ "|(?:peux tu |tu peux |can you |could you |please )?(?:m |nous )(?:emmener|emmene|conduire|amener|ramener|deposer)(?= )");
 	/** Said of other things too: only with a place that is known. */
 	private static final Pattern MAYBE = Pattern.compile("(?:on )?(?:va|vas|vole|voler|aller|allons|volons|rentre|rentrons|retourne|retournons|go|fly|head|return|let us go|lets go)(?= )");
@@ -70,7 +70,7 @@ public final class Travel {
 	/** Every word a microphone has to expect for it, names of places aside. */
 	public static List<String> vocabulary(boolean french) {
 		return french ? List.of("pilote", "automatique", "emmène", "conduis", "ramène", "cap", "direction", "destination", "destinations", "coordonnées", "vers", "jusqu'à", "au", "aux", "chez", "annule", "arrête", "trajet", "quelles", "lieux",
-				"moins", "zéro", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "trente", "quarante", "cinquante", "soixante", "cent", "mille", "et", "maison", "lit", "village", "mine", "portail", "mort")
+				"moins", "zéro", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "trente", "quarante", "cinquante", "soixante", "cent", "cents", "mille", "et", "maison", "lit", "village", "mine", "portail", "mort")
 				: List.of("autopilot", "pilot", "course", "heading", "head", "towards", "destination", "destinations", "coordinates", "cancel", "abort", "trip", "minus", "negative", "zero", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
 				"seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "hundred", "thousand", "and", "house", "bed", "village", "mine", "portal", "death", "places");
 	}
@@ -88,6 +88,8 @@ public final class Travel {
 		if (rest.stream().anyMatch(SUITS::contains)) return null;
 		int[] at = written(sentence);
 		if (at == null) at = spoken(rest, french);
+		// "Deux cents" and "descends" sound the same: the numbers around it tell.
+		if (at == null && french) at = spoken(List.of(String.join(" ", rest).replaceAll("\\b(descends?|de cents?|des cents?)\\b", "deux cent").split(" ")), true);
 		if (at != null) return new Wish(Kind.GO, "", at, true);
 		// "Amène moi la mark sept", "take me out": to a place, or not at all.
 		boolean to = !rest.isEmpty() && TO.contains(rest.getFirst()) || isSure && (said.contains("pilot") || said.contains("destination") || said.contains("direction"));

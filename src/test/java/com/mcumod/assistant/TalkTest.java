@@ -14,7 +14,7 @@ class TalkTest {
 
 	private static boolean talks(String sentence, boolean french) {
 		Meant meant = Understanding.read(sentence, french, List.of(), false);
-		return Understanding.isTalk(sentence, null, meant == null ? null : meant.request(), french);
+		return Understanding.isTalk(sentence, meant == null ? null : meant.request(), french);
 	}
 
 	@Test
@@ -36,10 +36,12 @@ class TalkTest {
 		assertEquals(List.of(), wrong);
 	}
 
+	/** Out of a microphone that only knows the words of orders. */
 	@Test
-	void theMicrophoneIsBelievedWhenItKnewEveryWord() {
-		var request = Understanding.read("décolle", true, List.of(), true).request();
-		assertFalse(Understanding.isTalk("des colles de menuisier anciennes", "décolle", request, true));
-		assertTrue(Understanding.isTalk("je rêve de voler comme les oiseaux migrateurs", "[unk] [unk] de voler [unk]", request, true));
+	void nonsenseIsNoOrder() {
+		for (String heard : List.of("vas contre moi glisse toi sur le cap tais ranger", "quel et le cent")) {
+			Meant meant = Understanding.read(heard, true, List.of(), true);
+			assertTrue(Understanding.isTalk(heard, meant == null ? null : meant.request(), true), heard);
+		}
 	}
 }
