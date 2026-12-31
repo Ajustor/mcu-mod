@@ -92,6 +92,15 @@ tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	// MCU_EXTRA_MODS=path/to/sodium.jar plays the scenes along with another mod.
 	def extra = providers.environmentVariable("MCU_EXTRA_MODS").getOrElse("")
 	if (extra) systemProperty "fabric.addMods", extra
+	// MCU_CONFIG=<folder>: settings of those mods, put there once the last run is cleared away.
+	def settings = providers.environmentVariable("MCU_CONFIG").getOrElse("")
+	if (settings) {
+		def from = new File(settings), to = file("build/run/clientGameTest/config")
+		doFirst {
+			to.mkdirs()
+			from.listFiles().each { java.nio.file.Files.copy(it.toPath(), new File(to, it.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
+		}
+	}
 }
 
 dependencies {

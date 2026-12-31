@@ -13,6 +13,7 @@ import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.impl.client.rendering.LevelRendererExtensions;
@@ -324,7 +325,10 @@ final class WorldView implements AutoCloseable {
 		look(options, there);
 
 		GpuBuffer mainGlobals = RenderSystem.getGlobalSettingsUniform();
-		RenderSystem.backupProjectionMatrix();
+		// Not the game's own backup: it holds only one, and mods that draw shadows or a sky (Immersive VFX) use it while this view is drawn. The
+		// player's view would then go on with this one's lens, whose depths are its own: creatures and grass seen through the walls.
+		GpuBufferSlice mainLens = RenderSystem.getProjectionMatrixBuffer();
+		ProjectionType mainType = RenderSystem.getProjectionType();
 		LivePortals.begin(target);
 		try (VoxyBridge.Pause quiet = VoxyBridge.pause(); CullingBridge.Pause everybody = CullingBridge.pause(); SodiumBridge.Loan terrain = SodiumBridge.lend(renderer, fog)) {
 			LivePortals.lookWith(camera);
@@ -360,7 +364,7 @@ final class WorldView implements AutoCloseable {
 			settle(there);
 		} finally {
 			LivePortals.end();
-			RenderSystem.restoreProjectionMatrix();
+			RenderSystem.setProjectionMatrix(mainLens, mainType);
 			RenderSystem.setGlobalSettingsUniform(mainGlobals);
 			restoreShared(main, mainCamera, partial);
 		}
@@ -428,6 +432,7 @@ final class WorldView implements AutoCloseable {
 		SodiumBridge.release(renderer);
 		renderer.close();
 		minecraft.getTextureManager().release(textureId);
+		ViewGrass.release(target);
 		target.destroyBuffers();
 		globals.close();
 		projection.close();

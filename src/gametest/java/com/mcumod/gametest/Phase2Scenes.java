@@ -274,6 +274,81 @@ final class Phase2Scenes extends HeroScenes {
 		});
 	}
 
+	/** A room in a meadow, without and with a portal in it: nothing that grows outside, nor beyond, is to be seen through its walls. */
+	void meadow() {
+		command("gamerule spawn_mobs false");
+		command("gamemode creative @a");
+		command("tp @a 106 " + y + " 40 180 0");
+		settle();
+		for (String at : java.util.List.of("92 # 26 124 # 54", "46 # -20 76 # 16")) {
+			command("fill " + at.replace("#", "" + y) + " minecraft:short_grass");
+			command("fill " + at.replace("#", "" + y) + " minecraft:cornflower replace minecraft:air");
+		}
+		for (int i = 0; i < 24; i++) command("setblock " + (48 + i * 5 % 27) + " " + y + " " + (-19 + i * 7 % 33) + " minecraft:oxeye_daisy");
+		command("fill 54 " + y + " -9 67 " + (y + 5) + " 5 minecraft:oak_planks hollow");
+		command("fill 55 " + (y - 1) + " -8 66 " + (y - 1) + " 4 minecraft:oak_planks");
+		command("fill 55 " + y + " -8 66 " + (y + 4) + " 4 minecraft:air");
+		command("setblock 65 " + (y + 1) + " 3 minecraft:lantern");
+		// Behind the walls: nobody in the room should see them.
+		for (String at : java.util.List.of("57.5 # -13", "63.5 # -13", "49 # -2", "49 # 1", "71 # -13", "71 # -6")) {
+			command("summon minecraft:slime " + at.replace("#", "" + y) + " {NoAI:1b,Size:2}");
+		}
+		view(CameraType.FIRST_PERSON, 180, 3);
+		ctx.waitTicks(60);
+		shot("36a_room");
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -5), 0f,
+				p.level(), new BlockPos(102, y, 40), -90f));
+		ctx.waitTicks(60);
+		for (int i = 0; i < 3; i++) {
+			ctx.waitTicks(1);
+			shot("36b_portal" + i);
+		}
+		view(CameraType.FIRST_PERSON, 60.5, 90, 3);
+		ctx.waitTicks(20);
+		shot("36c_portal_out_of_sight");
+		view(CameraType.FIRST_PERSON, 60.5, -140, 3);
+		ctx.waitTicks(20);
+		shot("36d_portal_at_the_edge");
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		ctx.waitTicks(60);
+		shot("36e_closed");
+		check("pictures of the room taken", true);
+	}
+
+	/** Creatures where nobody should see them: a pig behind the exit, which its picture leaves out, and a slime behind the opening, which hides it. */
+	void strangers() {
+		command("gamerule spawn_mobs false");
+		command("gamemode creative @a");
+		command("tp @a 106 " + y + " 40 180 0");
+		settle();
+		command("fill 112 " + y + " 30 112 " + (y + 5) + " 50 minecraft:lime_wool");
+		command("summon minecraft:creeper 108.5 " + y + " 42.5 {NoAI:1b,Rotation:[90f,0f]}");
+		command("summon minecraft:pig 99.8 " + y + " 40.5 {NoAI:1b,Rotation:[90f,0f]}");
+		view(CameraType.FIRST_PERSON, 180, 3);
+		ctx.waitTicks(20);
+		command("summon minecraft:slime 60.5 " + y + " -8 {NoAI:1b,Size:1}");
+		ctx.waitTicks(10);
+		shot("35a_the_slime_in_sight");
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.open(p.getUUID(), p.level(), new BlockPos(60, y, -4), 0f,
+				p.level(), new BlockPos(102, y, 40), -90f));
+		ctx.waitTicks(60);
+		shot("35b_neither_in_sight");
+		for (int i = 0; i < 3; i++) {
+			ctx.waitTicks(1);
+			shot("35c_frame" + i);
+		}
+		view(CameraType.FIRST_PERSON, 58.5, -160, 3);
+		ctx.waitTicks(10);
+		shot("35d_from_the_left");
+		view(CameraType.THIRD_PERSON_BACK, 180, 3);
+		ctx.waitTicks(10);
+		shot("35e_third_person");
+		check("the portal is drawn", ctx.computeOnClient(mc -> {
+			for (var e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.phase2.entity.SlingPortal portal && com.mcumod.client.render.portal.LivePortals.isLive(portal)) return true;
+			return false;
+		}));
+	}
+
 	/** What lies beyond a portal: a yard the player never looked at, 45 blocks to the side, behind a wall. */
 	void liveView() {
 		command("gamerule spawn_mobs false");

@@ -428,7 +428,12 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				return;
 			}
 			if ("portal".equals(Played.scene())) {
-				new Phase2Scenes(ctx, sp, ground).liveView();
+				Phase2Scenes portal = new Phase2Scenes(ctx, sp, ground);
+				switch (Played.part("")) {
+					case "strangers" -> portal.strangers();
+					case "meadow" -> portal.meadow();
+					default -> portal.liveView();
+				}
 				return;
 			}
 			if ("spider".equals(Played.scene())) {
