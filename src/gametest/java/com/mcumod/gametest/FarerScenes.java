@@ -127,7 +127,13 @@ final class FarerScenes extends HeroScenes {
 
 	/** Whoever is left on Earth goes on changing, and the server tells those who look: with the mods of others beside ours, that may not bring it down. */
 	private void leftBehind() {
-		if (System.getenv("MCU_EXTRA_MODS") != null) ctx.waitTicks(500); // some of them play a film on arrival
+		if (System.getenv("MCU_EXTRA_MODS") != null) {
+			ctx.waitTicks(500); // some of them play a film on arrival
+			for (int i = 0; i < 100 && ctx.computeOnClient(mc -> mc.gui.screen() != null); i++) { // and some ask who one is
+				ctx.setScreen(() -> null);
+				ctx.waitTicks(5);
+			}
+		}
 		suit(Phase3Suits.MARK_85, 0.5);
 		for (int i = 0; i < 12; i++) command("summon minecraft:pig " + (i - 6) + " " + y + " 8 {NoAI:1b,Tags:[\"left\"]}");
 		until(100, () -> pigs(false) == 12);
