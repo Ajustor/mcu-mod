@@ -4080,8 +4080,11 @@ final class DuoScenes {
 			foes(true);
 			takeCrate(TONY);
 			check("on Tony's back", until(100, () -> carries(true)));
+			// As far as he was, the two of them may be out of each other's sight once they are back: it depends on where the crate was.
+			place(STEVE, "minecraft:overworld", me().x + 8 + " -60 " + me().z + " 90 0");
 		}
 		meet("on_his_back");
+		if (!host) arrived();
 		if (host) forget("restart", "restarted");
 		stopped("crate");
 		check("it lies there, on nobody's back (" + errand() + ")", errandIs("retrieve.again") && !carries(true) && !carries(false));
