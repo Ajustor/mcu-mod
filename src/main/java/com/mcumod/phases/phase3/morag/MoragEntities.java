@@ -14,7 +14,7 @@ import net.minecraft.world.entity.MobCategory;
 public final class MoragEntities {
 
 	public static final EntityType<Korath> KORATH = register("korath",
-			EntityType.Builder.<Korath>of(Korath::new, MobCategory.MONSTER).sized(0.65f, 2.05f).eyeHeight(1.78f).clientTrackingRange(12).fireImmune().notInPeaceful());
+			EntityType.Builder.<Korath>of(Korath::new, MobCategory.MONSTER).sized(0.65f, 2.05f).eyeHeight(1.81f).clientTrackingRange(12).fireImmune().notInPeaceful());
 	public static final EntityType<Sakaaran> SAKAARAN = register("sakaaran",
 			EntityType.Builder.<Sakaaran>of(Sakaaran::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10).notInPeaceful());
 

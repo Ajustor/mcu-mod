@@ -1,4 +1,4 @@
-package com.mcumod.phases.phase3.svartalf;
+package com.mcumod.phases.phase3.svartalfheim;
 
 import com.mcumod.McuMod;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;

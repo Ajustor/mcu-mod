@@ -17,7 +17,9 @@ final class OutworldModel extends HumanoidModel<State> {
 	private static final float SHOULDER = 5;
 
 	// Rifles: across the chest, at the shoulder; drawn back to one side, then shoved forward in both hands, low enough for the face to show.
-	private static final Stance READY = Stance.both(new Turn(-0.52f, -0.30f, 0.10f), new Turn(0.72f, -0.75f, 0.10f), 0, 0), AIMED = Stance.both(new Turn(-Mth.HALF_PI, -0.42f, 0), Turn.NONE, 0, 0),
+	/** What the shots leave from: {@link com.mcumod.phases.phase3.entity.Barrel}. */
+	static final Stance AIMED = Stance.both(new Turn(-Mth.HALF_PI, -0.42f, 0), Turn.NONE, 0, 0);
+	private static final Stance READY = Stance.both(new Turn(-0.52f, -0.30f, 0.10f), new Turn(0.72f, -0.75f, 0.10f), 0, 0),
 			DRAWN = Stance.both(new Turn(-0.62f, 0, 0.22f), new Turn(0, -Mth.HALF_PI, -0.80f), 0.35f, 0), SHOVED = Stance.both(new Turn(-1.28f, 0.10f, 0), new Turn(0, 0.15f - Mth.HALF_PI, -0.12f), -0.15f, 0.15f),
 			LOWERED = Stance.both(new Turn(-0.45f, -0.25f, 0.10f), new Turn(0.60f, -0.70f, 0), 0, 0.40f);
 	// The long blade of the elves.

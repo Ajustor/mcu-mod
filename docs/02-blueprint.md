@@ -825,7 +825,7 @@ Paquet `phases/thanos`, rendu `render/thanos`, textes `ThanosTexts` (missions de
 
 ### Ceux de Morag et les Elfes noirs
 
-Paquets `phases/phase3/morag` (`Korath`, `Sakaaran`, `MoragEntities`) et `phases/phase3/svartalf` (`Malekith`, `DarkElf`, `SvartalfEntities`), rendu `render/outworld`, textes `OutworldTexts`, dessins `tools/morag_bodies.py` et `tools/svartalf_bodies.py` (aperçus `build/morag.png`, `build/svartalf.png`). Scène `portraits:outworld` : des images à regarder.
+Paquets `phases/phase3/morag` (`Korath`, `Sakaaran`, `MoragEntities`) et `phases/phase3/svartalfheim` (`Malekith`, `DarkElf`, `SvartalfEntities`), rendu `render/outworld`, textes `OutworldTexts`, dessins `tools/morag_bodies.py` et `tools/svartalf_bodies.py` (aperçus `build/morag.png`, `build/svartalf.png`). Scène `portraits:outworld` : des images à regarder.
 
 - `Outworlder` : un `Trooper` qui n'est ni d'HYDRA ni du S.H.I.E.L.D. et ne connaît que les siens (`isKin`). Il marche, vise (`AIM`) et frappe (`STRIKE`, le coup porte à `STRIKE_SIGN`) quand on le lui dit ; il n'a ni cible ni butin, et n'apparaît nulle part de lui-même.
 - Ce qui change à l'image est synchronisé : `Korath.draw` (lames en main, fusil dans le dos), `Malekith.setAether`, `DarkElf.arm` (fusil ou lame ; ces deux derniers sont enregistrés). Le casque d'un Sakaarien vient de son identifiant.
