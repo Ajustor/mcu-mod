@@ -141,7 +141,8 @@ final class FarerScenes extends HeroScenes {
 			if (inSpace()) away++;
 		}
 		ctx.getInput().releaseKey(o -> o.keyJump);
-		check("in space, and the server still runs", away == 100 && sp.getServer().computeOnServer(server -> server.isRunning()));
+		shot("d0_away");
+		check("in space, and the server still runs (" + away + ", " + at() + ", flying " + flying() + ", screen " + ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen())) + ", shown " + sp.getServer().computeOnServer(server -> java.util.Arrays.toString(com.mcumod.core.portal.PortalWorlds.shown(server.getPlayerList().getPlayers().getFirst()))) + ")", away == 100 && sp.getServer().computeOnServer(server -> server.isRunning()));
 		check("Earth is still shown from there", until(100, () -> test(p -> com.mcumod.core.portal.PortalWorlds.shown(p)[1] >= 12)));
 		sp.getServer().runOnServer(server -> server.overworld().getEntities(EntityTypes.PIG, e -> true).forEach(pig -> pig.setGlowingTag(true)));
 		check("and they are seen as they are now", until(100, () -> pigs(true) == 12));
@@ -165,12 +166,17 @@ final class FarerScenes extends HeroScenes {
 		double near = 999;
 		for (int i = 0; i < 700 && inSpace(); i++) {
 			near = Math.min(near, Planet.EARTH.from(at().x, at().y, at().z).length());
-			if (at().y > Orbit.MIDDLE_Y + Orbit.RADIUS + 30) look(80);
+			// Once above it, down by the key: a suit flies level, wherever one looks.
+			if (at().y > Orbit.MIDDLE_Y + Orbit.RADIUS + 30) {
+				ctx.getInput().releaseKey(o -> o.keyUp);
+				ctx.getInput().holdKey(o -> o.keyShift);
+			}
 			ctx.waitTick();
 		}
 		ctx.getInput().releaseKey(o -> o.keyUp);
+		ctx.getInput().releaseKey(o -> o.keyShift);
 		check(String.format(Locale.ROOT, "never inside the planet (%.0f from its middle)", near), near > Orbit.RADIUS + 5);
-		check("led to where one goes down", !inSpace());
+		check("led to where one goes down (" + at() + ")", !inSpace());
 	}
 
 	/** Not airtight: it goes there all the same, and does not stay for long. */
