@@ -70,7 +70,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.10.6, 1.10.7 et 1.10.8 | `master` | Publiées |
 | Essais instables, grande passe | `ci/suite` | Un mode « machine lente » qui provoque les retards, puis les corrections par famille |
 | 1.11.0, une seule grosse version : camps et contrats, combos d'équipe, trois nouveaux pouvoirs ([plan](plans/2026-12-30-combos-contrats-vilains.md)) | `master` | Publiée. Notes : [`notes/1.11.0.md`](notes/1.11.0.md). Un échec en CI seulement ne bloque pas, si la scène passe en local (décision de l’auteur) |
-| 1.11.1 : Morag, le monde des Elfes noirs, le dôme avec Voxy, la Mark I ([plan](plans/2026-12-31-morag-elfes-noirs.md)) | `feat/1.11.1` | Réunie, en derniers essais avant publication. Notes : [`notes/1.11.1.md`](notes/1.11.1.md) |
+| 1.11.1 : Morag, le monde des Elfes noirs, le dôme avec Voxy, la Mark I ([plan](plans/2026-12-31-morag-elfes-noirs.md)) | `feat/1.11.1` | Tous les essais sont verts, publiée le 31 décembre 2026. Notes : [`notes/1.11.1.md`](notes/1.11.1.md) |
 
 `feat/combos` (combos d'équipe) puis `feat/pouvoirs` (Docteur Octopus, Loki, sérum de Crâne Rouge) sont réunies dans `feat/1.11.0` avant la publication : rien n'est publié séparément. Toutes touchent les textes, `list.txt`, `paths.txt` et `DuoScenes` : à chaque réunion, régénérer (`./gradlew runDatagen`) et rejouer `sides`, `contracts:rival` et `duo:rivals`.
 

@@ -399,6 +399,15 @@ final class Phase3Scenes extends HeroScenes {
 		shot("60_unfinished");
 	}
 
+	private boolean isOpen() {
+		return ctx.computeOnClient(mc -> {
+			for (var e : mc.level.entitiesForRendering()) {
+				if (e instanceof com.mcumod.phases.phase2.entity.SlingPortal portal && e.distanceTo(mc.player) < 4 && com.mcumod.client.render.portal.PortalOpening.isPassable(portal)) return true;
+			}
+			return false;
+		});
+	}
+
 	private void opened(String what, boolean crouching, int feet, int before, int level) {
 		refill();
 		ctx.waitTicks(64);
@@ -407,6 +416,8 @@ final class Phase3Scenes extends HeroScenes {
 		key(Keys.UTILITY, 24);
 		if (crouching) ctx.getInput().releaseKey(Keys.SNEAK);
 		ctx.waitTicks(30);
+		// With a hundred other mods, what the server does is seen later: whoever plays waits for it to be open before they walk.
+		if ("pack".equals(Played.scene())) for (int i = 0; i < 200 && !isOpen(); i++) ctx.waitTicks(1);
 		String[] seen = new String[1];
 		boolean[] good = new boolean[2];
 		server(p -> {
@@ -440,6 +451,11 @@ final class Phase3Scenes extends HeroScenes {
 	/** Along with other mods (MCU_EXTRA_MODS): a portal really drawn, and plants that grow in the mirror. */
 	void pack() {
 		ctx.waitTicks(500); // some of them play a film on arrival, and hold the player still
+		ctx.setScreen(() -> null); // and one asks who the player is: its screen would take the keys
+		ctx.runOnClient(mc -> { // whoever plays with them all gives each its own key
+			for (KeyMapping other : mc.options.keyMappings) if (other != Keys.UTILITY && other != Keys.FORWARD && (other.same(Keys.UTILITY) || other.same(Keys.FORWARD))) other.setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN);
+			KeyMapping.resetMapping();
+		});
 		command("gamerule spawn_mobs false");
 		command("gamemode survival @a");
 		command("time set noon");

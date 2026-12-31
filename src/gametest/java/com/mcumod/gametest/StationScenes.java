@@ -114,6 +114,7 @@ final class StationScenes extends HeroScenes {
 			if (part.isEmpty() || part.equals("mishaps")) scenes.mishaps();
 			if (part.equals("look")) scenes.look();
 			if (part.equals("bodies")) scenes.bodies();
+			if (part.equals("dark")) scenes.dark();
 			if (part.equals("films")) scenes.films();
 			if (part.isEmpty() || part.equals("save")) scenes.beforeStopping();
 			failures = scenes.failures;
@@ -1538,6 +1539,29 @@ final class StationScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		pictures("a7_dusk_empty");
 		down();
+	}
+
+	/** Suits with an empty battery, standing on their own: their lamps are out, and nothing else changes. With MODS=<folder with Sodium>. */
+	private void dark() {
+		for (SuitDefinition suit : List.of(Phase1Suits.MARK_VIII, Phase2Suits.MARK_43, Phase3Suits.MARK_46)) {
+			for (long charge : new long[] {StarkPower.SUIT_CAPACITY, 0}) {
+				server(p -> {
+					List<ItemStack> pieces = new ArrayList<>();
+					for (SuitPiece piece : SuitPiece.values()) pieces.add(marked(p.level(), suit, piece, charge));
+					SuitSentry.stand(p.level(), p, pieces, new Vec3(60.5, p.getY(), -4.5), 0);
+					SuitSentry.left(p, suit).guard();
+				});
+				check(suit.id() + (charge == 0 ? " goes dark" : " is lit"), until(100, () -> stands() && level(l -> sentry().isDark() == (charge == 0))));
+				stand(60.5, -0.6, 180, 8);
+				shown(false);
+				ctx.waitTicks(40); // the lamps flicker before they go out
+				shot("dark_" + suit.id() + (charge == 0 ? "_1_empty" : "_0_full"));
+				shown(true);
+				command("kill @e[type=mcu:suit_sentry]");
+				ctx.waitTicks(5);
+				command("kill @e[type=minecraft:item]");
+			}
+		}
 	}
 
 	/**
