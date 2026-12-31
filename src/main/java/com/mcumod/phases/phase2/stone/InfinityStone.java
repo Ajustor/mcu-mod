@@ -4,6 +4,7 @@ import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +32,11 @@ public enum InfinityStone {
 
 	public Item bare() {
 		return bare.get();
+	}
+
+	/** Its name, in its colour. */
+	public Component title() {
+		return new ItemStack(bare()).getHoverName().copy().withStyle(style -> style.withColor(color));
 	}
 
 	/** In either hand: bare, in something that lets its power out, or on the gauntlet. */
