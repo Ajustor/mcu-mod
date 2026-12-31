@@ -110,7 +110,7 @@ final class MoragScenes extends HeroScenes {
 		check("down in the ship, then on one's feet on dry land (" + wrong + ")", wrong == null);
 		check("the advancement", until(60, () -> new ShipScenes(ctx, sp, y).advanced("morag")));
 		check("on the way down one is told where the sea is (" + told() + ")", told().equals("message.mcu.morag_high"));
-		ctx.waitTicks(200);
+		ctx.waitTicks(200); // on purpose: time for one's breath to run out, if there were no air
 		check("one breathes there, with nothing on", test(p -> p.getHealth() >= p.getMaxHealth() && p.getAirSupply() >= p.getMaxAirSupply() && p.getInventory().isEmpty()));
 		check("it rains, for the server and for whoever is there", there(level -> level.isRaining() && level.isRainingAt(new BlockPos(8, MoragLand.SHORE + 1, MoragLand.LAND_Z))) && ctx.computeOnClient(mc -> mc.level.isRaining()));
 		check("not on Earth", !sp.getServer().computeOnServer(s -> s.overworld().isRaining()));
@@ -135,8 +135,7 @@ final class MoragScenes extends HeroScenes {
 		picture(-10, 50, 130, 40, 0, "l8_under_water");
 		far(8);
 		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 0");
-		ctx.waitTicks(40);
-		check("dry again at home", !ctx.computeOnClient(mc -> mc.level.isRaining()));
+		check("dry again at home", until(100, () -> ctx.computeOnClient(mc -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD && !mc.level.isRaining())));
 	}
 
 	private boolean ruin() {
@@ -184,8 +183,8 @@ final class MoragScenes extends HeroScenes {
 		clock(Tide.LOW_AT + 200);
 		command("gamemode survival @a");
 		to(0.5, 66, 80.5, 180, 0);
-		ctx.waitTicks(120);
-		check("one is told that the way is open (" + told() + ")", told().equals("message.mcu.morag_low"));
+		check("one is told that the way is open", until(200, () -> told().equals("message.mcu.morag_low")));
+		until(200, () -> there(level -> level.getEntities(Phase2Entities.ORLONI, e -> true).size()) >= 3);
 		String things = there(level -> {
 			StringBuilder wrong = new StringBuilder();
 			for (DrownedTemple.Thing thing : DrownedTemple.things()) {
@@ -264,7 +263,7 @@ final class MoragScenes extends HeroScenes {
 		// The way out, dry whatever the sea does.
 		to(15.5, 65, -44.5, -90, 0);
 		ctx.waitTicks(10);
-		check("the light of the way out is shut", !open(OUT));
+		check("the light of the way out is shut", until(40, () -> !open(OUT)));
 		ctx.getInput().holdKey(options -> options.keyUp);
 		boolean out = until(400, () -> test(p -> p.getX() > 38));
 		ctx.getInput().releaseKey(options -> options.keyUp);
@@ -335,9 +334,8 @@ final class MoragScenes extends HeroScenes {
 		clock(3000);
 		command("gamemode creative @a");
 		to(0.5, 67, 66.5, 180, 14);
-		ctx.waitTicks(140);
-		check("one is told when the sea draws back (" + told() + ")", told().equals("message.mcu.morag_high"));
-		check("high: all of the basin is sea (" + wrong(Set.of()) + ")", right(Set.of()));
+		check("one is told when the sea draws back", until(200, () -> told().equals("message.mcu.morag_high")));
+		check("high: all of the basin is sea (" + wrong(Set.of()) + ")", until(200, () -> right(Set.of())));
 		far(10);
 		ctx.waitTicks(40);
 		shot("s1_high");
@@ -385,8 +383,7 @@ final class MoragScenes extends HeroScenes {
 
 		// Nobody there in the middle of it, then somebody at another hour.
 		clock(Tide.FLOOD_AT + 5 * Tide.PACE + 30);
-		ctx.waitTicks(60);
-		check("half way up (" + wrong(built) + ")", there(level -> Tide.phase(level.getGameTime())) == Tide.Phase.FLOOD);
+		check("half way up, each place is where the hour says", until(100, () -> right(built) && there(level -> Tide.phase(level.getGameTime())) == Tide.Phase.FLOOD));
 		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 0");
 		check("nobody left: the basin is put away", until(1200, () -> !there(level -> level.isLoaded(new BlockPos(0, 60, 20)))));
 		clock(Tide.LOW_AT + 500);
