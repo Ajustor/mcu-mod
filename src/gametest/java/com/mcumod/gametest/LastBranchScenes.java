@@ -956,6 +956,19 @@ class LastBranchScenes extends BranchScenes {
 		until(20, () -> test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
 	}
 
+	/** Whether he still had a line at the end of the very tick in which the key went up: the server only hears of it then, and cannot have answered. Null until it does. */
+	private static volatile Boolean hangsOn;
+	private static boolean watched;
+
+	private void watchHisHand() {
+		var key = com.mcumod.client.input.McuKeyMappings.key(com.mcumod.core.abilities.ActionSlot.UTILITY);
+		if (!watched) net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (hangsOn == null && mc.player != null && !key.isDown()) hangsOn = mc.player.hasAttached(McuAttachments.WEB_LINE);
+		});
+		watched = true;
+		hangsOn = null;
+	}
+
 	/** Lets go once that far. */
 	private void letGoAt(double z) {
 		for (int i = 0; i < 40 && playerZ() > z; i++) ctx.waitTicks(1);
@@ -992,7 +1005,9 @@ class LastBranchScenes extends BranchScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, -35);
 		rest();
 		hang();
+		watchHisHand();
 		letGoAt(-11.5);
+		check("his own game does not wait for the server to let go", soon(5, () -> hangsOn != null) && !hangsOn);
 		check("let go in full flight, it is a kick", until(20, () -> test(SpiderTactics::isKicking) || zombies() < 500));
 		shot("81_swing_kick");
 		check("that finds whoever is ahead", until(40, () -> zombies() < 490));
@@ -1001,6 +1016,46 @@ class LastBranchScenes extends BranchScenes {
 		ctx.getInput().releaseKey(Keys.FORWARD);
 		float own = of(ServerPlayer::getHealth);
 		check("and lands unhurt", until(100, () -> test(ServerPlayer::onGround)) && ownHealth() >= own);
+
+		// The server has fallen behind: there and back in the same tick.
+		clear();
+		husk(-6, 500);
+		server(p -> {
+			ServerPlayer other = Doll.join(p.level().getServer());
+			other.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
+			HeroPowers.grantPath(other, "spider");
+			HeroPowers.addXp(other, "spider", 1_000_000);
+			other.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(other).buy(com.mcumod.core.progression.SkillTree.get(SpiderTactics.ACROBAT)));
+			maxOut(other, "spider");
+			dress(other, Phase3Suits.SPIDER_MAN);
+			fill(other);
+			other.teleportTo(60.5, y + 1, 0.5);
+		});
+		ctx.waitTicks(5);
+		String said = of(p -> {
+			ServerPlayer other = p.level().getServer().getPlayerList().getPlayerByName(Doll.NAME);
+			var cast = com.mcumod.core.McuCore.PIPELINE.cast(SpiderTactics.KICK, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1));
+			Doll.walk(other, java.util.stream.DoubleStream.of(-1, -2.5, -4, -5.3, -4.5, -3.5, -2.5, -1.5, -0.5).mapToObj(z -> new Vec3(60.5, y + 1, z)).toList());
+			return cast + ", then at " + other.position() + ", " + (500 - husks(p).getFirst().getHealth()) + " lost";
+		});
+		check("a kick counts wherever he is by the end of the tick (" + said + ")", until(5, () -> zombies() < 500));
+		// No word from him for a while: the server lets him fall by itself, though he still flies.
+		clear();
+		husk(-6, 500);
+		server(p -> Doll.with(p.level().getServer(), other -> other.teleportTo(60.5, y + 1, 0.5)));
+		server(p -> Doll.with(p.level().getServer(), other -> {
+			Doll.walk(other, List.of(new Vec3(60.5, y + 1.2, 0)));
+			com.mcumod.core.McuCore.PIPELINE.cast(SpiderTactics.KICK, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1));
+		}));
+		ctx.waitTicks(15); // on purpose: as long as his line is silent
+		String silent = of(p -> {
+			ServerPlayer other = p.level().getServer().getPlayerList().getPlayerByName(Doll.NAME);
+			String before = "on the ground for the server: " + other.onGround();
+			Doll.walk(other, java.util.stream.DoubleStream.of(-1, -2.5, -4, -5.3).mapToObj(z -> new Vec3(60.5, y + 1, z)).toList());
+			return before + ", " + (500 - husks(p).getFirst().getHealth()) + " lost";
+		});
+		check("and however long nothing is heard of him (" + silent + ")", silent.contains("server: true") && until(5, () -> zombies() < 500));
+		server(p -> Doll.with(p.level().getServer(), other -> other.connection.disconnect(net.minecraft.network.chat.Component.literal("out"))));
 
 		// Nobody ahead but a friend: straight on, and it ends with the flight.
 		clear();
@@ -1109,6 +1164,16 @@ class LastBranchScenes extends BranchScenes {
 		check("who comes at him is held", until(300, () -> webbed() == 1));
 		shot("82_caught");
 		check("in the web (" + of(p -> husks(p).getFirst().getZ()) + " for " + z + ")", Math.abs(of(p -> husks(p).getFirst().getZ()) - z) < 1);
+		// The server has fallen behind, and another player has gone far past it by the end of the tick.
+		server(p -> Doll.join(p.level().getServer()).teleportTo(60.5, y, z - 6));
+		ctx.waitTicks(5);
+		String far = of(p -> {
+			ServerPlayer other = p.level().getServer().getPlayerList().getPlayerByName(Doll.NAME);
+			Doll.walk(other, java.util.stream.IntStream.rangeClosed(1, 24).mapToObj(i -> new Vec3(60.5, y, z - 6 + i * 0.5)).toList());
+			return other.hasAttached(McuAttachments.WEBBED) + " " + (other.getZ() - z);
+		});
+		check("so is another player, however late the server hears of it (" + far + ")", far.startsWith("true") && Math.abs(Double.parseDouble(far.split(" ")[1])) < 1);
+		server(p -> Doll.with(p.level().getServer(), other -> other.connection.disconnect(net.minecraft.network.chat.Component.literal("out"))));
 		server(p -> husks(p).forEach(e -> e.damageCooldownTime = 0));
 		float more = hit();
 		check("and takes more (" + more + ")", Math.abs(more - 12) < 0.1);
