@@ -66,6 +66,16 @@ class WatchRulesTest {
 	}
 
 	@Test
+	void helpComesOnceEvenIfTheWorldIsClosedMeanwhile() {
+		assertEquals(0, WatchRules.called(0, 184));
+		assertEquals(1, WatchRules.called(1, 184));
+		assertEquals(1, WatchRules.called(183, 184), "the ship was in the sky: it is no longer there");
+		assertEquals(-1, WatchRules.called(184, 184), "they are on their way down, and saved");
+		assertEquals(-1, WatchRules.called(260, 184));
+		assertEquals(-1, WatchRules.called(-1, 184));
+	}
+
+	@Test
 	void theyLeaveOnceAllAreAboardAndTheStoneIsBack() {
 		for (Stage stage : new Stage[]{Stage.LEAVES, Stage.FALLEN}) {
 			assertEquals(Next.STAY, WatchRules.next(at(stage, WatchRules.RETURNS + 1)));

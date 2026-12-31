@@ -65,6 +65,17 @@ final class WatchRules {
 		return stage == Stage.FIGHT;
 	}
 
+	/**
+	 * How far the help had come when the world is opened again. A ship that was on its way comes again from the start; once those it brings are out of it they are saved like
+	 * the others, and nobody comes a second time.
+	 *
+	 * @param saved ticks since it was called, 0 before, -1 once it is over
+	 * @param out   when they come out of it
+	 */
+	static int called(int saved, int out) {
+		return saved >= out ? -1 : Math.min(saved, 1);
+	}
+
 	static Next next(Facts now) {
 		if (now.peaceful) return Next.VANISH;
 		if (now.stage == Stage.FIGHT) {

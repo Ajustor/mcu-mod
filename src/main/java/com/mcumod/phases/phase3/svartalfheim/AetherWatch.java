@@ -78,8 +78,7 @@ public final class AetherWatch {
 		clock = state.clock();
 		lord = state.lord().orElse(null);
 		soldiers.addAll(state.soldiers());
-		// A ship that was on its way comes again.
-		call = Math.min(state.call(), 1);
+		call = WatchRules.called(state.call(), MalekithRules.FLIES + MalekithRules.WAITS);
 		drawn = state.drawn();
 		gone = state.gone();
 	}

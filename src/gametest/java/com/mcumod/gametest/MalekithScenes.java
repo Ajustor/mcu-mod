@@ -12,6 +12,7 @@ import com.mcumod.phases.phase3.svartalfheim.DarkElf;
 import com.mcumod.phases.phase3.svartalfheim.DarkSphere;
 import com.mcumod.phases.phase3.svartalfheim.Malekith;
 import com.mcumod.phases.phase3.svartalfheim.MalekithRules;
+import com.mcumod.phases.phase3.svartalfheim.RedWave;
 import com.mcumod.phases.phase3.svartalfheim.SvartalfEntities;
 import com.mcumod.phases.phase3.svartalfheim.SvartalfPlan;
 import com.mcumod.phases.phase3.svartalfheim.Svartalfheim;
@@ -419,28 +420,25 @@ final class MalekithScenes extends HydraFights {
 		safe();
 	}
 
-	/** Over each of the waves of one volley. @return whether none touched them */
+	/** Over each of the waves of one volley, looking at nothing but the game of whoever jumps. @return whether none touched them */
 	private boolean jumps() {
-		boolean clean = true, holds = false;
+		boolean clean = true;
 		for (int i = 0; i < 90 && action() == MalekithRules.WAVES; i++) {
-			int since = his(Trooper::actionTime, 0) - MalekithRules.WAVE_SIGN;
-			double away = there(level -> level.players().getFirst().position().subtract(malekith(level).position()).horizontalDistance());
-			boolean now = false;
-			for (int k = 0; k < 2; k++) {
-				double left = away - MalekithRules.wave(since - k * MalekithRules.WAVE_APART);
-				now |= left <= away && left > 1.2 && left <= 4.6;
-			}
-			if (now != holds) {
-				if (now) ctx.getInput().holdKey(options -> options.keyJump);
-				else ctx.getInput().releaseKey(options -> options.keyJump);
-				holds = now;
-			}
+			String seen = ctx.computeOnClient(mc -> {
+				double least = 99;
+				for (Entity one : mc.level.entitiesForRendering()) if (one instanceof RedWave wave && wave.far(mc.level.getGameTime()) > 0) {
+					double left = mc.player.position().subtract(wave.position()).horizontalDistance() - wave.far(mc.level.getGameTime());
+					if (left > 0) least = Math.min(least, left);
+				}
+				mc.options.keyJump.setDown(least < 3.6);
+				return least + " left, at " + mc.player.getY();
+			});
 			ctx.waitTick();
 			boolean whole = test(p -> p.getHealth() >= p.getMaxHealth());
-			if (clean && !whole) McuMod.LOGGER.info("[check] note: touched {} ticks after the first left him, {} away, at {}", since, away, playerY());
+			if (clean && !whole) McuMod.LOGGER.info("[check] note: touched, {}", seen);
 			clean &= whole;
 		}
-		ctx.getInput().releaseKey(options -> options.keyJump);
+		ctx.runOnClient(mc -> mc.options.keyJump.setDown(false));
 		return clean;
 	}
 
@@ -481,15 +479,11 @@ final class MalekithScenes extends HydraFights {
 		apart(4);
 		toll("him with the Aether");
 
-		// A wave is jumped over. The keys take from two to six ticks to reach the server here: somebody who misses it once has another go.
-		boolean clean = false;
-		for (int tries = 0; tries < 4 && !clean; tries++) {
-			waits(MalekithRules.WAVES, 9);
-			apart(10);
-			unhurt();
-			clean = jumps();
-			safe();
-		}
+		// A wave is jumped over, by what one sees of it.
+		check("waves again", waits(MalekithRules.WAVES, 9));
+		apart(10);
+		unhurt();
+		boolean clean = jumps();
 		check("whoever jumps in time is not touched", clean);
 		safe();
 		check("others are called at four tenths", down(0.4) && until(40, () -> things(SvartalfEntities.DARK_CRUISER) == 1) && elves() == 0);

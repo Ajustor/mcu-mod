@@ -213,7 +213,7 @@ final class DarkMatterRenderers {
 		@Override
 		public void extractRenderState(RedWave one, State state, float partialTick) {
 			super.extractRenderState(one, state, partialTick);
-			state.far = (float) MalekithRules.wave(one.tickCount + (double) partialTick);
+			state.far = (float) one.far(one.level().getGameTime() + (double) partialTick);
 			// It dies away as it reaches its end, it is not cut off.
 			state.seen = Mth.clamp((float) (MalekithRules.WAVE_FAR - state.far) / 2.5f, 0.25f, 1f);
 		}
