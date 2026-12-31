@@ -178,6 +178,18 @@ final class KorathScenes extends HydraFights {
 		check("they come", stage(400, Stage.COMES) && korath() == 1 && soldiers() == KorathRules.SOLDIERS);
 	}
 
+	private boolean barShows() {
+		return ctx.computeOnClient(mc -> {
+			try {
+				var field = mc.gui.hud.getBossOverlay().getClass().getDeclaredField("events");
+				field.setAccessible(true);
+				return !((java.util.Map<?, ?>) field.get(mc.gui.hud.getBossOverlay())).isEmpty();
+			} catch (ReflectiveOperationException e) {
+				return false;
+			}
+		});
+	}
+
 	private void lookAt(Class<? extends Trooper> who) {
 		Vec3 at = there(level -> {
 			ServerPlayer p = level.players().isEmpty() ? null : level.players().getFirst();
@@ -469,9 +481,15 @@ final class KorathScenes extends HydraFights {
 		server(p -> p.getInventory().setItem(3, new net.minecraft.world.item.ItemStack(Phase2Items.POWER_ORB)));
 		started(new double[]{0.5, 52, -16.5});
 		check("they find whoever has it", stage(1700, Stage.FIGHT));
-		// To where the ships come down: he goes after one, not further.
-		to(new double[]{0.5, 66, 92.5}, 180, 0);
-		check("he follows as far as the ships (" + where() + ")", until(1500, () -> there(level -> him(level) != null && him(level).getZ() > 70)));
+		// To where the ships come down, no quicker than one runs: he goes after one, the same fight all along.
+		String same = state().korath().toString();
+		for (double[] at : new double[][]{{0.5, 52, 12.5}, {0.5, 53, 40.5}, {0.5, 66, 72.5}, {0.5, 66, 92.5}}) {
+			to(at, 180, 0);
+			check("he follows to " + (int) at[2] + " (" + where() + ")", until(900, () -> there(level -> him(level) != null && him(level).distanceTo(level.players().getFirst()) < 20)));
+		}
+		check("he never began again", state().korath().toString().equals(same) && state().stage() == Stage.FIGHT);
+		check("one still sees how he fares (" + state() + ")", until(100, () -> there(level -> him(level).hasFightBar())) && until(40, this::barShows));
+		until(200, () -> there(level -> him(level).distanceTo(level.players().getFirst()) < 14));
 		lookAt(Korath.class);
 		shot("e1_on_the_shore");
 		command("execute in mcu:morag run tp @a 0.5 70 170.5 180 0");
