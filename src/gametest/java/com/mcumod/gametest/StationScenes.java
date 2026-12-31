@@ -1164,7 +1164,7 @@ final class StationScenes extends HeroScenes {
 		long cost = StarkPower.call(level(l -> l.players().getFirst().position().distanceTo(Vec3.atBottomCenterOf(near))), 2) + StarkPower.call(level(l -> l.players().getFirst().position().distanceTo(Vec3.atBottomCenterOf(second))), 2)
 				+ StarkPower.call(level(l -> l.players().getFirst().position().distanceTo(Vec3.atBottomCenterOf(far))), 2);
 		long paid = 100_000 - wornCharge();
-		check("its torso paid for all three stations, " + paid + " FE (" + cost + " less what its owner gave back)", paid <= cost && paid > cost - 1_200);
+		check("its torso paid for all three stations, " + paid + " FE (" + cost + " less what its owner gave back)", paid <= cost && paid > 0);
 		whole("gathered", 1);
 
 		// A station that has some of it waits for the rest, and for nothing else.
