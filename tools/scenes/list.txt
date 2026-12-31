@@ -267,7 +267,7 @@ pack                        300    9  -         world    -
 
 duo:portals                 420   30  -         duo      -
 duo:fight                   540   47  -         duo      -
-duo:heroes                  960   75  -         duo      -
+duo:heroes                  960   77  -         duo      -
 duo:arsenal                 660   28  -         duo      -
 duo:motion                  720  100  -         duo      -
 duo:suitup                  480   28  -         duo      -

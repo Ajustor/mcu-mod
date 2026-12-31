@@ -44,6 +44,13 @@ public final class DuoServer implements DedicatedServerModInitializer {
 	private static int least = 8, most = 8;
 	/** The first and the last tick of the server at the end of which Tony held the button that turns Mjolnir, the last time he did. */
 	private static int turnedFrom, turnedTo;
+	/** What Tony's blows have done to Steve since they were last counted from none: how many, the first and the last tick, and how much in all. */
+	private static int blows, firstBlow, lastBlow;
+	private static float bruises;
+	/** The first and the last tick of the server in which Tony held the fists of the Hulkbuster, the last time he did. */
+	private static int fistsFrom, fistsTo;
+	/** Who wants to hear of them, as soon as they are over. */
+	private static String askedForBlows;
 	/** Who is sent no land for now, as when it is slow to come. */
 	private static String landless = "";
 
@@ -62,6 +69,14 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		});
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
 			ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony");
+			if (tony != null && com.mcumod.phases.phase2.ability.Hulkbuster.JACKHAMMER.toString().equals(tony.getAttachedOrElse(com.mcumod.core.attachment.McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).ability())) {
+				if (server.getTickCount() != fistsTo + 1) fistsFrom = server.getTickCount();
+				fistsTo = server.getTickCount();
+			}
+			if (askedForBlows != null && blows > 0 && server.getTickCount() - lastBlow > 2 * com.mcumod.phases.phase2.ability.Hulkbuster.RHYTHM) {
+				DuoScenes.signal(askedForBlows, blows + " " + (lastBlow - firstBlow) + " " + bruises + " " + (fistsTo - fistsFrom + 1) + " " + (lastBlow - fistsTo));
+				askedForBlows = null;
+			}
 			if (tony == null || !tony.isUsingItem() || !tony.getUseItem().is(Phase1Items.MJOLNIR)) return;
 			int now = server.getTickCount();
 			if (now != turnedTo + 1) turnedFrom = now;
@@ -70,6 +85,11 @@ public final class DuoServer implements DedicatedServerModInitializer {
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer p) com.mcumod.McuMod.LOGGER.info("[check] note: {} felt {} of {} ({}, from {}) at {}, tick {}", p.getPlainTextName(), taken, base, source.getMsgId(),
 					source.getEntity() == null ? "nobody" : source.getEntity().getPlainTextName() + " at " + source.getEntity().position(), p.position(), p.level().getGameTime());
+			if (victim instanceof ServerPlayer p && p.getPlainTextName().equals("Steve") && source.getEntity() instanceof ServerPlayer tony && tony.getPlainTextName().equals("Tony")) {
+				lastBlow = p.level().getServer().getTickCount();
+				if (blows++ == 0) firstBlow = lastBlow;
+				bruises += taken;
+			}
 		});
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(
 				Commands.literal("mcutest").then(Commands.argument("what", StringArgumentType.greedyString()).executes(context -> {
@@ -209,6 +229,10 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			case "far" -> SlingPortal.open(OWNER, home, new BlockPos(60, -60, -4), 0f, home, new BlockPos(120, -60, 40), -90f);
 			case "close" -> SlingPortal.close(OWNER);
 			case "landless" -> landless = words.length > 1 ? words[1] : "";
+			case "blows" -> {
+				if (words.length > 1) askedForBlows = words[1];
+				else bruises = blows = 0;
+			}
 			case "turned" -> DuoScenes.signal(words[1], String.valueOf(turnedTo - turnedFrom));
 			case "beyond" -> {
 				// What the server itself has there, for when the players miss it.

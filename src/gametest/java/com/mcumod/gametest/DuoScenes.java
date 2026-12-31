@@ -2233,8 +2233,10 @@ final class DuoScenes {
 					server("fill 58 -60 -4 62 -57 -4 minecraft:stone");
 					place(STEVE, "minecraft:overworld", "60.5 -60 -2.5 0 0");
 				}
+				if (host) server("blows");
 				pause(15);
 				pendingHealth = health();
+				float unhurt = pendingHealth;
 				meet("fists");
 				if (host) {
 					ctx.getInput().holdKey(Keys.SECONDARY);
@@ -2246,11 +2248,21 @@ final class DuoScenes {
 					hurt("the Hulkbuster's fists hurt another player", true);
 					pause(12);
 					shot("d_jackhammer");
-					pause(50);
-					// Thirteen blows of 1.09 each: the key is let go just after the sixtieth tick.
-					check("held to the end, they leave them standing (" + health() + ")", health() > 5 && health() < 13);
 				}
 				meet("fists_done");
+				if (!host) {
+					// Sixty ticks of Tony's game: the server counts its own, and may have seen a few more or less of the key.
+					server("blows steve_asks_blows");
+					await("steve_asks_blows");
+					String[] told = read("steve_asks_blows").trim().split(" ");
+					int blows = Integer.parseInt(told[0]), over = Integer.parseInt(told[1]), rhythm = com.mcumod.phases.phase2.ability.Hulkbuster.RHYTHM;
+					float all = Float.parseFloat(told[2]), left = unhurt - all / blows * (60 / rhythm + 1);
+					int held = Integer.parseInt(told[3]), late = Integer.parseInt(told[4]);
+					check("one blow after another for as long as he holds it, and none after (" + blows + " over " + over + " ticks, held for " + held + ", the last " + late + " after)",
+							blows > 6 && over == (blows - 1) * rhythm && Math.abs(held - over) <= rhythm + 1 && late <= 1);
+					check("he feels each of them (" + all + ")", until(40, () -> Math.abs(unhurt - all - health()) < 0.1f));
+					check("held for three seconds, they leave them standing (" + left + ")", left > 5 && left < 13);
+				}
 				if (host) server("fill 58 -60 -4 62 -57 -4 minecraft:air");
 			}
 		}
