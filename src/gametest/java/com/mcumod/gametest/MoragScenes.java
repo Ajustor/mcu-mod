@@ -13,6 +13,7 @@ import com.mcumod.phases.phase3.morag.OrbStandBlock;
 import com.mcumod.phases.phase3.morag.OrbTaken;
 import com.mcumod.phases.phase3.morag.Tide;
 import com.mcumod.phases.phase3.space.Planet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -272,6 +273,21 @@ final class MoragScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		tick(40);
 		check("once nobody is around, it waits there again", holds() && !found());
+		// The same by itself, without a tick asked for, then for whoever comes back to the planet after a while.
+		// As near as one has to be for its place to be loaded, and still too far to see it.
+		to(0.5, 66, ORB.getZ() + 64.5, 180, 0);
+		check("its place is loaded from there", until(400, () -> there(level -> level.isLoaded(ORB))));
+		there(level -> level.setBlockAndUpdate(ORB, Morag.STAND.defaultBlockState().setValue(OrbStandBlock.HOLDS, false)));
+		check("it comes back by itself", until(60, this::holds));
+		there(level -> {
+			level.setBlockAndUpdate(ORB, Morag.STAND.defaultBlockState().setValue(OrbStandBlock.HOLDS, false));
+			for (var player : List.copyOf(level.players())) player.teleportTo(level.getServer().overworld(), 60.5, y, 0.5, Set.of(), 180, 0, true);
+			return true;
+		});
+		check("nobody is left on Morag", until(1200, () -> !there(level -> level.isLoaded(ORB))));
+		to(0.5, 66, ORB.getZ() + 64.5, 180, 0);
+		check("its place is loaded again", until(400, () -> there(level -> level.isLoaded(ORB))));
+		check("whoever comes there later finds it on its stand", until(60, this::holds));
 
 		command("gamemode spectator @a");
 		far(12);

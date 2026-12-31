@@ -4,6 +4,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.UniqueStones;
 import java.util.List;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -72,8 +73,22 @@ public class OrbStandBlock extends Block {
 		OrbTaken.EVENT.invoker().taken(level, player, pos);
 	}
 
+	/** The one of the temple is looked at every second its place is loaded: whoever comes back to the planet finds it as it should be. */
+	static void register() {
+		BlockPos stand = new BlockPos(DrownedTemple.ORB[0], DrownedTemple.ORB[1], DrownedTemple.ORB[2]);
+		ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			if (level.getGameTime() % 20 != 0 || !Morag.isMorag(level) || !level.isLoaded(stand)) return;
+			BlockState state = level.getBlockState(stand);
+			if (state.getBlock() instanceof OrbStandBlock) comeBack(state, level, stand);
+		});
+	}
+
 	@Override
 	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		comeBack(state, level, pos);
+	}
+
+	private static void comeBack(BlockState state, ServerLevel level, BlockPos pos) {
 		if (state.getValue(HOLDS) || UniqueStones.isFound(level.getServer(), InfinityStone.POWER)) return;
 		if (level.players().stream().anyMatch(player -> player.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) < SEEN * SEEN)) return;
 		level.setBlockAndUpdate(pos, state.setValue(HOLDS, true));

@@ -17,7 +17,9 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -197,8 +199,8 @@ final class TideKeeper {
 		for (ServerPlayer player : level.players()) {
 			if (away(player) > NEAR) continue;
 			player.sendOverlayMessage(Component.translatable("message.mcu." + message));
-			// From the basin, wherever they are.
-			player.level().playSound(null, player.blockPosition(), sound, SoundSource.AMBIENT, 1.5f, pitch);
+			// To each of them, where they are: two who stand together hear it once.
+			player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.AMBIENT, player.getX(), player.getY(), player.getZ(), 1.5f, pitch, level.getRandom().nextLong()));
 		}
 	}
 }
