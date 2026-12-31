@@ -12,15 +12,19 @@ import com.mcumod.phases.phase3.morag.KorathRules;
 import com.mcumod.phases.phase3.morag.KorathRules.Stage;
 import com.mcumod.phases.phase3.morag.Morag;
 import com.mcumod.phases.phase3.morag.MoragEntities;
+import com.mcumod.phases.phase3.morag.OrbStandBlock;
 import com.mcumod.phases.phase3.morag.OrbTaken;
 import com.mcumod.phases.phase3.morag.Sakaaran;
 import com.mcumod.phases.phase3.morag.Tide;
 import com.mcumod.phases.story.entity.EnergyBolt;
 import com.mcumod.phases.story.entity.StoryBoss;
 import com.mcumod.phases.story.entity.Trooper;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -30,11 +34,13 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -42,7 +48,7 @@ import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Korath after the Orb. Parts: arrival, fight, half, defeat, leave, lost, tide; look, for the pictures alone. */
+/** Korath after the Orb. Parts: arrival, fight, half, defeat, leave, lost, ways, tide; look, for the pictures alone. */
 final class KorathScenes extends HydraFights {
 
 	private static final double[] HALL = {0.5, 65, -47.5}, ROOM = {0.5, 65, -69.9};
@@ -53,6 +59,7 @@ final class KorathScenes extends HydraFights {
 	private static final Set<Integer> did = new TreeSet<>();
 	private static double jumped, shotFrom;
 	private static String how = "";
+	private static int fired;
 	private static float hit;
 	private static Vec3 last;
 	private static float health;
@@ -71,6 +78,7 @@ final class KorathScenes extends HydraFights {
 			case "defeat" -> twice(ctx, KorathScenes::new, KorathScenes::defeat, KorathScenes::defeatAgain);
 			case "leave" -> twice(ctx, KorathScenes::new, KorathScenes::leave, null);
 			case "lost" -> twice(ctx, KorathScenes::new, KorathScenes::lost, null);
+			case "ways" -> twice(ctx, KorathScenes::new, KorathScenes::ways, null);
 			case "tide" -> twice(ctx, KorathScenes::new, KorathScenes::tide, null);
 			default -> twice(ctx, KorathScenes::new, KorathScenes::arrival, null);
 		}
@@ -81,7 +89,10 @@ final class KorathScenes extends HydraFights {
 	private static void listen() {
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (watching && isTheirs(entity) && isInSight(level, entity)) popped.add("came " + entity.position());
-			if (watching && entity instanceof EnergyBolt bolt && bolt.getOwner() instanceof Korath him) shotFrom = Math.max(shotFrom, bolt.position().distanceTo(him.muzzle()));
+			if (watching && entity instanceof EnergyBolt bolt && bolt.getOwner() instanceof Korath him) {
+				fired++;
+				shotFrom = Math.max(shotFrom, bolt.position().distanceTo(him.muzzle()));
+			}
 		});
 		ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
 			if (watching && isTheirs(entity) && entity instanceof Trooper one && !one.isDeadOrDying() && isInSight(level, entity)) popped.add("went " + entity.position());
@@ -94,7 +105,7 @@ final class KorathScenes extends HydraFights {
 				did.add(him.action());
 				if (last != null && last.distanceTo(him.position()) > jumped) {
 					jumped = last.distanceTo(him.position());
-					how = him.action() + " after " + him.actionTime() + ", " + last + " to " + him.position() + (isInSight(level, him) ? ", in sight" : "");
+					how = him.action() + " after " + him.actionTime() + ", " + last + " to " + him.position() + (isInSight(level, him) ? ", in sight" : "") + ", after " + level.players().stream().map(p -> p.position() + (p.isInWall() ? " in a wall" : "")).toList();
 				}
 				last = him.position();
 			}
@@ -122,6 +133,7 @@ final class KorathScenes extends HydraFights {
 			popped.clear();
 			did.clear();
 			jumped = shotFrom = hit = 0;
+			fired = 0;
 			last = null;
 			health = 0;
 			watching = true;
@@ -291,12 +303,19 @@ final class KorathScenes extends HydraFights {
 		sp.getServer().runOnServer(s -> s.getLevel(Morag.KEY).getEntities(MoragEntities.SAKAARAN, Entity::isAlive).forEach(e -> e.kill(s.getLevel(Morag.KEY))));
 	}
 
+	/** In the hall, that far from him, where there is room for one and where he sees one. */
 	private void near(double away) {
 		server(p -> {
 			Korath him = him(p.level());
 			if (him == null) return;
-			double z = him.getZ() + (him.getZ() > -47 ? -away : away);
-			p.teleportTo(p.level(), Math.clamp(him.getX(), -8, 8), 65, Math.clamp(z, -56, -38), Set.of(), p.getYRot(), 0, false);
+			Vec3 best = null;
+			for (int x = -7; x <= 7; x++) for (int z = -56; z <= -42; z++) {
+				Vec3 at = new Vec3(x + 0.5, 65, z + 0.5);
+				if (!p.level().noCollision(p, p.getDimensions(Pose.STANDING).makeBoundingBox(at))
+						|| p.level().clip(new ClipContext(him.getEyePosition(), at.add(0, 1.6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, him)).getType() != HitResult.Type.MISS) continue;
+				if (best == null || Math.abs(at.distanceTo(him.position()) - away) < Math.abs(best.distanceTo(him.position()) - away)) best = at;
+			}
+			if (best != null) p.teleportTo(p.level(), best.x, best.y, best.z, Set.of(), p.getYRot(), 0, false);
 		});
 		ctx.waitTicks(2);
 	}
@@ -322,7 +341,7 @@ final class KorathScenes extends HydraFights {
 		check("from afar he aims, and his barrel shines", until(600, () -> there(level -> him(level).action() == Trooper.AIM)));
 		near(5);
 		shotOf(Trooper.AIM, 22, 60, "b2_the_barrel_shines");
-		check("he fires", until(60, () -> there(level -> !level.getEntities(EntityTypeTest.forClass(EnergyBolt.class), e -> e.getOwner() instanceof Korath).isEmpty())));
+		check("he fires", until(100, () -> fired > 0));
 		shot("b3_the_burst");
 		check("then the rifle goes to his back", until(900, () -> there(level -> him(level).action() == KorathRules.DRAW)));
 		near(4);
@@ -519,9 +538,10 @@ final class KorathScenes extends HydraFights {
 		sp.getServer().runOnServer(s -> watching = false);
 	}
 
-	/** The Orbs there are, in the inventory and on the ground of Morag. */
+	/** The Orbs there are, in the inventory, on the ground of Morag and on its stand, as far as it is loaded. */
 	private int orbs() {
-		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().countItem(Phase2Items.POWER_ORB)
+		return sp.getServer().computeOnServer(s -> (s.getLevel(Morag.KEY).getBlockState(MoragScenes.ORB).getOptionalValue(OrbStandBlock.HOLDS).orElse(false) ? 1 : 0)
+				+ s.getPlayerList().getPlayers().getFirst().getInventory().countItem(Phase2Items.POWER_ORB)
 				+ s.getLevel(Morag.KEY).getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(Phase2Items.POWER_ORB)).stream().mapToInt(e -> e.getItem().getCount()).sum());
 	}
 
@@ -554,6 +574,67 @@ final class KorathScenes extends HydraFights {
 		to(HALL, 0, 0);
 		server(p -> p.level().getEntities(EntityTypeTest.forClass(ItemEntity.class), e -> e.getItem().is(Phase2Items.POWER_ORB)).forEach(e -> p.teleportTo(e.getX(), e.getY(), e.getZ())));
 		check("one picks it up, and there is only that one", until(200, () -> has(Phase2Items.POWER_ORB)) && orbs() == 1);
+		sp.getServer().runOnServer(s -> watching = false);
+	}
+
+	// ------------------------------------------------------------------------------------------------ his ways
+
+	/** Where one can stand on the upper storey, walked from the hall. */
+	private static List<BlockPos> cells(ServerLevel level) {
+		Set<BlockPos> seen = new LinkedHashSet<>(List.of(BlockPos.containing(HALL[0], HALL[1], HALL[2])));
+		ArrayDeque<BlockPos> next = new ArrayDeque<>(seen);
+		while (!next.isEmpty()) {
+			BlockPos at = next.poll();
+			for (Direction way : Direction.Plane.HORIZONTAL) for (int up = 1; up >= -1; up--) {
+				BlockPos to = at.relative(way).above(up);
+				if (to.getX() < -18 || to.getX() > 30 || to.getZ() < -58 || to.getZ() > -38 || to.getY() < 65 || seen.contains(to)) continue;
+				Vec3 foot = Vec3.atBottomCenterOf(to);
+				if (!level.noCollision(MoragEntities.KORATH.getDimensions().makeBoundingBox(foot)) || level.noCollision(MoragEntities.KORATH.getDimensions().makeBoundingBox(foot.add(0, -0.2, 0)))) continue;
+				if (up == 1 && !level.noCollision(MoragEntities.KORATH.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(at).add(0, 1, 0)))) continue;
+				seen.add(to);
+				next.add(to);
+				break;
+			}
+		}
+		return List.copyOf(seen);
+	}
+
+	/** From wherever he may be to whoever may be anywhere, behind a wall or not: he always gets there on foot. */
+	private void ways() {
+		begins(Tide.LOW_AT + 100);
+		started(HALL);
+		check("they find whoever has it", stage(1700, Stage.FIGHT));
+		inTheHall();
+		alone();
+		command("effect give @a minecraft:regeneration infinite 4 true");
+		List<BlockPos> cells = there(KorathScenes::cells);
+		check("there is room to walk (" + cells.size() + ")", cells.size() > 300);
+		Random random = new Random(11);
+		List<String> stays = new ArrayList<>();
+		int tried = 0;
+		for (int i = 0; i < 60; i++) {
+			until(200, () -> there(level -> him(level).action() == Trooper.NONE));
+			Vec3 from = i % 12 == 0 ? new Vec3(7.6, 66, -46.39) : i % 12 == 6 ? new Vec3(-13.13, 65, -45.45) : Vec3.atBottomCenterOf(cells.get(random.nextInt(cells.size())));
+			// Out of sight of there, and not next to it.
+			Vec3 to = there(level -> {
+				for (int n = 0; n < 200; n++) {
+					Vec3 at = Vec3.atBottomCenterOf(cells.get(random.nextInt(cells.size())));
+					if (at.distanceTo(from) > 6 && level.clip(new ClipContext(from.add(0, 1.8, 0), at.add(0, 1.6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, him(level))).getType() != HitResult.Type.MISS) return at;
+				}
+				return null;
+			});
+			if (to == null) continue;
+			tried++;
+			there(level -> {
+				him(level).teleportTo(from.x, from.y, from.z);
+				him(level).getNavigation().stop();
+				return 0;
+			});
+			to(new double[]{to.x, to.y, to.z}, 0, 0);
+			boolean there = until(190, () -> there(level -> him(level).hasLineOfSight(level.players().getFirst())));
+			if (!there) stays.add(from + " to " + to + ": " + there(level -> him(level).position()));
+		}
+		check("he always gets on foot to where one is (" + tried + " times) " + stays, tried > 50 && stays.isEmpty());
 		sp.getServer().runOnServer(s -> watching = false);
 	}
 

@@ -163,7 +163,7 @@ final class MoragScenes extends HeroScenes {
 
 	// ------------------------------------------------------------------------------------------------ the temple
 
-	private static final BlockPos ORB = new BlockPos(DrownedTemple.ORB[0], DrownedTemple.ORB[1], DrownedTemple.ORB[2]), FIELD = new BlockPos(0, 66, -60), OUT = new BlockPos(23, 66, -45);
+	static final BlockPos ORB = new BlockPos(DrownedTemple.ORB[0], DrownedTemple.ORB[1], DrownedTemple.ORB[2]), FIELD = new BlockPos(0, 66, -60), OUT = new BlockPos(23, 66, -45);
 
 	private boolean open(BlockPos pos) {
 		return there(level -> level.getBlockState(pos).getValue(BlockStateProperties.OPEN));
