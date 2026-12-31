@@ -420,8 +420,9 @@ final class NemesisScenes extends HydraFights {
 		if (at != null) face(at);
 	}
 
+	/** Those of the missions: each level gives one as well, and fights give levels. */
 	private int points() {
-		return sp.getServer().computeOnServer(s -> HeroPowers.progress(one(s)).points("soldier"));
+		return sp.getServer().computeOnServer(s -> HeroPowers.progress(one(s)).points("soldier") - HeroPowers.progress(one(s)).level("soldier"));
 	}
 
 	private int trial() {
