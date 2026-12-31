@@ -16,6 +16,9 @@ public final class FalconModule {
 		boolean glided;
 		/** Of the reserve, more finely than it is told; below zero before it is known. */
 		float left = -1;
+		/** Blocks flown since the last hundred of them; and where they were. */
+		double flown;
+		net.minecraft.world.phys.Vec3 at;
 
 		Trace(ServerPlayer player) {
 			this.player = player;

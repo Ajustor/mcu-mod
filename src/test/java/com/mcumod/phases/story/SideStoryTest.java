@@ -26,7 +26,7 @@ class SideStoryTest {
 
 	private static Story everything() {
 		Map<String, Act> acts = new HashMap<>();
-		for (String name : List.of("hydra", "loki", "ultron", "darkness", "infinity", "hydra_orders")) {
+		for (String name : List.of("hydra", "loki", "ultron", "darkness", "infinity", "hydra_orders", "wings", "wings_orders")) {
 			try {
 				acts.put("mcu:" + name, Act.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(ACTS.resolve(name + ".json")))).getOrThrow());
 			} catch (IOException e) {
@@ -45,7 +45,7 @@ class SideStoryTest {
 		for (Side side : Side.values()) assertEquals(side != Side.HYDRA, Act.isFor(Side.FREE, side));
 		for (Side act : List.of(Side.SHIELD, Side.HYDRA)) for (Side side : Side.values()) assertEquals(act == side, Act.isFor(act, side));
 		assertEquals(Side.FREE, new Act(1, List.of()).side());
-		for (Story.Entry entry : STORY.entries()) assertEquals(entry.act().equals("mcu:hydra_orders") ? Side.HYDRA : Side.FREE, entry.side(), entry.id());
+		for (Story.Entry entry : STORY.entries()) assertEquals(entry.act().endsWith("_orders") ? Side.HYDRA : Side.FREE, entry.side(), entry.id());
 	}
 
 	@Test

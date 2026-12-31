@@ -4,7 +4,9 @@ import com.mcumod.McuMod;
 import com.mcumod.phases.phase2.world.HydraBaseRooms;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.Baron;
+import com.mcumod.phases.story.entity.CaptainRogers;
 import com.mcumod.phases.story.entity.RedSkull;
 import com.mcumod.phases.story.entity.StoryBoss;
 import com.mcumod.phases.story.entity.StoryEntities;
@@ -43,6 +45,8 @@ public final class Hosts {
 	private static final double UNSEEN = 14;
 	/** Of the bases that have no rooms of their own: see {@link HydraBaseRooms}. */
 	private static final BlockPos STRUCKER = new BlockPos(-3, -10, 6), ZEMO = new BlockPos(-3, -12, 5);
+	/** Beside Fury. */
+	private static final BlockPos ROGERS = new BlockPos(2, 0, 0);
 	/** Towards whoever comes in. */
 	private static final float NORTH = 180;
 
@@ -85,7 +89,7 @@ public final class Hosts {
 	}
 
 	/** Whether that is the one his base knows. Those of no base are nobody's concern. */
-	public static boolean knows(ServerLevel level, Baron one) {
+	public static boolean knows(ServerLevel level, Trooper one) {
 		if (one.base() == null || !level.isLoaded(one.base()) || !(level.getBlockEntity(one.base()) instanceof TransmitterBlockEntity radio)) return true;
 		return radio.getAttachedOrElse(HOST, NOBODY).who().equals(one.getUUID());
 	}
@@ -99,6 +103,10 @@ public final class Hosts {
 	/** Once a second while somebody is there, everybody of the base being loaded. @param manned when its garrison last came */
 	static void tend(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near, long manned) {
 		Post post = radio.post();
+		if (post == Post.SHIELD_OUTPOST) {
+			visit(level, radio, origin, near);
+			return;
+		}
 		if (post != Post.HYDRA_FORTRESS && spot(post) == null) return;
 		Host host = radio.getAttachedOrElse(HOST, NOBODY);
 		boolean friends = near.stream().anyMatch(p -> !Sides.shoots(Side.HYDRA, p)), foes = near.stream().anyMatch(p -> Sides.shoots(Side.HYDRA, p));
@@ -127,6 +135,22 @@ public final class Hosts {
 		radio.setAttached(HOST, new Host(one.getUUID(), host.beaten()));
 		if (!level.addFreshEntity(one)) beaten(level, radio.getBlockPos()); // he may not be there: not asked again every second
 		else if (isSeen(near, feet)) one.smoke(level, 24);
+	}
+
+	/** Steve Rogers, in the outpost of whoever has beaten the Red Skull. */
+	private static void visit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near) {
+		Host host = radio.getAttachedOrElse(HOST, NOBODY);
+		if (level.getEntity(host.who()) instanceof CaptainRogers one && one.isAlive()) return;
+		if (host.beaten() != NEVER && level.getGameTime() - host.beaten() < DAYS) return;
+		if (near.stream().noneMatch(p -> Sides.side(p) != Side.HYDRA && Stories.progress(p).isDone(CaptainRogers.AFTER))) return;
+		BlockPos at = origin.offset(ROGERS);
+		Vec3 feet = free(level, at);
+		if (feet == null || waits(level, radio, near, feet)) return;
+		CaptainRogers one = new CaptainRogers(StoryEntities.CAPTAIN_ROGERS, level);
+		put(one, feet, 0);
+		one.station(radio.getBlockPos(), BlockPos.containing(feet), 4);
+		radio.setAttached(HOST, new Host(one.getUUID(), host.beaten()));
+		if (!level.addFreshEntity(one)) beaten(level, radio.getBlockPos());
 	}
 
 	private static void sit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near) {

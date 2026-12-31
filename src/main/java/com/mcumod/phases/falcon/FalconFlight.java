@@ -10,6 +10,7 @@ import com.mcumod.core.progression.PathConflicts;
 import com.mcumod.phases.octopus.OctopusArms;
 import com.mcumod.phases.phase1.ability.FlightBoost;
 import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.story.Stories;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -40,6 +41,7 @@ public final class FalconFlight {
 	private static final float NOTCH = 0.5f;
 	/** Ticks a fall is forgiven once they are folded near the ground. */
 	private static final int FORGIVEN = 30;
+	private static final double HUNDRED = 100;
 
 	/** In one's own game: the key is held; and whether they have just turned with a crouch. */
 	public static boolean ownPush, ownBrake;
@@ -111,7 +113,20 @@ public final class FalconFlight {
 		if (glides && !trace.glided) opened(player);
 		else if (!glides && trace.glided) sound(player, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0.8f, 1.5f);
 		trace.glided = glides;
+		if (glides) flown(player, trace);
+		else trace.at = null;
+		if (fits && player.tickCount % 20 == 0) Stories.had(player, "mcu:falcon_wings");
 		reserve(player, trace, fits && HeroPowers.has(player, Falcon.PATH), push);
+	}
+
+	/** Counted by the hundred, for whoever is asked to fly. A jump through a portal is no flight. */
+	private static void flown(ServerPlayer player, FalconModule.Trace trace) {
+		double way = trace.at == null ? 0 : player.position().distanceTo(trace.at);
+		trace.at = player.position();
+		if (way > GlideRules.FASTEST * 4) return;
+		if ((trace.flown += way) < HUNDRED) return;
+		trace.flown -= HUNDRED;
+		Stories.used(player, "mcu:falcon_flight");
 	}
 
 	/** Pays for the leap. Their own game has made it already. */

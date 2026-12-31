@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.contract.Contracts;
+import com.mcumod.phases.falcon.FalconItems;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.invasion.Invasions;
 import com.mcumod.phases.loki.BorrowedFace;
@@ -44,7 +45,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -64,9 +67,11 @@ public class TransmitterBlockEntity extends BlockEntity {
 	private static final double UNSEEN = 14, REACHED = 26;
 
 	/** The log of Pegasus, as those of HYDRA take it away. */
-	private static final String COPY = "mcu:pegasus_copy";
+	private static final String COPY = "mcu:pegasus_copy", PLANS = Goal.deed(Goal.Kind.OBTAIN, "mcu:falcon_plans");
 
 	private final Set<UUID> known = new HashSet<>(), winners = new HashSet<>();
+	/** Those who were sent here for the plans of the wings since they had been here before. */
+	private final Set<UUID> sent = new HashSet<>();
 	private long manned = Long.MIN_VALUE / 2;
 	/** When the machine of the tower starts, after Loki fell. 0 for not at all. */
 	private long opens;
@@ -187,6 +192,9 @@ public class TransmitterBlockEntity extends BlockEntity {
 		Vec3 heart = Vec3.atCenterOf(origin());
 		for (ServerPlayer player : near) if (Math.hypot(player.getX() - heart.x, player.getZ() - heart.z) < REACHED) Stories.reached(player, post().structure(), worldPosition);
 		Hosts.tend(here, this, origin(), near, manned);
+		List<ServerPlayer> seekers = post() != Post.HYDRA_BASE ? List.of() : near.stream().filter(p -> Stories.seeks(p, PLANS) && sent.add(p.getUUID())).toList();
+		seekers.forEach(p -> known.remove(p.getUUID())); // its people are back, as for somebody new
+		if (!seekers.isEmpty()) leavePlans(here);
 		if (post().isHostile() && here.getDifficulty() == Difficulty.PEACEFUL) return;
 		List<ServerPlayer> foes = near.stream().filter(p -> post().isHostileTo(p)).toList();
 		if (foes.isEmpty() && !post().isHostile()) {
@@ -268,6 +276,23 @@ public class TransmitterBlockEntity extends BlockEntity {
 				chest.setLootTableSeed(here.getRandom().nextLong());
 				chest.setChanged();
 			}
+		}
+	}
+
+	/** In the chest they emptied, or beside it. Untouched, it has them already. */
+	private void leavePlans(ServerLevel here) {
+		setChanged();
+		for (Post.Cache cache : caches()) {
+			BlockPos at = worldPosition.offset(cache.at());
+			if (!(here.getBlockEntity(at) instanceof RandomizableContainerBlockEntity chest) || chest.getLootTable() != null || chest.isEmpty() && here.getDifficulty() != Difficulty.PEACEFUL) continue;
+			if (chest.hasAnyMatching(stack -> stack.is(FalconItems.PLANS))) return;
+			for (int i = 0; i < chest.getContainerSize(); i++) {
+				if (!chest.getItem(i).isEmpty()) continue;
+				chest.setItem(i, new ItemStack(FalconItems.PLANS));
+				return;
+			}
+			Block.popResource(here, at.above(), new ItemStack(FalconItems.PLANS));
+			return;
 		}
 	}
 
@@ -389,6 +414,8 @@ public class TransmitterBlockEntity extends BlockEntity {
 		super.loadAdditional(input);
 		known.clear();
 		winners.clear();
+		sent.clear();
+		input.read("sent", UUIDUtil.CODEC.listOf()).ifPresent(sent::addAll);
 		input.read("known", UUIDUtil.CODEC.listOf()).ifPresent(known::addAll);
 		input.read("winners", UUIDUtil.CODEC.listOf()).ifPresent(winners::addAll);
 		manned = input.getLongOr("manned", Long.MIN_VALUE / 2);
@@ -403,6 +430,7 @@ public class TransmitterBlockEntity extends BlockEntity {
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.store("known", UUIDUtil.CODEC.listOf(), List.copyOf(known));
+		if (!sent.isEmpty()) output.store("sent", UUIDUtil.CODEC.listOf(), List.copyOf(sent));
 		output.store("winners", UUIDUtil.CODEC.listOf(), List.copyOf(winners));
 		output.putLong("manned", manned);
 		output.storeNullable("lent", UUIDUtil.CODEC, lent);

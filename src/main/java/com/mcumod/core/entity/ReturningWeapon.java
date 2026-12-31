@@ -54,6 +54,8 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	/** Whom it goes to by itself, and nobody else until then; null for wherever it was thrown. */
 	private LivingEntity quarry;
 	private float harder;
+	/** Of somebody who has another where that one comes from: never left lying about. */
+	private boolean lent;
 
 	protected ReturningWeapon(EntityType<? extends ReturningWeapon> type, Level level) {
 		super(type, level);
@@ -61,6 +63,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 
 	protected ReturningWeapon(EntityType<? extends ReturningWeapon> type, ServerLevel level, LivingEntity owner, ItemStack stack) {
 		super(type, owner, level, stack);
+		lent = owner instanceof Thrower;
 	}
 
 	/** @param bounces extra targets or walls it may hit before coming back */
@@ -161,7 +164,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 		}
 		if (level() instanceof ServerLevel server
 				&& (owner == null || !owner.isAlive() || owner.level() != level() || flightTicks > MAX_RETURN_TICKS)) {
-			spawnAtLocation(server, getItem());
+			if (!lent) spawnAtLocation(server, getItem());
 			discard();
 			return;
 		}
@@ -177,7 +180,8 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 
 	@Override
 	protected boolean canHitEntity(Entity entity) {
-		return !isReturning() && super.canHitEntity(entity) && entity != getOwner() && !alreadyHit.contains(entity.getUUID()) && (quarry == null || quarry == entity);
+		return !isReturning() && super.canHitEntity(entity) && entity != getOwner() && !alreadyHit.contains(entity.getUUID()) && (quarry == null || quarry == entity)
+				&& (!lent || getOwner() instanceof Thrower thrower && thrower.mayStrike(entity));
 	}
 
 	@Override
@@ -281,6 +285,8 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 				player.spawnAtLocation((ServerLevel) level(), stack);
 			}
 			player.level().playSound(null, player.blockPosition(), catchSound(), SoundSource.PLAYERS, 1.0f, catchSound() == SoundEvents.TRIDENT_RETURN ? 1.2f : 1f);
+		} else if (owner instanceof Thrower thrower) {
+			thrower.caught();
 		} else if (level() instanceof ServerLevel server) {
 			spawnAtLocation(server, stack);
 		}
@@ -291,6 +297,7 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.putBoolean("returning", isReturning());
+		output.putBoolean("lent", lent);
 	}
 
 	/** A reloaded weapon always comes back: its bounce state is not saved. */
@@ -298,5 +305,6 @@ public abstract class ReturningWeapon extends ThrowableItemProjectile {
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		if (input.getBooleanOr("returning", false)) startReturn();
+		lent = input.getBooleanOr("lent", false);
 	}
 }

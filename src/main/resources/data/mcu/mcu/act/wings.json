@@ -1,0 +1,29 @@
+{
+  "order": 6,
+  "missions": [
+    {
+      "id": "plans",
+      "giver": "captain_rogers",
+      "needs": ["mcu:hydra/fortress"],
+      "goals": [
+        {"kind": "talk", "target": "captain_rogers", "place": "mcu:shield_outpost"},
+        {"kind": "obtain", "target": "mcu:falcon_plans", "place": "mcu:hydra_base"},
+        {"kind": "talk", "target": "captain_rogers", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:advanced_circuit"}, {"item": "mcu:titanium_ingot", "count": 8}],
+      "experience": 200
+    },
+    {
+      "id": "flight",
+      "giver": "captain_rogers",
+      "needs": ["plans"],
+      "goals": [
+        {"kind": "obtain", "target": "mcu:falcon_wings"},
+        {"kind": "use", "target": "mcu:falcon_flight", "count": 10},
+        {"kind": "talk", "target": "captain_rogers", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:vibranium_ingot", "count": 3}, {"item": "minecraft:golden_apple", "count": 4}],
+      "experience": 260
+    }
+  ]
+}

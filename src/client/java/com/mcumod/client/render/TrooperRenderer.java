@@ -47,7 +47,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 	/** Whose body, and in which folder its texture is: "trooper" for those who still have the body of a player, and a coat (tools/gen_hydra.py). */
 	private enum Look {
 		HYDRA_RIFLEMAN("hydra", false), HYDRA_HEAVY("hydra", false), HYDRA_OFFICER("hydra", true), RED_SKULL("hydra", true), STRUCKER("hydra", true), ZEMO("hydra", true),
-		SHIELD_AGENT("shield", false), SHIELD_SENIOR_AGENT("shield", true), NICK_FURY("shield", true),
+		SHIELD_AGENT("shield", false), SHIELD_SENIOR_AGENT("shield", true), NICK_FURY("shield", true), CAPTAIN_ROGERS("shield", false),
 		ENTHRALLED_AGENT("shield", false), CAPTIVE_AGENT("shield", false), LOKI_HIMSELF("loki", true), TONSBERG_KEEPER("trooper", true), APPRENTICE("trooper", true);
 
 		final String id = name().toLowerCase(java.util.Locale.ROOT);
@@ -74,7 +74,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		}
 
 		boolean glows() {
-			return isSculpted() && this != NICK_FURY && this != LOKI_HIMSELF && this != CAPTIVE_AGENT;
+			return isSculpted() && this != NICK_FURY && this != CAPTAIN_ROGERS && this != LOKI_HIMSELF && this != CAPTIVE_AGENT;
 		}
 
 		/** The officers of HYDRA fire with one hand. */
@@ -290,6 +290,7 @@ public class TrooperRenderer extends HumanoidMobRenderer<Trooper, TrooperRendere
 		register(StoryEntities.SHIELD_AGENT, Look.SHIELD_AGENT);
 		register(StoryEntities.SHIELD_SENIOR_AGENT, Look.SHIELD_SENIOR_AGENT);
 		register(StoryEntities.NICK_FURY, Look.NICK_FURY);
+		register(StoryEntities.CAPTAIN_ROGERS, Look.CAPTAIN_ROGERS);
 		register(StoryEntities.ENTHRALLED_AGENT, Look.ENTHRALLED_AGENT);
 		register(StoryEntities.LOKI, Look.LOKI_HIMSELF);
 		register(StoryEntities.KEEPER, Look.TONSBERG_KEEPER);

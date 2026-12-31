@@ -1,0 +1,30 @@
+{
+  "order": 6,
+  "side": "hydra",
+  "missions": [
+    {
+      "id": "plans",
+      "giver": "zemo",
+      "needs": ["mcu:hydra_orders/skull"],
+      "goals": [
+        {"kind": "talk", "target": "zemo", "place": "mcu:hydra_laboratory"},
+        {"kind": "obtain", "target": "mcu:falcon_plans", "place": "mcu:hydra_base"},
+        {"kind": "talk", "target": "zemo", "place": "mcu:hydra_laboratory"}
+      ],
+      "rewards": [{"item": "mcu:advanced_circuit"}, {"item": "mcu:titanium_ingot", "count": 8}],
+      "experience": 200
+    },
+    {
+      "id": "flight",
+      "giver": "zemo",
+      "needs": ["plans"],
+      "goals": [
+        {"kind": "obtain", "target": "mcu:falcon_wings"},
+        {"kind": "use", "target": "mcu:falcon_flight", "count": 10},
+        {"kind": "talk", "target": "zemo", "place": "mcu:hydra_laboratory"}
+      ],
+      "rewards": [{"item": "mcu:vibranium_ingot", "count": 3}, {"item": "minecraft:golden_apple", "count": 4}],
+      "experience": 260
+    }
+  ]
+}

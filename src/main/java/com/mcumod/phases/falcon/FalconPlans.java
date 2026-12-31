@@ -1,6 +1,7 @@
 package com.mcumod.phases.falcon;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.story.Stories;
 import com.mojang.serialization.Codec;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -43,6 +44,7 @@ public final class FalconPlans extends Item {
 
 	static void learn(ServerPlayer player) {
 		player.setAttached(KNOWN, true);
+		Stories.had(player, "mcu:falcon_plans");
 		player.level().getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, McuMod.id("falcon_wings"))).ifPresent(recipe -> player.awardRecipes(List.of(recipe)));
 	}
 

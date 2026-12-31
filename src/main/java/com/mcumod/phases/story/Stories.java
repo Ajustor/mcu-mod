@@ -140,6 +140,24 @@ public final class Stories {
 		return of(player.registryAccess()).asksFor(deed) && progress(player).deed(deed) == 0;
 	}
 
+	/** They have had one of those, wherever it went since: worn, read, used up. */
+	public static void had(ServerPlayer player, String item) {
+		String deed = Goal.deed(Goal.Kind.OBTAIN, item);
+		if (progress(player).deed(deed) > 0 || !of(player.registryAccess()).asksFor(deed)) return;
+		update(player, progress -> progress.atLeast(deed, 1));
+		moveOn(player);
+	}
+
+	/** Whether that is the very next thing a mission asks of them. */
+	public static boolean seeks(ServerPlayer player, String deed) {
+		StoryProgress progress = progress(player);
+		Story story = of(player.registryAccess());
+		return story.open(progress).stream().anyMatch(entry -> {
+			int goal = story.current(progress, entry);
+			return goal >= 0 && entry.mission().goals().get(goal).deed().equals(deed);
+		});
+	}
+
 	/** Whether a mission they have not finished waits for more of that. */
 	public static boolean needs(ServerPlayer player, String deed) {
 		StoryProgress progress = progress(player);

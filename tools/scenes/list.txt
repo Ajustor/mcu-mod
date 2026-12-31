@@ -116,6 +116,7 @@ octopus:look                420   41  finished  heroes   -
 octopus:path                600  102  finished  heroes   -
 falcon:flight               480   30  finished  heroes   -
 falcon:powers               480   20  finished  heroes   -
+rogers                      600   30  finished  story    -
 line:make                   600   34  finished  stark    -
 line:chests                 480   21  finished  stark    -
 line:stops                  480   40  finished  stark    -
