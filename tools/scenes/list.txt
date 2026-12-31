@@ -354,6 +354,7 @@ duo:hela                    600   41  -         duo      -
 duo:dormammu                360   29  -         duo      -
 duo:outriders               720   46  -         duo      -
 duo:thanos                  540   36  -         duo      -
+duo:malekith                700   62  -         duo      -
 duo:reactor                 480   25  -         duo      -
 duo:octopus                 480   34  -         duo      -
 duo:jarvisbase              600   32  -         duo      -

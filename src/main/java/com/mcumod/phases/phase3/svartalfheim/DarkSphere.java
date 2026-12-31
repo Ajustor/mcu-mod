@@ -1,16 +1,20 @@
 package com.mcumod.phases.phase3.svartalfheim;
 
+import com.mcumod.McuMod;
 import com.mcumod.core.McuSounds;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.story.Stories;
 import java.util.UUID;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,6 +32,8 @@ import net.minecraft.world.phys.Vec3;
 public class DarkSphere extends Entity {
 
 	private static final EntityDataAccessor<Boolean> PULLS = SynchedEntityData.defineId(DarkSphere.class, EntityDataSerializers.BOOLEAN);
+	/** What its middle does, a blow like any other of his but for one thing: it pushes nobody. Whoever walked out on his side was thrown back into it each time. */
+	private static final ResourceKey<DamageType> CORE = ResourceKey.create(Registries.DAMAGE_TYPE, McuMod.id("dark_matter"));
 	/** Ticks one that he goes through stays, once he has. */
 	private static final int CLOSES = 9;
 	private UUID owner;
@@ -106,7 +112,7 @@ public class DarkSphere extends Entity {
 			double away = middle(e).distanceTo(position());
 			if (!(e instanceof Player)) pull(e);
 			if (away > reach + 0.3 || !ends && open % MalekithRules.CORE_EVERY != 5) continue;
-			if (e.hurtServer(level, damageSources().mobAttack(by), ends ? MalekithRules.COLLAPSE : MalekithRules.CORE) && ends) Combat.knock(e, e.position().subtract(position()), 0.5, 0.3);
+			if (e.hurtServer(level, ends ? damageSources().mobAttack(by) : damageSources().source(CORE, by), ends ? MalekithRules.COLLAPSE : MalekithRules.CORE) && ends) Combat.knock(e, e.position().subtract(position()), 0.5, 0.3);
 		}
 	}
 

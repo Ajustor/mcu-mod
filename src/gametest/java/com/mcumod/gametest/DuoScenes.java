@@ -5494,6 +5494,8 @@ final class DuoScenes {
 		if (host) server(on ? "effect give @a minecraft:resistance infinite 4 true" : "heal"); // that takes every effect away too
 	}
 
+	private static final String IN_THE_WAY = "he stood in the way; ";
+
 	/** One dark sphere, for one of them: they are put near its edge and do not move, or walk out of it from its middle as soon as it is open. The other one stays where he is. */
 	private String drawnIn(String name, boolean walks) {
 		if (!begins(name, () -> sphere() != null)) return both(name + "_said", "it never came");
@@ -5511,8 +5513,10 @@ final class DuoScenes {
 		double from = flat(mine ? stood : others(), at), nearest = from, last = from, moved = 0;
 		float whole = health(), least = whole, before = whole;
 		if (mine && walks) ctx.getInput().holdKey(options -> options.keyUp);
+		boolean blocked = false;
 		for (int i = 0; i < 90 && sphere() != null; i++) {
 			tick();
+			blocked |= mine && his(he -> he.position().distanceTo(Minecraft.getInstance().player.position()) < 1.6, false);
 			double now = flat(mine ? me() : others(), at);
 			if (opened() < 49) {
 				last = now;
@@ -5534,6 +5538,7 @@ final class DuoScenes {
 		if (!walks && (from < 2.5 || nearest > 1.6)) fault += "from " + from + " to " + nearest + "; ";
 		if (mine && !walks && least >= whole) fault += "not hurt; ";
 		if (mine && walks && least < before) fault += "caught when it closed; ";
+		if (blocked) fault += fault.isEmpty() ? "" : IN_THE_WAY;
 		if (!mine && (least < whole || moved > 0.2)) fault += "hurt or pulled from outside, " + (whole - least) + " and " + moved + "; ";
 		return both(name + "_said", fault);
 	}
@@ -5671,7 +5676,7 @@ final class DuoScenes {
 		check("the dark sphere pulls and hurts whoever is in it, on both screens, and not the other one " + fault, fault.isEmpty());
 		check("the server has the other one where he is seen", seenWhereHeIs());
 		fault = "never";
-		for (int i = 0; i < 3 && !fault.isEmpty(); i++) fault = drawnIn("walked" + i, true);
+		for (int i = 0; i < 3 && (i == 0 || fault.contains(IN_THE_WAY)); i++) fault = drawnIn("walked" + i, true);
 		check("whoever walks gets out of it, from its very middle " + fault, fault.isEmpty());
 		check("and the server agrees about both", agreeSoon(host ? TONY : STEVE) && seenWhereHeIs());
 
