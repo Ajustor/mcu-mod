@@ -105,6 +105,9 @@ dependencies {
 
 	// Only to compile against: portals need to know about it when the player has it (SodiumTerrain).
 	clientCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
+	// Likewise: what it draws beyond the render distance shows what a dome hides (VoxyVeil). All rights reserved: never in our jar.
+	clientCompileOnly "maven.modrinth:voxy:${project.voxy_version}"
+	gametestCompileOnly "maven.modrinth:voxy:${project.voxy_version}"
 	// Likewise: the Arc Motor is only there along with Create (compat/create).
 	compileOnly "maven.modrinth:create-fly:${project.create_version}"
 	clientCompileOnly "maven.modrinth:create-fly:${project.create_version}"

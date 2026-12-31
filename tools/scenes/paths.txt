@@ -45,6 +45,7 @@ src/gametest/java/com/mcumod/gametest/Heard.java            all
 src/gametest/java/com/mcumod/gametest/TestPower.java        stark
 src/gametest/java/com/mcumod/gametest/Doll.java             guard:attack branches:legion_eight combos leaving fastmoves branches:spider_acrobat branches:spider_weaver panther
 src/gametest/java/com/mcumod/gametest/CreateSide.java       basecreate basecreate:*
+src/gametest/java/com/mcumod/gametest/VoxySide.java        compile  # wakanda:far, on this computer
 src/gametest/java/com/mcumod/gametest/QuietVoiceChat.java   voices
 src/gametest/java/com/mcumod/gametest/Trajectories.java     compile
 src/gametest/java/com/mcumod/gametest/Bunker.java           hydrabase:rules story:rest story:walk stones duo:hydrabase hydrabase:sides contracts:bunker

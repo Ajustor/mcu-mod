@@ -33,7 +33,6 @@ import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -47,7 +46,7 @@ import org.joml.Vector4f;
 
 /**
  * The savanna one sees where a dome hides a place: real blocks, drawn as the terrain is, that are in no world. Around the place they are those
- * that stand there; within, a meadow made up from the position alone, so that it is the same for everyone and every day. Made once, off
+ * that stand there; within, a {@link Meadow}. Made once, off
  * the main thread, then drawn like any piece of ground.
  */
 final class DomeMirage implements AutoCloseable {
@@ -160,11 +159,10 @@ final class DomeMirage implements AutoCloseable {
 	private static final class Land implements BlockAndTintGetter {
 
 		private static final int UNDER = 26, OVER = 44;
-		/** A crown never hangs further from its trunk. */
-		private static final int CROWN = 9;
 
 		private final ClientLevel level;
 		private final EnergyDome dome;
+		private final Meadow meadow;
 		private final int low;
 		/** Real blocks around the place, by column of terrain: from {@code low} up. */
 		private final Long2ObjectOpenHashMap<BlockState[]> real = new Long2ObjectOpenHashMap<>();
@@ -174,11 +172,12 @@ final class DomeMirage implements AutoCloseable {
 		Land(ClientLevel level, EnergyDome dome, LongSet columns) {
 			this.level = level;
 			this.dome = dome;
+			meadow = Meadow.of(dome);
 			low = dome.ground() - UNDER;
 			LongSet read = new LongOpenHashSet();
 			for (long column : columns) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) read.add(ChunkPos.pack(ChunkPos.getX(column) + x, ChunkPos.getZ(column) + z));
 			for (long column : read) read(level, ChunkPos.getX(column), ChunkPos.getZ(column));
-			plant();
+			meadow.plant(trees);
 		}
 
 		private void read(ClientLevel level, int cx, int cz) {
@@ -190,9 +189,9 @@ final class DomeMirage implements AutoCloseable {
 			boolean any = false;
 			for (int i = 0; i < 256; i++) {
 				int x = (cx << 4) + (i & 15), z = (cz << 4) + (i >> 4);
-				if (within(x, z)) {
+				if (meadow.within(x, z)) {
 					// A tree of the edge has its crown on both sides: it is seen whole.
-					if (Math.hypot(x + 0.5 - dome.centre().x, z + 0.5 - dome.centre().z) > dome.core() - CROWN) for (int y = UNDER + 1; y < UNDER + CROWN + 5; y++) {
+					if (meadow.isEdge(x, z)) for (int y = UNDER + 1; y < UNDER + Meadow.HIGHEST; y++) {
 						BlockState state = chunk.getBlockState(pos.set(x, low + y, z));
 						if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) trees.put(pos.asLong(), state);
 					}
@@ -207,68 +206,14 @@ final class DomeMirage implements AutoCloseable {
 			tops.put(ChunkPos.pack(cx, cz), top);
 		}
 
-		/** Whether the place itself stands there: then this is a mirage. */
-		private boolean within(int x, int z) {
-			double dx = x + 0.5 - dome.centre().x, dz = z + 0.5 - dome.centre().z;
-			return dx * dx + dz * dz < dome.core() * dome.core();
-		}
-
 		int top(int x, int z) {
-			if (within(x, z)) return meadow(x, z);
+			if (meadow.within(x, z)) return meadow.top(x, z);
 			int[] top = tops.get(ChunkPos.pack(x >> 4, z >> 4));
 			return top == null ? dome.ground() : top[(z & 15) << 4 | x & 15];
 		}
 
 		int highest(int x, int z) {
-			return within(x, z) ? meadow(x, z) + CROWN + 5 : low + UNDER + OVER - 1;
-		}
-
-		/** Highest ground of the meadow: level with the edge there, a low hill or two in the middle. */
-		private int meadow(int x, int z) {
-			double dx = x + 0.5 - dome.centre().x, dz = z + 0.5 - dome.centre().z, in = Math.clamp((dome.core() - Math.sqrt(dx * dx + dz * dz)) / 24, 0, 1);
-			double hills = 1.8 + 1.8 * Math.sin(x * 0.061 + 1.3) * Math.cos(z * 0.053 - 0.6) + 0.6 * Math.sin((x + z) * 0.11);
-			return dome.ground() + (int) Math.round(in * in * (3 - 2 * in) * hills);
-		}
-
-		private static long mixed(int x, int z) {
-			long h = x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL;
-			h = (h ^ h >>> 31) * 0xBF58476D1CE4E5B9L;
-			return h ^ h >>> 29;
-		}
-
-		/** Acacias of the usual shape: a leaning trunk, one or two flat crowns. */
-		private void plant() {
-			int cell = 17, cx = (int) Math.floor(dome.centre().x), cz = (int) Math.floor(dome.centre().z), reach = (int) dome.core() / cell + 1;
-			for (int i = -reach; i <= reach; i++) for (int j = -reach; j <= reach; j++) {
-				long h = mixed(cx + i * 7919, cz + j * 104729);
-				if ((h & 7) > 4) continue;
-				int x = cx + i * cell + (int) (h >>> 8 & 7) - 4, z = cz + j * cell + (int) (h >>> 12 & 7) - 4;
-				if (Math.hypot(x - dome.centre().x, z - dome.centre().z) > dome.core() - 6) continue;
-				Direction lean = Direction.from2DDataValue((int) (h >>> 16 & 3)), other = (h >>> 20 & 1) == 0 ? lean.getClockWise() : lean.getCounterClockWise();
-				int height = 4 + (int) (h >>> 24 & 1), bent = 2 + (int) (h >>> 26 & 1), y = meadow(x, z);
-				BlockPos at = new BlockPos(x, y, z);
-				for (int k = 1; k <= height + 1; k++) {
-					if (k > bent && k <= bent + 2) at = at.relative(lean);
-					log(at.atY(y + k));
-				}
-				crown(at.atY(y + height + 1), 3);
-				if ((h >>> 28 & 1) == 0) {
-					BlockPos branch = new BlockPos(x, y + bent, z);
-					for (int k = 1; k <= 2; k++) log(branch = branch.relative(other).above());
-					crown(branch, 2);
-				}
-			}
-		}
-
-		private void log(BlockPos at) {
-			trees.put(at.asLong(), Blocks.ACACIA_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y));
-		}
-
-		private void crown(BlockPos at, int wide) {
-			for (int x = -wide; x <= wide; x++) for (int z = -wide; z <= wide; z++) {
-				if (Math.abs(x) != wide || Math.abs(z) != wide) trees.putIfAbsent(at.offset(x, 0, z).asLong(), Blocks.ACACIA_LEAVES.defaultBlockState());
-				if (Math.abs(x) < wide && Math.abs(z) < wide && Math.abs(x) + Math.abs(z) < 2 * wide - 2) trees.putIfAbsent(at.offset(x, 1, z).asLong(), Blocks.ACACIA_LEAVES.defaultBlockState());
-			}
+			return meadow.within(x, z) ? meadow.top(x, z) + Meadow.HIGHEST : low + UNDER + OVER - 1;
 		}
 
 		@Override
@@ -276,20 +221,14 @@ final class DomeMirage implements AutoCloseable {
 			int x = pos.getX(), y = pos.getY(), z = pos.getZ();
 			BlockState tree = trees.get(pos.asLong());
 			if (tree != null) return tree;
-			if (!within(x, z)) {
+			if (!meadow.within(x, z)) {
 				BlockState[] states = real.get(ChunkPos.pack(x >> 4, z >> 4));
 				int up = y - low;
 				if (states == null) return up < UNDER ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState();
 				if (up < 0) return Blocks.STONE.defaultBlockState();
 				return up >= UNDER + OVER ? Blocks.AIR.defaultBlockState() : states[((z & 15) << 4 | x & 15) * (UNDER + OVER) + up];
 			}
-			int top = meadow(x, z);
-			if (y < top) return Blocks.DIRT.defaultBlockState();
-			if (y == top) return Blocks.GRASS_BLOCK.defaultBlockState();
-			// Grass comes in patches.
-			double patch = Math.sin(x * 0.21) * Math.cos(z * 0.17 + 0.8) + 0.4 * Math.sin((x - z) * 0.37);
-			if (y == top + 1 && (mixed(x, z) & 15) < 3 + patch * 5) return Blocks.SHORT_GRASS.defaultBlockState();
-			return Blocks.AIR.defaultBlockState();
+			return meadow.at(x, y, z);
 		}
 
 		@Override

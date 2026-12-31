@@ -40,6 +40,9 @@ public final class EnergyClient {
 		ClientPlayNetworking.registerGlobalReceiver(DomeGroundPayload.TYPE, (payload, context) -> {
 			if (context.client().level != null) ClearLand.told(context.client().level, payload.source(), payload.ground());
 		});
+		if (FarVeil.isThere()) ClientPlayNetworking.registerGlobalReceiver(DomeGroundPayload.Far.TYPE, (payload, context) -> {
+			if (context.client().level != null) ClearLand.told(context.client().level, payload.told().source(), payload.told().ground());
+		});
 		ClientPlayNetworking.registerGlobalReceiver(EnergyRipplePayload.TYPE, (payload, context) -> {
 			if (payload.carrier() < 0) {
 				DomeView.ripple(payload.at(), payload.strength());
