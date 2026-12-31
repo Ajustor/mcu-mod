@@ -1,6 +1,7 @@
 package com.mcumod.phases.octopus;
 
 import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilityProvider;
@@ -32,7 +33,9 @@ public final class Octopus {
 
 	public static final AbilityId STRIKE = AbilityId.mcu("claw_strike");
 	public static final AbilityId GRAB = AbilityId.mcu("claw_grab");
+	/** On no key: the game of whoever wears them jumps twice, see {@link #lift}. The key it had is for {@link #STOW}. */
 	public static final AbilityId LIFT = AbilityId.mcu("arms_lift");
+	public static final AbilityId STOW = AbilityId.mcu("arms_stow");
 	public static final AbilityId GUARD = AbilityId.mcu("arms_guard");
 	public static final AbilityId FREE = AbilityId.mcu("free_arms");
 	public static final AbilityId EMBRACE = AbilityId.mcu("steel_embrace");
@@ -65,6 +68,7 @@ public final class Octopus {
 		registry.register(new ClawStrikes.Strike());
 		registry.register(new ClawGrab.Grab());
 		registry.register(new ArmsLift.Lift());
+		registry.register(new OctopusPowers.Stow());
 		registry.register(new ClawWard.Guard());
 		registry.register(new Engineer.FreeArms());
 		registry.register(new SteelGrip.Embrace());
@@ -86,7 +90,7 @@ public final class Octopus {
 		return switch (slot) {
 			case PRIMARY -> STRIKE;
 			case SECONDARY -> learnt(player, GRAB);
-			case UTILITY -> LIFT;
+			case UTILITY -> STOW;
 			case ULTIMATE -> learnt(player, FREE) != null ? FREE : learnt(player, EMBRACE);
 			case SLOT_6 -> learnt(player, GUARD);
 			default -> null;
@@ -103,6 +107,7 @@ public final class Octopus {
 		SkillTree.register(SkillNode.ability(GRAB, path, 1, 0, 1, 1, STRIKE.path()));
 		SkillTree.register(SkillNode.passive(MIGHT, path, 2, 0, 5, 3, Passive.DAMAGE, 0.15f, GRAB.path()));
 		SkillTree.register(SkillNode.ability(LIFT, path, 0, 1, 0, 1));
+		SkillTree.gesture(LIFT, STOW);
 		SkillTree.register(SkillNode.passive(LONG, path, 1, 1, 4, LiftRules.RANKS, Passive.SPECIAL, LiftRules.PER_RANK, LIFT.path()));
 		SkillTree.register(innate(DIG, path, 2, 1));
 		SkillTree.register(innate(WARD, path, 0, 2));
@@ -131,6 +136,18 @@ public final class Octopus {
 	/** To that one: half as much to a player. */
 	static float damage(Player player, net.minecraft.world.entity.Entity target, float base) {
 		return HeroPowers.damage(player, PATH, base) * (target instanceof Player ? PLAYERS : 1f);
+	}
+
+	/** Whether jumping twice is for the arms: up there they put their wearer down, whoever may fly without them flies as ever. */
+	public static boolean isLift(Player player) {
+		return OctopusArms.wears(player) && !player.isPassenger() && (ArmsLift.isLifted(player) || !player.getAbilities().mayfly);
+	}
+
+	/** They have jumped twice. */
+	public static void lift(ServerPlayer player) {
+		if (!isLift(player) || !HeroPowers.has(player, PATH)) return;
+		CastResult result = McuCore.PIPELINE.cast(LIFT, new AbilityContext(new ServerPlayerCaster(player), ActionSlot.SLOT_8, AbilitySource.INNATE, 1));
+		if (result == CastResult.PREREQUISITE_FAILED && !OctopusArms.isPowered(player)) say(player, "empty");
 	}
 
 	/** Says why one of their keys does nothing. */

@@ -256,15 +256,16 @@ public final class ClawGrab {
 				return true;
 			}
 			if (rig.claw != ArmTasks.NONE) letGo(rig);
-			if (!player.isShiftKeyDown()) {
-				LivingEntity target = ClawStrikes.aimed(player, REACH);
-				if (target != null && isTooStrong(target)) return ClawStrikes.strike(rig, target);
-				if (target != null && canHold(player, target)) return seize(rig, target);
+			LivingEntity target = player.isShiftKeyDown() ? null : ClawStrikes.aimed(player, REACH);
+			if (target != null && !isTooStrong(target) && !canHold(player, target)) target = null;
+			ItemEntity item = target == null ? lies(player) : null;
+			if (target == null && item == null) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.no_target"));
+				return false;
 			}
-			ItemEntity item = lies(player);
+			if (!rig.isOut(id(), ctx)) return false;
 			if (item != null) return pick(rig, item);
-			player.sendOverlayMessage(Component.translatable("message.mcu.no_target"));
-			return false;
+			return isTooStrong(target) ? ClawStrikes.strike(rig, target) : seize(rig, target);
 		}
 	}
 

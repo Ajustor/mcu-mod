@@ -382,11 +382,11 @@ final class RenounceScenes extends HydraFights {
 			maxOut(p, Octopus.PATH);
 		});
 		within(60, Octopus::isReady);
-		tap(Reserve.key(ctx, ActionSlot.UTILITY), 4);
+		jumpTwice();
 		check("carried by the arms", within(60, p -> ArmsLift.isLifted(p) && !p.onGround()));
 		refused("up there", Octopus.PATH, Obstacle.AIR);
-		ctx.waitTicks(20); // on purpose: the key rests for eight
-		tap(Reserve.key(ctx, ActionSlot.UTILITY), 4);
+		ctx.waitTicks(20); // on purpose: it rests for eight
+		jumpTwice();
 		check("put down", within(100, p -> !ArmsLift.isLifted(p) && p.onGround()));
 		check("Octopus goes", renounce(Octopus.PATH));
 		check("the arms are off his back, in the inventory, and still charged", within(20, p -> !OctopusArms.wears(p) && Gear.get(p, GearSlot.BACK).isEmpty()

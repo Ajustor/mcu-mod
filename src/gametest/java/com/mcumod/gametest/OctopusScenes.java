@@ -9,6 +9,7 @@ import com.mcumod.phases.octopus.ArmMode;
 import com.mcumod.phases.octopus.ArmMotion;
 import com.mcumod.phases.octopus.ArmOrder;
 import com.mcumod.phases.octopus.ArmsState;
+import com.mcumod.phases.octopus.ArmsStow;
 import com.mcumod.phases.octopus.OctopusArms;
 import com.mcumod.phases.octopus.OctopusCharge;
 import com.mcumod.phases.octopus.OctopusItems;
@@ -436,7 +437,7 @@ final class OctopusScenes extends HeroScenes {
 
 	private static ArmOrder order(Minecraft mc, int arm) {
 		ArmsState state = mc.player.getAttached(OctopusArms.STATE);
-		return state == null ? new ArmsState(false, ArmChain.LENGTH, List.of()).arm(arm) : state.arm(arm);
+		return state == null ? new ArmsState(false, ArmsStow.OUT, ArmChain.LENGTH, List.of()).arm(arm) : state.arm(arm);
 	}
 
 	private int planted() {
@@ -489,6 +490,8 @@ final class OctopusScenes extends HeroScenes {
 		check("what is spent is gone", test(p -> OctopusCharge.spend(p, 5000) && OctopusCharge.get(Gear.get(p, GearSlot.BACK)) == 15_000));
 		charge(LEFT);
 		view(CameraType.THIRD_PERSON_BACK, 180, 0);
+		tap(Keys.UTILITY, 30);
+		check("in the harness", test(OctopusArms::isStowed));
 	}
 
 	private void charge(long left) {
@@ -501,6 +504,7 @@ final class OctopusScenes extends HeroScenes {
 
 	private void later() {
 		check("still worn in a world opened again", worn() && client());
+		check("in the harness as they were", test(OctopusArms::isStowed) && ctx.computeOnClient(mc -> com.mcumod.client.render.octopus.ArmsView.out(mc.player)) == 0f);
 		check("with what was left in them", test(p -> OctopusCharge.get(Gear.get(p, GearSlot.BACK)) == LEFT));
 		command("gamemode survival @a");
 		server(p -> p.kill(p.level()));
@@ -539,6 +543,13 @@ final class OctopusScenes extends HeroScenes {
 		ctx.waitTicks(30);
 		look(34, 12, 5.0, MIDDLE);
 		Film.start(ctx, "octopus_rest").roll(160).stop();
+		look(206, 14, 4.8, MIDDLE);
+		Film stow = Film.start(ctx, "octopus_stow").roll(10);
+		for (int i = 0; i < 2; i++) {
+			tap(Keys.UTILITY, 0);
+			stow.roll(35);
+		}
+		stow.stop();
 		look(66, 12, 7.5, MIDDLE);
 		Film walk = Film.start(ctx, "octopus_walk");
 		walk.roll(10);

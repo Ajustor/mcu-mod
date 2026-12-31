@@ -74,7 +74,7 @@ final class ClawWard {
 
 	static void tick(Rig rig, long now) {
 		ServerPlayer player = rig.player;
-		if (guards(player) && rig.tasks.count(Job.GUARD) == 0) lower(player);
+		if (guards(player) && !rig.crosses && rig.tasks.count(Job.GUARD) == 0) lower(player);
 		if (rig.tasks.available(Job.PARRY, now) == 0 || player.isCreative()) return;
 		AABB body = player.getBoundingBox().inflate(MARGIN);
 		for (Projectile shot : rig.level.getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(WATCHED), shot -> threatens(player, shot))) {
@@ -147,7 +147,7 @@ final class ClawWard {
 	static float soften(ServerPlayer player, DamageSource source, float damage) {
 		Rig rig = OctopusPowers.of(player);
 		if (rig == null || !rig.active || damage <= 0 || player.damageCooldownTime > 10 || player.isInvulnerableTo(rig.level, source)) return damage;
-		if (!(source.getEntity() instanceof LivingEntity by) || source.getDirectEntity() != by || by == player || source.is(DamageTypeTags.IS_EXPLOSION) || passes(source) || blocks(player, source)) return damage;
+		if (!(source.getEntity() instanceof LivingEntity by) || source.getDirectEntity() != by || by == player || source.is(DamageTypeTags.IS_EXPLOSION) || passes(source) || blocks(rig, source)) return damage;
 		if (by.distanceTo(player) > HANDS + by.getBbWidth()) return damage;
 		Vec3 from = by.getBoundingBox().getCenter();
 		int arm = parry(rig, rig.now(), from, ArmsCost.SOFTEN * damage);
@@ -169,7 +169,7 @@ final class ClawWard {
 		Rig rig = OctopusPowers.of(player);
 		if (rig == null || !rig.active || damage <= 0) return false;
 		Vec3 from = source.getSourcePosition();
-		if (blocks(player, source)) {
+		if (blocks(rig, source)) {
 			boolean held = OctopusPowers.pay(rig, ArmsCost.BLOCK * damage);
 			OctopusPowers.sound(player, held ? SoundEvents.SHIELD_BLOCK : SoundEvents.SHIELD_BREAK, 1f, 1.2f);
 			if (held) sparks(rig.level, between(player, from, 1));
@@ -190,9 +190,10 @@ final class ClawWard {
 
 	// ------------------------------------------------------------------------------------------------ held in front
 
-	private static boolean blocks(ServerPlayer player, DamageSource source) {
+	private static boolean blocks(Rig rig, DamageSource source) {
+		ServerPlayer player = rig.player;
 		Vec3 from = source.getSourcePosition();
-		if (from == null || !guards(player) || source.is(DamageTypeTags.BYPASSES_SHIELD) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+		if (from == null || !guards(player) || rig.tasks.count(Job.GUARD) < 2 || source.is(DamageTypeTags.BYPASSES_SHIELD) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 		return from.subtract(player.position()).multiply(1, 0, 1).normalize().dot(Vec3.directionFromRotation(0f, player.getYRot())) >= FRONT;
 	}
 
@@ -216,6 +217,17 @@ final class ClawWard {
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			Rig rig = OctopusPowers.of(player);
 			if (rig == null) return false;
+			if (rig.out < 1) { // on their way: the key is held already
+				rig.hurry();
+				rig.asked = null;
+				rig.crosses = true;
+			} else if (!cross(rig)) return false;
+			HeroStats.set(player, Attributes.MOVEMENT_SPEED, SLOW, true, SLOWER, Operation.ADD_MULTIPLIED_TOTAL);
+			return true;
+		}
+
+		private static boolean cross(Rig rig) {
+			ServerPlayer player = rig.player;
 			int[] arms = rig.tasks.takeAll(Job.GUARD, 1, rig.now(), ArmTasks.ALWAYS, 0, 1);
 			int[] others = arms.length == 0 ? arms : rig.tasks.takeAll(Job.GUARD, 1, rig.now(), ArmTasks.ALWAYS, 2, 3);
 			if (others.length == 0) {
@@ -225,7 +237,6 @@ final class ClawWard {
 			}
 			OctopusArms.cross(player, arms[0]);
 			OctopusArms.cross(player, others[0]);
-			HeroStats.set(player, Attributes.MOVEMENT_SPEED, SLOW, true, SLOWER, Operation.ADD_MULTIPLIED_TOTAL);
 			OctopusPowers.sound(player, SoundEvents.CHAIN_PLACE, 0.8f, 0.7f);
 			return true;
 		}
@@ -233,7 +244,13 @@ final class ClawWard {
 		@Override
 		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
 			Rig rig = OctopusPowers.of(player);
-			if (rig == null || !canUse(player) || rig.tasks.count(Job.GUARD) < 2) return false;
+			if (rig == null || !canUse(player)) return false;
+			if (rig.crosses) {
+				if (rig.out < 1) return true;
+				rig.crosses = false;
+				if (!cross(rig)) return false;
+			}
+			if (rig.tasks.count(Job.GUARD) < 2) return false;
 			OctopusPowers.drain(rig, ArmsCost.GUARD);
 			return true;
 		}
@@ -244,7 +261,9 @@ final class ClawWard {
 			if (player == null) return;
 			HeroStats.set(player, Attributes.MOVEMENT_SPEED, SLOW, false, SLOWER, Operation.ADD_MULTIPLIED_TOTAL);
 			Rig rig = OctopusPowers.of(player);
-			if (rig != null) rig.release(Job.GUARD);
+			if (rig == null) return;
+			rig.crosses = false;
+			rig.release(Job.GUARD);
 		}
 	}
 }

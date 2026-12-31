@@ -7043,7 +7043,7 @@ final class DuoScenes {
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
 			place(STEVE, "minecraft:overworld", "64.5 -60 -9.5 25 -12");
 			pause(20);
-			tap(Keys.UTILITY);
+			for (int i = 0; i < 2; i++) tap(Keys.JUMP);
 			keep(Keys.JUMP, 90);
 			release(Keys.JUMP);
 			check("carried 16 blocks up, at " + me().y, me().y > -44.5);
@@ -7078,7 +7078,7 @@ final class DuoScenes {
 
 		// A blow a claw takes a third of, then the guard.
 		if (host) {
-			tap(Keys.UTILITY);
+			for (int i = 0; i < 2; i++) tap(Keys.JUMP);
 			check("down again unhurt", until(200, () -> ctx.computeOnClient(mc -> mc.player.onGround())) && bar()[0] == bar()[1]);
 			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
 			place(STEVE, "minecraft:overworld", "60.5 -60 -1.8 0 5");
@@ -7121,10 +7121,27 @@ final class DuoScenes {
 		}
 		meet("stopped");
 
-		// Gone from up there, and back.
+		// Folded away and brought out again, before the eyes of the other one.
 		if (host) {
 			pause(10);
 			tap(Keys.UTILITY);
+			await("seen_in");
+			tap(Keys.PRIMARY);
+			check("a blow brings his arms out", until(60, () -> armsOut(true) == 1f));
+		} else {
+			check("his arms are seen going in", until(60, () -> armsOut(false) < 1f));
+			shot("f_going_in");
+			check("nothing of them shows any more", until(60, () -> armsOut(false) == 0f));
+			shot("f_stowed");
+			signal("seen_in", "");
+			check("until he strikes", until(60, () -> armsOut(false) == 1f));
+		}
+		meet("folded");
+
+		// Gone from up there, and back.
+		if (host) {
+			pause(10);
+			for (int i = 0; i < 2; i++) tap(Keys.JUMP);
 			keep(Keys.JUMP, 90);
 			release(Keys.JUMP);
 			check("up again, at " + me().y, me().y > -44.5);
@@ -7148,6 +7165,11 @@ final class DuoScenes {
 		server("lost " + report);
 		await(report);
 		return Float.parseFloat(read(report));
+	}
+
+	/** How much of the arms is out of the harness, as it is drawn here: mine, or those of the other one. */
+	private float armsOut(boolean mine) {
+		return ctx.computeOnClient(mc -> com.mcumod.client.render.octopus.ArmsView.out(mine ? mc.player : other(mc)));
 	}
 
 	private double otherY() {

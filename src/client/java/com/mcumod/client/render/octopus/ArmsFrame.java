@@ -11,7 +11,10 @@ final class ArmsFrame {
 	final ArmChain[] chains = new ArmChain[ArmChain.ARMS];
 	final Quaternionf[] hands = new Quaternionf[ArmChain.ARMS];
 	final float[] first = new float[ArmChain.ARMS], second = new float[ArmChain.ARMS], glow = new float[ArmChain.ARMS], anger = new float[ArmChain.ARMS];
+	/** Not those that are all in the harness. */
 	final boolean[] shown = new boolean[ArmChain.ARMS];
+	/** Those whose claw is going through the harness. */
+	final boolean[] goesIn = new boolean[ArmChain.ARMS];
 	/** What the harness is over, or null for the arms alone. */
 	HarnessFit fit = HarnessFit.BARE;
 	/** Whether their lights have a glow around them: not so close to one's own eyes. */
@@ -32,6 +35,8 @@ final class ArmsFrame {
 		second[arm] = ArmClaw.second(pose.open);
 		glow[arm] = pose.glow;
 		anger[arm] = pose.anger;
+		goesIn[arm] = chains[arm].goesIn(pose);
+		shown[arm] = pose.in < 1f;
 	}
 
 	boolean lit() {

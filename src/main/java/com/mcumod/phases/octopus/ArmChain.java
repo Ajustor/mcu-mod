@@ -18,8 +18,8 @@ public final class ArmChain {
 	/** At rest; and at most, for those that carry their wearer high over the ground. */
 	public static final int LINKS = 12, MOST = 88;
 	public static final float PITCH = 4.4f, LENGTH = LINKS * PITCH, LONGEST = MOST * PITCH;
-	/** From the last link to the ends of the fingers, shut. */
-	public static final float CLAW = 7f;
+	/** From the last link to the ends of the fingers, shut; and how long an arm "is" when its claw is all in the harness as well. */
+	public static final float CLAW = 7f, STOWED = -CLAW - 1f;
 	/** Where the sockets are on the back; how far behind the neck depends on what is worn there. */
 	public static final float SOCKET_X = 2.75f, SOCKET_BARE = 4.1f;
 	private static final float[] SOCKET_Y = {2.3f, 9.7f};
@@ -46,6 +46,10 @@ public final class ArmChain {
 	/** How each link is turned from straight along +y: x, y, z, w. Never twisted from one to the next. */
 	public final float[] turns = new float[4 * MOST];
 
+	/** Where it comes out of the harness, and which way: for one that is drawn in, all behind that is out of sight. */
+	public final Vector3f socket = new Vector3f(), exit = new Vector3f();
+
+	private final float[] whole = new float[3 * (MOST + 1)];
 	private final float[] curve = new float[3 * (SAMPLES + 1)], along = new float[SAMPLES + 1];
 	private final Vector3f start = new Vector3f(), end = new Vector3f(), first = new Vector3f(), last = new Vector3f(), from = new Vector3f(), to = new Vector3f(), belly = new Vector3f(), twist = new Vector3f();
 	/** How long the handles of the curve get at most: past that it bows sideways. */
@@ -79,6 +83,7 @@ public final class ArmChain {
 	 */
 	public ArmChain solve(Vector3fc socket, ArmPose pose, float time, float own, float floor, Around around) {
 		start.set(socket);
+		this.socket.set(socket);
 		end.set(pose.tip);
 		size = Math.clamp(pose.length, LENGTH, LONGEST);
 		links = Math.clamp((int) Math.ceil(size / PITCH - 1.0E-3f), LINKS, MOST);
@@ -99,6 +104,7 @@ public final class ArmChain {
 			root();
 		}
 		if (pose.coil > 0f) roll(Math.min(1f, pose.coil) * smooth(2f - size / LENGTH), time, own); // too long to be rolled up, until most of it is back in
+		if (pose.in > 0f) draw(Math.min(1f, pose.in));
 		turn();
 		return this;
 	}
@@ -110,6 +116,11 @@ public final class ArmChain {
 	/** Where the last link ends. */
 	public Vector3f palm(Vector3f to) {
 		return joint(links, to);
+	}
+
+	/** The claw is at its socket, or through it: what is behind that must not be seen. Further out, a curl of the arm may well go behind it. */
+	public boolean goesIn(ArmPose pose) {
+		return pose.in > 0f && out(links) < 2 * PITCH;
 	}
 
 	/** How far from the socket that joint is along the arm: nothing or less for the first one. */
@@ -246,6 +257,32 @@ public final class ArmChain {
 			joints[3 * i + 2] += (z - joints[3 * i + 2]) * much;
 		}
 		root();
+	}
+
+	/**
+	 * Part of it is back in the harness: what is left lies where the whole of it would, and the claw comes in along that line, so it goes through
+	 * nothing the arm did not. Behind the socket, straight on. Fewer links: down to one, and that one hidden.
+	 */
+	private void draw(float in) {
+		System.arraycopy(joints, 0, whole, 0, 3 * (links + 1));
+		float before = hidden, left = STOWED + (size - STOWED) * (1f - in);
+		int many = links;
+		links = Math.clamp((int) Math.ceil(left / PITCH - 1.0E-3f), 1, many);
+		hidden = links * PITCH - left;
+		to.set(whole[3] - whole[0], whole[4] - whole[1], whole[5] - whole[2]).normalize();
+		exit.set(to);
+		for (int i = 0; i <= links; i++) {
+			float at = out(i);
+			if (at <= 0f) {
+				joints[3 * i] = start.x + to.x * at;
+				joints[3 * i + 1] = start.y + to.y * at;
+				joints[3 * i + 2] = start.z + to.z * at;
+				continue;
+			}
+			float along = (at + before) / PITCH;
+			int k = Math.min(many - 1, (int) along);
+			for (int c = 0; c < 3; c++) joints[3 * i + c] = whole[3 * k + c] + (whole[3 * k + 3 + c] - whole[3 * k + c]) * (along - k);
+		}
 	}
 
 	public static float smooth(float t) {

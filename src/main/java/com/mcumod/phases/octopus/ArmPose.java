@@ -20,6 +20,8 @@ public final class ArmPose {
 	public float glow, anger;
 	/** The claw around itself, in radians. */
 	public float roll;
+	/** How much of the arm is drawn into the harness, claw and all, along its own curve: 0 none, 1 all of it. */
+	public float in;
 	/** Of the arm, in pixels: it only gets longer than at rest to reach something far. */
 	public float length = ArmChain.LENGTH;
 
@@ -34,6 +36,7 @@ public final class ArmPose {
 		anger = from.anger;
 		roll = from.roll;
 		length = from.length;
+		in = from.in;
 		return this;
 	}
 

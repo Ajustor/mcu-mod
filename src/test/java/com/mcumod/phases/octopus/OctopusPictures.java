@@ -133,6 +133,15 @@ final class OctopusPictures {
 		}));
 	}
 
+	static {
+		// In and out again at their ease, then in, and out in a hurry.
+		FILMS.put("stow", new Film(150, p -> { }, (p, t) -> {
+			if (t == 12 || t == 80) p.body.stow = ArmsStow.IN;
+			if (t == 48) p.body.stow = ArmsStow.OUT;
+			if (t == 118) p.body.stow = ArmsStow.RUSH;
+		}));
+	}
+
 	private OctopusPictures() {
 	}
 
@@ -181,6 +190,7 @@ final class OctopusPictures {
 		numbers(out.append("{\"joints\": "), Arrays.copyOf(chain.joints, 3 * (chain.links + 1)));
 		numbers(out.append(", \"turns\": "), Arrays.copyOf(chain.turns, 4 * chain.links));
 		numbers(out.append(", \"hidden\": "), chain.hidden);
+		if (pose.in > 0f) numbers(out.append(", \"exit\": "), chain.socket.x, chain.socket.y, chain.socket.z, chain.exit.x, chain.exit.y, chain.exit.z, pose.in, chain.goesIn(pose) ? 1 : 0);
 		numbers(out.append(", \"hand\": "), hand.x, hand.y, hand.z, hand.w);
 		numbers(out.append(", \"fingers\": "), ArmClaw.first(pose.open), ArmClaw.second(pose.open));
 		numbers(out.append(", \"light\": "), pose.glow, pose.anger);

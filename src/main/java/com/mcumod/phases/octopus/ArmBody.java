@@ -16,6 +16,9 @@ public final class ArmBody {
 	/** Without energy they hang; it does not leave them at once, nor come back at once. */
 	public boolean powered = true;
 	float energy = 1f;
+	/** In the harness or not, and how much of them is out: 1 all of it. */
+	public ArmsStow stow = ArmsStow.OUT;
+	float out = 1f;
 	/** How long its arms may get, in pixels: see {@link GripPlanner#length}. */
 	public float length = ArmChain.LENGTH;
 	/** Deeper than any arm goes. */
@@ -25,6 +28,7 @@ public final class ArmBody {
 
 	void tick(boolean fresh) {
 		energy = fresh ? powered ? 1f : 0f : powered ? Math.min(1f, energy + 0.05f) : Math.max(0f, energy - 0.1f);
+		out = fresh ? stow.end() : stow.step(out);
 	}
 
 	/** How far down the ground is, in pixels from the neck. */

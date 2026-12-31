@@ -47,8 +47,9 @@ class ArmMotionTest {
 		for (String film : OctopusPictures.FILMS.keySet()) {
 			Vector3f p = new Vector3f(), q = new Vector3f();
 			play(film, film.equals("rest") ? 3000 : 0, (t, play, now, poses) -> {
-				for (int arm = 0; arm < ArmChain.ARMS; arm++) for (int i = 1; i <= N; i++) for (float s = 0f; s < 1f; s += 0.5f) {
+				for (int arm = 0; arm < ArmChain.ARMS; arm++) for (int i = 1; i <= now[arm].links; i++) for (float s = 0f; s < 1f; s += 0.5f) {
 					now[arm].joint(i - 1, q).lerp(now[arm].joint(i, p), 1f - s, p);
+					if (poses[arm].in > 0f && new Vector3f(p).sub(now[arm].socket).dot(now[arm].exit) <= 0f) continue; // in the harness: nobody sees that
 					assertTrue(inside(p, play.body.crouches) < 0.4f, film + " at " + t + ", arm " + arm + ", joint " + i + ": " + p);
 				}
 			});
@@ -73,11 +74,13 @@ class ArmMotionTest {
 			ArmChain[][] before = new ArmChain[1][];
 			float[] most = new float[1];
 			play(film, 0, (t, play, now, poses) -> {
-				if (before[0] != null) for (int arm = 0; arm < ArmChain.ARMS; arm++) for (int i = 0; i <= N; i++) most[0] = Math.max(most[0], before[0][arm].joint(i, new Vector3f()).distance(now[arm].joint(i, new Vector3f())));
+				if (before[0] != null) for (int arm = 0; arm < ArmChain.ARMS; arm++) for (int i = 0; i <= Math.min(before[0][arm].links, now[arm].links); i++) { // counted from the claw: links come and go at the other end
+					most[0] = Math.max(most[0], before[0][arm].joint(before[0][arm].links - i, new Vector3f()).distance(now[arm].joint(now[arm].links - i, new Vector3f())));
+				}
 				before[0] = now;
 			});
 			System.out.println(film + ": a joint moves " + most[0] + " pixels in a tick at most");
-			assertTrue(most[0] < (film.equals("strike") ? 32f : 15f), film + ": " + most[0]);
+			assertTrue(most[0] < (film.equals("strike") ? 32f : film.equals("stow") ? 26f : 15f), film + ": " + most[0]);
 		}
 	}
 

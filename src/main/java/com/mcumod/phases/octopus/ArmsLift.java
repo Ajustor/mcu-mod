@@ -107,6 +107,12 @@ public final class ArmsLift {
 		OctopusPowers.sound(player, SoundEvents.PISTON_EXTEND, 0.8f, 0.7f);
 	}
 
+	/** Put down gently, or not after all. */
+	static void land(ServerPlayer player, boolean on) {
+		State state = player.getAttached(STATE);
+		if (state != null) player.setAttached(STATE, new State(on, state.highest()));
+	}
+
 	/** Whatever ends it. In the air, they fall. */
 	static void end(Rig rig) {
 		ServerPlayer player = rig.player;
@@ -128,13 +134,15 @@ public final class ArmsLift {
 			if (rig == null || isElsewhere(player)) return false;
 			State state = player.getAttached(STATE);
 			if (state != null) {
-				player.setAttached(STATE, new State(!state.lands(), state.highest()));
+				rig.stows = false;
+				land(player, !state.lands());
 				return true;
 			}
 			if (!player.onGround() && !around(player, Octopus.highest(player), 0, 0).isAny()) {
 				Octopus.say(player, "no_hold");
 				return false;
 			}
+			if (!rig.isOut(id(), ctx)) return false;
 			begin(rig);
 			return true;
 		}

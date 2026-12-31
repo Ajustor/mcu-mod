@@ -65,6 +65,8 @@ public final class OctopusArms {
 		final GripPlanner grips = new GripPlanner();
 		final ArmBody body = new ArmBody();
 		final ArmMode[] modes = new ArmMode[ArmChain.ARMS];
+		/** The last time they came out, it was in a hurry. */
+		boolean rushes;
 	}
 
 	private OctopusArms() {
@@ -89,9 +91,15 @@ public final class OctopusArms {
 		return state != null && state.powered();
 	}
 
+	/** They have them on, and nothing of them is wanted out of the harness. */
+	public static boolean isStowed(Player player) {
+		ArmsState state = player.getAttached(STATE);
+		return state != null && !state.stow().isOut();
+	}
+
 	/** Theirs as if they did nothing with them: for somebody who only looks like them. */
 	public static ArmsState atRest(Player player) {
-		return new ArmsState(isPowered(player), ArmChain.LENGTH, java.util.Collections.nCopies(ArmChain.ARMS, ArmOrder.of(ArmMode.REST)));
+		return new ArmsState(isPowered(player), isStowed(player) ? ArmsStow.IN : ArmsStow.OUT, ArmChain.LENGTH, java.util.Collections.nCopies(ArmChain.ARMS, ArmOrder.of(ArmMode.REST)));
 	}
 
 	/** Nothing they wear is in the way: wings, a cloak, what a suit unfolds there. The Hulk has no use for a harness. */
@@ -194,6 +202,17 @@ public final class OctopusArms {
 		Arrays.fill(worn.own, null);
 	}
 
+	/** Into the harness, or out of it. Kept with the arms themselves. What they do meanwhile is up to the caller: nothing, all the way. */
+	static void stow(ServerPlayer player, ArmsStow how) {
+		of(player).rushes = how == ArmsStow.RUSH;
+		OctopusCharge.stow(player, !how.isOut());
+	}
+
+	/** What those they have on are told, before anybody else knows. */
+	static ArmsStow stow(ServerPlayer player) {
+		return OctopusCharge.isStowed(Gear.get(player, GearSlot.BACK)) ? ArmsStow.IN : of(player).rushes ? ArmsStow.RUSH : ArmsStow.OUT;
+	}
+
 	/** Whether that claw is, or is on its way, somewhere on a surface. */
 	public static boolean holds(Player player, int arm) {
 		ArmsState state = player.getAttached(STATE);
@@ -239,7 +258,7 @@ public final class OctopusArms {
 		worn.body.length = powered && worn.stance == ArmMode.CARRY ? GripPlanner.length(worn.height) : powered && worn.stance == ArmMode.HOLD ? GripPlanner.holding(worn.wall) : ArmChain.LENGTH;
 		worn.grips.farthest = Math.max(GripPlanner.WALL, worn.wall);
 		List<ArmOrder> orders = orders(player, worn, powered);
-		ArmsState state = new ArmsState(powered, Math.max(worn.body.length, sent(player, worn)), orders);
+		ArmsState state = new ArmsState(powered, stow(player), Math.max(worn.body.length, sent(player, worn)), orders);
 		if (!state.equals(player.getAttached(STATE))) player.setAttached(STATE, state);
 	}
 

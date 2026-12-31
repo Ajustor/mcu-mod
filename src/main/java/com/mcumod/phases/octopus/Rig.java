@@ -1,5 +1,8 @@
 package com.mcumod.phases.octopus;
 
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.AbilityContext;
+import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.phases.octopus.ArmTasks.Job;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,6 +32,12 @@ final class Rig {
 	float owed;
 	/** Anything of theirs is going on: something to end. */
 	boolean active;
+
+	/** How much of them is out of the harness: they do nothing before all of it is. And what they do then, or null. */
+	float out;
+	Runnable asked;
+	/** They go in once their wearer is on the ground; two of them cross once they are out. */
+	boolean stows, crosses;
 
 	final List<Blow> blows = new ArrayList<>();
 	/** Before then no other strike: a row of four takes longer than its key. */
@@ -68,6 +77,20 @@ final class Rig {
 		this.level = player.level();
 	}
 
+	/** Whether they can do that now. If they are in the harness they come out, fast, and it is cast again once they are there. */
+	boolean isOut(AbilityId id, AbilityContext ctx) {
+		if (out >= 1f) return true;
+		hurry();
+		asked = () -> McuCore.PIPELINE.cast(id, ctx);
+		return false;
+	}
+
+	/** Somebody needs them now. */
+	void hurry() {
+		stows = false;
+		OctopusPowers.stow(this, ArmsStow.RUSH);
+	}
+
 	long now() {
 		return level.getGameTime();
 	}
@@ -102,5 +125,7 @@ final class Rig {
 		stance = ArmMode.REST;
 		stands = 0;
 		check.forget();
+		asked = null;
+		crosses = false;
 	}
 }

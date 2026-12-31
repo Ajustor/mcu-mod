@@ -71,4 +71,12 @@ class OctopusPathTest {
 		assertEquals(List.of("hulk", "spider"), PathConflicts.between(all, Octopus.PATH));
 		assertTrue(PathConflicts.exclude("spider", Octopus.PATH) && PathConflicts.exclude(Octopus.PATH, "spider"));
 	}
+
+	@Test
+	void jumpingTwiceLiftsAndTheKeyOfThatSkillFoldsThemAway() {
+		SkillNode lift = SkillTree.get(Octopus.LIFT.path());
+		assertEquals(Octopus.LIFT, lift.ability());
+		assertEquals(Octopus.STOW, SkillTree.onKey(lift));
+		assertEquals(lift, SkillTree.forAbility(Octopus.STOW));
+	}
 }

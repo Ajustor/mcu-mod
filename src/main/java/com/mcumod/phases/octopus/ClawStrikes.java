@@ -109,7 +109,7 @@ final class ClawStrikes {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			Rig rig = OctopusPowers.of(player);
-			if (rig == null) return false;
+			if (rig == null || !rig.isOut(id(), ctx)) return false;
 			if (rig.held != null && HeroPowers.rank(player, Octopus.MACE) > 0) return SteelGrip.swing(rig);
 			return strike(rig, aimed(player, REACH));
 		}

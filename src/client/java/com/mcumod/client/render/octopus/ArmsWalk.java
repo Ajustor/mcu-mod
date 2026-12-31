@@ -2,10 +2,14 @@ package com.mcumod.client.render.octopus;
 
 import com.mcumod.client.OldWorld;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.network.ArmsLiftPayload;
 import com.mcumod.phases.octopus.ArmsLift;
+import com.mcumod.phases.octopus.DoubleJump;
 import com.mcumod.phases.octopus.LiftMotion;
 import com.mcumod.phases.octopus.LiftRules.Support;
+import com.mcumod.phases.octopus.Octopus;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
@@ -21,6 +25,7 @@ public final class ArmsWalk {
 	private static final double HOLDS = 0.72;
 
 	private static final LiftMotion MOTION = new LiftMotion();
+	private static final DoubleJump TWICE = new DoubleJump();
 	private static LocalPlayer body;
 
 	private ArmsWalk() {
@@ -40,6 +45,11 @@ public final class ArmsWalk {
 	/** Their jump and their crouch are for the arms. */
 	public static boolean steers(LocalPlayer player) {
 		return player != null && ArmsLift.isLifted(player) && !ArmsLift.isElsewhere(player);
+	}
+
+	/** Once a tick, what their key says before anything is taken off it. Swimming, one only goes up. */
+	public static void jumps(LocalPlayer player, boolean jumps) {
+		if (TWICE.tick(jumps) && player != null && !player.isSwimming() && Octopus.isLift(player)) ClientPlayNetworking.send(ArmsLiftPayload.INSTANCE);
 	}
 
 	private static void tick(Minecraft mc) {
