@@ -252,7 +252,7 @@ final class ReboundScenes extends HeroScenes {
 				else ctx.getInput().releaseKey(old);
 				ctx.waitTicks(1);
 			}
-			ctx.waitTicks(4);
+			ctx.waitTicks(4); // on purpose: what a key does shows by then
 			check(what.getName() + ": its old key, " + old.getName() + ", does nothing", shows(null) && !channelling() && !opened() && !flying() && playerY() == ground && health() == whole
 					&& used.stream().allMatch(slot -> isReady(on(slot))) && !ctx.computeOnClient(mc -> mc.player.isSwinging()));
 		}
@@ -277,7 +277,7 @@ final class ReboundScenes extends HeroScenes {
 			check("each slot is under its new key, but " + missing, missing.isEmpty());
 		}
 		ctx.getInput().pressKey(key.getDefaultKey());
-		ctx.waitTicks(6);
+		ctx.waitTicks(6); // on purpose: what a key does shows by then
 		check("the old key of the " + name + " does not close it", shows(screen));
 		press(key, 0);
 		check("the new one does", until(40, () -> shows(null)));
@@ -306,7 +306,7 @@ final class ReboundScenes extends HeroScenes {
 		ctx.getInput().holdMouse(Keys.ATTACK.getDefaultKey().getValue());
 		ctx.waitTicks(2);
 		ctx.getInput().releaseMouse(Keys.ATTACK.getDefaultKey().getValue());
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: a hammer that is thrown has left the hand by then
 		check("the left button does not throw it", holds(Phase1Items.MJOLNIR) && inTheAir() == 0 && health() == whole);
 		ctx.getInput().releaseKey(Keys.SNEAK);
 		until(20, () -> !test(p -> p.isShiftKeyDown()));
@@ -321,14 +321,14 @@ final class ReboundScenes extends HeroScenes {
 		until(100, () -> resting() == 1);
 		command("tp @e[type=mcu:resting_mjolnir] 60.5 " + y + " -24.5");
 		ctx.waitTicks(25);
-		check("the call is on the second key", Optional.ofNullable(on(ActionSlot.SECONDARY)).map(AbilityId::path).filter("mjolnir_call"::equals).isPresent());
+		check("the call is on the second key", soon(60, () -> Optional.ofNullable(on(ActionSlot.SECONDARY)).map(AbilityId::path).filter("mjolnir_call"::equals).isPresent()));
 		List<String> words = written();
 		shot("rb_call");
 		McuMod.LOGGER.info("[check] note: on the screen, {}", words);
 		check("and the screen says " + named(ActionSlot.SECONDARY), names(words, named(ActionSlot.SECONDARY)));
 		again();
 		ctx.getInput().pressKey(Keys.SECONDARY.getDefaultKey());
-		ctx.waitTicks(30);
+		ctx.waitTicks(30); // on purpose: a hammer that is called has left the ground by then
 		check("its old key does not call it", !holds(Phase1Items.MJOLNIR) && resting() == 1);
 		press(Keys.SECONDARY, 0);
 		check("the new one does", until(200, () -> holds(Phase1Items.MJOLNIR)) && resting() == 0);

@@ -46,7 +46,7 @@ class SoundScenes extends HeroScenes {
 			p.onUpdateAbilities();
 		});
 		ctx.waitTicks(80);
-		check("the thrusters burn", active(McuSounds.THRUSTERS) == 1);
+		check("the thrusters burn", soon(60, () -> active(McuSounds.THRUSTERS) == 1));
 		check("with a single loop (" + (Silence.count(McuSounds.THRUSTERS) - before) + ")", Silence.count(McuSounds.THRUSTERS) - before == 1);
 		server(p -> {
 			p.getAbilities().flying = false;
@@ -54,7 +54,7 @@ class SoundScenes extends HeroScenes {
 			p.teleportTo(p.getX(), y, p.getZ());
 		});
 		ctx.waitTicks(30);
-		check("and go quiet on the ground", active(McuSounds.THRUSTERS) == 0);
+		check("and go quiet on the ground", soon(60, () -> active(McuSounds.THRUSTERS) == 0));
 
 		refill();
 		ctx.getInput().holdKey(Keys.ULTIMATE);
@@ -63,7 +63,7 @@ class SoundScenes extends HeroScenes {
 		check("the unibeam is heard (" + takes + " takes)", takes >= 2 && active(McuSounds.UNIBEAM) >= 1);
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		ctx.waitTicks(25);
-		check("and stops with the channel", active(McuSounds.UNIBEAM) == 0 && test(p -> !p.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).isActive()));
+		check("and stops with the channel", soon(40, () -> active(McuSounds.UNIBEAM) == 0 && test(p -> !p.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).isActive())));
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 

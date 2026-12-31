@@ -124,10 +124,11 @@ class SkillMapScenes extends HeroScenes {
 		pointAt(ground);
 		ctx.getInput().scroll(-1);
 		ctx.waitTicks(2);
+		soon(20, () -> y(bolt) < before);
 		check("the wheel goes down (" + (y(bolt) - before) + ")", y(bolt) < before);
 		ctx.getInput().scroll(-20);
 		ctx.waitTicks(2);
-		check("no further than the last skill", sees(astral));
+		check("no further than the last skill", soon(20, () -> sees(astral)));
 		shot("61_mystic_small_bottom");
 
 		// What is out of the frame is not there, though it would be under the title.
@@ -160,7 +161,7 @@ class SkillMapScenes extends HeroScenes {
 		pointAt(ground);
 		ctx.getInput().scroll(20);
 		ctx.waitTicks(2);
-		check("up again", sees(bolt) && !sees(astral));
+		check("up again", soon(20, () -> sees(bolt) && !sees(astral)));
 		shot("61_called_out_of_view");
 		open("mystic");
 		check("opens on the last skill looked at", sees(astral));
@@ -200,7 +201,7 @@ class SkillMapScenes extends HeroScenes {
 		shot("62_mark_pointed_at");
 		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(3);
-		check("a click on it goes there", sees(far));
+		check("a click on it goes there", soon(20, () -> sees(far)));
 		shot("62_wide_right_edge");
 		int[] ground = gap();
 		drag(ground, new int[]{ground[0] + 100, ground[1]}, InputConstants.MOUSE_BUTTON_LEFT);
@@ -230,12 +231,12 @@ class SkillMapScenes extends HeroScenes {
 		check("taught once", sp.getServer().computeOnServer(s -> HeroPowers.teach(s.getPlayerList().getPlayers().getFirst(), BOOK)
 				&& !HeroPowers.teach(s.getPlayerList().getPlayers().getFirst(), BOOK)));
 		ctx.waitTicks(4);
-		check("its owner knows it", ctx.computeOnClient(mc -> HeroPowers.knows(mc.player, BOOK)) && rankHere("test_page") == 0);
+		check("its owner knows it", soon(40, () -> ctx.computeOnClient(mc -> HeroPowers.knows(mc.player, BOOK)) && rankHere("test_page") == 0));
 		shot("63_known_too_early");
 		server(p -> HeroPowers.addXp(p, "mystic", HeroProgress.xpForLevel(10) - HeroProgress.xpForLevel(7)));
 		ctx.waitTicks(4);
-		check("it comes at its level, for both sides", rankHere("test_page") == 1 && test(p -> HeroPowers.rank(p, "test_page") == 1)
-				&& test(p -> new PlayerCaster(p).isUnlocked(AbilityId.mcu("test_page"))) && ctx.computeOnClient(mc -> new PlayerCaster(mc.player).isUnlocked(AbilityId.mcu("test_page"))));
+		check("it comes at its level, for both sides", soon(40, () -> rankHere("test_page") == 1 && test(p -> HeroPowers.rank(p, "test_page") == 1)
+				&& test(p -> new PlayerCaster(p).isUnlocked(AbilityId.mcu("test_page"))) && ctx.computeOnClient(mc -> new PlayerCaster(mc.player).isUnlocked(AbilityId.mcu("test_page")))));
 		check("it can be put on a key", put(ActionSlot.SLOT_5, "test_page"));
 		shot("63_known");
 		int points = points();

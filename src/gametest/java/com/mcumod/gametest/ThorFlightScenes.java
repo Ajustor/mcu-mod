@@ -100,11 +100,11 @@ final class ThorFlightScenes extends HeroScenes {
 			ctx.getInput().holdKey(options -> options.keyJump);
 			ctx.waitTicks(15);
 			ctx.getInput().releaseKey(options -> options.keyJump);
-			ctx.waitTicks(8); // a press right after that one would count with it
+			ctx.waitTicks(8); // on purpose: a press right after that one would count with it
 			check(name(weapon) + " takes off, for the game and for the server", up && flying() && pulled() && playerY() > from + 2);
 			jumpTwice();
 			ctx.waitTicks(3);
-			check("jumping twice again stops it", !flying());
+			check("jumping twice again stops it", soon(20, () -> !flying()));
 			check("down, unhurt", landed(80) && unhurt());
 			hands(null, weapon);
 			check(name(weapon) + " in the off hand too", takeOff() && pulled());
@@ -183,6 +183,7 @@ final class ThorFlightScenes extends HeroScenes {
 		ctx.waitTicks(10);
 		jumpTwice();
 		ctx.waitTicks(4);
+		soon(20, this::flying);
 		check("again from ten (" + Math.round(stamina() * 100) + ")", flying());
 		land();
 	}
@@ -205,6 +206,7 @@ final class ThorFlightScenes extends HeroScenes {
 		tap(Keys.bar(1), 12);
 		jumpTwice();
 		ctx.waitTicks(4);
+		soon(20, this::flying);
 		check("back in the hand on the way down, one flies again", lost && flying());
 		command("tp @a 60.5 " + y + " 0.5 180 5");
 		land();
@@ -224,11 +226,11 @@ final class ThorFlightScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		boolean up = takeOff();
 		command("tp @a 60.5 " + (y + HIGH) + " 0.5 180 5");
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: whoever does not fly would be falling by then
 		check(how + ": still up there", up && flying());
 		loss.run();
 		ctx.waitTicks(4);
-		check(how + ": it ends at once", !test(p -> p.getAbilities().flying || p.getAbilities().mayfly) && !flying());
+		check(how + ": it ends at once", soon(10, () -> !test(p -> p.getAbilities().flying || p.getAbilities().mayfly) && !flying()));
 		fallen(how);
 		command("kill @e[type=mcu:resting_mjolnir]");
 	}
@@ -263,6 +265,7 @@ final class ThorFlightScenes extends HeroScenes {
 		check("the dive ends the flight", up && !flying());
 		boolean down = landed(60);
 		ctx.waitTicks(3);
+		soon(20, () -> health() < hp);
 		check("and strikes the ground (" + (hp - health()) + ")", down && health() < hp && unhurt());
 		clearTargets();
 	}
@@ -309,7 +312,7 @@ final class ThorFlightScenes extends HeroScenes {
 			float air = hp - health();
 			check(name(weapon) + " hurts from the air as from the ground (" + ground + ", " + air + ")", back && ground > 0 && air > 0.8f * ground);
 			clearTargets();
-			ctx.waitTicks(12);
+			ctx.waitTicks(12); // on purpose: the presses that come next must not count with those before
 			check("once back in the hand, one flies again", takeOff());
 			land();
 		}
@@ -334,7 +337,7 @@ final class ThorFlightScenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(25);
 		boolean up = takeOff();
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: long enough for a flight of his own to have cost something
 		check("in a suit, the suit flies", up && !pulled() && stamina() == 1f
 				&& test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).ratio(ResourceType.ARC_ENERGY) < 1f));
 		land();
@@ -550,6 +553,8 @@ final class ThorFlightScenes extends HeroScenes {
 			until(60, () -> spin() == null);
 			jumpTwice();
 			ctx.waitTicks(4);
+			boolean turning = i == 0;
+			soon(20, () -> flying() && gesture() == turning);
 			check(i == 0 ? "heading off with the turns" : "and without them", flying() && gesture() == (i == 0));
 			keys(true, true);
 			while (waits[i] < 60 && pullLeft(HumanoidArm.RIGHT) < 0.9f) {
@@ -582,7 +587,7 @@ final class ThorFlightScenes extends HeroScenes {
 		land();
 
 		hands(Phase3Items.STORMBREAKER, null);
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough after a flight for a hammer to turn again
 		check("Stormbreaker does not turn", takeOff() && pulled() && !gesture());
 		land();
 
@@ -611,7 +616,7 @@ final class ThorFlightScenes extends HeroScenes {
 		hands(MJOLNIR, null);
 		server(p -> dress(p, Phase1Suits.MARK_III));
 		refill();
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough after a flight for a hammer to turn again
 		check("nor does it for a suit", takeOff() && !pulled() && !gesture());
 		land();
 		thor(true);

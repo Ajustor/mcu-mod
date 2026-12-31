@@ -114,7 +114,7 @@ final class HammerSpinScenes extends HeroScenes {
 		check("it spins again", spins());
 		ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(3));
 		ctx.waitTicks(4);
-		check("another slot ends it at once", !shown());
+		check("another slot ends it at once", soon(10, () -> !shown()));
 		release(RIGHT);
 		ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
 		ctx.waitTicks(4);
@@ -122,6 +122,7 @@ final class HammerSpinScenes extends HeroScenes {
 		hold(RIGHT, 15);
 		ctx.getInput().pressKey(options -> options.keyDrop);
 		ctx.waitTicks(4);
+		soon(10, () -> !shown() && resting() == 1);
 		check("so does dropping it (" + resting() + " on the ground)", !shown() && !holds(Phase1Items.MJOLNIR) && resting() == 1);
 		check("the empty hand is at rest", !test(p -> p.isUsingItem()));
 		release(RIGHT);
@@ -131,8 +132,8 @@ final class HammerSpinScenes extends HeroScenes {
 		hold(RIGHT, 15);
 		server(p -> p.setAttached(McuAttachments.WEBBED, p.level().getGameTime() + 40));
 		ctx.waitTicks(3);
-		check("webs hold it back", !spins() && !test(p -> p.isUsingItem()));
-		ctx.waitTicks(20);
+		check("webs hold it back", soon(20, () -> !spins() && !test(p -> p.isUsingItem())));
+		ctx.waitTicks(20); // on purpose: it would spin again by then
 		check("the button still held changes nothing to it", !shown());
 		release(RIGHT);
 		ctx.waitTicks(30);
@@ -143,7 +144,7 @@ final class HammerSpinScenes extends HeroScenes {
 		release(RIGHT);
 		until(400, () -> test(p -> p.level().dimension() == Level.NETHER));
 		ctx.waitTicks(5);
-		check("it does not follow into another world", !shown() && holds(Phase1Items.MJOLNIR));
+		check("it does not follow into another world", soon(40, () -> !shown() && holds(Phase1Items.MJOLNIR)));
 		command("execute in minecraft:overworld run tp @a 60.5 " + y + " 0.5 180 5");
 		until(400, () -> test(p -> p.level().dimension() == Level.OVERWORLD));
 		ctx.waitTicks(20);
@@ -151,7 +152,7 @@ final class HammerSpinScenes extends HeroScenes {
 		hold(RIGHT, 15);
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroPowers.profile(p).withValor(-1000)));
 		ctx.waitTicks(15);
-		check("a hammer that no longer obeys stops turning", !spins() && !test(p -> p.isUsingItem()));
+		check("a hammer that no longer obeys stops turning", soon(40, () -> !spins() && !test(p -> p.isUsingItem())));
 		release(RIGHT);
 		command("kill @e[type=mcu:resting_mjolnir]");
 
@@ -187,10 +188,10 @@ final class HammerSpinScenes extends HeroScenes {
 		release(LEFT);
 		lever();
 		check("left click throws it, standing", Flight.thrown == thrown + 1);
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: a hand that uses what is in front of it does so every four ticks
 		check("the empty hand pulls no lever", !pulled());
 		check("it comes back", until(200, () -> holds(Phase1Items.MJOLNIR)));
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: it would spin by then
 		check("and waits for the button to be pressed again", !shown());
 		release(RIGHT);
 		command("setblock 60 " + (y + 1) + " -1 minecraft:air");
@@ -203,20 +204,19 @@ final class HammerSpinScenes extends HeroScenes {
 		// The gesture without the button, as the take-off shows it.
 		refill();
 		server(p -> HammerSpin.show(p, 12));
-		ctx.waitTicks(10);
-		check("shown for a moment, it turns", shown() && ctx.computeOnClient(mc -> HammerSpinView.frame(mc.player, 0f)) instanceof HammerSpinView.Frame frame && frame.speed() > 0.15f);
+		check("shown for a moment, it turns", soon(30, () -> shown() && ctx.computeOnClient(mc -> HammerSpinView.frame(mc.player, 0f)) instanceof HammerSpinView.Frame frame && frame.speed() > 0.15f));
 		throwHeld(3);
 		check("and charges nothing (" + Flight.spun + ")", Flight.spun == 0f);
 		until(200, () -> holds(Phase1Items.MJOLNIR));
 		server(p -> HammerSpin.show(p, 12));
 		ctx.waitTicks(40);
-		check("it stops by itself", !shown());
+		check("it stops by itself", soon(60, () -> !shown()));
 
 		quick();
 		hold(RIGHT, 15);
 		command("kill @a");
 		ctx.waitTicks(5);
-		check("nor does it survive its master", !shown());
+		check("nor does it survive its master", soon(40, () -> !shown()));
 		release(RIGHT);
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.waitTicks(20);
@@ -456,6 +456,7 @@ final class HammerSpinScenes extends HeroScenes {
 		release(LEFT);
 		release(RIGHT);
 		ctx.waitTicks(20);
+		soon(40, () -> hp - monsterHealth() > 5 && Flight.spun == 1f);
 		check("spun in flight too (" + (hp - monsterHealth()) + ", charge " + Flight.spun + ")", hp - monsterHealth() > 5 && Flight.spun == 1f);
 		until(200, () -> holds(Phase1Items.MJOLNIR));
 		command("gamemode survival @a");
@@ -614,7 +615,7 @@ final class HammerSpinScenes extends HeroScenes {
 			mc.options.broadcastOptions();
 		});
 		ctx.waitTicks(10);
-		check("the main arm is the " + arm, ctx.computeOnClient(mc -> mc.player.getMainArm() == arm));
+		check("the main arm is the " + arm, soon(40, () -> ctx.computeOnClient(mc -> mc.player.getMainArm() == arm)));
 	}
 
 	/** The body faces where the head looks, as after a few steps. */

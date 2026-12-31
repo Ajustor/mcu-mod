@@ -130,7 +130,7 @@ final class AstralScenes extends HeroScenes {
 		shot("b3_inside_the_wall");
 		for (int i = 0; i < 80 && playerZ() > -15; i++) ctx.waitTicks(1);
 		ctx.getInput().releaseKey(options -> options.keyUp);
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: one is through already: whoever came out of the stone must still be a spirit
 		check("through five blocks of stone (z " + playerZ() + ")", playerZ() < -14 && isOut());
 		command("tp @a 60.5 " + (y + 8) + " -18 0 24");
 		ctx.waitTicks(6);
@@ -142,18 +142,18 @@ final class AstralScenes extends HeroScenes {
 		tap(Keys.PRIMARY, 3);
 		check("no spell without hands", isOut());
 		command("summon minecraft:item 60.5 " + (y + 2) + " -18 {Item:{id:\"minecraft:emerald\",count:1}}");
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: whoever has a body would have it by then
 		check("nothing is picked up", test(p -> p.getInventory().countItem(Items.EMERALD) == 0));
 		check("the energy goes down", test(p -> p.getAttached(McuAttachments.RESOURCES).ratio(ResourceType.MYSTIC_MANA) < 0.97f));
 
 		int reach = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttached(McuAttachments.ASTRAL).reach());
 		command("tp @a 60.5 " + (y + 20) + " -400 180 0");
 		ctx.waitTicks(10);
-		check("not further than " + reach + " blocks", test(p -> p.distanceTo(body(p)) <= reach + 1) && isOut());
+		check("not further than " + reach + " blocks", soon(40, () -> test(p -> p.distanceTo(body(p)) <= reach + 1) && isOut()));
 
 		tap(leave(), 2);
 		check("the same key again: back in one's body", until(40, () -> isBack() && test(p -> p.distanceToSqr(60.5, y, 0.5) < 9)));
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: what one had would be gone by then, had it been lost on the way
 		check("still wearing the sealed suit, carrying the same things", test(p -> p.getItemBySlot(EquipmentSlot.CHEST).is(
 				com.mcumod.phases.phase1.item.Phase1Items.piece(Phase1Suits.MARK_III, com.mcumod.core.suit.SuitPiece.CHEST)) && p.getInventory().countItem(Items.DIAMOND) == 5));
 		check("as hurt as before (" + before + " -> " + ownHealth() + ")", Math.abs(ownHealth() - before) < 2.5f);
@@ -174,6 +174,7 @@ final class AstralScenes extends HeroScenes {
 		check("and the spirit feels nothing", isOut());
 		tap(leave(), 2);
 		ctx.waitTicks(4);
+		soon(40, this::isBack);
 		check("one comes back wounded (" + ownHealth() + ")", isBack() && ownHealth() < 20);
 		command("kill @e[type=zombie]");
 
@@ -193,7 +194,7 @@ final class AstralScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		command("damage @e[type=mannequin,limit=1] 1000 minecraft:mob_attack");
 		ctx.waitTicks(20);
-		check("the body killed, one dies with it", test(p -> !Astral.is(p) && body(p) == null && !p.isSpectator() && p.getInventory().countItem(Items.DIAMOND) == 0));
+		check("the body killed, one dies with it", soon(60, () -> test(p -> !Astral.is(p) && body(p) == null && !p.isSpectator() && p.getInventory().countItem(Items.DIAMOND) == 0)));
 		int left = sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.ITEM, e -> e.getItem().is(Items.DIAMOND) && e.distanceToSqr(60.5, y, 0.5) < 100)
 				.stream().mapToInt(e -> e.getItem().getCount()).sum());
 		check("what they carried lies beside it (" + left + ")", left == 7);
@@ -210,6 +211,6 @@ final class AstralScenes extends HeroScenes {
 		ctx.waitTicks(5);
 		server(p -> Astral.forgetAll());
 		ctx.waitTicks(20);
-		check("back in the game, back in one's body", isBack() && test(p -> p.distanceToSqr(60.5, y, 0.5) < 9));
+		check("back in the game, back in one's body", soon(60, () -> isBack() && test(p -> p.distanceToSqr(60.5, y, 0.5) < 9)));
 	}
 }

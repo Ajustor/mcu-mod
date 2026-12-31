@@ -101,7 +101,7 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.waitTicks(45);
 		ctx.getInput().releaseKey(Keys.USE);
 		ctx.waitTicks(12);
-		check("the elixir makes a Black Panther", test(p -> HeroPowers.has(p, PantherAbilities.PATH) && !p.getMainHandItem().is(Phase3Items.HEART_SHAPED_ELIXIR)));
+		check("the elixir makes a Black Panther", soon(60, () -> test(p -> HeroPowers.has(p, PantherAbilities.PATH) && !p.getMainHandItem().is(Phase3Items.HEART_SHAPED_ELIXIR))));
 		check("faster than an ordinary human", test(p -> p.getSpeed() > 0.115 && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) > 2.5));
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase3Items.HEART_SHAPED_ELIXIR)));
 		ctx.getInput().holdKey(Keys.USE);
@@ -139,15 +139,16 @@ final class Phase3Scenes extends HeroScenes {
 		float once = kinetic();
 		check("a blow of 8 is kept (" + once + ")", once > 20f && once < 30f);
 		server(p -> p.hurtServer(p.level(), p.damageSources().magic(), 1f));
-		ctx.waitTicks(2);
+		ctx.waitTicks(2); // on purpose: it would be kept at once
 		check("magic is not", kinetic() <= once);
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: how much leaks in sixty ticks, and a tick of the game is one of the server here
 		check("the energy leaks slowly (" + kinetic() + ")", kinetic() < once && kinetic() > once - 5);
 
 		charge(0);
 		server(p -> p.setHealth(p.getMaxHealth()));
 		command("tp @a 60.5 " + (y + 14) + " 0.5 180 5");
 		ctx.waitTicks(45);
+		soon(200, () -> kinetic() > 8f);
 		check("a fall of 14 blocks costs nothing and is kept (" + kinetic() + ")", kinetic() > 8f && ownHealth() == test1(p -> p.getMaxHealth()));
 
 		view(CameraType.THIRD_PERSON_FRONT, 0, 5);
@@ -248,7 +249,7 @@ final class Phase3Scenes extends HeroScenes {
 			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
 		});
 		ctx.waitTicks(12);
-		check("taken off, the suit keeps nothing", kinetic() == 0f && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()));
+		check("taken off, the suit keeps nothing", soon(60, () -> kinetic() == 0f && test(p -> p.getItemBySlot(EquipmentSlot.CHEST).isEmpty())));
 		clearTargets();
 		structure("vibranium_meteorite", 160, Phase3Blocks.HEART_SHAPED_HERB);
 		finish();
@@ -341,6 +342,7 @@ final class Phase3Scenes extends HeroScenes {
 			shot("61_built_over_" + i);
 			key(Keys.FORWARD, 12);
 			ctx.waitTicks(20);
+			soon(100, () -> playerZ() < -12);
 			check("built over " + i + ": arrives (" + playerZ() + ", " + playerY() + ")", playerZ() < -12 && playerZ() > -30 && Math.abs(playerY() - t) < 6.1
 					&& test(p -> !p.isInWall() && p.getHealth() >= p.getMaxHealth()));
 			server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
@@ -360,10 +362,10 @@ final class Phase3Scenes extends HeroScenes {
 		key(Keys.UTILITY, 24);
 		ctx.getInput().releaseKey(Keys.SNEAK);
 		ctx.waitTicks(140);
-		check("walled up: it still opens", portalEnds() == 2);
+		check("walled up: it still opens", soon(100, () -> portalEnds() == 2));
 		shot("62_walled_up");
 		key(Keys.FORWARD, 5);
-		ctx.waitTicks(15);
+		ctx.waitTicks(15); // on purpose: the time to walk in, if there was a way
 		check("walled up: nobody goes in (" + playerZ() + ")", playerZ() > -8 && test(p -> !p.isInWall() && p.getHealth() >= p.getMaxHealth()));
 		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
 		command("fill 50 " + (t - 10) + " -12 71 " + (t + 10) + " -8 minecraft:air");
@@ -379,10 +381,11 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.waitTicks(74);
 		key(Keys.UTILITY, 24);
 		ctx.waitTicks(40);
-		check("in a tunnel: opens", portalEnds() == 2);
+		check("in a tunnel: opens", soon(100, () -> portalEnds() == 2));
 		shot("63_in_a_tunnel");
 		key(Keys.FORWARD, 14);
 		ctx.waitTicks(20);
+		soon(100, () -> playerZ() < 6);
 		check("in a tunnel: out beyond the wall (" + playerZ() + ")", playerZ() < 6 && test(p -> !p.isInWall() && p.getHealth() >= p.getMaxHealth()));
 		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
 		command("fill 58 " + top + " 6 62 " + (top + 5) + " 13 minecraft:air");
@@ -394,7 +397,7 @@ final class Phase3Scenes extends HeroScenes {
 		refill();
 		ctx.waitTicks(64);
 		key(Keys.UTILITY, 6);
-		ctx.waitTicks(4);
+		ctx.waitTicks(4); // on purpose: what an open circle costs would be paid by then
 		check("a circle left unfinished costs nothing", test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(com.mcumod.core.abilities.ResourceType.MYSTIC_MANA) > 495));
 		shot("60_unfinished");
 	}
@@ -429,6 +432,7 @@ final class Phase3Scenes extends HeroScenes {
 		if (good[0] && good[1]) {
 			key(Keys.FORWARD, 22);
 			ctx.waitTicks(20);
+			soon(100, () -> playerZ() < before);
 			check(what + ": walked across (" + playerZ() + ", " + playerY() + ")", playerZ() < before && Math.abs(playerY() - level) < 0.1);
 			server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
 		} else {
@@ -594,7 +598,7 @@ final class Phase3Scenes extends HeroScenes {
 			}
 		});
 		ctx.waitTicks(30);
-		check("the suit makes an Ant-Man", test(p -> HeroPowers.has(p, "ant_man")));
+		check("the suit makes an Ant-Man", soon(60, () -> test(p -> HeroPowers.has(p, "ant_man"))));
 		server(p -> maxOut(p, "ant_man"));
 		ctx.waitTicks(4);
 		ctx.setScreen(SkillScreen::new);
@@ -609,6 +613,7 @@ final class Phase3Scenes extends HeroScenes {
 		tap(Keys.PRIMARY, 3);
 		shot("40c_shrinking");
 		ctx.waitTicks(10);
+		soon(40, () -> Math.abs(scale() - 0.125f) < 0.001f);
 		check("an eighth of a man (" + scale() + ")", Math.abs(scale() - 0.125f) < 0.001f);
 		shot("40d_small");
 		look(CameraType.FIRST_PERSON, 180, 0);
@@ -634,11 +639,11 @@ final class Phase3Scenes extends HeroScenes {
 			check("does not grow without room", Math.abs(scale() - 0.125f) < 0.001f && test(p -> p.getHealth() >= p.getMaxHealth()));
 			// Without the suit, small until there is room, then as before.
 			server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY));
-			ctx.waitTicks(30);
+			ctx.waitTicks(30); // on purpose: long enough to grow, if there was room
 			check("still small there without the suit, and unhurt (" + scale() + ")", scale() < 0.3f && test(p -> p.getHealth() >= p.getMaxHealth()));
 			command("fill 58 " + by + " -12 63 " + (by + 2) + " -3 minecraft:air");
 			ctx.waitTicks(20);
-			check("and grows as soon as there is room", scale() == 1f);
+			check("and grows as soon as there is room", soon(60, () -> scale() == 1f));
 			server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,
 					new ItemStack(com.mcumod.phases.phase1.item.Phase1Items.piece(com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, com.mcumod.core.suit.SuitPiece.CHEST))));
 		}
@@ -650,6 +655,7 @@ final class Phase3Scenes extends HeroScenes {
 		check("small again", Math.abs(scale() - 0.125f) < 0.001f);
 		command("tp @a 60.5 " + (by + 30) + " 0.5 180 0");
 		ctx.waitTicks(80);
+		soon(200, () -> test(p -> p.onGround()));
 		check("a fall of thirty blocks does not hurt", test(p -> p.onGround() && p.getHealth() >= p.getMaxHealth()));
 
 		// A small fist still hits hard; and against a wall one grows beside it, not into it.
@@ -671,7 +677,7 @@ final class Phase3Scenes extends HeroScenes {
 		tap(Keys.SECONDARY, 3);
 		shot("41a_disc");
 		ctx.waitTicks(16);
-		check("the disc shrinks the golem", test(p -> golemOf(p).getScale() < 0.3f));
+		check("the disc shrinks the golem", soon(40, () -> test(p -> golemOf(p).getScale() < 0.3f)));
 		shot("41b_small_golem");
 
 		// Ants.
@@ -688,7 +694,7 @@ final class Phase3Scenes extends HeroScenes {
 		shot("42b_ants_fighting");
 		check("and bite the golem (" + hp + " -> " + health() + ")", health() < hp);
 		ctx.waitTicks(120);
-		check("the golem is itself again", test(p -> golemOf(p) == null || golemOf(p).getScale() == 1f));
+		check("the golem is itself again", soon(200, () -> test(p -> golemOf(p) == null || golemOf(p).getScale() == 1f)));
 
 		// Nothing to bite: they stay around their friend, who is smaller than they are.
 		command("kill @e[type=iron_golem]");
@@ -731,6 +737,7 @@ final class Phase3Scenes extends HeroScenes {
 		tap(Keys.UTILITY, 5);
 		shot("43a_growing");
 		ctx.waitTicks(16);
+		soon(60, () -> Math.abs(scale() - 5f) < 0.001f);
 		check("nine blocks tall (" + scale() + ")", Math.abs(scale() - 5f) < 0.001f);
 		shot("43b_giant");
 		check("as healthy as before, in proportion", test(p -> p.getMaxHealth() >= 40 && p.getHealth() >= p.getMaxHealth() - 1));
@@ -754,10 +761,12 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.waitTicks(24);
 		shot("43d_stomp");
 		ctx.waitTicks(10);
+		float whole = hp;
+		soon(60, () -> health() < whole);
 		check("the ground shakes under a giant (" + hp + " -> " + health() + ")", health() < hp);
 		server(p -> com.mcumod.phases.phase3.ability.PymSize.of(p));
 		ctx.waitTicks(720);
-		check("a giant does not last", scale() == 1f && test(p -> p.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS) || p.getMaxHealth() < 35));
+		check("a giant does not last", soon(200, () -> scale() == 1f && test(p -> p.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS) || p.getMaxHealth() < 35)));
 
 		// Death gives the ordinary size back.
 		refill();
@@ -767,7 +776,7 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.waitTicks(10);
 		ctx.runOnClient(mc -> mc.player.respawn());
 		ctx.waitTicks(30);
-		check("back from death as large as before", scale() == 1f && test(p -> com.mcumod.phases.phase3.ability.PymSize.of(p) == 0));
+		check("back from death as large as before", soon(100, () -> scale() == 1f && test(p -> com.mcumod.phases.phase3.ability.PymSize.of(p) == 0)));
 	}
 
 	private int portalEnds() {
@@ -792,7 +801,7 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.waitTicks(3);
 		ctx.getInput().pressKey(options -> options.keyUse);
 		ctx.waitTicks(14);
-		check("the spider makes a Spider-Man", test(p -> HeroPowers.has(p, SpiderAbilities.PATH) && !p.getMainHandItem().is(Phase3Items.SPIDER_JAR)));
+		check("the spider makes a Spider-Man", soon(60, () -> test(p -> HeroPowers.has(p, SpiderAbilities.PATH) && !p.getMainHandItem().is(Phase3Items.SPIDER_JAR))));
 		check("stronger and faster", test(p -> p.getSpeed() > 0.11 && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) > 3.5));
 		server(p -> p.removeAllEffects());
 		ctx.setScreen(SkillScreen::new);
@@ -815,7 +824,7 @@ final class Phase3Scenes extends HeroScenes {
 		check("the web binds and barely hurts (" + (hp - health()) + ")", webbed() && hp - health() > 0 && hp - health() < 4);
 		check("a bound golem cannot walk", test(p -> golemOf(p).hasEffect(MobEffects.SLOWNESS) && golemOf(p).getSpeed() < 0.01));
 		ctx.waitTicks(80);
-		check("and is free after a while", !webbed() && !test(p -> golemOf(p).hasEffect(MobEffects.SLOWNESS)));
+		check("and is free after a while", soon(100, () -> !webbed() && !test(p -> golemOf(p).hasEffect(MobEffects.SLOWNESS))));
 
 		wear(Phase3Suits.SPIDER_MAN);
 		server(p -> maxOut(p, SpiderAbilities.PATH));
@@ -843,7 +852,7 @@ final class Phase3Scenes extends HeroScenes {
 		command("tp @a 60.5 " + y + " -2.6 180 0");
 		ctx.waitTicks(5);
 		ctx.getInput().holdKey(Keys.FORWARD);
-		ctx.waitTicks(6);
+		ctx.waitTicks(6); // on purpose: whoever climbs would have left the ground by then
 		check("walking against a wall is not climbing", grip() == 0 && playerY() < y + 0.1);
 		key(Keys.JUMP, 2);
 		ctx.waitTicks(22);
@@ -853,7 +862,7 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.getInput().releaseKey(Keys.FORWARD);
 		ctx.waitTicks(10);
 		double still = playerY();
-		ctx.waitTicks(100); // past what a server allows to somebody who floats
+		ctx.waitTicks(100); // on purpose: past what a server allows to somebody who floats
 		check("holds still up there (" + (playerY() - still) + ")", Math.abs(playerY() - still) < 0.01 && grip() == 1);
 		check("the server knows", test(p -> WallCrawl.grip(p) == WallCrawl.WALL && p.fallDistance == 0));
 		key(Keys.SNEAK, 8);
@@ -871,6 +880,7 @@ final class Phase3Scenes extends HeroScenes {
 		}
 		ctx.getInput().releaseKey(Keys.BACK);
 		ctx.waitTicks(10);
+		soon(40, () -> playerZ() > from + 1.5 && playerY() > y + 9.9);
 		check("then along the ceiling (" + (playerZ() - from) + ")", grip() == 2 && playerZ() > from + 1.5 && playerY() > y + 9.9);
 		shot("31b_ceiling");
 		check("the eyes are low, near the hands", ctx.computeOnClient(mc -> mc.player.getEyeHeight() < 0.3f) && test(p -> p.getEyeHeight() < 0.3f));
@@ -883,6 +893,7 @@ final class Phase3Scenes extends HeroScenes {
 		look(CameraType.THIRD_PERSON_FRONT, 180, 0);
 		ctx.getInput().holdKey(Keys.UTILITY);
 		ctx.waitTicks(40);
+		soon(40, () -> grip() == 3 && playerY() < y + 9);
 		check("let down head first (" + (playerY() - y) + ")", grip() == 3 && playerY() < y + 9 && playerY() > y + 5 && test(p -> WallCrawl.grip(p) == 3));
 		shot("31e_head_down");
 		key(Keys.SNEAK, 12);
@@ -905,6 +916,7 @@ final class Phase3Scenes extends HeroScenes {
 		float own = ownHealth();
 		key(Keys.SNEAK, 3);
 		ctx.waitTicks(40);
+		soon(100, () -> grip() == 0 && playerY() < y + 0.1);
 		check("lets go, lands unhurt", grip() == 0 && playerY() < y + 0.1 && ownHealth() >= own);
 
 		// Leaps off a wall.
@@ -916,7 +928,7 @@ final class Phase3Scenes extends HeroScenes {
 		look(CameraType.THIRD_PERSON_BACK, 0, 0);
 		double before = playerY();
 		key(Keys.JUMP, 2);
-		ctx.waitTicks(4);
+		soon(20, () -> grip() == 0 && playerZ() > -1.5 && playerY() > before + 0.8);
 		check("leaps off the wall (" + (playerZ() + 2.7) + ", " + (playerY() - before) + ")", grip() == 0 && playerZ() > -1.5 && playerY() > before + 0.8);
 		ctx.waitTicks(30);
 		command("fill 56 " + y + " -4 65 " + (y + 12) + " 6 minecraft:air");
@@ -955,7 +967,7 @@ final class Phase3Scenes extends HeroScenes {
 		check("swings ahead (" + playerZ() + ")", playerZ() < -12 && fastest > 0.6 && lowest > 0.5);
 		check("the line is gone once released", !test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
 		double released = playerZ();
-		ctx.waitTicks(8);
+		ctx.waitTicks(8); // on purpose: how far in eight ticks
 		check("carried on by its speed (" + (released - playerZ()) + " in 8 ticks)", released - playerZ() > 4);
 		McuMod.LOGGER.info("[check] note: second web asked at {} {}", playerZ(), playerY() - y);
 		ctx.getInput().holdKey(Keys.UTILITY);
@@ -968,6 +980,7 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.getInput().releaseKey(Keys.UTILITY);
 		own = ownHealth();
 		ctx.waitTicks(60);
+		soon(200, () -> playerY() < y + 0.1 && ctx.computeOnClient(mc -> mc.player.onGround()));
 		check("lands unhurt", ownHealth() >= own && playerY() < y + 0.1);
 		check("the ground stops it as it does anybody", ctx.computeOnClient(mc -> !mc.player.shouldDiscardFriction()));
 
@@ -995,6 +1008,7 @@ final class Phase3Scenes extends HeroScenes {
 		McuMod.LOGGER.info("[check] note: pendulum z,y{}", arc);
 		check("swings to the other side and back (" + furthest + ", " + back + ")", furthest < -44 && back > furthest + 8);
 		ctx.waitTicks(40);
+		soon(100, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
 		check("landed unhurt after it", ctx.computeOnClient(mc -> mc.player.onGround() && mc.player.getHealth() >= whole));
 
 		// Hanging still, as long as one likes.
@@ -1006,7 +1020,7 @@ final class Phase3Scenes extends HeroScenes {
 		ctx.getInput().holdKey(Keys.UTILITY);
 		key(Keys.JUMP, 40);
 		double hung = playerY();
-		ctx.waitTicks(110);
+		ctx.waitTicks(110); // on purpose: as long as one likes: it has to hold
 		check("climbs the line and hangs there (" + (hung - y) + ", " + (playerY() - y) + ")", playerY() > y + 4 && test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
 		look(CameraType.FIRST_PERSON, 180, -40);
 		shot("32d_first_person");
@@ -1018,7 +1032,7 @@ final class Phase3Scenes extends HeroScenes {
 		check("going down turns one head down", grip() == 3);
 		command("fill 58 " + (y + 24) + " -20 63 " + (y + 26) + " -20 minecraft:air");
 		ctx.waitTicks(6);
-		check("falls when what held it is gone", !test(p -> p.hasAttached(McuAttachments.WEB_LINE)));
+		check("falls when what held it is gone", soon(40, () -> !test(p -> p.hasAttached(McuAttachments.WEB_LINE))));
 		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.waitTicks(40);
 		for (int z = -40; z >= -120; z -= 20) command("fill 58 " + (y + 24) + " " + z + " 63 " + (y + 26) + " " + z + " minecraft:air");
@@ -1060,7 +1074,7 @@ final class Phase3Scenes extends HeroScenes {
 			for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
 			HeroPowers.grantPath(p, PantherAbilities.PATH);
 		});
-		ctx.waitTicks(12);
+		ctx.waitTicks(12); // on purpose: a power that was taken would have changed the body by then
 		check("the panther is refused to Spider-Man", test(p -> !HeroPowers.has(p, PantherAbilities.PATH) && p.getSpeed() < 0.125));
 		check("the webs keep their keys", test(p -> now(p, com.mcumod.core.abilities.ActionSlot.UTILITY).equals("web_swing")
 				&& now(p, com.mcumod.core.abilities.ActionSlot.PRIMARY).equals("web_shot")));

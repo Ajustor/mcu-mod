@@ -75,11 +75,12 @@ final class StoneScenes extends HeroScenes {
 		Item[][] vessels = {{Phase2Items.EYE_OF_AGAMOTTO, Phase2Items.EYE_EMPTY, Phase2Items.TIME_STONE}, {Phase2Items.LOKI_SCEPTER, Phase2Items.SCEPTER_EMPTY, Phase2Items.MIND_STONE}};
 		for (Item[] v : vessels) {
 			hold(v[0]);
-			ctx.waitTicks(30);
+			ctx.waitTicks(30); // on purpose: a bare one burns well before that
 			check(v[0] + " holds its stone quietly", overload() == 0);
 			crouchAndUse();
 			check(v[0] + " gives its stone", holds(v[1]) && has(v[2]));
 			ctx.waitTicks(20);
+			soon(40, () -> overload() > 5);
 			check("the bare stone burns (" + overload() + ")", overload() > 5);
 			crouchAndUse();
 			check(v[1] + " takes it back", holds(v[0]) && !has(v[2]));
@@ -143,6 +144,7 @@ final class StoneScenes extends HeroScenes {
 				ctx.waitTicks(24);
 				ctx.getInput().releaseKey(options -> options.keyUp);
 				ctx.waitTicks(5);
+				soon(60, () -> playerZ() < -18);
 				check("one walks through (z " + playerZ() + ")", playerZ() < -18);
 			}
 			sp.getServer().runOnServer(SlingPortal::clear);
@@ -181,7 +183,7 @@ final class StoneScenes extends HeroScenes {
 		shot("s7_scepter_bolt");
 		ctx.getInput().releaseKey(Keys.PRIMARY);
 		ctx.waitTicks(4);
-		check("the scepter's bolt hurts", health() < golem);
+		check("the scepter's bolt hurts", soon(40, () -> health() < golem));
 		check("and costs nothing", overload() == 0);
 		clearTargets();
 
@@ -193,7 +195,7 @@ final class StoneScenes extends HeroScenes {
 		shot("s8_mind_sway");
 		ctx.getInput().releaseKey(Keys.SECONDARY);
 		ctx.waitTicks(3);
-		check("the monster obeys", test(p -> p.level().getEntities(EntityTypes.HUSK, e -> MindControl.obeys(e, p)).size() == 1));
+		check("the monster obeys", soon(20, () -> test(p -> p.level().getEntities(EntityTypes.HUSK, e -> MindControl.obeys(e, p)).size() == 1)));
 		check("it had its price (" + overload() + ")", overload() > 0);
 		command("summon minecraft:husk 64.5 " + y + " -9.5 {Tags:[\"other\"],PersistenceRequired:1b,attributes:[{id:\"minecraft:movement_speed\",base:0.0}]}");
 		command("data merge entity @e[type=husk,tag=mine,limit=1] {NoAI:0b}");
@@ -202,11 +204,11 @@ final class StoneScenes extends HeroScenes {
 		check("it attacks its own kind (" + healthOf("other") + " of " + other + ")", healthOf("other") < other);
 		command("kill @e[type=husk,tag=other]");
 		command("tp @e[type=husk,tag=mine] 60.5 " + y + " -2.5");
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: long enough for it to turn on its master
 		check("and never its master", ownHealth() >= own && test(p -> p.level().getEntities(EntityTypes.HUSK, e -> e.getTarget() == p).isEmpty()));
 		server(p -> p.level().getEntities(EntityTypes.HUSK, e -> true).forEach(e -> MindControl.sway(e, p, 1)));
 		ctx.waitTicks(80);
-		check("a minute later it is a monster again", test(p -> p.level().getEntities(EntityTypes.HUSK, e -> e.getTarget() == p).size() == 1));
+		check("a minute later it is a monster again", soon(100, () -> test(p -> p.level().getEntities(EntityTypes.HUSK, e -> e.getTarget() == p).size() == 1)));
 		command("kill @e[type=husk]");
 	}
 

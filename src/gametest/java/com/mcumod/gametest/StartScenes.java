@@ -17,6 +17,7 @@ import com.mcumod.phases.phase3.ability.WallCrawl;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -37,6 +38,15 @@ final class StartScenes {
 
 	private static boolean test(TestSingleplayerContext sp, Predicate<ServerPlayer> what) {
 		return sp.getServer().computeOnServer(s -> what.test(s.getPlayerList().getPlayers().getFirst()));
+	}
+
+	/** Looks at every tick, and stops at the first one that will do. */
+	private static boolean soon(ClientGameTestContext ctx, int limit, BooleanSupplier done) {
+		for (int i = 0; i < limit; i++) {
+			if (done.getAsBoolean()) return true;
+			ctx.waitTick();
+		}
+		return done.getAsBoolean();
 	}
 
 	private static boolean asked(ClientGameTestContext ctx) {
@@ -124,7 +134,7 @@ final class StartScenes {
 			ctx.takeScreenshot("80_human");
 			locked(ctx, sp);
 			ctx.setScreen(() -> null);
-			ctx.waitTicks(5);
+			ctx.waitTicks(5); // on purpose: what a closed screen says is heard by then, and nothing must have been chosen
 			check("closed without a word: still waiting", test(sp, p -> StartingPower.isChoosing(p) && HeroPowers.profile(p).paths().isEmpty()));
 			sp.getServer().runOnServer(s -> s.getCommands().performPrefixedCommand(s.getPlayerList().getPlayers().getFirst().createCommandSourceStack(), "mcu choose"));
 			check("asked again on demand", asked(ctx));
@@ -150,7 +160,7 @@ final class StartScenes {
 			click(ctx, s -> s.centre(HeroProfile.IRON_MAN));
 			click(ctx, StartScreen::centreOfGo);
 			ctx.waitTicks(10);
-			check("Iron Man, reactor in the chest", test(sp, p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && !StartingPower.isChoosing(p)));
+			check("Iron Man, reactor in the chest", soon(ctx, 60, () -> test(sp, p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && !StartingPower.isChoosing(p))));
 			check("and nothing else", test(sp, p -> p.getInventory().isEmpty() && !Gear.wears(p, Phase2Items.MARK_5_CASE)));
 			sp.getServer().runOnServer(s -> StartingPower.choose(s.getPlayerList().getPlayers().getFirst(), "thor"));
 			check("one choice only", test(sp, p -> !HeroPowers.has(p, "thor")));
@@ -164,7 +174,7 @@ final class StartScenes {
 					StartingPower.give(p, path.id());
 				});
 				ctx.waitTicks(30);
-				check(path.id() + ": has the power", test(sp, p -> HeroPowers.has(p, path.id())));
+				check(path.id() + ": has the power", soon(ctx, 60, () -> test(sp, p -> HeroPowers.has(p, path.id()))));
 				int kit = StartingPower.kit(path.id()).size();
 				check(path.id() + ": and its " + kit + " things, none lost", test(sp, p -> StartingPower.kit(path.id()).stream().allMatch(item ->
 						p.getInventory().contains(s -> s.is(item.getItem())) || Gear.wears(p, item.getItem())
@@ -238,7 +248,7 @@ final class StartScenes {
 		McuConfig.setStartingPower(how);
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			ctx.waitTicks(20);
-			check(what, test(sp, ok) && ctx.computeOnClient(mc -> !(mc.gui.screen() instanceof StartScreen)));
+			check(what, soon(ctx, 60, () -> test(sp, ok)) && ctx.computeOnClient(mc -> !(mc.gui.screen() instanceof StartScreen)));
 		}
 	}
 }

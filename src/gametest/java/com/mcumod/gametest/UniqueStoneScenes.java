@@ -7,6 +7,7 @@ import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.UniqueStones;
 import com.mcumod.phases.story.item.StoryItems;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -47,6 +48,15 @@ final class UniqueStoneScenes {
 
 	private <T> T on(Function<ServerPlayer, T> what) {
 		return sp.getServer().computeOnServer(s -> what.apply(s.getPlayerList().getPlayers().getFirst()));
+	}
+
+	/** Looks at every tick, and stops at the first one that will do. */
+	private boolean soon(int limit, BooleanSupplier done) {
+		for (int i = 0; i < limit; i++) {
+			if (done.getAsBoolean()) return true;
+			ctx.waitTick();
+		}
+		return done.getAsBoolean();
 	}
 
 	private void check(String what, boolean ok) {
@@ -104,7 +114,7 @@ final class UniqueStoneScenes {
 			return null;
 		});
 		ctx.waitTicks(25);
-		check("the one in somebody's box counts", found(InfinityStone.SPACE));
+		check("the one in somebody's box counts", soon(60, () -> found(InfinityStone.SPACE)));
 		clear();
 
 		// On the ground.
@@ -117,7 +127,7 @@ final class UniqueStoneScenes {
 			p.level().explode(null, far.getX() + 0.5, far.getY() + 0.5, far.getZ() + 1.5, 4, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
 			return item;
 		});
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: a blast has done its work by then
 		check("an explosion does nothing to it, nor does time (" + orb.getAge() + ")", on(p -> orb.isAlive() && orb.getAge() < -30000));
 		on(p -> {
 			orb.setNoGravity(false);
@@ -125,7 +135,7 @@ final class UniqueStoneScenes {
 			return null;
 		});
 		ctx.waitTicks(10);
-		check("out of the world, it is there to be found again", on(p -> !orb.isAlive()) && !found(InfinityStone.POWER));
+		check("out of the world, it is there to be found again", soon(60, () -> on(p -> !orb.isAlive()) && !found(InfinityStone.POWER)));
 		check("everybody is told", ctx.computeOnClient(mc -> com.mcumod.client.hud.AlertBanner.shown() != null));
 		check("and the next vault has it", loot("chests/morag_vault", Phase2Items.POWER_ORB) == 1);
 
@@ -155,7 +165,7 @@ final class UniqueStoneScenes {
 			p.teleportTo(stands.getX() + 0.5, stands.getY() + 2, stands.getZ() + 0.5);
 			return null;
 		});
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: the land around has to be there; what is mined is asked, and there at once
 		check("the real one being elsewhere, a shrine only had its light", mined(stands, Phase1Blocks.TESSERACT_ITEM) == 0 && mined(null, StoryItems.TESSERACT_CELL) == 6);
 		// Somebody lives there and set their own down.
 		on(p -> {

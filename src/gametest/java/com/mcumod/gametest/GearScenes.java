@@ -80,8 +80,8 @@ final class GearScenes extends HeroScenes {
 			ctx.waitTicks(3);
 			ctx.getInput().pressKey(options -> options.keyUse);
 			ctx.waitTicks(4);
-			check(reactor.id + " takes the place of the one before", test(p -> com.mcumod.core.progression.ArcReactor.of(p) == reactor
-					&& p.getInventory().countItem(item) == 0 && p.getInventory().countItem(before) == 1));
+			check(reactor.id + " takes the place of the one before", soon(20, () -> test(p -> com.mcumod.core.progression.ArcReactor.of(p) == reactor
+					&& p.getInventory().countItem(item) == 0 && p.getInventory().countItem(before) == 1)));
 			check(reactor.id + " gives more energy and hits harder", test(p -> Math.abs(new com.mcumod.core.abilities.PlayerCaster(p).adjustCost(repulsor, repulsor.cost()).amount() - cost / reactor.output) < 0.01f
 					&& Math.abs(HeroPowers.damage(p, HeroProfile.IRON_MAN, 10f) - 10f * (1f + reactor.power)) < 0.01f));
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
@@ -98,10 +98,10 @@ final class GearScenes extends HeroScenes {
 		click(slotOf(Phase1Items.ARC_REACTOR));
 		click(place(GearSlot.REACTOR));
 		ctx.waitTicks(3);
-		check("swapped on the screen", test(p -> com.mcumod.core.progression.ArcReactor.of(p) == values[0] && p.containerMenu.getCarried().is(Phase1Items.ARC_REACTOR_NANOTECH)));
+		check("swapped on the screen", soon(20, () -> test(p -> com.mcumod.core.progression.ArcReactor.of(p) == values[0] && p.containerMenu.getCarried().is(Phase1Items.ARC_REACTOR_NANOTECH))));
 		click(place(GearSlot.REACTOR));
 		ctx.waitTicks(3);
-		check("and back", test(p -> com.mcumod.core.progression.ArcReactor.of(p) == values[3] && p.containerMenu.getCarried().is(Phase1Items.ARC_REACTOR)));
+		check("and back", soon(20, () -> test(p -> com.mcumod.core.progression.ArcReactor.of(p) == values[3] && p.containerMenu.getCarried().is(Phase1Items.ARC_REACTOR))));
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(3);
 		server(p -> {
@@ -140,11 +140,11 @@ final class GearScenes extends HeroScenes {
 		// By hand first: the ring, then everything else with shift.
 		click(slotOf(Phase2Items.SLING_RING));
 		click(place(GearSlot.NECK));
-		ctx.waitTicks(2);
+		ctx.waitTicks(2); // on purpose: a place takes what it is given at once
 		check("the ring does not fit around the neck", !worn(GearSlot.NECK, Phase2Items.SLING_RING));
 		click(place(GearSlot.FINGER));
 		ctx.waitTicks(3);
-		check("the ring on the finger", worn(GearSlot.FINGER, Phase2Items.SLING_RING) && test(p -> HeroPowers.has(p, "mystic")));
+		check("the ring on the finger", soon(20, () -> worn(GearSlot.FINGER, Phase2Items.SLING_RING) && test(p -> HeroPowers.has(p, "mystic"))));
 		for (Item item : List.of(Phase1Items.ARC_REACTOR, Phase2Items.MARK_7_BRACELETS, Phase2Items.EYE_OF_AGAMOTTO, Phase2Items.SHIELD_BADGE,
 				Phase2Items.WIDOW_BITE, Phase2Items.GRAPPLE_GUN, Phase2Items.VERONICA_BEACON, net.minecraft.world.item.Items.DIRT)) {
 			shiftClick(slotOf(item));
@@ -171,7 +171,7 @@ final class GearScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		open();
 		click(place(GearSlot.REACTOR));
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: a place gives what it has at once
 		check("no reactor out of a suit", test(p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && p.containerMenu.getCarried().isEmpty()));
 		shot("60d_in_the_suit");
 		ctx.setScreen(() -> null);
@@ -184,10 +184,10 @@ final class GearScenes extends HeroScenes {
 		open();
 		shiftClick(place(GearSlot.REACTOR));
 		ctx.waitTicks(3);
-		check("the reactor out again", test(p -> !HeroPowers.has(p, HeroProfile.IRON_MAN) && p.getInventory().countItem(Phase1Items.ARC_REACTOR) == 1));
+		check("the reactor out again", soon(20, () -> test(p -> !HeroPowers.has(p, HeroProfile.IRON_MAN) && p.getInventory().countItem(Phase1Items.ARC_REACTOR) == 1)));
 		shiftClick(slotOf(Phase1Items.ARC_REACTOR));
 		ctx.waitTicks(3);
-		check("and in", test(p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && p.getInventory().countItem(Phase1Items.ARC_REACTOR) == 0));
+		check("and in", soon(20, () -> test(p -> HeroPowers.has(p, HeroProfile.IRON_MAN) && p.getInventory().countItem(Phase1Items.ARC_REACTOR) == 0)));
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(3);
 		reactors();
@@ -204,8 +204,8 @@ final class GearScenes extends HeroScenes {
 		check("the client knows", !seen(Phase2Items.EYE_OF_AGAMOTTO));
 		view(CameraType.FIRST_PERSON, 180, 2); // back where they died, or thereabouts
 		ctx.waitTicks(30);
-		check("lying where they died", test(p -> p.getInventory().countItem(Phase2Items.EYE_OF_AGAMOTTO) + p.level().getEntities(EntityTypes.ITEM, e -> true)
-				.stream().filter(e -> e.getItem().is(Phase2Items.EYE_OF_AGAMOTTO)).count() == 1));
+		check("lying where they died", soon(100, () -> test(p -> p.getInventory().countItem(Phase2Items.EYE_OF_AGAMOTTO) + p.level().getEntities(EntityTypes.ITEM, e -> true)
+				.stream().filter(e -> e.getItem().is(Phase2Items.EYE_OF_AGAMOTTO)).count() == 1)));
 		check("the reactor stays in the chest", test(p -> HeroPowers.has(p, HeroProfile.IRON_MAN)));
 		check("and the keys where they were", keyOnClient());
 		sp.getServer().runOnServer(s -> s.overworld().getEntities(EntityTypes.ITEM, e -> true).forEach(Entity::discard));

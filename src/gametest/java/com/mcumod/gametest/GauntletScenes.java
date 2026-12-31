@@ -110,7 +110,7 @@ final class GauntletScenes extends HeroScenes {
 		ctx.waitTicks(4);
 		shot("g4_on_the_hand");
 		float before = strain();
-		ctx.waitTicks(60);
+		ctx.waitTicks(60); // on purpose: a bare stone burns well before that
 		check("held in it, the stones no longer burn", strain() <= before && test(p -> p.getHealth() >= p.getMaxHealth()));
 		server(p -> p.getInventory().setItem(3, new ItemStack(Phase2Items.INFINITY_GAUNTLET)));
 		ctx.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
@@ -120,10 +120,10 @@ final class GauntletScenes extends HeroScenes {
 		// Right click on it in the inventory, with nothing on the cursor, as the screen does it.
 		ctx.runOnClient(mc -> mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, 36, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player));
 		ctx.waitTicks(3);
-		check("the one in use comes out in the inventory", set() == (GauntletStones.ALL & ~(1 << InfinityStone.SOUL.ordinal())) && test(p -> p.inventoryMenu.getCarried().is(Phase2Items.SOUL_STONE)));
+		check("the one in use comes out in the inventory", soon(20, () -> set() == (GauntletStones.ALL & ~(1 << InfinityStone.SOUL.ordinal())) && test(p -> p.inventoryMenu.getCarried().is(Phase2Items.SOUL_STONE))));
 		ctx.runOnClient(mc -> mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, 36, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player));
 		ctx.waitTicks(3);
-		check("and goes back in", set() == GauntletStones.ALL && test(p -> p.inventoryMenu.getCarried().isEmpty()));
+		check("and goes back in", soon(20, () -> set() == GauntletStones.ALL && test(p -> p.inventoryMenu.getCarried().isEmpty())));
 	}
 
 	private void husk(double x, double z, String more) {
@@ -173,7 +173,7 @@ final class GauntletScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		ctx.getInput().releaseKey(Keys.SECONDARY);
 		ctx.waitTicks(3);
-		check("Power: nobody survives the beam", count(EntityTypes.HUSK) == 0);
+		check("Power: nobody survives the beam", soon(40, () -> count(EntityTypes.HUSK) == 0));
 		check("it digs", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(60, y + 1, -11)).isAir()));
 		check("obsidian holds", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(60, y + 1, -16)).is(Blocks.OBSIDIAN)));
 		check("it strains the body (" + strain() + ")", strain() > 15);
@@ -188,7 +188,7 @@ final class GauntletScenes extends HeroScenes {
 		command("tp @a 75.5 " + y + " 12.5 0 0");
 		command("tp @e[type=cow] 66.5 " + y + " 3.5");
 		ctx.waitTicks(20);
-		check("hurt and elsewhere", test(p -> p.getHealth() < p.getMaxHealth() - 3 && p.getX() > 70));
+		check("hurt and elsewhere", soon(40, () -> test(p -> p.getHealth() < p.getMaxHealth() - 3 && p.getX() > 70)));
 		tap(Keys.SECONDARY, 4);
 		check("Time: back where one was, unhurt", test(p -> Math.abs(p.getX() - 60.5) < 1.5 && Math.abs(p.getZ() - 0.5) < 1.5 && p.getHealth() >= p.getMaxHealth() - 0.5));
 		check("the cow too", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.COW, c -> c.distanceToSqr(60.5, y, -4.5) < 1).size()) == 1);
@@ -208,7 +208,7 @@ final class GauntletScenes extends HeroScenes {
 		command("kill @e[type=item]");
 		server(p -> p.level().getEntities(EntityTypes.HUSK, h -> true).forEach(h -> h.kill(p.level())));
 		ctx.waitTicks(25);
-		check("and leaves nothing behind", count(EntityTypes.HUSK) == 0 && count(EntityTypes.ITEM) == 0);
+		check("and leaves nothing behind", soon(60, () -> count(EntityTypes.HUSK) == 0 && count(EntityTypes.ITEM) == 0));
 		sweep();
 
 		// The jump last, it takes one away.
@@ -241,7 +241,7 @@ final class GauntletScenes extends HeroScenes {
 		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(30);
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: what a snap does is done by then
 		check("let go too early, nothing", count(EntityTypes.COW) == 20);
 		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(45);

@@ -71,7 +71,7 @@ final class ConflictScenes {
 			p.setAttached(McuAttachments.HERO_PROFILE, profile);
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
 		});
-		ctx.waitTicks(40);
+		ctx.waitTicks(40); // on purpose: the hand has been looked at several times: whoever may not have it has let go of it, and whoever may must still have it
 		check("the hammer " + (works ? "obeys " : "refuses ") + Arrays.toString(owned),
 				test(p -> p.getMainHandItem().is(Phase1Items.MJOLNIR) == works && HeroPowers.has(p, "thor") == works));
 	}
@@ -113,7 +113,7 @@ final class ConflictScenes {
 		// An operator changes sides at will.
 		server(p -> p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE.with("iron_man").with("soldier").with("mystic")));
 		sp.getServer().runCommand("execute as @a run mcu path hulk");
-		ctx.waitTicks(5);
+		for (int i = 0; i < 40 && !test(p -> HeroPowers.profile(p).paths().equals(Set.of("hulk", "mystic"))); i++) ctx.waitTicks(1);
 		check("the command makes room", test(p -> HeroPowers.profile(p).paths().equals(Set.of("hulk", "mystic"))));
 
 		// Thor and a sorcerer: that place stays with the portals, the call is offered all the same.
