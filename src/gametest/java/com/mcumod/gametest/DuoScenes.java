@@ -4964,7 +4964,7 @@ final class DuoScenes {
 		private int count, leapt;
 
 		void look(double worldNow, double ownNow) {
-			if (Math.abs(worldNow - world - 1) > 1 + Rough.leap() || Math.abs(ownNow - own - 1) > 1 + Rough.leap()) { leapt = 40; McuMod.LOGGER.info("[leap] world {} own {}", worldNow - world, ownNow - own); }
+			if (Math.abs(worldNow - world - (ownNow - own)) > 1 + Rough.leap()) leapt = 40;
 			world = worldNow;
 			own = ownNow;
 			McuMod.LOGGER.info("[began] {} {}", worldNow - ownNow, leapt);
