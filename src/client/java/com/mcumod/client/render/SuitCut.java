@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -133,11 +134,31 @@ final class SuitCut {
 		return all;
 	}
 
+	/** Draws the faces it was given. Sodium draws the others from the size they were made with, whatever their faces have become. */
+	private static final class Cut extends Cube {
+
+		private Cut(Set<Direction> faces) {
+			super(0, 0, 0f, 0f, 0f, 1f, 1f, 1f, 0f, 0f, 0f, false, 64f, 64f, faces);
+		}
+
+		@Override
+		public void compile(PoseStack.Pose pose, VertexConsumer out, int light, int overlay, int colour) {
+			Vector3f normal = new Vector3f(), at = new Vector3f();
+			for (Polygon face : polygons) {
+				pose.transformNormal(face.normal(), normal);
+				for (Vertex v : face.vertices()) {
+					pose.pose().transformPosition(v.worldX(), v.worldY(), v.worldZ(), at);
+					out.addVertex(at.x, at.y, at.z, colour, v.u(), v.v(), overlay, light, normal.x, normal.y, normal.z);
+				}
+			}
+		}
+	}
+
 	/** One with these faces, up to six of them. */
 	private static Cube cube(List<Polygon> faces) {
 		Set<Direction> as = EnumSet.noneOf(Direction.class);
 		for (int i = 0; i < faces.size(); i++) as.add(Direction.values()[i]);
-		Cube cube = new Cube(0, 0, 0f, 0f, 0f, 1f, 1f, 1f, 0f, 0f, 0f, false, 64f, 64f, as);
+		Cube cube = new Cut(as);
 		for (int i = 0; i < faces.size(); i++) cube.polygons[i] = faces.get(i);
 		return cube;
 	}

@@ -2,11 +2,11 @@ package com.mcumod.client.render.station;
 
 import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.client.render.McuRenderData;
+import com.mcumod.client.render.SuitSentryRenderer;
 import com.mcumod.core.suit.SuitMotion.Frame;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -25,7 +25,7 @@ public final class SuitJets {
 	private final HumanoidModel<HumanoidRenderState> body;
 
 	public SuitJets(EntityRendererProvider.Context context) {
-		body = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE));
+		body = new HumanoidModel<>(context.bakeLayer(SuitSentryRenderer.BODY));
 	}
 
 	/** From its feet to where its model is drawn, upside down as models are. */
