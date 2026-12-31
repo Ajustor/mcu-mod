@@ -26,6 +26,7 @@ import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.PlateSequence.Plate;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.FlightBoost;
 import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
@@ -45,6 +46,7 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.sounds.SoundEvents;
@@ -189,10 +191,16 @@ public final class BodyAnim {
 		return grown <= 0.01f ? null : new Tool(anim.tool, grown);
 	}
 
-	/** How far the thrusters on the back of the Mark 50 are out. */
+	/** How far the thrusters on the back of the Mark 50 are out, or of the Mark 85 while it is pushed. */
 	public static float thrusters(Player player, float partial) {
 		BodyAnim anim = of(player);
 		return Mth.lerp(partial, anim.thrustBefore, anim.thrustNow);
+	}
+
+	/** How far the boots of a suit of nanites are one big thruster, 0 to 1. */
+	public static float jets(Player player, float partial) {
+		BodyAnim anim = of(player);
+		return Mth.lerp(partial, anim.jetsBefore, anim.jetsNow);
 	}
 
 	/** How far the Mark 50 is over that part, 0 to 1: what the dissolve of its texture is given. */
@@ -268,7 +276,10 @@ public final class BodyAnim {
 			toolNow = Math.min(1f, toolNow + 0.2f);
 		}
 		thrustBefore = thrustNow;
-		boolean thrusts = NanoSuit.thrusts(player) && (time - thrust < THRUST_STAYS || FastFlight.isFast(player));
+		jetsBefore = jetsNow;
+		boolean reshaped = FlightBoost.isReshaped(player) && FastFlight.isFast(player);
+		jetsNow = Mth.clamp(jetsNow + (reshaped ? 0.1f : -0.12f), 0f, 1f);
+		boolean thrusts = reshaped || NanoSuit.thrusts(player) && (time - thrust < THRUST_STAYS || FastFlight.isFast(player));
 		thrustNow = Mth.clamp(thrustNow + (thrusts ? 0.2f : -0.12f), 0f, 1f);
 	}
 
@@ -306,7 +317,7 @@ public final class BodyAnim {
 	/** Same for the thrusters on the back. */
 	private static final int THRUST_STAYS = 24;
 	private long thrust = Long.MIN_VALUE / 2;
-	private float thrustNow, thrustBefore;
+	private float thrustNow, thrustBefore, jetsNow, jetsBefore;
 
 	/** In the air a tick ago. Null for somebody who only comes into sight: they took off long before. */
 	private Boolean flew;
@@ -835,6 +846,12 @@ public final class BodyAnim {
 		model.leftLeg.xRot = Mth.lerp(air, model.leftLeg.xRot, 0.02f);
 		model.rightLeg.zRot += p[LEGS];
 		model.leftLeg.zRot -= p[LEGS];
+		float jets = state.getDataOrDefault(McuRenderData.NANO_JETS, 0f);
+		if (jets > 0f) for (ModelPart leg : new ModelPart[]{model.rightLeg, model.leftLeg}) { // each wears half of the thruster
+			leg.xRot = Mth.lerp(jets, leg.xRot, 0.06f);
+			leg.yRot *= 1 - jets;
+			leg.zRot *= 1 - jets;
+		}
 		model.rightLeg.xRot = Mth.lerp(p[KICK], model.rightLeg.xRot, -1.5f);
 		model.leftLeg.xRot = Mth.lerp(p[KICK], model.leftLeg.xRot, -0.35f);
 		// The eyes stay on what is ahead.

@@ -4,6 +4,8 @@ import com.mcumod.McuMod;
 import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.client.anim.BodyAnim;
+import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase1.ability.FlightBoost;
 import com.mcumod.phases.phase1.ability.HoverFlight;
@@ -20,6 +22,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 
 /** The sprint key held in the air: faster and faster, dearer and dearer, by the real keys. */
 final class FlightBoostScenes extends HeroScenes {
@@ -33,7 +36,10 @@ final class FlightBoostScenes extends HeroScenes {
 			sp.getConnection().waitForChunksRender();
 			FlightBoostScenes scenes = new FlightBoostScenes(ctx, sp, sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0)));
 			scenes.boosts();
+			scenes.nanites();
 			scenes.film();
+			scenes.filmNanites(Phase3Suits.MARK_50);
+			scenes.filmNanites(Phase3Suits.MARK_85);
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
 	}
@@ -118,6 +124,77 @@ final class FlightBoostScenes extends HeroScenes {
 		ctx.waitTicks(30); // on purpose: nothing may happen
 		check("on foot it does nothing", push() == 0 && pace() < 0.5);
 		stop();
+	}
+
+	/** Those of the Mark 50 and of the Mark 85 make bigger thrusters of the boots and of the back, and nothing goes as fast. */
+	private void nanites() {
+		for (SuitDefinition suit : new SuitDefinition[]{Phase3Suits.MARK_50, Phase3Suits.MARK_85}) {
+			suit(suit);
+			server(p -> p.setAttached(McuAttachments.ARC_REACTOR, ArcReactor.NANOTECH.ordinal()));
+			go();
+			check(suit.id() + ": a sprint leaves the boots as they are", until(60, () -> ctx.computeOnClient(mc -> mc.player.isSprinting()) || press()) && jets() == 0);
+			ctx.getInput().holdKey(o -> o.keySprint);
+			double least = HoverFlight.full(0.13f) * 1.6;
+			check(suit.id() + ": the boots are one thruster, two more in the back", until(60, () -> jets() == 1 && ctx.computeOnClient(mc -> BodyAnim.thrusters(mc.player, 1f)) == 1));
+			check(suit.id() + ": faster than any other (" + pace() + ")", until(160, () -> pace() > least) && pace() < 5.1);
+			double at = ctx.computeOnClient(mc -> mc.player.getZ());
+			ctx.waitTicks(20); // on purpose: a second of it
+			double covered = Math.abs(ctx.computeOnClient(mc -> mc.player.getZ()) - at);
+			check(suit.id() + ": without being pulled back (" + covered + ")", covered > 20 * least * 0.95);
+			refill();
+			float full = spent(40);
+			check(suit.id() + ": not even its reactor makes up for it (" + full + ")", full > 5);
+			check(suit.id() + ": others are told", test(p -> (p.getAttachedOrElse(McuAttachments.HERO_FLIGHT, 0) & 32) != 0));
+			shot(suit.id() + "_back");
+			for (double[] eye : new double[][]{{2.6, 1.2, 3.4}, {4, 0.6, -0.6}, {1.6, -0.6, 4}}) {
+				ctx.runOnClient(mc -> {
+					Vec3 middle = mc.player.position().add(0, 0.9, 0);
+					FixedCamera.put(mc, middle.add(eye[0], eye[1], eye[2]), middle, 50);
+				});
+				shot(suit.id() + "_" + eye[0]);
+			}
+			FixedCamera.leave(ctx);
+			ctx.getInput().releaseKey(o -> o.keySprint);
+			check(suit.id() + ": and they are boots again", until(60, () -> jets() == 0));
+			stop();
+		}
+	}
+
+	/** From the side and from behind, while the boots and the back change. */
+	private void filmNanites(SuitDefinition suit) {
+		suit(suit);
+		server(p -> p.setAttached(McuAttachments.ARC_REACTOR, ArcReactor.NANOTECH.ordinal()));
+		go();
+		until(60, () -> ctx.computeOnClient(mc -> mc.player.isSprinting()) || press());
+		ctx.waitTicks(15);
+		beside();
+		Film film = Film.start(ctx, "nanites_" + suit.id());
+		for (int i = 0; i < 110; i++) {
+			if (i == 15) ctx.getInput().holdKey(o -> o.keySprint);
+			if (i == 85) ctx.getInput().releaseKey(o -> o.keySprint);
+			beside();
+			film.roll(1);
+		}
+		film.stop();
+		FixedCamera.leave(ctx);
+		stop();
+	}
+
+	/** Where they will be when the picture is drawn. */
+	private void beside() {
+		ctx.runOnClient(mc -> {
+			Vec3 middle = mc.player.position().add(mc.player.getDeltaMovement().scale(1 / HoverFlight.DRAG)).add(0, 0.8, 0);
+			FixedCamera.put(mc, middle.add(2.4, 1.3, 3.2), middle.add(0, 0, 0.3), 55);
+		});
+	}
+
+	private boolean press() {
+		ctx.getInput().holdKeyFor(o -> o.keySprint, 1);
+		return false;
+	}
+
+	private float jets() {
+		return ctx.computeOnClient(mc -> BodyAnim.jets(mc.player, 1f));
 	}
 
 	/** Low, between two rows of posts that tell how fast it goes: a sprint, then the key held, then let go. */

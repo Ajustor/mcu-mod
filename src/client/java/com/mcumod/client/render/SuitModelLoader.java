@@ -237,8 +237,8 @@ public final class SuitModelLoader {
 		part(root, parts, "body", "body", PartPose.ZERO, false);
 		part(root, parts, "arm", "right_arm", PartPose.offset(-5f, 2f, 0f), false);
 		part(root, none, "arm", "left_arm", PartPose.offset(5f, 2f, 0f), true);
-		part(root, none, "leg", "right_leg", PartPose.offset(-1.9f, 12f, 0f), false);
-		part(root, none, "leg", "left_leg", PartPose.offset(1.9f, 12f, 0f), true);
+		part(root, parts, "leg", "right_leg", PartPose.offset(-1.9f, 12f, 0f), false);
+		part(root, parts, "leg", "left_leg", PartPose.offset(1.9f, 12f, 0f), true);
 		JsonArray size = json.getAsJsonArray("texture_size");
 		return LayerDefinition.create(mesh, size.get(0).getAsInt(), size.get(1).getAsInt());
 	}

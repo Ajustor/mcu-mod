@@ -607,6 +607,12 @@ public final class NanoSuit {
 		}
 	}
 
+	/** Made of nanites, with enough of them on the feet and on the back to change shape, see {@code FlightBoost}. */
+	public static boolean reshapes(Player player) {
+		SuitDefinition suit = suit(player);
+		return suit != null && isNano(suit) && has(player, suit, SuitPart.TORSO, SuitPart.BOOTS);
+	}
+
 	/** Has something on the back to make them from. */
 	public static boolean thrusts(Player player) {
 		return HeroPowers.has(player, IronManAbilities.PATH) && has(player, Phase3Suits.MARK_50, SuitPart.TORSO);

@@ -2,6 +2,7 @@ package com.mcumod.phases.phase1.ability;
 
 import com.mcumod.core.abilities.ResourcePool;
 import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.phases.phase3.ability.NanoSuit;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -23,9 +24,14 @@ public final class FlightBoost {
 	/** Ticks to the full push, and back. */
 	static final int BUILDS = 60, FADES = 15;
 	/** How many times as fast as a sprint at the most: thrusters, and everything else. */
-	static final float SUIT = 2.5f, OTHERS = 1.8f;
+	static final float SUIT = 2.5f, OTHERS = 1.8f, NANITES = 3f;
 	/** Blocks a tick no suit goes beyond, and what the quickest ones keep of their lead: the land has to follow. */
 	private static final double LIMIT = 3.2, LEAD = 0.4;
+	/** The same once nanites made bigger thrusters: nothing goes as fast. */
+	private static final double NANITES_LIMIT = 4.1;
+	private static final float HUNGER = 2.5f;
+	/** From this push on, they do. */
+	private static final float SHOWS = 0.1f;
 	/** What endurance and mana feel of it: there is much less of them. */
 	private static final float SPARED = 0.25f;
 	/** Share of the gauge it never touches, and what there has to be to push again: nobody falls out of the sky for having hurried. */
@@ -78,17 +84,36 @@ public final class FlightBoost {
 		return player.isSprinting() && player.getAbilities().flying && !player.onGround() && !player.isPassenger() && !player.isSpectator() && HoverFlight.isReady(player) && !HoverFlight.isSpent(player);
 	}
 
+	/** Anybody's flight is being pushed, as everybody sees it. */
+	public static boolean isPushing(Player player) {
+		return player instanceof ServerPlayer || player.isLocalPlayer() ? push(player) > SHOWS : HoverFlight.isPushed(player);
+	}
+
+	/** Nanites turn the boots and the back of whoever pushes into bigger thrusters, if they are there to do it. */
+	public static boolean isReshaped(Player player) {
+		return isPushing(player) && HoverFlight.isSuit(player) && NanoSuit.reshapes(player);
+	}
+
+	private static float factor(Player player, float push) {
+		boolean suit = HoverFlight.isSuit(player);
+		return factor(push, player.getAbilities().getFlyingSpeed(), suit, suit && NanoSuit.reshapes(player));
+	}
+
 	static float next(float push, boolean held) {
 		return Mth.clamp(held ? push + 1f / BUILDS : push - 1f / FADES, 0, 1);
 	}
 
 	/** By how much their flight is faster now. */
 	public static float factor(Player player) {
-		return factor(push(player), player.getAbilities().getFlyingSpeed(), HoverFlight.isSuit(player));
+		return factor(player, push(player));
 	}
 
 	static float factor(float push, float flyingSpeed, boolean suit) {
-		double full = HoverFlight.full(flyingSpeed), most = suit ? Math.max(1, Math.min(SUIT, (LIMIT + LEAD * full) / full)) : OTHERS;
+		return factor(push, flyingSpeed, suit, false);
+	}
+
+	static float factor(float push, float flyingSpeed, boolean suit, boolean nanites) {
+		double full = HoverFlight.full(flyingSpeed), most = suit ? Math.max(1, Math.min(nanites ? NANITES : SUIT, ((nanites ? NANITES_LIMIT : LIMIT) + LEAD * full) / full)) : OTHERS;
 		// Softly at first.
 		return (float) (1 + (most - 1) * push * push * (3 - 2 * push));
 	}
@@ -96,12 +121,19 @@ public final class FlightBoost {
 	/** For the server: what they may be at in their own game. */
 	static float reach(ServerPlayer player) {
 		float push = push(player);
-		return push == 0 && !HELD.contains(player.getUUID()) ? 1 : factor(Math.min(1, push + AHEAD), player.getAbilities().getFlyingSpeed(), HoverFlight.isSuit(player));
+		return push == 0 && !HELD.contains(player.getUUID()) ? 1 : factor(player, Math.min(1, push + AHEAD));
 	}
 
 	/** How many times more a tick in the air costs. */
 	static float cost(ServerPlayer player, boolean suit) {
-		return cost(factor(push(player), player.getAbilities().getFlyingSpeed(), suit), suit);
+		boolean nanites = suit && NanoSuit.reshapes(player);
+		float push = push(player), cost = cost(factor(push, player.getAbilities().getFlyingSpeed(), suit, nanites), suit);
+		return nanites ? cost * hunger(push) : cost;
+	}
+
+	/** How many times more the big thrusters of nanites burn: their reactor would hardly feel it otherwise. */
+	public static float hunger(float push) {
+		return 1 + HUNGER * push;
 	}
 
 	/** Twice as fast, four times as dear. */

@@ -82,7 +82,7 @@ public final class HoverFlight {
 	}
 
 	/** Of {@link McuAttachments#HERO_FLIGHT}. */
-	private static final int READY = 1, UP = 2, PULLED = 4, SUIT = 8, SPENT_BOOST = 16;
+	private static final int READY = 1, UP = 2, PULLED = 4, SUIT = 8, SPENT_BOOST = 16, PUSHED = 32;
 
 	private static final List<Source> OTHERS = new ArrayList<>();
 	/** What carries each of those who fly otherwise than with a suit, or would. */
@@ -172,6 +172,11 @@ public final class HoverFlight {
 		return (state(player) & SPENT_BOOST) != 0;
 	}
 
+	/** By {@link FlightBoost}: for whoever looks on. */
+	static boolean isPushed(Player player) {
+		return (state(player) & PUSHED) != 0;
+	}
+
 	private static int state(Player player) {
 		return player.getAttachedOrElse(McuAttachments.HERO_FLIGHT, 0);
 	}
@@ -216,6 +221,7 @@ public final class HoverFlight {
 		boolean leaves = state == (UP | PULLED) && !isUp(player);
 		if (suit) state |= SUIT;
 		if (state != 0 && !player.isCreative() && FlightBoost.isSpent(PlayerCaster.resources(player), suit ? ResourceType.ARC_ENERGY : other.resource(), isSpent(player))) state |= SPENT_BOOST;
+		if (state != 0 && FlightBoost.isPushing(player)) state |= PUSHED;
 		if (state(player) != state) player.setAttached(McuAttachments.HERO_FLIGHT, state);
 		if (leaves) ThorFlight.takeOff(player);
 	}

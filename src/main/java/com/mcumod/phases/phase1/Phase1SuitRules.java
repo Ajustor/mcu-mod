@@ -11,6 +11,7 @@ import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.ReactorCells;
 import com.mcumod.core.suit.SuitPiece;
+import com.mcumod.phases.phase1.ability.FlightBoost;
 import com.mcumod.phases.phase1.ability.Artillery;
 import com.mcumod.phases.phase1.ability.HeroHealth;
 import com.mcumod.phases.phase1.ability.HeroStats;
@@ -61,7 +62,7 @@ public final class Phase1SuitRules {
 			ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
 			ResourcePool next = Artillery.cool(player, pool, pool.tick(PERIOD), PERIOD);
 			float refill = player.getAttachedOrElse(McuAttachments.REACTOR_CELLS, ReactorCells.NONE)
-					.refill(ArcReactor.of(player), ArcReactor.worth(player), ArmorGantryBlockEntity.needsReactor(player), player.getAbilities().flying);
+					.refill(ArcReactor.of(player), ArcReactor.worth(player), ArmorGantryBlockEntity.needsReactor(player), player.getAbilities().flying, FlightBoost.push(player));
 			if (HeroPowers.has(player, HeroProfile.IRON_MAN) && next.ratio(ResourceType.ARC_ENERGY) < 1) next = next.add(ResourceType.ARC_ENERGY, refill * PERIOD);
 			if (next != pool) player.setAttached(McuAttachments.RESOURCES, next);
 			HoverFlight.update(player, PERIOD);

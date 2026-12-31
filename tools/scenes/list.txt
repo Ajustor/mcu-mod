@@ -131,7 +131,7 @@ combos:powers               480   60  finished  heroes   -
 oldworld                    300   12  finished  heroes   -
 leaving                     300   26  finished  heroes   -
 fastmoves                   300   17  finished  heroes   -
-flightboost                 300   20  finished  heroes   -
+flightboost                 300   36  finished  heroes   -
 branches:hulk               300   24  finished  heroes   -
 branches:soldier            300   19  finished  heroes   -
 soldier:skull               480   60  finished  heroes   -

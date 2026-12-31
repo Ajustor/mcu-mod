@@ -66,9 +66,15 @@ public record ReactorCells(int store, int coil, int trickle) {
 	 * @param worth   how many times less of the gauge everything takes with it, {@link ArcReactor#worth}
 	 */
 	public float refill(ArcReactor reactor, float worth, boolean suited, boolean flying) {
+		return refill(reactor, worth, suited, flying, 0);
+	}
+
+	/** @param push how far the flight is pushed, 0 to 1: at the end, not even the best reactor gives back more in the air than the first */
+	public float refill(ArcReactor reactor, float worth, boolean suited, boolean flying, float push) {
 		float ground = ResourceType.ARC_ENERGY.max() / reactor.fill * (1 + GENERATOR * trickle);
 		if (!suited) return Math.max(ground, FREE * (1 + 0.5f * coil));
 		if (!flying) return ground;
-		return (reactor == ArcReactor.NANOTECH ? ENDLESS : ALOFT + ALOFT_GENERATOR * trickle) / worth;
+		float aloft = ALOFT + ALOFT_GENERATOR * trickle;
+		return (reactor == ArcReactor.NANOTECH ? ENDLESS + (aloft - ENDLESS) * push : aloft) / worth;
 	}
 }

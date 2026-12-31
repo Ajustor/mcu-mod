@@ -47,4 +47,15 @@ class FlightBoostTest {
 		for (int i = 1; i < speeds.length; i++) assertTrue(pace(speeds[i]) > pace(speeds[i - 1]), "" + speeds[i]);
 		assertTrue(pace(0.13f) < 4.5);
 	}
+
+	/** The Mark 50 and the Mark 85, once their nanites are thrusters. */
+	@Test
+	void nothingGoesAsFastAsNanites() {
+		for (float speed : new float[] {0.085f, 0.092f}) {
+			double nanites = HoverFlight.full(speed) * FlightBoost.factor(1, speed, true, true);
+			assertTrue(nanites > pace(0.13f) * 1.1 && nanites < 5.2, "" + nanites);
+			assertTrue(FlightBoost.cost(FlightBoost.factor(1, speed, true, true), true) > FlightBoost.cost(FlightBoost.factor(1, speed, true), true));
+			assertEquals(1, FlightBoost.factor(0, speed, true, true));
+		}
+	}
 }

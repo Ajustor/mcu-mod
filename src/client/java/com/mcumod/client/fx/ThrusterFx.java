@@ -126,7 +126,7 @@ public final class ThrusterFx {
 		List<Vec3> before = TRAILS.put(player, feet);
 		if (before == null) return;
 		for (int i = 0; i < 2; i++) {
-			if (before.get(i).distanceToSqr(feet.get(i)) < 36) BeamRenderer.add(before.get(i), feet.get(i), JET, 0.05f * player.getScale(), 9);
+			if (before.get(i).distanceToSqr(feet.get(i)) < 36) BeamRenderer.add(before.get(i), feet.get(i), JET, (0.05f + 0.07f * BodyAnim.jets(player, 1f)) * player.getScale(), 9);
 		}
 	}
 
@@ -134,10 +134,11 @@ public final class ThrusterFx {
 	static void draw(ClientLevel level, float partial, BeamRenderer.Pen pen) {
 		for (Player player : level.players()) {
 			if (player.onGround() || player.isInvisible() || !burns(player)) continue;
-			double length = FastFlight.isFast(player) ? 1.1 : 0.55;
+			float jets = BodyAnim.jets(player, partial);
+			double length = (FastFlight.isFast(player) ? 1.1 : 0.55) * (1 + 1.4 * jets), width = 0.13 * (1 + jets);
 			float flicker = 0.9f + 0.2f * (float) Math.sin((player.tickCount + partial) * 2.3f);
 			nozzles(player, player.getPosition(partial), BodyAnim.lean(player, partial), Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot),
-					(at, up, scale) -> pen.beam(at, at.subtract(up.scale(length * scale * flicker)), JET, (float) (0.13 * scale)));
+					(at, up, scale) -> pen.beam(at, at.subtract(up.scale(length * scale * flicker)), JET, (float) (width * scale)));
 		}
 	}
 

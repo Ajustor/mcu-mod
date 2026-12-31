@@ -78,9 +78,9 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 	/** It opens to let somebody in, see {@code PlateSequence}; and it is far bigger than them. */
 	private final boolean plated, wide;
 	/** Made of nanites: dissolves instead of closing piece by piece, and its arm changes. */
-	private static final ModelLayerLocation BOOSTER = new ModelLayerLocation(McuMod.id("suit_nano_booster"), "body");
-	private final Nano nano, boosterLook;
-	private final HumanoidModel<HumanoidRenderState> booster;
+	private final Nano nano, boosterLook, jetsLook;
+	/** What comes out of the back in the air, and what the two boots become together once it is pushed. */
+	private final HumanoidModel<HumanoidRenderState> booster, jets;
 	/** The same nanites where there are not enough of them left; null for the other suits. */
 	private final MatterLook worn;
 	/** For each of its models, what is drawn instead where they are missing. */
@@ -126,13 +126,15 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 				tools.put(weapon, new HumanoidModel<>(context.bakeLayer(toolLayer(weapon))));
 				toolLooks.put(weapon, Nano.of(weapon.id.path()));
 			}
-			booster = armed ? new HumanoidModel<>(context.bakeLayer(BOOSTER)) : null;
-			boosterLook = armed ? Nano.of("nano_booster") : null;
+			booster = new HumanoidModel<>(context.bakeLayer(thruster(suit, "booster")));
+			boosterLook = Nano.of(thrusterId(suit, "booster"));
+			jets = new HumanoidModel<>(context.bakeLayer(thruster(suit, "jets")));
+			jetsLook = Nano.of(thrusterId(suit, "jets"));
 		} else {
 			nano = null;
 			worn = null;
-			booster = null;
-			boosterLook = null;
+			booster = jets = null;
+			boosterLook = jetsLook = null;
 			plain = null;
 			plainLayers = null;
 		}
@@ -163,10 +165,20 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		}
 		if (suit == Phase3Suits.MARK_50) {
 			for (NanoSuit.Weapon weapon : NanoSuit.Weapon.values()) ModelLayerRegistry.registerModelLayer(toolLayer(weapon), () -> SuitModelLoader.loadTool(weapon.id.path()));
-			ModelLayerRegistry.registerModelLayer(BOOSTER, () -> SuitModelLoader.loadTool("nano_booster"));
+		}
+		if (suit.equipMode() == SuitEquipMode.NANOTECH) {
+			for (String what : new String[]{"booster", "jets"}) ModelLayerRegistry.registerModelLayer(thruster(suit, what), () -> SuitModelLoader.loadTool(thrusterId(suit, what)));
 		}
 		ArmorRenderer.register(context -> new SuitArmorRenderer(suit, context),
 				Phase1Items.SUITS.get(suit.id()).values().toArray(ItemLike[]::new));
+	}
+
+	private static String thrusterId(SuitDefinition suit, String what) {
+		return suit == Phase3Suits.MARK_50 ? "nano_" + what : suit.id() + "_" + what;
+	}
+
+	private static ModelLayerLocation thruster(SuitDefinition suit, String what) {
+		return new ModelLayerLocation(McuMod.id("suit_" + thrusterId(suit, what)), what);
 	}
 
 	private static ModelLayerLocation layer(String suitId, EquipmentSlot slot) {
@@ -669,6 +681,8 @@ public final class SuitArmorRenderer implements ArmorRenderer {
 		if (tool != null && tools.containsKey(tool.weapon())) flow(toolLooks.get(tool.weapon()), tools.get(tool.weapon()), tool.grown(), pose, collector, state, light, wearer);
 		float thrust = slot == EquipmentSlot.CHEST ? state.getDataOrDefault(McuRenderData.NANO_BOOST, 0f) : 0f;
 		if (thrust > 0f && booster != null) flow(boosterLook, booster, thrust, pose, collector, state, light, wearer);
+		float reshaped = slot == EquipmentSlot.FEET ? state.getDataOrDefault(McuRenderData.NANO_JETS, 0f) : 0f;
+		if (reshaped > 0f && jets != null) flow(jetsLook, jets, reshaped, pose, collector, state, light, wearer);
 		EnumMap<SuitPart, Float> covered = new EnumMap<>(SuitPart.class);
 		for (SuitPart part : SuitPart.values()) {
 			if (ArmorGantryBlockEntity.slotOf(part.piece()) == slot) covered.put(part, !SuitParts.of(stack).contains(part) ? 0f : all == null ? 1f : all[part.ordinal()]);

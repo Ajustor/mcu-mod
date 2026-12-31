@@ -768,6 +768,39 @@ def mark50():
         boot=sole(red, 6.5, ("line", gold, 0, 9.8, 4, 9.8, thin)), cuff=None, shin=panel(red, front=[("line", gold, 0.6, 0, 1.2, 3, thin), ("line", gold, 2.4, 0, 1.8, 3, thin)]), ankle=None)
 
 
+def nano_thrusters(suit):
+    """What a suit of nanites makes when it is pushed: two engines out of the back, and both boots in one bell. Each leg wears its half of
+    it, up to the middle of the body."""
+    red, gold, silver = (hexc(PAL[suit][k]) for k in ("red", "gold", "silver"))
+    r, g, s, k = plate(red, 93), plate(gold, 94), plate(silver, 95), plate(TI_DARK, 96)
+
+    def ring(face, x, y, w, h):
+        return CYAN if face != "top" else k(face, x, y, w, h)
+
+    def bell(face, x, y, w, h):
+        """From below, half of a round light: its middle is at the inner edge."""
+        if face != "bottom":
+            return k(face, x, y, w, h)
+        d = math.hypot(w - 1 - x, y - (h - 1) / 2)
+        return ARC if d < h * 0.24 else CYAN if d < h * 0.42 else TI_DARK
+
+    def nozzle(face, x, y, w, h):
+        if face != "bottom":
+            return k(face, x, y, w, h)
+        d = math.hypot(x - (w - 1) / 2, y - (h - 1) / 2)
+        return ARC if d < w * 0.28 else CYAN if d < w * 0.45 else TI_DARK
+
+    jets = [Box("leg", -2.6, 5, -2.5, 4.5, 3, 5, r, grow=(0.1, 0, 0.1)), Box("leg", -3.1, 8, -3, 5, 2.5, 6, r), Box("leg", -3.6, 10.5, -3.5, 5.5, 0.5, 7, ring),
+            Box("leg", -3.6, 11, -3.5, 5.5, 1.5, 7, g), Box("leg", -3.1, 12.5, -3, 5, 2, 6, bell),
+            Box("leg", -4.6, 6, -0.5, 1.5, 6, 1, s), Box("leg", -5.1, 9, -0.5, 1, 5, 1, g),
+            Box("leg", -1.1, 6, 2.6, 1, 6, 1.5, s), Box("leg", -1.1, 6.5, -3.6, 2, 3, 1, g)]
+    booster = [Box("body", -1.5, 1, 2.2, 3, 9, 2, k), Box("body", -0.5, 2, 4.2, 1, 6, 0.5, ring), *(b for x in (-1, 1) for b in (
+        Box("body", x * 4 - 2, 0, 3.5, 4, 8, 4, r), Box("body", x * 4 - 1.5, -2, 4, 3, 2, 3, s), Box("body", x * 4 - 2, 3, 3.5, 4, 0.5, 4, ring, grow=0.08),
+        Box("body", x * 4 - 2, 8, 3.5, 4, 1, 4, g, grow=0.1), Box("body", x * 4 - 1.5, 9, 4, 3, 2.5, 3, nozzle),
+        Box("body", x * 6.75 - 0.5, 1, 5, 1, 9, 3, g), Box("body", x * 7.75 - 0.5, 4, 5.5, 1, 8, 2, r), Box("body", x * 4 - 0.5, 1, 7.5, 1, 6, 1, s)))]
+    return {"nano_jets": jets} if suit == "mark50" else {f"{suit}_jets": jets, f"{suit}_booster": booster}
+
+
 def nano_tools():
     """What the right arm of the Mark 50 turns into. -y is the shoulder, +y goes past the fist."""
     p = PAL["mark50"]
@@ -2420,7 +2453,7 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "black_panther": black_panther, "spider_man": spider_man, "ant_man": ant_man,
          "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask, "smart_glasses": smart_glasses, "loki": loki,
          "hulk": hulk}
-TOOLS = nano_tools()
+TOOLS = {**nano_tools(), **nano_thrusters("mark50"), **nano_thrusters("mark85")}
 SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})
 BODIES = {"hulk", "hela", *TOOLS, *LIMBS}   # no item for these; gen_hela.py draws the icon of the headdress
 SUITS.update(LIMBS, hela=hela, mark45=mark45, mark85=mark85, iron_spider=iron_spider, wasp=wasp)

@@ -78,6 +78,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<com.mcumod.client.anim.SuitLimbs.Frame> LIMBS = RenderStateDataKey.create(() -> "mcu:limbs");
 	/** How far the thrusters on the back of the Mark 50 are out. */
 	public static final RenderStateDataKey<Float> NANO_BOOST = RenderStateDataKey.create(() -> "mcu:nano_boost");
+	/** The same for the boots, see {@code BodyAnim.jets}. */
+	public static final RenderStateDataKey<Float> NANO_JETS = RenderStateDataKey.create(() -> "mcu:nano_jets");
 	/** Held in webs. */
 	public static final RenderStateDataKey<Boolean> WEBBED = RenderStateDataKey.create(() -> "mcu:webbed");
 	/** The arc reactor of the very suit a player wears, or null. */

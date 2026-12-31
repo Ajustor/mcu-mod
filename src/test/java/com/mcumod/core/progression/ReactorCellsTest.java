@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.progression.ReactorCells.Kind;
+import com.mcumod.phases.phase1.ability.FlightBoost;
 import com.mcumod.phases.phase1.ability.HoverFlight;
 import org.junit.jupiter.api.Test;
 
@@ -41,6 +42,19 @@ class ReactorCellsTest {
 	@Test
 	void theNanotechOneNeverComesDown() {
 		for (float drain : new float[]{0.6f, 1, 2, 3}) assertEquals(Float.POSITIVE_INFINITY, flight(ArcReactor.NANOTECH, ReactorCells.NONE, drain));
+	}
+
+	/** Pushed as far as it goes, see FlightBoost: some minutes for the Mark 85, and no more. */
+	@Test
+	void evenTheNanotechOneComesDownWhenPushed() {
+		float worth = ReactorCells.NONE.worth(ArcReactor.NANOTECH), last = Float.POSITIVE_INFINITY;
+		for (float push : new float[]{0, 0.5f, 1}) {
+			float back = ReactorCells.NONE.refill(ArcReactor.NANOTECH, worth, true, true, push);
+			assertTrue(back < last);
+			last = back;
+		}
+		float net = HoverFlight.ARC_PER_TICK * 0.45f * 6.8f * FlightBoost.hunger(1) / worth - last, minutes = ResourceType.ARC_ENERGY.max() / net / 20 / 60;
+		assertTrue(minutes > 1.5 && minutes < 8, "" + minutes);
 	}
 
 	@Test
