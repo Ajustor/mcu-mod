@@ -673,7 +673,9 @@ class ContractScenes extends HydraFights {
 		command("kill " + ME);
 		ctx.waitTicks(5);
 		fell(ContractScenes::me, 9);
-		check("not over while nobody is there to see it", never(60, p -> Contracts.of(p) == null) && ask(p -> !p.isAlive() && Sides.of(p).trust() == trust));
+		boolean waits = never(60, p -> Contracts.of(p) == null) && ask(p -> !p.isAlive() && Sides.of(p).trust() == trust);
+		if (!waits) McuMod.LOGGER.info("[check] note: {}, alive {}, trust {} for {}, the screen {}", (Object) ask(p -> String.valueOf(Contracts.of(p))), ask(ServerPlayer::isAlive), ask(p -> Sides.of(p).trust()), trust, ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen())));
+		check("not over while nobody is there to see it", waits);
 		ctx.runOnClient(mc -> mc.player.respawn());
 		check("over as they come back", soon(60, p -> p.isAlive() && Contracts.of(p) == null && Sides.of(p).trust() == trust + 1));
 		check("and paid", count(Phase1Items.TITANIUM_INGOT) == 4);

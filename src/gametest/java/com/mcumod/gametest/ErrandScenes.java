@@ -750,6 +750,15 @@ class ErrandScenes extends ContractScenes {
 		double turn = Math.abs(Math.atan2(Math.sin(way() - first), Math.cos(way() - first)));
 		check("from elsewhere (" + Math.toDegrees(turn) + ")", turn > 1);
 
+		// The land may leave them no way to it: here, four walls and a roof.
+		Vec3 cell = place(-40, 0);
+		String walls = " " + (int) (cell.x - 3) + " " + y + " " + (int) (cell.z - 3) + " " + (int) (cell.x + 3) + " " + (y + 5) + " " + (int) (cell.z + 3) + " ";
+		command("fill" + walls + "minecraft:bedrock hollow");
+		tell(p -> foes(p).forEach(t -> t.teleportTo(cell.x, y + 1, cell.z)));
+		float whole = ask(p -> beacon(p).getHealth());
+		check("with no way to it, they come from somewhere else", soon(900, p -> beacon(p).getHealth() < whole));
+		command("fill" + walls + "minecraft:air");
+
 		// Death in the middle: it does not wait for ever, nor fall while nobody is there.
 		die();
 		ctx.waitTicks(100); // on purpose: the time it would take to fall
