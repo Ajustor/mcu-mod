@@ -164,6 +164,8 @@ final class LokiFights extends HydraFights {
 		face(Vec3.atCenterOf(log).add(0, 1, 0));
 		settle();
 		shot("a05_laboratory");
+		// Those who were freed walk about, and one of them may stand between the player and the log.
+		server(p -> all(p.level(), StoryEntities.SHIELD_AGENT).forEach(Entity::discard));
 		operate(log, 0, 0, 2);
 		ctx.waitTicks(10);
 		check("the log opens", soon(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof LogScreen)));
