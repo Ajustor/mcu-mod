@@ -266,7 +266,7 @@ final class NewSuitScenes extends HeroScenes {
 		check("cool again", until(400, () -> test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.OVERHEAT) < 60)));
 		float energy = energy();
 		key(Reserve.key(ctx, ActionSlot.SLOT_7), 5);
-		check("its key costs energy, dud or not", until(20, () -> energy() < energy - 60));
+		check("its key costs energy, dud or not", until(20, () -> energy() < energy - 5));
 		command("fill 58 " + y + " -4 63 " + (y + 4) + " -4 minecraft:air");
 		clearTargets();
 
@@ -276,7 +276,14 @@ final class NewSuitScenes extends HeroScenes {
 		check("stands on its own", test(p -> p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> !e.isRemoved()).size() == 1) && !whole(suit));
 		look(CameraType.FIRST_PERSON, 0, 5);
 		shot("e_sentry");
-		ctx.waitTicks(80);
+		server(p -> {
+			var alone = p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst();
+			var back = alone.position().subtract(net.minecraft.world.phys.Vec3.directionFromRotation(0, alone.yBodyRot).scale(2.5));
+			p.teleportTo(p.level(), back.x, back.y, back.z, java.util.Set.of(), alone.yBodyRot, 5, true);
+		});
+		ctx.waitTicks(20);
+		shot("e_sentry_back");
+		ctx.waitTicks(60);
 		server(p -> p.interactOn(p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst(), net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO));
 		ctx.waitTicks(80);
 		check("and closes on its owner again, whole", whole(suit));

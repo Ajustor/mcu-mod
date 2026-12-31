@@ -32,7 +32,8 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.11.5 | Le pilote automatique, la conversation avec un modèle de langage ([plan](2026-12-31-jarvis-conversation-pilote.md)) (faite) |
 | 1.12.0 | Captain America, le Faucon et le Soldat de l'hiver ([plan](2026-12-30-missions-rivaux-faucon.md)) |
 | 1.12.1 | Rivaux et missions personnelles (même plan) |
-| 1.13 | War Machine ([notes](2026-12-28-war-machine-faucon.md)), Wanda, Hawkeye, les symbiotes (sur les nanites qui se déplacent, `MovingMatter`) |
+| 1.13.0 | War Machine ([notes](2026-12-28-war-machine-faucon.md)) |
+| 1.13 | Wanda, Hawkeye, les symbiotes (sur les nanites qui se déplacent, `MovingMatter`) |
 | 1.14 | La Dimension Miroir durable (bases, voyages, cachettes, vue à sens unique), de nouvelles planètes, Captain Marvel, les Gardiens de la Galaxie |
 | Ensuite | Autres événements |
 

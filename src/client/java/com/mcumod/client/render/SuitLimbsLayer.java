@@ -119,7 +119,7 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		if (limbs.out() <= 0f && limbs.wings() <= 0f && limbs.fins() <= 0f && limbs.gun() < 0f) return;
 		pose.pushPose();
 		getParentModel().body.translateAndRotate(pose);
-		if (limbs.gun() >= 0f) minigun(limbs, xRot, pose, collector, light);
+		if (limbs.gun() >= 0f) minigun(limbs.gun(), limbs.spin(), xRot, pose, collector, light);
 		if (limbs.fins() > 0f) for (int i = 0; i < 4; i++) fin(FIN[i / 2], i % 2 == 0 ? 1 : -1, limbs, pose, collector, light);
 		if (limbs.out() > 0f) for (int leg = 0; leg < 4; leg++) leg(limbs, leg, pose, collector, light);
 		if (limbs.wings() > 0f) for (int side = -1; side <= 1; side += 2) {
@@ -149,13 +149,13 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 	}
 
 	/** Barrels down along the back; to fire it swings up and over the shoulder, and then follows the eyes. */
-	private void minigun(SuitLimbs.Frame limbs, float pitch, PoseStack pose, SubmitNodeCollector collector, int light) {
-		float up = limbs.gun() * limbs.gun() * (3f - 2f * limbs.gun());
+	private void minigun(float out, float spin, float pitch, PoseStack pose, SubmitNodeCollector collector, int light) {
+		float up = out * out * (3f - 2f * out);
 		pose.pushPose();
 		pose.translate(Mth.lerp(up, -2.6f, -5.6f) / 16f, (Mth.lerp(up, 1.5f, -5.2f) - 2f * Mth.sin(up * Mth.PI)) / 16f, (Mth.lerp(up, 5f, 0.5f) + 2f * Mth.sin(up * Mth.PI)) / 16f);
 		pose.rotate(new Quaternionf().rotationX(Mth.DEG_TO_RAD * (Mth.lerp(up, 90f, 360f) + pitch * up)));
 		collector.submitModelPart(breech, pose, gun.solid, light, OverlayTexture.NO_OVERLAY, null);
-		pose.rotate(new Quaternionf().rotationZ(limbs.spin()));
+		pose.rotate(new Quaternionf().rotationZ(spin));
 		collector.submitModelPart(barrels, pose, gun.solid, light, OverlayTexture.NO_OVERLAY, null);
 		pose.popPose();
 	}
@@ -202,6 +202,15 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		if (latest == null || limbs == null) return;
 		if (limbs.blade() > 0f) latest.saber(arm, limbs.blade(), pose, collector, light);
 		if (limbs.gems() > 0f) latest.gems(arm, limbs, pose, collector, light);
+	}
+
+	/** The minigun of a War Machine that nobody is in, folded on its back. */
+	static void renderFolded(ModelPart body, PoseStack pose, SubmitNodeCollector collector, int light) {
+		if (latest == null) return;
+		pose.pushPose();
+		body.translateAndRotate(pose);
+		latest.minigun(0f, 0f, 0f, pose, collector, light);
+		pose.popPose();
 	}
 
 	/** The four legs through one's own eyes: what of them comes in front. @param pose that of the body, in front of the camera */

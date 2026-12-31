@@ -1,6 +1,6 @@
 # War Machine et le Faucon (1.10)
 
-Notes pour commencer, écrites le 28 décembre 2026, juste après la 1.9.0. **Rien n'est encore codé.** L'auteur a décidé l'étape et son ordre ([feuille de route](2026-12-26-feuille-de-route.md)) ; tout le détail ci-dessous est une **proposition**, à lui montrer avant de coder.
+Notes pour commencer, écrites le 28 décembre 2026, juste après la 1.9.0. **Le Faucon est codé (1.12.0), War Machine aussi (1.13.0)**, dans son allure carrée d’*Iron Man 2*. L'auteur a décidé l'étape et son ordre ([feuille de route](2026-12-26-feuille-de-route.md)) ; tout le détail ci-dessous est une **proposition**, à lui montrer avant de coder.
 
 ## Proposition
 

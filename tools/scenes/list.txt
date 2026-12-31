@@ -55,7 +55,7 @@ nano:parts                  360   62  finished  iron     -
 nano:rest                   300   27  finished  iron     -
 nanites:rules               600  218  finished  iron     -
 nanites:look                600  390  finished  iron     -
-warmachine                  400    8  finished  iron     -
+warmachine                  400    12  finished  iron     -
 mark45                      300    8  finished  iron     -
 mark85                      360   54  finished  iron     -
 mark85:stones               360   24  finished  iron     -

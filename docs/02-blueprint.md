@@ -147,6 +147,7 @@ Le brief prévoyait des dossiers `core/`, `phases/`, `client/`, `datagen/` : ce 
 | Mark 42 | | | | pilotage à distance | |
 | Mark 43 | munitions d'épaule (12 cibles) | scanner infrarouge | missile antibunker | | autonome |
 | Mark 45 | fléchettes guidées (8, tout autour) | leurres | rayon convergent (maintenu) | | autonome, réacteur hexagonal |
+| War Machine | mitrailleuse d’épaule (maintenue) | micro-missiles | l’Ex-Femme (antibunker) | | canons des avant-bras (R), la plus solide, la plus lente, autonome |
 | Mark 46 | micro-missiles | analyse de combat | lasers de main | | autonome |
 | Mark 47 | munitions d'épaule | scanner infrarouge | propulseurs de sauvetage | | autonome |
 | Mark 50 | arme en nanites | changer d'arme | réparation | propulseurs dorsaux | boîtier (B) |
@@ -533,6 +534,11 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 **Mark 45** (`Mark45Weapons`)
 - *Fléchettes guidées* (G) : huit, partagées entre les ennemis jusqu'à 26 blocs tout autour, trois au plus pour chacun, sans explosion. Seuls comptent les monstres, les joueurs, et la cible visée.
 - *Rayon convergent* (maintenu) : de plus en plus fort sur la même cible, triplé au bout de deux secondes.
+
+**War Machine** (`phases/warmachine/WarMachine`, scène `warmachine`)
+- *Canons des avant-bras* (R, maintenu) : un tir tous les trois tics, un bras après l'autre.
+- *Mitrailleuse d'épaule* (G, maintenu) : 34 blocs ; un tir sur quatre tics, puis sur deux, puis à chaque tic au bout de 30. Après 120 tics, ou à pleine chauffe, elle s'arrête et l'armure est en surchauffe. Dessinée par `SuitLimbsLayer` (`war_machine_gun`), repliée dans le dos au repos.
+- *L'Ex-Femme* (Z) : `HeavyMissile.Kind.EX_WIFE`, six blocs de mur au plus, le terrain reste entier ; un raté sur cinq (`DUD`).
 
 **Mark 46 et 47** (`Phase3SuitWeapons`)
 - *Analyse de combat* (Mark 46) : 10 s contre la cible visée, coups donnés ×1,35 et reçus ×0,65 (×1,15 et ×0,85 entre joueurs).

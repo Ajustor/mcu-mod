@@ -12,6 +12,8 @@ import com.mcumod.core.suit.SuitMotion;
 import com.mcumod.core.suit.SuitStance.Mode;
 import com.mcumod.core.suit.SuitStance;
 import com.mcumod.phases.phase2.entity.SuitSentry;
+import com.mcumod.phases.phase1.item.Phase1Suits;
+import com.mcumod.phases.warmachine.WarMachine;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.HumanoidModel;
@@ -26,6 +28,7 @@ import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
@@ -49,6 +52,12 @@ public class SuitSentryRenderer extends HumanoidMobRenderer<SuitSentry, Humanoid
 		jets = new SuitJets(context);
 		addLayer(new HumanoidArmorLayer<>(this,
 				ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), HumanoidModel<HumanoidRenderState>::new), context.getEquipmentRenderer()));
+		addLayer(new RenderLayer<>(this) {
+			@Override
+			public void submit(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidRenderState state, float yRot, float xRot) {
+				if (Phase1Suits.isOf(state.chestEquipment, WarMachine.SUIT)) SuitLimbsLayer.renderFolded(getParentModel().body, pose, collector, light);
+			}
+		});
 	}
 
 	public static void register() {
