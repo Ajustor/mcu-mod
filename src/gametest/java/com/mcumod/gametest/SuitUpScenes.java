@@ -36,6 +36,7 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -288,6 +289,16 @@ final class SuitUpScenes extends HeroScenes {
 		ctx.waitTicks(40);
 		seen("taken off by hand", 0);
 		bare();
+		send(3, new Vec3(3, 0.6, -4), SuitPart.values());
+		ctx.waitTicks(2);
+		watch();
+		goAtOnce(true);
+		until(120, () -> wears(SuitPart.values()));
+		ctx.waitTicks(40);
+		goAtOnce(false);
+		seen("out of the air, on and gone from there in one word of the server", 8);
+		shut("out of the air, on and gone from there in one word of the server");
+		bare();
 		watch();
 		carrier(Phase1Suits.MARK_V);
 		until(120, () -> wears(SuitPart.values()));
@@ -342,6 +353,33 @@ final class SuitUpScenes extends HeroScenes {
 		seen("a visor that changes its mind", 0);
 		shut("a visor that changes its mind");
 	}
+
+	/** As after a moment without a word from the server: that a piece is on, and that it is no longer in the air, are heard at the same tick. */
+	private void goAtOnce(boolean from) {
+		if (!hurries) ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			if (!atOnce) return;
+			for (FlyingSuitPiece piece : level.getEntities(Phase2Entities.FLYING_SUIT_PIECE, one -> one.getItem().isEmpty())) {
+				tells(piece.target());
+				piece.discard();
+			}
+		});
+		hurries = true;
+		atOnce = from;
+	}
+
+	/** What they have on, before anything else is said: they would do it themselves later in the same tick. */
+	private static void tells(Player player) {
+		try {
+			var tells = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("detectEquipmentUpdates");
+			tells.setAccessible(true);
+			tells.invoke(player);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static boolean hurries;
+	private static volatile boolean atOnce;
 
 	private void carrier(SuitDefinition suit) {
 		doll(p -> {
