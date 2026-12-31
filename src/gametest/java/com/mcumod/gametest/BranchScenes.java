@@ -1170,17 +1170,19 @@ class BranchScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 2);
 		husk(-10, 500);
 		rest();
+		afterTheReactor(); // it makes up for all of it before the missiles leave
 		float energy = of(ResourceType.ARC_ENERGY);
 		ctx.getInput().holdKey(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8));
-		ctx.waitTicks(15);
+		ctx.waitTicks(4);
+		float paid = energy - of(ResourceType.ARC_ENERGY);
+		ctx.waitTicks(11); // on purpose: long enough for a second lock, that must not come
 		check("one target is locked once", channels(Artillery.BARRAGE) && locks() == 1);
 		check("nothing leaves meanwhile", missiles() == 0 && zombies() == 500);
 		shot("81_locked");
-		afterTheReactor();
 		ctx.getInput().releaseKey(Reserve.last(com.mcumod.core.abilities.ActionSlot.SLOT_8));
 		ctx.waitTicks(3);
 		check("twelve missiles leave (" + missiles() + ")", missiles() == 12);
-		check("for " + (energy - of(ResourceType.ARC_ENERGY)) + " energy, " + of(ResourceType.OVERHEAT) + " heat, " + cooldown(Artillery.BARRAGE) + " ticks", energy > of(ResourceType.ARC_ENERGY) && of(ResourceType.OVERHEAT) > 10 && cooldown(Artillery.BARRAGE) > 180);
+		check("for " + paid + " energy, " + of(ResourceType.OVERHEAT) + " heat, " + cooldown(Artillery.BARRAGE) + " ticks", paid > 0 && of(ResourceType.OVERHEAT) > 10 && cooldown(Artillery.BARRAGE) > 180);
 		ctx.waitTicks(50);
 		check("all of them for that one (" + (500 - zombies()) + ")", 500 - zombies() > 60 && locks() == 0);
 
