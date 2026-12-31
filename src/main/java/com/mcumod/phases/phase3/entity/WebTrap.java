@@ -125,44 +125,27 @@ public class WebTrap extends Entity {
 			return;
 		}
 		ServerPlayer player = (ServerPlayer) level.getEntity(owner);
-		for (LivingEntity e : Combat.around(player, near())) {
-			touches(level, player, e, new Vec3(e.xo, e.yo, e.zo));
-			if (isRemoved()) return;
-		}
-	}
-
-	/** A step of a player, wherever the tick takes them afterwards. */
-	public static void crossed(ServerPlayer walker, Vec3 way) {
-		ServerLevel level = walker.level();
-		for (WebTrap trap : level.getEntities(Phase3Entities.WEB_TRAP, walker.getBoundingBox().inflate(WIDEST, HEIGHT, WIDEST), trap -> !trap.isRemoved())) {
-			if (level.getEntity(trap.owner) instanceof ServerPlayer by && by.isAlive() && trap.near().intersects(walker.getBoundingBox()) && Combat.canHit(by, walker)) trap.touches(level, by, walker, walker.position().subtract(way));
-		}
-	}
-
-	private AABB near() {
-		return AABB.ofSize(position().add(0, HEIGHT / 2, 0), width() + 4, HEIGHT, width() + 4);
-	}
-
-	/** @param from where they were before */
-	private void touches(ServerLevel level, ServerPlayer player, LivingEntity e, Vec3 from) {
 		Vec3 along = along(), across = new Vec3(-along.z, 0, along.x);
-		double side = e.position().subtract(position()).dot(across), before = from.subtract(position()).dot(across);
-		boolean through = side > 0 != before > 0 && Math.abs(side - before) < 4;
-		if (Math.abs(side) > 0.25 + e.getBbWidth() / 2 && !through) return;
-		if (Math.abs(e.position().subtract(position()).dot(along)) > width() / 2 + e.getBbWidth() / 2 || caught.getOrDefault(e, 0L) > level.getGameTime()) return;
-		if (Combat.isMassive(e)) {
-			tear(level);
-			return;
+		AABB near = AABB.ofSize(position().add(0, HEIGHT / 2, 0), width() + 4, HEIGHT, width() + 4);
+		for (LivingEntity e : Combat.around(player, near)) {
+			double side = e.position().subtract(position()).dot(across), before = new Vec3(e.xo, e.yo, e.zo).subtract(position()).dot(across);
+			boolean through = side > 0 != before > 0 && Math.abs(side - before) < 4;
+			if (Math.abs(side) > 0.25 + e.getBbWidth() / 2 && !through) continue;
+			if (Math.abs(e.position().subtract(position()).dot(along)) > width() / 2 + e.getBbWidth() / 2 || caught.getOrDefault(e, 0L) > level.getGameTime()) continue;
+			if (Combat.isMassive(e)) {
+				tear(level);
+				return;
+			}
+			// Going fast it would be on the other side already.
+			if (through) e.teleportTo(e.getX() - across.x * side, e.getY(), e.getZ() - across.z * side);
+			int ticks = SpiderGadgets.hold(e instanceof Player, HOLDS);
+			SpiderAbilities.bind(player, e, ticks);
+			e.syncVelocity = true;
+			caught.put(e, level.getGameTime() + ticks + FREED);
+			level.broadcastEntityEvent(this, SHAKES);
+			level.sendParticles(ParticleTypes.ITEM_COBWEB, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 30, 0.4, 0.5, 0.4, 0.05);
+			level.playSound(null, e.blockPosition(), SoundEvents.COBWEB_PLACE, SoundSource.PLAYERS, 1, 0.7f);
 		}
-		// Going fast it would be on the other side already.
-		if (through) e.teleportTo(e.getX() - across.x * side, e.getY(), e.getZ() - across.z * side);
-		int ticks = SpiderGadgets.hold(e instanceof Player, HOLDS);
-		SpiderAbilities.bind(player, e, ticks);
-		e.syncVelocity = true;
-		caught.put(e, level.getGameTime() + ticks + FREED);
-		level.broadcastEntityEvent(this, SHAKES);
-		level.sendParticles(ParticleTypes.ITEM_COBWEB, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 30, 0.4, 0.5, 0.4, 0.05);
-		level.playSound(null, e.blockPosition(), SoundEvents.COBWEB_PLACE, SoundSource.PLAYERS, 1, 0.7f);
 	}
 
 	/** Both walls are still there. */

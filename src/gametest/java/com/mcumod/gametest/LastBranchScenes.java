@@ -1002,30 +1002,6 @@ class LastBranchScenes extends BranchScenes {
 		float own = of(ServerPlayer::getHealth);
 		check("and lands unhurt", until(100, () -> test(ServerPlayer::onGround)) && ownHealth() >= own);
 
-		// The server has fallen behind: there and back in the same tick.
-		clear();
-		husk(-6, 500);
-		server(p -> {
-			ServerPlayer other = Doll.join(p.level().getServer());
-			other.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
-			HeroPowers.grantPath(other, "spider");
-			HeroPowers.addXp(other, "spider", 1_000_000);
-			other.setAttached(McuAttachments.HERO_PROGRESS, HeroPowers.progress(other).buy(com.mcumod.core.progression.SkillTree.get(SpiderTactics.ACROBAT)));
-			maxOut(other, "spider");
-			dress(other, Phase3Suits.SPIDER_MAN);
-			fill(other);
-			other.teleportTo(60.5, y + 1, 0.5);
-		});
-		ctx.waitTicks(5);
-		String said = of(p -> {
-			ServerPlayer other = p.level().getServer().getPlayerList().getPlayerByName(Doll.NAME);
-			var cast = com.mcumod.core.McuCore.PIPELINE.cast(SpiderTactics.KICK, new com.mcumod.core.abilities.AbilityContext(new com.mcumod.core.abilities.ServerPlayerCaster(other), com.mcumod.core.abilities.ActionSlot.UTILITY, com.mcumod.core.abilities.AbilitySource.INNATE, 1));
-			Doll.walk(other, java.util.stream.DoubleStream.of(-1, -2.5, -4, -5.3, -4.5, -3.5, -2.5, -1.5, -0.5).mapToObj(z -> new Vec3(60.5, y + 1, z)).toList());
-			return cast + ", then at " + other.position() + ", " + (500 - husks(p).getFirst().getHealth()) + " lost";
-		});
-		check("a kick counts wherever he is by the end of the tick (" + said + ")", until(5, () -> zombies() < 490));
-		server(p -> Doll.with(p.level().getServer(), other -> other.connection.disconnect(net.minecraft.network.chat.Component.literal("out"))));
-
 		// Nobody ahead but a friend: straight on, and it ends with the flight.
 		clear();
 		friend(60.5, -23.5);
@@ -1133,16 +1109,6 @@ class LastBranchScenes extends BranchScenes {
 		check("who comes at him is held", until(300, () -> webbed() == 1));
 		shot("82_caught");
 		check("in the web (" + of(p -> husks(p).getFirst().getZ()) + " for " + z + ")", Math.abs(of(p -> husks(p).getFirst().getZ()) - z) < 1);
-		// The server has fallen behind, and another player has gone far past it by the end of the tick.
-		server(p -> Doll.join(p.level().getServer()).teleportTo(60.5, y, z - 6));
-		ctx.waitTicks(5);
-		String far = of(p -> {
-			ServerPlayer other = p.level().getServer().getPlayerList().getPlayerByName(Doll.NAME);
-			Doll.walk(other, java.util.stream.IntStream.rangeClosed(1, 24).mapToObj(i -> new Vec3(60.5, y, z - 6 + i * 0.5)).toList());
-			return other.hasAttached(McuAttachments.WEBBED) + " " + (other.getZ() - z);
-		});
-		check("so is another player, however late the server hears of it (" + far + ")", far.startsWith("true") && Math.abs(Double.parseDouble(far.split(" ")[1])) < 1);
-		server(p -> Doll.with(p.level().getServer(), other -> other.connection.disconnect(net.minecraft.network.chat.Component.literal("out"))));
 		server(p -> husks(p).forEach(e -> e.damageCooldownTime = 0));
 		float more = hit();
 		check("and takes more (" + more + ")", Math.abs(more - 12) < 0.1);

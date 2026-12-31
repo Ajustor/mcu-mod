@@ -374,7 +374,16 @@ class HydraFights extends HeroScenes {
 		check("the pager is in the hand", holds(StoryItems.FURY_PAGER));
 		use();
 		check("Fury comes when paged", within(20, p -> all(p.level(), StoryEntities.NICK_FURY).stream().anyMatch(f -> f.distanceTo(p) < 12)));
-		toFury();
+		Vec3 fury = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			NickFury one = all(s.overworld(), StoryEntities.NICK_FURY).stream().filter(f -> f.distanceTo(p) < 12).findFirst().orElse(null);
+			if (one == null) return null;
+			Vec3 near = one.position().add(p.position().subtract(one.position()).normalize().scale(2));
+			p.teleportTo(near.x, high, near.z);
+			return one.getEyePosition();
+		});
+		ctx.waitTicks(3);
+		if (fury != null) face(fury);
 		shot("s11_paged");
 		use();
 		check("the report ends the mission", done("signal"));
@@ -500,36 +509,6 @@ class HydraFights extends HeroScenes {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().totalExperience);
 	}
 
-	/** Who or what one would act upon. */
-	private String faced() {
-		return ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit ? hit.getEntity() instanceof NickFury ? "Fury" : hit.getEntity().toString() : mc.hitResult == null ? "nothing" : mc.hitResult.getType().toString());
-	}
-
-	/** Two steps in front of him, and looking at him. He turns up anywhere around, and there may be the fence or a wall in between: from the nearest side one sees him from. */
-	private void toFury() {
-		Vec3 fury = sp.getServer().computeOnServer(s -> {
-			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
-			NickFury one = all(s.overworld(), StoryEntities.NICK_FURY).stream().filter(f -> f.distanceTo(p) < 12).findFirst().orElse(null);
-			if (one == null) return null;
-			Vec3 way = p.position().subtract(one.position()).multiply(1, 0, 1).normalize().scale(2);
-			for (int i = 0; i < 16; i++) {
-				Vec3 near = one.position().add(way.yRot((i % 2 == 0 ? -1 : 1) * ((i + 1) / 2) * (float) Math.PI / 8));
-				BlockPos floor = BlockPos.containing(near).below();
-				if (!p.level().getBlockState(floor).isFaceSturdy(p.level(), floor, net.minecraft.core.Direction.UP) || !p.level().noCollision(p, p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(near))) continue;
-				var between = p.level().clip(new net.minecraft.world.level.ClipContext(near.add(0, p.getEyeHeight(), 0), one.getEyePosition(), net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
-				if (between.getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
-				p.teleportTo(near.x, near.y, near.z);
-				break;
-			}
-			return one.getEyePosition();
-		});
-		ctx.waitTicks(3);
-		if (fury != null) face(fury);
-		// Whoever has just been struck down lies there for a second, and would take the word meant for him.
-		String before = faced();
-		if (!soon(60, () -> faced().equals("Fury")) || !before.equals("Fury")) McuMod.LOGGER.info("[check] note: in front of Fury: {}, then {}", before, faced());
-	}
-
 	/** Pages Nick Fury from the lawn in front of that base, and has a word with him. */
 	void handIn(int x, String shot) {
 		command("kill @e[type=item]");
@@ -541,7 +520,16 @@ class HydraFights extends HeroScenes {
 		ctx.waitTicks(4);
 		use();
 		check("Fury comes to " + x, within(20, p -> all(p.level(), StoryEntities.NICK_FURY).stream().anyMatch(f -> f.distanceTo(p) < 12)));
-		toFury();
+		Vec3 fury = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			NickFury one = all(s.overworld(), StoryEntities.NICK_FURY).stream().filter(f -> f.distanceTo(p) < 12).findFirst().orElse(null);
+			if (one == null) return null;
+			Vec3 near = one.position().add(p.position().subtract(one.position()).normalize().scale(2));
+			p.teleportTo(near.x, high, near.z);
+			return one.getEyePosition();
+		});
+		ctx.waitTicks(3);
+		if (fury != null) face(fury);
 		use();
 		ctx.waitTicks(60);
 		shot(shot);

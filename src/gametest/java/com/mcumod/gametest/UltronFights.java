@@ -586,35 +586,17 @@ final class UltronFights extends HydraFights {
 
 	/** Until he does that; everything else he starts is let through. */
 	private boolean attack(int action, String shot, int after) {
-		if (!begins(action)) return false;
-		look(UltronEntities.ULTRON);
-		ctx.waitTicks(after);
-		shot(shot);
-		return true;
-	}
-
-	/** Waits until he begins that one: blow after blow, whoever stands still ends up out of his arena, and he goes. */
-	private boolean begins(int action) {
-		Draws draws = new Draws(40, Trooper.NONE, Trooper.NONE, Trooper.AWAKEN, Ultron.BOUND, Ultron.HUSK);
-		for (int i = 0; ; i++) {
-			if (test(p -> ultron(p.level()) != null && ultron(p.level()).action() == action && ultron(p.level()).actionTime() <= 10)) return true;
-			if (!draws.goOn(action(UltronEntities.ULTRON))) return false;
-			if (i % 20 == 0) server(p -> {
-				drones(p.level()).forEach(Entity::discard);
-				onSquare(p);
-			});
+		for (int i = 0; i < 1600; i++) {
+			if (action(UltronEntities.ULTRON) == action) {
+				look(UltronEntities.ULTRON);
+				ctx.waitTicks(after);
+				shot(shot);
+				return true;
+			}
+			if (i % 20 == 0) server(p -> drones(p.level()).forEach(Entity::discard));
 			ctx.waitTick();
 		}
-	}
-
-	/** Back near where he belongs, if they were pushed away: from outside his arena nothing hurts him either. */
-	private static void onSquare(ServerPlayer p) {
-		Ultron he = ultron(p.level());
-		if (he == null || !he.hasHome()) return;
-		Vec3 home = Vec3.atBottomCenterOf(he.getHomePosition());
-		if (home.subtract(p.position()).horizontalDistance() < 18) return;
-		Vec3 at = com.mcumod.phases.story.world.Garrison.spot(p.level(), home, 5, 10, 60);
-		if (at != null) p.teleportTo(at.x, at.y, at.z);
+		return false;
 	}
 
 	/** Everything up to his coming down on the square. */
@@ -770,16 +752,11 @@ final class UltronFights extends HydraFights {
 				drones(p.level()).forEach(Entity::discard);
 				p.setHealth(p.getMaxHealth());
 			});
-			if (!begins(Ultron.SWEEP)) break;
+			if (!does(UltronEntities.ULTRON, Ultron.SWEEP, 900)) break;
 			server(p -> {
 				Ultron he = ultron(p.level());
-				// Under the open sky: nobody jumps over anything with a roof on their head.
-				for (int i = 0; i < 40; i++) {
-					Vec3 at = com.mcumod.phases.story.world.Garrison.spot(p.level(), he.position(), 5, 7, 60);
-					if (at == null || !p.level().noCollision(net.minecraft.world.phys.AABB.ofSize(at.add(0, 2, 0), 0.8, 4, 0.8))) continue;
-					p.teleportTo(at.x, at.y, at.z);
-					break;
-				}
+				Vec3 at = com.mcumod.phases.story.world.Garrison.spot(p.level(), he.position(), 5, 7, 60);
+				if (at != null) p.teleportTo(at.x, at.y, at.z);
 				drones(p.level()).forEach(Entity::discard);
 				p.setHealth(p.getMaxHealth());
 				p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE); // only now: his other attacks would kill whoever waits for this one
@@ -790,17 +767,10 @@ final class UltronFights extends HydraFights {
 			float had = ownHealth();
 			ctx.getInput().holdKeyFor(options -> options.keyJump, 2);
 			boolean hurt = false;
-			StringBuilder way = new StringBuilder();
 			for (int i = 0; i < 16; i++) {
 				ctx.waitTick();
 				hurt |= ownHealth() < had - 0.1f;
-				way.append((String) sp.getServer().computeOnServer(s -> {
-					ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
-					Ultron he = ultron(p.level());
-					return " %d:%.2f/%.0f%s".formatted(he == null ? -1 : he.actionTime(), p.getY() - high, p.getHealth(), p.getLastDamageSource() == null ? "" : p.getLastDamageSource().getMsgId() + " of " + p.getLastDamageSource().getDirectEntity());
-				}));
 			}
-			if (hurt) McuMod.LOGGER.info("[sweep]{}", way);
 			McuMod.LOGGER.info("[sweep] try {}: {}", tries, hurt ? "burnt" : "over it");
 			over = !hurt;
 		}
@@ -811,7 +781,6 @@ final class UltronFights extends HydraFights {
 	private void drain(double to) {
 		for (int i = 0; i < 100 && test(p -> ultron(p.level()) != null && !ultron(p.level()).isEmpty() && ultron(p.level()).getHealth() > ultron(p.level()).getMaxHealth() * to); i++) {
 			server(p -> {
-				onSquare(p);
 				Ultron he = ultron(p.level());
 				he.damageCooldownTime = 0;
 				he.hurtServer(p.level(), p.damageSources().playerAttack(p), 60);
@@ -840,10 +809,7 @@ final class UltronFights extends HydraFights {
 		within(300, p -> ultron(p.level()).action() != Trooper.AWAKEN);
 		drain(0.5);
 		check("and flees again", does(UltronEntities.ULTRON, Ultron.HUSK, 120));
-		check("left alone, he comes back stronger", within(UltronRules.AWAY + 60, p -> {
-			onSquare(p);
-			return ultron(p.level()).isVibranium() && ultron(p.level()).getHealth() > ultron(p.level()).getMaxHealth() * 0.55;
-		}));
+		check("left alone, he comes back stronger", within(UltronRules.AWAY + 60, p -> ultron(p.level()).isVibranium() && ultron(p.level()).getHealth() > ultron(p.level()).getMaxHealth() * 0.55));
 		within(300, p -> ultron(p.level()).action() != Trooper.AWAKEN);
 		Ultron he = sp.getServer().computeOnServer(s -> ultron(s.overworld()));
 		drain(0);
