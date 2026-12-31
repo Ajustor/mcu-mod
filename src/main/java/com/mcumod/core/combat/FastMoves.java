@@ -2,6 +2,8 @@ package com.mcumod.core.combat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -25,6 +27,12 @@ public final class FastMoves {
 	private static final int COUNTED = 5;
 	private static final List<Pace> PACES = new ArrayList<>();
 
+	private record Thrown(double pace, int since) {
+	}
+
+	/** Those the server itself has sent flying, and how fast. */
+	private static final Map<ServerPlayer, Thrown> THROWN = new WeakHashMap<>();
+
 	private FastMoves() {
 	}
 
@@ -32,12 +40,18 @@ public final class FastMoves {
 		PACES.add(pace);
 	}
 
+	/** By a leap, a dash or a blow: their game has just been told the speed they have now. The air takes it back within a second. */
+	public static void thrown(ServerPlayer player) {
+		THROWN.put(player, new Thrown(player.getDeltaMovement().length(), player.tickCount));
+	}
+
 	/**
 	 * @param heard how many moves of theirs this tick, this one included
 	 * @param usual what the game would allow, for each move it counts: square blocks
 	 */
 	public static float limit(ServerPlayer player, int heard, float usual) {
-		double pace = 0;
+		Thrown thrown = THROWN.get(player);
+		double pace = thrown == null || player.tickCount < thrown.since || player.tickCount > thrown.since + LATEST ? 0 : thrown.pace;
 		for (Pace one : PACES) pace = Math.max(pace, one.of(player));
 		return limit(pace, heard, usual);
 	}

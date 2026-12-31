@@ -4,6 +4,7 @@ import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.combat.FallGuard;
+import com.mcumod.core.combat.FastMoves;
 import com.mcumod.phases.dormammu.entity.Footing;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import java.util.HashMap;
@@ -25,6 +26,8 @@ public final class ThunderDive {
 	/** Looking down at least this much, in degrees. */
 	private static final float STEEP = 35f;
 	private static final int LONGEST = 200;
+	/** Blocks a tick: nobody falls faster than that. */
+	private static final double FASTEST = 3.92;
 	/** How far over the ground it strikes from: a dive goes that far in one tick, so whoever stands right under it is never at the very centre. */
 	static final double OVER = 2.7;
 	/** What a player feels of it at most. */
@@ -39,6 +42,7 @@ public final class ThunderDive {
 	}
 
 	public static void register() {
+		FastMoves.register(player -> DIVES.containsKey(player.getUUID()) ? FASTEST : 0);
 		ServerTickEvents.END_SERVER_TICK.register(ThunderDive::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> DIVES.clear());
 	}
