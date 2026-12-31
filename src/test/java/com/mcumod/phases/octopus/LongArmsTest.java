@@ -107,6 +107,44 @@ class LongArmsTest {
 		}
 	}
 
+	/** The server hears nothing of whoever walks up there for a while, then of all their steps at once. */
+	@Test
+	void aLineThatHoldsItsBreathDoesNotMakeThemLetGo() {
+		for (int height : HEIGHTS) for (int silent : new int[]{10, 19, 30}) {
+			OctopusPictures.Play play = up(height);
+			for (int t = 0; t < 120; t++) {
+				play.body.y = Math.min(height, play.body.y + 0.3);
+				play.tick();
+			}
+			for (int t = 0; t < 30; t++) {
+				play.walk(0.217);
+				play.tick();
+			}
+			for (int t = 0; t < silent; t++) play.tick();
+			play.walk(0.217 * silent);
+			for (int t = 0; t < 60; t++) {
+				play.tick();
+				for (int arm = 0; arm < ArmChain.ARMS; arm++) assertTrue(play.planner.spot(arm) != null, height + " high, silent for " + silent + ", " + t + " ticks after: arm " + arm + " holds nothing");
+				play.walk(0.217);
+			}
+		}
+	}
+
+	@Test
+	void elsewhereTheyHoldNothingOfWhereTheyWere() {
+		OctopusPictures.Play play = up(8);
+		for (int t = 0; t < 120; t++) {
+			play.body.y = Math.min(8, play.body.y + 0.3);
+			play.tick();
+		}
+		play.body.x += 60;
+		for (int t = 0; t < 60; t++) {
+			play.tick();
+			for (int arm = 0; arm < ArmChain.ARMS; arm++) assertTrue(play.planner.spot(arm) == null || play.planner.spot(arm).x() > 40, "arm " + arm + " still holds what is 60 blocks away");
+		}
+		for (int arm = 0; arm < ArmChain.ARMS; arm++) assertTrue(play.planner.spot(arm) != null, "and there they stand again");
+	}
+
 	/** Back to what they are at rest, at their own pace. */
 	@Test
 	void letGoTheySlideBackIn() {
