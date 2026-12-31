@@ -119,6 +119,8 @@ public final class OwnWeapons {
 	/** What the steps do to the view, and that with the hands lagging a little behind it. */
 	private static final Matrix4f bob = new Matrix4f(), sway = new Matrix4f();
 	private static double shaken = NEVER;
+	/** Those this game has played. The clock of the world leaps whenever the server sets it right, and what was drawn just before would count as long gone. */
+	private static long ticks;
 	/** The places given last: a beam or a light that starts at one of them stays on it. */
 	private static final Vec3[] given = new Vec3[Mount.values().length];
 	/** How far from each shot in flight the weapon it left was. */
@@ -131,11 +133,13 @@ public final class OwnWeapons {
 		OldWorld.forget(OwnWeapons::forget);
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			LocalPlayer me = Minecraft.getInstance().player;
-			if (me != null && me.level() == level) tick(me, level.getGameTime());
+			if (me == null || me.level() != level) return;
+			ticks++;
+			tick(me, level.getGameTime());
 		});
 	}
 
-	/** All of these are hours of its clock: an arm would come up by itself at the same one in the next world. */
+	/** Those of the shots are hours of its clock: an arm would come up by itself at the same one in the next world. */
 	private static void forget() {
 		Arrays.fill(used, NEVER);
 		Arrays.fill(shot, NEVER);
@@ -273,7 +277,7 @@ public final class OwnWeapons {
 
 	private static double time(float partial) {
 		LocalPlayer me = Minecraft.getInstance().player;
-		return me == null ? NEVER : me.level().getGameTime() + (double) partial;
+		return me == null ? NEVER : ticks + (double) partial;
 	}
 
 	private static boolean isFresh(double when) {

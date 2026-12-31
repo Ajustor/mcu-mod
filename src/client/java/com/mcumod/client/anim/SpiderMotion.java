@@ -64,6 +64,14 @@ public final class SpiderMotion {
 		});
 	}
 
+	/**
+	 * The key is up: the line is no more, without waiting for the server to say so. On a slow line he would swing on meanwhile,
+	 * past whoever he means to kick.
+	 */
+	public static void letGo(LocalPlayer player) {
+		player.removeAttached(McuAttachments.WEB_LINE);
+	}
+
 	private static Vec3 wish(LocalPlayer player) {
 		var keys = player.input.keyPresses;
 		double ahead = (keys.forward() ? 1 : 0) - (keys.backward() ? 1 : 0), left = (keys.left() ? 1 : 0) - (keys.right() ? 1 : 0);

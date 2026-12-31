@@ -67,7 +67,6 @@ final class LeavingScenes extends HeroScenes {
 			scenes.leaves("cut off on their way to another world", false, true);
 			scenes.thrownOut();
 			scenes.join();
-			sp.getServer().runOnServer(s -> Doll.slow(player(s, GUNNER)));
 			failures = scenes.failures;
 			save = sp.getWorldSave();
 		}
