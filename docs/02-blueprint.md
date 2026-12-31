@@ -334,7 +334,7 @@ Emplacement vide = capacité de l'équipement porté. L'écran **K** ne montre q
 | Œil d'Agamotto | sanctuaire (une chance sur deux) | arrêt du temps (Z, œil en main) : rien ne bouge dans la zone, sauf les joueurs |
 | Cape de lévitation | sanctuaire (une chance sur deux) | vol au mana (double espace) |
 | Agent (`agent`) | insigne du S.H.I.E.L.D. (fabriqué) | morsure R, grappin V, furtivité en réserve (B si rien d'autre) |
-| Orbe / Pierre du Pouvoir | introuvable pour le moment : elle attend Morag, une autre planète | onde de pouvoir G |
+| Orbe / Pierre du Pouvoir | dans le temple de Morag, sur son socle (`orb_stand`) | onde de pouvoir G |
 | Éther / Pierre de Réalité | introuvable pour le moment : elle attend le monde des Elfes noirs | distorsion G |
 | Mark 42 | fabriquée | `suit_call` (B) : les pièces volent jusqu'au joueur depuis l'inventaire, une station de charge ou l'armure partie seule (pilotage en réserve, sur V) |
 | Mark VII | fabriquée, avec ses bracelets | bracelets ou `suit_call` (B) : elle va dans son pod et en revient ; accroupi + B, ou sans bracelets, on en sort et elle reste là comme une autre. Les bracelets vides, à la main, la reprennent |
@@ -626,6 +626,15 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Voir le plan sans le jeu** : `TITAN_PREVIEW=<dossier>`, le test `TitanPlanTest` y dessine une carte et des vues.
 - Ciel, butin et données du monde : `tools/gen_titan.py`.
 
+**Morag** (`phases/phase3/morag`, dimension `mcu:morag`, scènes `morag:land`, `morag:temple`, `morag:tide`)
+- **Plan** : `MoragLand` (la mer, les falaises, l'île d'atterrissage en (0, 96), les ruines) et `DrownedTemple` (le temple, dessiné une fois), purs et testés. `MoragGenerator` en fait des blocs, à marée haute. `Column.wet` dit où est la mer.
+- **Marée** : `Tide` (pur, testé) déduit la hauteur de l'eau du seul temps de jeu : 10 min haute (y 64), 5 min basse (y 52), une couche toutes les 7 s entre les deux. Seul le bassin fermé devant et dans le temple bouge ; ses places viennent d'un remplissage du plan à partir de la chaussée, qui échoue s'il atteint la mer. `TideKeeper` les change quelques-unes par tick, sans mise à jour des voisins : rien ne coule. Un chunk chargé est remis d'un coup à la bonne hauteur ; rien n'est sauvegardé. Seule l'eau change, jamais ce qu'un joueur a posé.
+- **Personne n'est piégé** : les tests marchent dans le plan. De chaque endroit du bassin on atteint le sec avant l'eau, et de la salle de l'Orbe on revient au vaisseau sans passer sous la mer haute.
+- **L'Orbe** (`OrbStandBlock`) : prise à la main, elle passe par `UniqueStones` ; perdue pour de bon, elle revient sur le socle quand personne n'est à moins de 48 blocs. `OrbTaken.EVENT` est appelé côté serveur quand quelqu'un la prend : la suite (Korath) s'y branche.
+- **Pluie** : `RainMixin`, dans ce monde seulement ; la météo du jeu est commune à tous.
+- **Voir le plan sans le jeu** : `MORAG_PREVIEW=<dossier>`, le test `MoragLandTest`.
+- Ciel, butin, socle et données du monde : `tools/gen_morag_world.py` ; runes, champ de lumière et orlonis : `tools/gen_morag.py`.
+
 **Benatar** (`phases/phase3/space`, scène `ship`)
 - **Vol** : `ShipFlight` (règles pures, testées) ; c'est le jeu du pilote qui déplace le vaisseau, comme une barque. Sans pilote, le serveur le pose doucement.
 - **Places** : le premier joueur pilote, puis trois passagers ; les animaux apprivoisés debout à 6 blocs montent avec leur maître et laissent leur place aux joueurs. Trop grand (Hulk, géant, Hulkbuster) : refusé. Assis, aucun pouvoir ne se déclenche.
@@ -646,8 +655,8 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - Échanges en données (`villager_trade`, `trade_set`), écrits avec les textures et les blocs par `tools/gen_villagers.py`. Le livre des arts mystiques ouvre la voie `mystic` dès le premier niveau ; l'anneau s'achète au troisième.
 - `SanctumFeature` y installe un maître et son pupitre.
 
-**Planètes et saut** (scène `planets`, `MCU_PART=vormir|nidavellir|titan`)
-- **Plan** : `Planet` (pur) dit où est chacune. Même rayon pour toutes, donc mêmes règles d'`Orbit`. Vormir et Titan se rejoignent à travers l'air, comme la Terre ; Nidavellir n'a pas d'air, on passe de l'espace à son monde sans changer de place.
+**Planètes et saut** (scène `planets`, `MCU_PART=vormir|nidavellir|titan|morag`)
+- **Plan** : `Planet` (pur) dit où est chacune. Même rayon pour toutes, donc mêmes règles d'`Orbit`. Vormir, Titan et Morag se rejoignent à travers l'air, comme la Terre ; Nidavellir n'a pas d'air, on passe de l'espace à son monde sans changer de place.
 - **Saut** : pilote, touche de sprint maintenue vers une planète à plus de 1100 blocs ; on ressort à 560 blocs d'elle, dans le même monde.
 - **Astéroïdes** : `AsteroidPlan` (pur, testé), un champ au milieu des quatre mondes ; `SpaceGenerator` en fait des blocs, `AsteroidSky` dessine dans le ciel ceux qui sont trop loin. Autour de Nidavellir, ce sont les rochers de son propre monde, aux mêmes places. Un sur six a un filon de vibranium. Le vaisseau freine seul devant un rocher.
 
@@ -658,7 +667,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Poids** : presque nul près d'un rocher, nul ailleurs ; saut et accroupi montent et descendent. Le contrôle du vol du serveur est levé là-bas (`ShipSpeedMixin`), et ce qu'on mine reste sur place.
 - **Mark 39** : aucune photo de près ne permet de la copier ; coque blanche, joints noirs et argent attestés, le reste inventé.
 
-**Structures** (`RuinStructure`, type `mcu:ruin`) : les ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages, qui se construiraient par-dessus. Le temple de Morag et le monolithe noir (`found=False`) ne sont dans aucun `structure_set` : ils sont d'autres mondes et y reviendront ; leur code, leurs plans et leurs tables restent, pour les mondes qui en ont déjà et pour `/place`. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, et `wrecks` pour les épaves (à part : `ruins` laisse des centaines de fichiers de région à écrire, et sur un disque dur chaque nouvel endroit les attend ; la fermeture du monde peut y dépasser cinq minutes, sans que les vérifications soient en cause) ; `MCU_PART=<graine>` pour rejouer un monde.
+**Structures** (`RuinStructure`, type `mcu:ruin`) : les ruines sont des structures du jeu, dessinées par leurs features. Biomes et espacement dans `tools/gen_worldgen.py`. Elles restent à six chunks des villages, qui se construiraient par-dessus. Le temple de Morag et le monolithe noir (`found=False`) ne sont dans aucun `structure_set` : ils sont d'autres mondes (celui de Morag, plus grand, est sur sa planète) ; leur code, leurs plans et leurs tables restent, pour les mondes qui en ont déjà et pour `/place`. La scène `ruins` en visite une dizaine de chaque. Une grotte peut s'ouvrir et se remplir d'eau après le choix de l'endroit : la ruine va alors sur le sol sec le plus proche (8 blocs au plus), sinon l'eau est comblée sous elle. Vérifier : scène `ruins`, et `wrecks` pour les épaves (à part : `ruins` laisse des centaines de fichiers de région à écrire, et sur un disque dur chaque nouvel endroit les attend ; la fermeture du monde peut y dépasser cinq minutes, sans que les vérifications soient en cause) ; `MCU_PART=<graine>` pour rejouer un monde.
 
 **Météorite et monolithe** (`MeteoritePlan`, `MonolithPlan`, type `mcu:laid`) : trois variantes chacun, tirées de la graine de l'endroit. Le minerai de la météorite reste de 4 à 6 blocs (5,3 en moyenne avant), le coffre du monolithe garde sa table. La lumière des veines (`VeinBlock`) est une texture animée (`tools/gen_veins.py`) ; poussières et sons viennent de `animateTick`, donc rien ne se calcule quand personne n'est là. Les bêtes de la météorite (`MeteoriteLife`) naissent avec le terrain, une seule fois, et gardent leur coin (`setHomeTo`). Les pierres qui montent et descendent autour du monolithe ne sont pas des blocs : la lueur qui les tient (`AetherLightBlockEntity`) en garde la liste, le client les dessine selon l'heure du monde, et elles tombent si on éteint cette lueur. Vérifier : `MeteoritePlanTest`, `MonolithPlanTest`, scènes `rocks:rules` et `duo:rocks` ; images : `rocks`, films : `rocks:films`.
 

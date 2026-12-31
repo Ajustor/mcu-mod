@@ -93,7 +93,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 ### Voyage spatial, Titan, Thanos
 Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-12-25-voyage-spatial.md).
 - Étape 1, le Benatar et son épave : faite. Scène `ship`, et `tools/duo/run.sh 0.075 ship`.
-- Étape 2, l'espace : le passage sans coupure entre la Terre et l'espace est fait. Scènes `space` et `voyage`, et `tools/duo/run.sh 0.075 space`. Planètes, saut, astéroïdes, oxygène, combinaison, masque et Mark 39 : faits aussi. Scènes `planets` (`MCU_PART=vormir|nidavellir|titan`) et `vacuum`, et `tools/duo/run.sh 0.075 void` (deux joueurs, dont un en combinaison, puis le saut ensemble : à rejouer dès qu’on touche au saut, il ne casse qu’à deux).
+- Étape 2, l'espace : le passage sans coupure entre la Terre et l'espace est fait. Scènes `space` et `voyage`, et `tools/duo/run.sh 0.075 space`. Planètes, saut, astéroïdes, oxygène, combinaison, masque et Mark 39 : faits aussi. Scènes `planets` (`MCU_PART=vormir|nidavellir|titan|morag`) et `vacuum`, et `tools/duo/run.sh 0.075 void` (deux joueurs, dont un en combinaison, puis le saut ensemble : à rejouer dès qu’on touche au saut, il ne casse qu’à deux).
 - Étape 3, Titan : faite. Scènes `titan` (`MCU_PART=views` : les vues à la place) et `planets` avec `MCU_PART=titan`. Aperçu sans lancer le jeu : `TITAN_PREVIEW=<dossier> ./gradlew test --tests '*TitanPlan*' --rerun`.
 - Étape 4, Thanos : faite (1.9), sur la place ronde, autour de 0, 0.
 
