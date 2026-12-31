@@ -37,6 +37,20 @@ class ErrandRulesTest {
 	}
 
 	@Test
+	void whoeverGetsNoNearerIsStuck() {
+		Approach way = new Approach();
+		long now = 5000;
+		for (double away = 60; away > 20; away -= 0.2) assertFalse(way.isStuck(away, false, now++), "on their way");
+		int still = 0;
+		while (!way.isStuck(20.1, false, now++)) still++;
+		assertTrue(still >= Approach.PATIENCE - 20 && still <= Approach.PATIENCE, "at the end of it, after " + still);
+		for (int i = 0; i < Approach.PATIENCE; i++) assertFalse(way.isStuck(50, false, now++), "given as long again, from farther away");
+		assertTrue(way.isStuck(50, false, now));
+		for (int i = 0; i < 1000; i++) assertFalse(way.isStuck(12, true, now++), "they fight from there");
+		assertFalse(way.isStuck(12, false, now), "the count starts from the end of the fight");
+	}
+
+	@Test
 	void aWaveThatDragsOnDoesNotHoldUpTheNext() {
 		Waves waves = new Waves(1, 0, true);
 		assertEquals(Waves.LONGEST, next(waves, true, 10_000));
