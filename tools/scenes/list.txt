@@ -13,6 +13,7 @@ suitreactor:battery        1020   35  finished  iron     -
 suitreactor:best            300   12  finished  iron     -
 suitreactor:path            300   33  finished  iron     -
 suitreactor:lent            300   22  finished  iron     -
+suitreactor:fists           300   25  finished  iron     -
 suitreactor:save            300    9  finished  iron     -
 autonomous:steps            300   31  finished  iron     -
 autonomous:guard            300    9  finished  iron     -

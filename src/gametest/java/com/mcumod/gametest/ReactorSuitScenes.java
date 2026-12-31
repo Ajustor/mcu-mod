@@ -141,6 +141,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			if (part.isEmpty() || part.equals("best")) scenes.best();
 			if (part.isEmpty() || part.equals("path")) scenes.path();
 			if (part.isEmpty() || part.equals("lent")) scenes.lent();
+			if (part.isEmpty() || part.equals("fists")) scenes.fists();
 			if (part.equals("look")) scenes.look();
 			if (part.equals("films")) scenes.films();
 			if (part.isEmpty() || part.equals("save")) scenes.beforeStopping();
@@ -1359,19 +1360,63 @@ final class ReactorSuitScenes extends HeroScenes {
 		runsOut();
 	}
 
-	/** A small one only makes it last longer; then the suit is out of power like any other, until it comes back to life. */
+	/** The smallest one gives more than it takes to stand in there; without any, the suit is out of power like any other, until it comes back to life. */
 	private void runsOut() {
-		post(TONY, Phase2Suits.MARK_43, ArcReactor.PALLADIUM, 100_000, at(60.5, -4.5), 0);
-		level(l -> SuitOrders.give(l, TONY, l.players().getFirst().position(), Phase2Suits.MARK_43, Kind.WEAR, l.players().getFirst()));
-		until(300, () -> wears(Phase2Suits.MARK_43) && test(Lent::wears));
-		server(p -> SuitCharge.set(Lent.battery(p), 200 * StarkPower.SUIT_WARD));
-		count(ArcReactor.PALLADIUM);
-		long from = level(ServerLevel::getGameTime);
-		check("out of power, they are out of it", until(400, () -> !test(Lent::wears)));
-		long lasted = level(ServerLevel::getGameTime) - from;
-		check("after " + lasted + " ticks for " + 200 * StarkPower.SUIT_WARD + " FE, " + StarkPower.SUIT_WARD + " a tick", lasted >= 195 && lasted <= 260);
-		check("and it is dark, with its reactor", until(60, () -> stands() && level(l -> left(Phase2Suits.MARK_43).isDark())) && inside(left(Phase2Suits.MARK_43)) == ArcReactor.PALLADIUM);
-		whole("ran out");
+		for (ArcReactor reactor : new ArcReactor[]{ArcReactor.PALLADIUM, null}) {
+			post(TONY, Phase2Suits.MARK_43, reactor, 100_000, at(60.5, -4.5), 0);
+			level(l -> SuitOrders.give(l, TONY, l.players().getFirst().position(), Phase2Suits.MARK_43, Kind.WEAR, l.players().getFirst()));
+			until(300, () -> wears(Phase2Suits.MARK_43) && test(Lent::wears));
+			server(p -> SuitCharge.set(Lent.battery(p), 200 * StarkPower.SUIT_WARD));
+			if (reactor != null) {
+				count(reactor);
+				check("with the smallest reactor, it does not run out", !until(300, () -> !test(Lent::wears)) && player(p -> SuitCharge.get(Lent.battery(p))) > 200 * StarkPower.SUIT_WARD);
+				whole("lent for as long as one likes");
+				clean();
+				iron(null);
+				continue;
+			}
+			long from = level(ServerLevel::getGameTime);
+			check("out of power, they are out of it", until(400, () -> !test(Lent::wears)));
+			long lasted = level(ServerLevel::getGameTime) - from;
+			check("after " + lasted + " ticks for " + 200 * StarkPower.SUIT_WARD + " FE, " + StarkPower.SUIT_WARD + " a tick", lasted >= 195 && lasted <= 260);
+			check("and it is dark", until(60, () -> stands() && level(l -> left(Phase2Suits.MARK_43).isDark())));
+			clean();
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ bare fists
+
+	/** What a blow with nothing in the hand takes from a golem, once one is rested. */
+	private float blow() {
+		target(-1.9);
+		stand(60.5, 0.5, 180, 10);
+		ctx.waitTicks(25);
+		float hp = health();
+		tap(Keys.ATTACK, 4);
+		return hp - health();
+	}
+
+	private void fists() {
+		iron(ArcReactor.PALLADIUM);
+		float bare = blow();
+		check("a bare fist hurts a little (" + bare + ")", bare > 0 && bare < 1.6f);
+		for (var suit : List.of(Phase1Suits.MARK_III, Phase1Suits.MARK_VI, Phase1Suits.MARK_VII, Phase2Suits.MARK_43)) {
+			server(p -> dress(p, suit));
+			refill();
+			float more = Phase1Suits.FIRST_SIX.contains(suit) ? 4 : 6, now = blow();
+			check("the " + suit.id() + " adds " + more + " (" + now + ")", Math.abs(now - bare - more) < 0.3f);
+		}
+		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK)));
+		float stick = blow();
+		check("not with something in the hand (" + stick + ")", Math.abs(stick - bare) < 0.3f);
+		server(p -> {
+			p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			dress(p, Phase1Suits.MARK_III);
+			ArcReactorItem.uninstall(p);
+			p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 0));
+		});
+		float empty = blow();
+		check("nor without any energy (" + empty + ")", Math.abs(empty - bare) < 0.3f);
 		clean();
 	}
 
