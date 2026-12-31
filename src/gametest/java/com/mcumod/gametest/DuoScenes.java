@@ -1552,10 +1552,7 @@ final class DuoScenes {
 		meet("flown");
 		// The pilot leaves: the other one takes over.
 		if (host) {
-			ctx.getInput().holdKey(options -> options.keyShift);
-			pause(4);
-			ctx.getInput().releaseKey(options -> options.keyShift);
-			check("the pilot is out", until(40, () -> !seated()));
+			check("the pilot is out", getsOut());
 			check("and alive on the ground", until(400, () -> ctx.computeOnClient(mc -> mc.player.onGround() && mc.player.isAlive())));
 			meet("handed");
 		} else {
@@ -1576,6 +1573,14 @@ final class DuoScenes {
 		}
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** The key is held until one is out, as anybody would: a server that hangs sees nothing of a key pressed and let go in between two of its ticks. */
+	private boolean getsOut() {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		boolean out = until(40, () -> !seated());
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		return out;
 	}
 
 	private boolean out() {
@@ -1655,9 +1660,7 @@ final class DuoScenes {
 		meet("whole");
 		if (!host) {
 			// Nothing of the crossing may hold anyone in their seat.
-			ctx.getInput().holdKeyFor(options -> options.keyShift, 5);
-			pause(20);
-			check("gets out like before", ctx.computeOnClient(mc -> mc.player.getVehicle() == null));
+			check("gets out like before", getsOut());
 		}
 		meet("end");
 		if (!host) leave();
