@@ -59,6 +59,7 @@ class SoundScenes extends HeroScenes {
 		refill();
 		ctx.getInput().holdKey(Keys.ULTIMATE);
 		ctx.waitTicks(55);
+		soon(40, () -> Silence.count(McuSounds.UNIBEAM) >= 2 && active(McuSounds.UNIBEAM) >= 1);
 		int takes = Silence.count(McuSounds.UNIBEAM);
 		check("the unibeam is heard (" + takes + " takes)", takes >= 2 && active(McuSounds.UNIBEAM) >= 1);
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
