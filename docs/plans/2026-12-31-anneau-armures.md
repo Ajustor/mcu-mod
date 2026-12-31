@@ -43,5 +43,19 @@ Faites, et sorties dès la 1.11.1 : elles étaient petites.
 - **V**, ainsi libérée, **range les bras** dans le harnais, ou les ressort, avec une vraie animation. Pas de nouvelle touche.
 - Rangés, on ne les voit plus, seul reste le harnais sur le dos ; ils ne protègent ni ne creusent plus. Frapper, saisir ou se soulever les ressort.
 
-## 6. Ordre
+## 6. Frapper à main nue dans une armure d'Iron Man
+Validé par l'auteur. Aujourd'hui, seule la Hulkbuster frappe plus fort qu'une main nue.
+
+| Armure | Dégâts en plus |
+|---|---|
+| Mark I à VI | +4 |
+| Mark VII et suivantes | +6, avec un peu de recul |
+| Hulkbuster | +9, comme aujourd'hui |
+
+- À main nue seulement : ni épée, ni hache, ni autre arme.
+- Réacteur à 0 : plus de bonus.
+- Il faut le plastron et de quoi frapper avec : pour une armure par parties, le bras droit ou son gant.
+- Avec un autre pouvoir qui frappe déjà plus fort, le plus grand des deux compte, ils ne s'ajoutent pas.
+
+## 7. Ordre
 Les stations et JARVIS d'abord (la plateforme s'en sert aussitôt), puis l'anneau et son animation, puis scènes, captures et GIF.
