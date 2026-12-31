@@ -609,8 +609,7 @@ final class ShipScenes extends HeroScenes {
 		look(0, 20);
 		ctx.waitTicks(30);
 		shot("b3_back");
-		leave();
-		check("nobody steps out up there", aboard());
+		check("nobody steps out up there", triesToLeave() && aboard());
 		camera(CameraType.FIRST_PERSON);
 		ctx.waitTicks(3);
 		shot("b4_cabin");
@@ -1049,13 +1048,11 @@ final class ShipScenes extends HeroScenes {
 		check("alongside, " + nearest + " from it, slow (" + speed() + ")", nearest < 25);
 		check("no scratch", me(p -> ((Benatar) p.getVehicle()).hull()) >= hull);
 		// Nothing to breathe with: one stays aboard.
-		leave();
-		check("nobody steps out without air", aboard());
+		check("nobody steps out without air", triesToLeave() && aboard());
 		shot("b0_no_air");
 		// A suit without bottles is no better, then one is plugged in with the real key.
 		wear(com.mcumod.phases.phase3.item.Phase3Suits.SPACE_SUIT);
-		leave();
-		check("nor in a suit without bottles", aboard());
+		check("nor in a suit without bottles", triesToLeave() && aboard());
 		server(p -> {
 			p.getInventory().setItem(0, com.mcumod.phases.phase3.space.Oxygen.bottle(3000));
 			p.getInventory().setItem(1, com.mcumod.phases.phase3.space.Oxygen.bottle(6000));
@@ -1276,22 +1273,41 @@ final class ShipScenes extends HeroScenes {
 		return test(Benatar::carries);
 	}
 
-	/** Stands beside it, looks at it and uses it, with the real key. */
+	/**
+	 * Stands beside it, looks at it and uses it, with the real key. Not before it is there to be seen: on a slow line, it comes to whoever is back from far
+	 * away some time after them. A server that hangs hears of the click later: it is given its eight ticks too.
+	 */
 	private void use() {
 		Vec3 at = at();
 		command("tp @a " + (at.x + 4) + " " + at.y + " " + at.z + " 90 5");
 		ctx.waitTicks(6);
+		until(100, () -> ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof Benatar));
 		ctx.getInput().holdKey(options -> options.keyUse);
 		ctx.waitTicks(2);
 		ctx.getInput().releaseKey(options -> options.keyUse);
+		int[] then = new int[1];
+		server(p -> then[0] = p.level().getServer().getTickCount());
 		ctx.waitTicks(8);
+		until(200, () -> test(p -> p.level().getServer().getTickCount() >= then[0] + 8));
 	}
 
 	private void leave() {
 		ctx.getInput().holdKey(options -> options.keyShift);
-		ctx.waitTicks(3);
+		until(40, () -> !aboard()); // pressed and let go between two ticks of a server that hangs, it would not be seen
 		ctx.getInput().releaseKey(options -> options.keyShift);
 		ctx.waitTicks(5);
+	}
+
+	/** Where nobody is to get out: the key is held until the server has seen it for three of its ticks. Whether it has. */
+	private boolean triesToLeave() {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		boolean seen = until(60, () -> test(p -> p.isShiftKeyDown()));
+		int[] then = new int[1];
+		server(p -> then[0] = p.level().getServer().getTickCount());
+		seen &= until(60, () -> test(p -> p.level().getServer().getTickCount() >= then[0] + 3));
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		ctx.waitTicks(5);
+		return seen;
 	}
 
 	private void look(float yaw, float pitch) {
