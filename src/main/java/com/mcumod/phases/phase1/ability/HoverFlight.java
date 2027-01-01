@@ -23,8 +23,6 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
 
@@ -34,8 +32,8 @@ import net.minecraft.world.entity.player.Player;
  * the suit while airborne.
  * <p>
  * Allowed when: survival/adventure, reactor installed, boots of a suit that {@code flies} (all but the Mark I and
- * the Mark V), ARC_ENERGY left and not overheated. Losing any condition in the air cuts the thrusters and
- * gives a few seconds of slow falling. A reactor fills up all the time, so that there is always a crumb in it: it is enough for whoever is up
+ * the Mark V), ARC_ENERGY left and not overheated. Losing any condition in the air cuts the thrusters, and
+ * one falls: what is still worn or held may protect, nothing else does. A reactor fills up all the time, so that there is always a crumb in it: it is enough for whoever is up
  * already, nobody takes off on it ({@link #ARC_TO_START}). In survival/adventure the suit owns {@code mayfly}: another mod granting
  * survival flight would be overridden.
  */
@@ -49,7 +47,6 @@ public final class HoverFlight {
 	public static final float ARC_TO_START = 50f;
 	/** The same while still falling for want of it: more than the reactor gives back on the way down, but not than what a friend can give. */
 	public static final float ARC_TO_RESTART = 250f;
-	private static final int SLOW_FALL_TICKS = 80;
 	/** The Mark II ices up from this height, in about four seconds, and only thaws well below. */
 	public static final int ICING_HEIGHT = 200, THAW_HEIGHT = 160;
 	/** Vanilla melts 2 a tick; full frost is 140. */
@@ -200,7 +197,7 @@ public final class HoverFlight {
 		return true;
 	}
 
-	/** Out of the air at once, without the slow fall. */
+	/** Out of the air at once, without a word. */
 	static void stop(ServerPlayer player) {
 		if (player.isSpectator() || !player.getAbilities().flying) return;
 		player.getAbilities().flying = false;
@@ -257,13 +254,10 @@ public final class HoverFlight {
 		boolean allowed = canFly(player, pool) || otherSource(player, pool) != null;
 		speed(player, canFly(player, pool) ? SuitTraits.of(player, SuitPiece.BOOTS).flySpeed() : SuitTraits.WALK_IN_THE_AIR);
 		if (allowed == abilities.mayfly) return;
-		if (!allowed && abilities.flying && !player.onGround() && !ICED.contains(player.getUUID())) {
-			player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SLOW_FALL_TICKS, 0, false, false, true));
-		}
 		if (!allowed && isGrounded(player, pool)) {
 			boolean falls = abilities.flying && !player.onGround();
 			if (falls) {
-				FallGuard.untilLanding(player);
+				FallGuard.falls(player);
 				DRY.add(player.getUUID());
 			}
 			if (TOLD.add(player.getUUID()) || falls) player.sendOverlayMessage(Component.translatable("message.mcu.no_thrust", Math.round(100 * ARC_TO_START / ResourceType.ARC_ENERGY.max())));
@@ -271,7 +265,7 @@ public final class HoverFlight {
 		// A few seconds are not enough from up there, and what is held is lost more easily than what is worn.
 		Source last = CARRIED.get(player.getUUID());
 		if (!allowed && last != null && last.pulls()) {
-			FallGuard.untilLanding(player);
+			FallGuard.falls(player);
 			if (pool.get(last.resource()) < last.toStart()) SPENT.add(player.getUUID());
 			else SPENT.remove(player.getUUID());
 		}

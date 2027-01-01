@@ -46,6 +46,8 @@ final class ThorFlightScenes extends HeroScenes {
 	private static final Item MJOLNIR = Phase1Items.MJOLNIR;
 	/** High enough for the slow fall to be over long before the ground. */
 	private static final int HIGH = 60;
+	/** High enough to be hurt, and live. */
+	private static final int LOW = 14;
 
 	private ThorFlightScenes(ClientGameTestContext ctx, TestSingleplayerContext sp, int y) {
 		super(ctx, sp, y);
@@ -161,8 +163,8 @@ final class ThorFlightScenes extends HeroScenes {
 			ticks++;
 		}
 		check("in the air for " + ticks + " ticks from " + before + " (" + ticks / 20f + " s)", up && ticks >= 440 && ticks <= 540);
-		check("out of strength: a slow fall", test(p -> p.hasEffect(MobEffects.SLOW_FALLING)));
-		ctx.waitTicks(40);
+		check("out of strength: he falls for good", test(p -> !p.hasEffect(MobEffects.SLOW_FALLING)));
+		ctx.waitTicks(20);
 		jumpTwice();
 		ctx.waitTicks(4);
 		int back = Math.round(stamina() * 100);
@@ -223,7 +225,7 @@ final class ThorFlightScenes extends HeroScenes {
 		hands(MJOLNIR, null);
 		view(CameraType.THIRD_PERSON_BACK, 180, 5);
 		boolean up = takeOff();
-		command("tp @a 60.5 " + (y + HIGH) + " 0.5 180 5");
+		command("tp @a 60.5 " + (y + LOW) + " 0.5 180 5");
 		ctx.waitTicks(5);
 		check(how + ": still up there", up && flying());
 		loss.run();
@@ -234,8 +236,9 @@ final class ThorFlightScenes extends HeroScenes {
 	}
 
 	private void fallen(String how) {
-		check(how + ": a slow fall", test(p -> p.hasEffect(MobEffects.SLOW_FALLING)));
-		check(how + ": down from " + HIGH + " blocks, unhurt", landed(500) && unhurt());
+		check(how + ": no slow fall", test(p -> !p.hasEffect(MobEffects.SLOW_FALLING)));
+		check(how + ": nothing protects him, the ground hurts (" + LOW + " blocks)", landed(120) && !unhurt());
+		server(p -> p.setHealth(p.getMaxHealth()));
 	}
 
 	private void powers() {
@@ -303,8 +306,7 @@ final class ThorFlightScenes extends HeroScenes {
 			float hp = health();
 			throwHeld(3);
 			check(name(weapon) + " thrown from the air ends the flight", up && !flying() && !holds(weapon));
-			boolean slow = test(p -> p.hasEffect(MobEffects.SLOW_FALLING));
-			check("a slow fall, unhurt", slow && landed(120) && unhurt());
+			check("no slow fall", test(p -> !p.hasEffect(MobEffects.SLOW_FALLING)) && landed(120));
 			boolean back = until(100, () -> holds(weapon));
 			float air = hp - health();
 			check(name(weapon) + " hurts from the air as from the ground (" + ground + ", " + air + ")", back && ground > 0 && air > 0.8f * ground);
@@ -675,7 +677,7 @@ final class ThorFlightScenes extends HeroScenes {
 		boolean up = flying();
 		float spun = throwSpun(false);
 		check(hand + ": thrown in flight, it leaves with all its strength (" + spun + ")", up && spun > 0.95f);
-		check(hand + ": and that ends the flight", !flying() && !test(p -> p.getAbilities().flying) && test(p -> p.hasEffect(MobEffects.SLOW_FALLING)));
+		check(hand + ": and that ends the flight", !flying() && !test(p -> p.getAbilities().flying) && test(p -> !p.hasEffect(MobEffects.SLOW_FALLING)));
 		boolean back = until(300, () -> test(p -> p.getInventory().countItem(MJOLNIR) == 1));
 		check(hand + ": it comes back, and he comes down unhurt", back && landed(500) && unhurt());
 	}

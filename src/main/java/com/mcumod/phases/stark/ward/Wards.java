@@ -4,7 +4,6 @@ import com.mcumod.McuMod;
 import com.mcumod.assistant.Suits;
 import com.mcumod.core.attachment.GearContents;
 import com.mcumod.core.attachment.McuAttachments;
-import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.PlateSequence;
 import com.mcumod.core.suit.SuitDefinition;
@@ -39,8 +38,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -49,7 +46,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -90,8 +86,6 @@ public final class Wards {
 	private static final Map<UUID, Double> OWED = new HashMap<>();
 	/** Where each of them was at the end of the last tick: they may be elsewhere by the time one hears of it. */
 	private static final Map<UUID, Place> LAST = new HashMap<>();
-	/** Let down in mid-air: nothing happens to them until they are on the ground. */
-	private static final Set<UUID> FALLING = new HashSet<>();
 	/** Ticks without any of it, on them or on its way. */
 	private static final Map<UUID, Integer> WAITING = new HashMap<>();
 
@@ -115,7 +109,6 @@ public final class Wards {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) detach(player, Why.QUIT);
 			OWED.clear();
 			LAST.clear();
-			FALLING.clear();
 			WAITING.clear();
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOST.clear());
@@ -127,13 +120,11 @@ public final class Wards {
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (entity instanceof ItemEntity item && Lent.is(item.getItem())) LOST.add(item);
 		});
-		FallGuard.always(player -> FALLING.contains(player.getUUID()));
 	}
 
 	private static void forget(UUID id) {
 		OWED.remove(id);
 		LAST.remove(id);
-		FALLING.remove(id);
 		WAITING.remove(id);
 	}
 
@@ -246,14 +237,6 @@ public final class Wards {
 		}
 		for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
 			UUID id = player.getUUID();
-			if (FALLING.contains(id)) {
-				if (player.onGround() || player.isInWater() || !player.isAlive() || player.getAbilities().flying || player.onClimbable()) {
-					FALLING.remove(id);
-					player.removeEffect(MobEffects.SLOW_FALLING);
-				} else if (now % 20 == 0) {
-					slowly(player);
-				}
-			}
 			if (of(player) == null) continue;
 			LAST.put(id, new Place(player.level(), player.position(), player.yBodyRot));
 			boolean wears = Lent.wears(player);
@@ -388,10 +371,6 @@ public final class Wards {
 		SuitDefinition suit = Suits.byId(ward.suit());
 		if (pieces.isEmpty() || suit == null) return;
 		boolean beside = why.isAlive() && player.isAlive(), aloft = !player.onGround() && !player.isInWater() && !player.isPassenger();
-		if (beside && aloft) {
-			FALLING.add(player.getUUID());
-			slowly(player);
-		}
 		if (beside) HoverFlight.update(player, 0); // no more of its flight either
 		ItemStack chest = pieces.stream().filter(SuitCharge::isIn).findFirst().orElse(ItemStack.EMPTY);
 		boolean isEmpty = SuitCharge.get(chest) == 0;
@@ -434,11 +413,6 @@ public final class Wards {
 		Vec3 up = new Vec3(0, 0.4, 0);
 		if (suit.travelsInPieces()) for (SuitPart part : SuitParts.of(stack)) Stations.of(level).returns(level, owner, suit, SuitParts.take(stack, part), part, at.add(up), yaw, up, 0);
 		else SuitSentry.vacate(level, owner, List.of(stack), at, yaw, null, SuitTask.home(), false);
-	}
-
-	/** No longer than it takes: it is taken away on the ground. */
-	private static void slowly(ServerPlayer player) {
-		player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, false, true));
 	}
 
 	private static Component name(SuitDefinition suit) {

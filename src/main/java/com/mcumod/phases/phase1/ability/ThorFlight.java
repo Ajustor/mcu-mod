@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.core.combat.FallGuard;
 import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.progression.SyntheticBody;
@@ -39,6 +40,8 @@ public final class ThorFlight {
 
 	static void register() {
 		HoverFlight.addSource(SOURCE);
+		// Out of strength he falls with it in hand, and it still lands him. Without it he is on his own.
+		FallGuard.always(player -> FallGuard.isFalling(player) && SOURCE.allowed().test(player));
 		FlightBoost.register();
 		ServerTickEvents.END_SERVER_TICK.register(ThorFlight::tick);
 	}

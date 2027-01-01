@@ -508,7 +508,8 @@ final class GuardScenes extends HeroScenes {
 		float hp = player(ServerPlayer::getHealth);
 		check("their own armour again", isDressed());
 		check("down on the ground", until(400, () -> test(p -> p.onGround())));
-		check("without a scratch, " + hp + " and " + player(ServerPlayer::getHealth), player(p -> p.getHealth() >= Math.min(hp, p.getMaxHealth())));
+		check("with nothing to fly, the ground hurts as it should, " + hp + " and " + player(ServerPlayer::getHealth), high - y < 4 || player(p -> p.getHealth() < Math.min(hp, p.getMaxHealth())));
+		server(p -> p.setHealth(p.getMaxHealth()));
 		ctx.waitTicks(5);
 		check("nothing left of the fall", test(p -> !p.hasEffect(MobEffects.SLOW_FALLING) && !p.getAbilities().mayfly));
 		check("the suit is home", until(500, () -> isHome(near)));
