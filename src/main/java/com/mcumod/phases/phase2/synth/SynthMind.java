@@ -153,6 +153,7 @@ public final class SynthMind {
 	/** The player becomes that body, where it stands. */
 	private static void possess(ServerPlayer player, Synthezoid synth) {
 		player.setAttached(McuAttachments.SYNTHETIC, synth.kind());
+		player.removeAttached(McuAttachments.BODY_DESTROYED);
 		VisionStone.enter(player, synth.isStoneless());
 		SynthPaths.keep(player);
 		SynthLife.begin(player);
@@ -277,6 +278,7 @@ public final class SynthMind {
 		SynthLife.end(player);
 		VisionStone.enter(player, false);
 		player.removeAttached(McuAttachments.BODY_LOOK);
+		player.removeAttached(McuAttachments.BODY_DESTROYED);
 		player.removeAttached(McuAttachments.BODY_NAME);
 		Disguise.drop(player);
 		player.removeAttached(McuAttachments.OWN_BODY);

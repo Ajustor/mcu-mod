@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -132,6 +133,12 @@ public final class SynthBodies extends SavedData {
 			for (ServerPlayer player : List.copyOf(JOURNEYS.keySet())) travel(server, player, JOURNEYS.get(player));
 		});
 		Leaving.listen(JOURNEYS::remove);
+		// Whoever left the game with their body destroyed goes on from there.
+		ServerPlayerEvents.JOIN.register(player -> {
+			if (!player.hasAttached(McuAttachments.BODY_DESTROYED)) return;
+			if (!SyntheticBody.is(player)) player.removeAttached(McuAttachments.BODY_DESTROYED);
+			else if (!flee(player)) SynthMind.perish(player);
+		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> JOURNEYS.clear());
 	}
 
@@ -191,6 +198,7 @@ public final class SynthBodies extends SavedData {
 	static boolean flee(ServerPlayer player) {
 		List<Known> own = known(player);
 		if (own.isEmpty()) return false;
+		player.setAttached(McuAttachments.BODY_DESTROYED, true);
 		JOURNEYS.put(player, new Journey(own.getFirst(), true));
 		return true;
 	}

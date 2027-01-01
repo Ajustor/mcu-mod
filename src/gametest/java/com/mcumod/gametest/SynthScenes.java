@@ -271,8 +271,50 @@ final class SynthScenes extends HeroScenes {
 		});
 	}
 
+	private static final String DOLL = "Runaway";
+
+	private <T> T doll(java.util.function.Function<ServerPlayer, T> what) {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayerByName(DOLL) instanceof ServerPlayer one ? what.apply(one) : null);
+	}
+
+	/** Their body destroyed, they leave the game before their mind is anywhere else: that saves neither them nor the body. */
+	private void cutOff() {
+		sp.getServer().runOnServer(s -> {
+			ServerPlayer one = Doll.connect(s, DOLL);
+			one.snapTo(80.5, y, 0.5, 180, 0);
+			one.setOnGround(true);
+			SynthMind.enter(one, Synthezoid.create(one.level(), SyntheticBody.VISION, new net.minecraft.world.phys.Vec3(80.5, y, 3.5), 180, one));
+			own(one, com.mcumod.phases.phase2.synth.OwnBody.LOST);
+			Synthezoid.create(one.level(), SyntheticBody.ULTRON, new net.minecraft.world.phys.Vec3(86.5, y, 3.5), 180, one).guard();
+		});
+		check("somebody else, in Vision, with a body aside", until(60, () -> Boolean.TRUE.equals(doll(p -> SyntheticBody.of(p) == SyntheticBody.VISION && com.mcumod.phases.phase2.synth.SynthBodies.known(p).size() == 1))));
+		sp.getServer().runOnServer(s -> {
+			ServerPlayer one = s.getPlayerList().getPlayerByName(DOLL);
+			Doll.takes(one, List.of()); // in the game for good: nothing hurts anybody before that
+			one.hurtServer(one.level(), one.damageSources().genericKill(), Float.MAX_VALUE);
+			one.connection.disconnect(net.minecraft.network.chat.Component.literal("out"));
+		});
+		check("destroyed, they leave at once", until(200, () -> doll(p -> true) == null));
+		ctx.waitTicks(10);
+		sp.getServer().runOnServer(s -> {
+			// What the game does before anybody is in, and a doll does not: what was kept of them is read.
+			var kept = s.getPlayerList().loadPlayerData(Doll.id(DOLL)).orElseThrow();
+			ServerPlayer one = Doll.connect(s, DOLL);
+			one.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, s.registryAccess(), kept));
+			net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.JOIN.invoker().onJoin(one);
+		});
+		check("back, they go on in the other body", until(200, () -> Boolean.TRUE.equals(doll(p -> p.isAlive() && SyntheticBody.of(p) == SyntheticBody.ULTRON && !p.hasAttached(McuAttachments.BODY_DESTROYED)))));
+		check("and the one destroyed left its stone", test(p -> p.level().getEntities(EntityTypes.ITEM, e -> e.getItem().is(Phase2Items.MIND_STONE)).size() == 1));
+		sp.getServer().runOnServer(s -> s.getPlayerList().getPlayerByName(DOLL).connection.disconnect(net.minecraft.network.chat.Component.literal("out")));
+		ctx.waitTicks(10);
+		command("kill @e[type=!player]");
+		ctx.waitTicks(3);
+		command("kill @e[type=item]");
+	}
+
 	/** Bodies kept aside: made without a stone, named, listed, gone into from afar, and what becomes of whoever loses theirs. */
 	private void bodies() {
+		cutOff();
 		server(this::reset);
 		command("weather clear");
 		for (String half : new String[] {"-4 mcu:regeneration_cradle[facing=north,part=head]", "-3 mcu:regeneration_cradle[facing=north,part=foot]", "-4 mcu:regeneration_cradle[facing=north,part=head]"}) command("setblock 60 " + y + " " + half);

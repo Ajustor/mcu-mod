@@ -270,6 +270,8 @@ public final class McuAttachments {
 	/** Which of the colours of Vision that body wears, see {@code SynthBodies}: unsaid, his own. Synced to everyone. Gone with that body. */
 	public static final AttachmentType<Integer> BODY_LOOK = AttachmentRegistry.create(McuMod.id("body_look"),
 			b -> b.persistent(Codec.INT).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+	/** The synthetic body they are in was destroyed and their mind looks for another one. Saved: leaving the game saves nobody. */
+	public static final AttachmentType<Boolean> BODY_DESTROYED = AttachmentRegistry.create(McuMod.id("body_destroyed"), b -> b.persistent(Codec.BOOL));
 	/** What the synthetic body they are in was called, for when they leave it. */
 	public static final AttachmentType<String> BODY_NAME = AttachmentRegistry.create(McuMod.id("body_name"), b -> b.persistent(Codec.STRING));
 	/** That what Vision does comes from the stone for now, rather than from his body. */
