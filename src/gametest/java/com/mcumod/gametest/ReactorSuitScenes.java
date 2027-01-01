@@ -138,6 +138,7 @@ final class ReactorSuitScenes extends HeroScenes {
 			if (part.isEmpty() || part.equals("standing")) scenes.standing();
 			if (part.isEmpty() || part.equals("moves")) scenes.moves();
 			if (part.isEmpty() || part.equals("battery")) scenes.battery();
+			if (part.isEmpty() || part.equals("charge")) scenes.charge();
 			if (part.isEmpty() || part.equals("best")) scenes.best();
 			if (part.isEmpty() || part.equals("path")) scenes.path();
 			if (part.isEmpty() || part.equals("lent")) scenes.lent();
@@ -1129,6 +1130,39 @@ final class ReactorSuitScenes extends HeroScenes {
 		float hp = health();
 		tap(Keys.PRIMARY, 6);
 		return new float[]{hp - health(), cost()};
+	}
+
+	/** Into a full suit with a small reactor that has little left: what the suit holds comes with it. */
+	private void charge() {
+		for (ArcReactor own : new ArcReactor[]{ArcReactor.PALLADIUM, ArcReactor.REFINED, ArcReactor.NANOTECH}) {
+			iron(own);
+			post(me(), Phase2Suits.MARK_43, null, StarkPower.SUIT_CAPACITY, at(60.5, -2), 0);
+			server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 50)));
+			command("tp @a 60.5 " + y + " 0.3 180 8");
+			ctx.waitTicks(10);
+			float before = energy();
+			use();
+			boolean in = until(200, () -> test(p -> p.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof com.mcumod.phases.phase1.item.MarkSuitPieceItem));
+			ctx.waitTicks(12);
+			float after = energy();
+			long left = player(p -> SuitCharge.get(p.getItemBySlot(EquipmentSlot.CHEST)));
+			McuMod.LOGGER.info("[charge] {}: {} before, {} once in, battery {}", own.id, before, after, left);
+			check(own.id + ": the full suit gives what it holds (" + before + ", then " + after + ", " + left + " left in it)", in && after > 990);
+			check(own.id + ": and pays for it", left < StarkPower.SUIT_CAPACITY && left >= StarkPower.SUIT_LOW * StarkPower.SUIT_CAPACITY - 1);
+			ctx.waitTicks(60);
+			check(own.id + ": it does not fall afterwards (" + energy() + ")", energy() >= after - 1);
+			clean();
+		}
+		iron(ArcReactor.PALLADIUM);
+		wear(Phase2Suits.MARK_43, null, 30_000);
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 50)));
+		ctx.waitTicks(12);
+		check("one that is low keeps it to go home with (" + energy() + ")", energy() < 100 && player(p -> SuitCharge.get(p.getItemBySlot(EquipmentSlot.CHEST))) >= 30_000);
+		clean();
+	}
+
+	private float energy() {
+		return player(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.ARC_ENERGY));
 	}
 
 	private void best() {

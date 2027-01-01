@@ -59,6 +59,7 @@ public final class Phase1SuitRules {
 		if (server.getTickCount() % PERIOD != 0) return;
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			enforceStationOnly(player);
+			SuitCharge.enter(player);
 			ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
 			ResourcePool next = Artillery.cool(player, pool, pool.tick(PERIOD), PERIOD);
 			float refill = player.getAttachedOrElse(McuAttachments.REACTOR_CELLS, ReactorCells.NONE)

@@ -1,18 +1,31 @@
 package com.mcumod.phases.stark;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.Leaving;
+import com.mcumod.core.abilities.ResourcePool;
+import com.mcumod.core.abilities.ResourceType;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.ArcReactor;
+import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.core.attachment.HeroProfile;
+import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.stark.ward.Lent;
 import com.mojang.serialization.Codec;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -38,6 +51,8 @@ public final class SuitCharge {
 
 	/** Loads the class while registries are open. */
 	public static void register() {
+		Leaving.listen(player -> WORN.remove(player.getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> WORN.clear());
 	}
 
 	/** Whether there is a battery in that stack. */
@@ -108,6 +123,22 @@ public final class SuitCharge {
 	/** The reactor of its owner fills it slowly while they wear it, or its own if that is a better one. */
 	public static void regain(Player wearer) {
 		if (!Lent.wears(wearer)) add(wearer.getItemBySlot(EquipmentSlot.CHEST), StarkPower.regain(ArcReactor.inChest(wearer), ArcReactor.inSuit(wearer)) * PERIOD);
+	}
+
+	/** The suit whose battery each of them had on the last time, null for none. */
+	private static final Map<UUID, Optional<SuitDefinition>> WORN = new HashMap<>();
+
+	/** Whoever steps into a suit has what is in it: the gauge comes up to its charge, and the battery pays. Often enough to be seen at once. */
+	public static void enter(ServerPlayer player) {
+		ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+		Optional<SuitDefinition> now = isIn(chest) && !Lent.wears(player) ? Optional.of(((MarkSuitPieceItem) chest.getItem()).suit()) : Optional.empty();
+		Optional<SuitDefinition> before = WORN.put(player.getUUID(), now);
+		if (before == null || now.isEmpty() || now.equals(before) || !HeroPowers.has(player, HeroProfile.IRON_MAN)) return; // who has just joined was in it already
+		ResourcePool pool = player.getAttachedOrCreate(McuAttachments.RESOURCES);
+		float most = ResourceType.ARC_ENERGY.max(), points = StarkPower.entering(pool.ratio(ResourceType.ARC_ENERGY), ratio(chest)) * most - pool.get(ResourceType.ARC_ENERGY);
+		if (points <= 0) return;
+		take(chest, StarkPower.entered(get(chest), points, ArcReactor.worth(player)));
+		player.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.ARC_ENERGY, points));
 	}
 
 	/** Its own reactor alone does, once every {@link #PERIOD}, for a suit nobody wears. @return whether that changed anything */

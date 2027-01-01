@@ -10,6 +10,7 @@ suitreactor:bag             300   30  finished  iron     -
 suitreactor:standing        300   22  finished  iron     -
 suitreactor:moves           420   51  finished  iron     -
 suitreactor:battery        1020   35  finished  iron     -
+suitreactor:charge             300   12  finished  iron     -
 suitreactor:best            300   12  finished  iron     -
 suitreactor:path            300   33  finished  iron     -
 suitreactor:lent            300   22  finished  iron     -

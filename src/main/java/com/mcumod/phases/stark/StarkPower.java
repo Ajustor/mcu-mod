@@ -145,6 +145,16 @@ public final class StarkPower {
 	public static final float SUIT_LOW = 0.2f;
 	public static final float SUIT_CRITICAL = 0.05f;
 
+	/** How full the gauge of its wearer is once in: as the suit they step into, unless that one is low. Both between 0 and 1. */
+	public static float entering(float gauge, float suit) {
+		return suit > SUIT_LOW ? Math.max(gauge, suit) : gauge;
+	}
+
+	/** What that takes out of the suit, which always keeps enough to go home. @param points of the gauge @param worth how many of the first reactor each of them is */
+	public static long entered(long charge, float points, float worth) {
+		return Math.clamp((long) Math.ceil(points * worth * SUIT_WARD_ENERGY), 0, Math.max(0, charge - (long) (SUIT_LOW * SUIT_CAPACITY)));
+	}
+
 	/** What coming from that far takes out of a suit. */
 	public static long call(double blocks) {
 		return SUIT_CALL + SUIT_CALL_BLOCK * (long) Math.ceil(blocks);

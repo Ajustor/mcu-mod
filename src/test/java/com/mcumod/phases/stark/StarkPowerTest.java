@@ -82,6 +82,21 @@ class StarkPowerTest {
 	}
 
 	@Test
+	void whoeverStepsIntoAFullSuitHasAFullGauge() {
+		assertEquals(1f, StarkPower.entering(0.05f, 1f));
+		assertEquals(0.5f, StarkPower.entering(0.05f, 0.5f));
+		assertEquals(0.9f, StarkPower.entering(0.9f, 0.5f), "never less than they had");
+		assertEquals(0.05f, StarkPower.entering(0.05f, StarkPower.SUIT_LOW), "a low one keeps what it has");
+	}
+
+	@Test
+	void theBatteryPaysForItAndKeepsEnoughToGoHome() {
+		assertEquals(50_000, StarkPower.entered(FULL, 400, 12.5f));
+		assertEquals((long) (FULL * 0.8), StarkPower.entered(FULL, 1000, 95));
+		assertEquals(0, StarkPower.entered(FULL / 10, 1000, 12.5f));
+	}
+
+	@Test
 	void aComparatorTellsAnEmptySuitFromNone() {
 		assertEquals(0, StarkPower.signal(false, 0, FULL));
 		assertEquals(1, StarkPower.signal(true, 0, FULL));
