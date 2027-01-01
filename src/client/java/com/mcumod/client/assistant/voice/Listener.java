@@ -159,7 +159,7 @@ public final class Listener {
 				if (said.isBlank() || mine.stopped) continue;
 				if (mine.test) mine.heard = said.replace("[unk]", "...");
 				else Minecraft.getInstance().execute(() -> {
-					if (!mine.stopped) AssistantClient.heard(said, free);
+					if (!mine.stopped) AssistantClient.heard(ThingUnderstanding.heard(said, mine.french), free);
 				});
 			}
 		} catch (LinkageError e) {

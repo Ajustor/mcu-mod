@@ -73,6 +73,19 @@ class ThingUnderstandingTest {
 		for (String sentence : List.of("don't make a piston", "how much energy is left?", "make", "open the door")) assertNull(ThingUnderstanding.read(sentence, false, ENGLISH), sentence);
 	}
 
+	/** Word for word what the French model wrote of a voice that said so. */
+	@Test
+	void asTheMicrophoneWritesIt() {
+		assertEquals("combien de fer il me reste", ThingUnderstanding.heard("combien deux fer il meule restent", true));
+		assertEquals("où en est là production", ThingUnderstanding.heard("où harnais là production", true));
+		makes(true, ThingUnderstanding.heard("fabriques dis lingot or", true), 10, "gold_ingot");
+		makes(true, "fabriques seize piston", 16, "piston");
+		makes(true, "fabriques trente deux torche et", 32, "torch");
+		makes(true, "fabriques une pioche diamant", 1, "diamond_pickaxe");
+		assertNull(ThingUnderstanding.read(ThingUnderstanding.heard("combien d'énergie il meule restent", true), true, FRENCH));
+		for (String same : List.of("ouvre la porte du hangar", "fabrique deux meules", "jarvis appelle la mark quarante deux")) assertEquals(same, ThingUnderstanding.heard(same, true));
+	}
+
 	@Test
 	void yesAndNo() {
 		for (String sentence : List.of("oui", "oui vas-y", "d'accord", "ok lance", "c'est bon, vas-y")) assertEquals(true, ThingUnderstanding.agrees(sentence, true), sentence);

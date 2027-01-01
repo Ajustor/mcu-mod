@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * What is asked about things one can hold: to have so many made, or how many are left. Asked after {@link BaseUnderstanding}, which knows the
@@ -93,6 +94,20 @@ public final class ThingUnderstanding {
 	/** The words of a name, as they are written. */
 	public static List<String> spoken(String name) {
 		return BaseUnderstanding.cut(name);
+	}
+
+	/** What the microphone writes for these, now that it knows the name of every thing: they sound the same. Tried with the French model of Vosk. */
+	private static final Map<Pattern, String> SOUNDS = Map.of(
+			Pattern.compile("\\b(?:meule|mes|mais) rest(?:ent|es?)\\b"), "me reste",
+			Pattern.compile("\\bcombien deux\\b"), "combien de",
+			Pattern.compile("\\boù (?:harnais|enlève|en lait)(?= l)"), "où en est",
+			Pattern.compile("\\b(fabriques?|craftes?|construis|cuis|fais) di[st]\\b"), "$1 dix");
+
+	/** A sentence that was heard, as it was meant. */
+	public static String heard(String said, boolean french) {
+		if (!french) return said;
+		for (Map.Entry<Pattern, String> one : SOUNDS.entrySet()) said = one.getKey().matcher(said).replaceAll(one.getValue());
+		return said;
 	}
 
 	/** Null when that is about no such thing. */
