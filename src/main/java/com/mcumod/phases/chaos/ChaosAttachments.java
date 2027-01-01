@@ -16,6 +16,9 @@ public final class ChaosAttachments {
 	/** On a creature: afraid until that time of the game. */
 	static final AttachmentType<Long> AFRAID = AttachmentRegistry.create(McuMod.id("chaos_afraid"));
 
+	/** On a creature: it takes those of its own kind for what it fears, until that time of the game. */
+	static final AttachmentType<Long> TURNED = AttachmentRegistry.create(McuMod.id("chaos_turned"));
+
 	private ChaosAttachments() {
 	}
 

@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.stone;
 
+import com.mcumod.phases.chaos.Dread;
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.attachment.Sway;
@@ -62,7 +63,7 @@ public final class MindControl {
 	public static boolean mayAttack(LivingEntity one, LivingEntity target) {
 		UUID master = masterOf(one);
 		if (master == null) return true;
-		if (target.getUUID().equals(master) || master.equals(masterOf(target))) return false;
+		if (target.getUUID().equals(master) || master.equals(masterOf(target)) && !(Dread.isTurned(one) && Dread.isTurned(target))) return false;
 		if (target instanceof OwnableEntity pet && pet.getOwnerReference() != null && pet.getOwnerReference().getUUID().equals(master)) return false;
 		if (one.level().getPlayerByUUID(master) instanceof Player player && Sides.areComrades(target, player)) return false;
 		return target instanceof Enemy || quarrel(one, master, target);

@@ -5,6 +5,7 @@ import com.mcumod.phases.phase2.stone.MindControl;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -32,7 +33,16 @@ public final class Dread {
 	}
 
 	public static boolean isAfraid(LivingEntity one) {
-		Long until = one.getAttached(ChaosAttachments.AFRAID);
+		return lasts(one, ChaosAttachments.AFRAID);
+	}
+
+	/** Against all the others, those turned with it included: it is nobody's servant. */
+	public static boolean isTurned(LivingEntity one) {
+		return lasts(one, ChaosAttachments.TURNED);
+	}
+
+	private static boolean lasts(LivingEntity one, AttachmentType<Long> what) {
+		Long until = one.getAttached(what);
 		return until != null && until > one.level().getGameTime();
 	}
 
@@ -45,8 +55,10 @@ public final class Dread {
 			if (one instanceof Player victim) {
 				victim.addEffect(new MobEffectInstance(MobEffects.NAUSEA, ChaosRules.BLURRED, 0, false, false), player);
 			} else if (one instanceof Mob mob) {
-				if (MindControl.canSway(mob) && ChaosRules.turns(which++, monsters)) MindControl.bend(mob, player, ChaosRules.TURNED);
-				else run(mob, player);
+				if (MindControl.canSway(mob) && ChaosRules.turns(which++, monsters)) {
+					MindControl.bend(mob, player, ChaosRules.TURNED);
+					mob.setAttached(ChaosAttachments.TURNED, level.getGameTime() + ChaosRules.TURNED);
+				} else run(mob, player);
 			}
 		}
 		return true;
