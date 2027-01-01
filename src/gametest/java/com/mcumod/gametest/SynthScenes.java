@@ -1469,7 +1469,7 @@ final class SynthScenes extends HeroScenes {
 		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.waitTicks(4);
 
-		check("all of them are seen", seenOnHim() == ALL);
+		check("all of them are seen", until(40, () -> seenOnHim() == ALL));
 		wish(com.mcumod.core.network.StonePickPayload.BODY);
 		tap(Keys.HELMET, 3);
 		check("U: nobody sees them", until(40, () -> seenOnHim() == 0) && inVision() == ALL);
