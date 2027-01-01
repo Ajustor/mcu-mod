@@ -13,6 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -65,6 +66,9 @@ public class BaseDomeScreen extends Screen {
 	protected void init() {
 		int x = left(), y = top();
 		addRenderableWidget(new Sheet.Press(x + WIDTH - 78, y + 34, 68, 18, Component.translatable(view.on() ? "screen.mcu.dome_switch_off" : "screen.mcu.dome_switch_on"), view.on() ? 0 : ACCENT, b -> ask(Act.SWITCH, view.on() ? 0 : 1, "")));
+		Sheet.Press redstone = new Sheet.Press(x + WIDTH - 78, y + 12, 68, 18, Component.translatable(view.redstone() ? "screen.mcu.dome_redstone_on" : "screen.mcu.dome_redstone_off"), view.redstone() ? ACCENT : 0, b -> ask(Act.REDSTONE, view.redstone() ? 0 : 1, ""));
+		redstone.setTooltip(Tooltip.create(Component.translatable("screen.mcu.dome_redstone")));
+		addRenderableWidget(redstone);
 		if (!view.reactor().isEmpty()) addRenderableWidget(new Sheet.Press(x + WIDTH - 78, y + 60, 68, 18, Component.translatable("screen.mcu.dome_eject"), 0, b -> ask(Act.EJECT, 0, "")));
 		if (!view.amplifier().isEmpty()) addRenderableWidget(new Sheet.Press(x + WIDTH - 78, y + 82, 68, 18, Component.translatable("screen.mcu.dome_take_amplifier"), 0, b -> ask(Act.EJECT, 1, "")));
 		int[] steps = {-8, -1, 1, 8};
@@ -135,7 +139,7 @@ public class BaseDomeScreen extends Screen {
 		if (minecraft.level == null) return;
 		int x = left(), y = top();
 		Sheet.sheet(g, x, y, WIDTH, HEIGHT);
-		Sheet.title(g, font, title, x + 10, y + 8, WIDTH - 40, ACCENT);
+		Sheet.title(g, font, title, x + 10, y + 8, WIDTH - 92, ACCENT);
 
 		EnergyDome dome = EnergyDomes.of(minecraft.level, view.pos());
 		long now = minecraft.level.getGameTime();

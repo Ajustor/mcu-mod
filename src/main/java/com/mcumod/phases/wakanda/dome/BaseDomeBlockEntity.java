@@ -64,7 +64,9 @@ public class BaseDomeBlockEntity extends BlockEntity {
 	private boolean fallen;
 	/** When it was last switched, or its radius changed. */
 	private long asked = -100;
-	/** Whether redstone reached it when it last listened; whether it has to listen again. */
+	/** Whether those it belongs to let signals switch it: a stranger who walks in may always put a torch beside it. */
+	private boolean redstone;
+	/** Whether a signal reached it when it last listened; whether it has to listen again. */
 	private boolean signal, listening = true;
 
 	public BaseDomeBlockEntity(BlockPos pos, BlockState state) {
@@ -156,7 +158,7 @@ public class BaseDomeBlockEntity extends BlockEntity {
 	/** It may have come down under fire, or a city may have been found next to it. */
 	void tick() {
 		ServerLevel here = (ServerLevel) level;
-		if (listening) hear(here);
+		if (redstone && listening) hear(here);
 		if ((here.getGameTime() + worldPosition.asLong()) % ROUND != 0) return;
 		EnergyDome dome = EnergyDomes.of(here, worldPosition);
 		boolean should = on && source() != null;
@@ -249,7 +251,7 @@ public class BaseDomeBlockEntity extends BlockEntity {
 	}
 
 	private void show(ServerPlayer player, Component notice) {
-		ServerPlayNetworking.send(player, new BaseDomePayloads.View(worldPosition, ownerName, mayManage(player), radius, on, reactor, amplifier, friends, java.util.Optional.ofNullable(notice)));
+		ServerPlayNetworking.send(player, new BaseDomePayloads.View(worldPosition, ownerName, mayManage(player), radius, on, redstone, reactor, amplifier, friends, java.util.Optional.ofNullable(notice)));
 	}
 
 	/** Whatever the screen says is only a wish: everything is looked at again here. */
@@ -291,6 +293,13 @@ public class BaseDomeBlockEntity extends BlockEntity {
 				}
 				player.getInventory().placeItemBackInInventory(out, Prediction.SERVER_ONLY);
 				sound(SoundEvents.IRON_TRAPDOOR_OPEN, 1.3f);
+			}
+			case REDSTONE -> {
+				redstone = value != 0;
+				// What is there already is no news: only what changes from now on.
+				signal = level.hasNeighborSignal(worldPosition);
+				listening = false;
+				changed();
 			}
 			case INVITE -> {
 				if (!mayManage(player)) break;
@@ -334,6 +343,7 @@ public class BaseDomeBlockEntity extends BlockEntity {
 		friends = input.read("friends", FRIEND.listOf()).orElse(List.of());
 		radius = BaseDomeRules.radius(input.getIntOr("radius", BaseDomeRules.USUAL));
 		on = input.getBooleanOr("on", true);
+		redstone = input.getBooleanOr("redstone", false);
 		signal = input.getBooleanOr("signal", false);
 		reactor = input.read("reactor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		amplifier = input.read("amplifier", ItemStack.CODEC).orElse(ItemStack.EMPTY);
@@ -349,6 +359,7 @@ public class BaseDomeBlockEntity extends BlockEntity {
 		output.store("friends", FRIEND.listOf(), friends);
 		output.putInt("radius", radius);
 		output.putBoolean("on", on);
+		output.putBoolean("redstone", redstone);
 		output.putBoolean("signal", signal);
 		if (!reactor.isEmpty()) output.store("reactor", ItemStack.CODEC, reactor);
 		if (!amplifier.isEmpty()) output.store("amplifier", ItemStack.CODEC, amplifier);

@@ -29,7 +29,9 @@ public final class BaseDomePayloads {
 		/** On when the value is not 0. */
 		SWITCH, RADIUS,
 		/** The reactor comes out; the amplifier when the value is 1. */
-		EJECT, INVITE, DISMISS;
+		EJECT, INVITE, DISMISS,
+		/** Whether it obeys signals: when the value is not 0. */
+		REDSTONE;
 
 		private static final Act[] ALL = values();
 	}
@@ -37,14 +39,15 @@ public final class BaseDomePayloads {
 	/**
 	 * S2C: what the screen shows. What is left in the reactor is not in it: the dome itself is known to every client.
 	 *
-	 * @param manage whether this player may change the list
-	 * @param notice why what was asked was not done
+	 * @param manage   whether this player may change the list
+	 * @param redstone whether it obeys signals
+	 * @param notice   why what was asked was not done
 	 */
-	public record View(BlockPos pos, String owner, boolean manage, int radius, boolean on, ItemStack reactor, ItemStack amplifier, List<Friend> friends, Optional<Component> notice) implements CustomPacketPayload {
+	public record View(BlockPos pos, String owner, boolean manage, int radius, boolean on, boolean redstone, ItemStack reactor, ItemStack amplifier, List<Friend> friends, Optional<Component> notice) implements CustomPacketPayload {
 		public static final Type<View> TYPE = new Type<>(McuMod.id("base_dome"));
 		public static final StreamCodec<ByteBuf, Friend> FRIEND = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Friend::id, ByteBufCodecs.STRING_UTF8, Friend::name, Friend::new);
 		public static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, View::pos, ByteBufCodecs.STRING_UTF8, View::owner,
-				ByteBufCodecs.BOOL, View::manage, ByteBufCodecs.VAR_INT, View::radius, ByteBufCodecs.BOOL, View::on, ItemStack.OPTIONAL_STREAM_CODEC, View::reactor, ItemStack.OPTIONAL_STREAM_CODEC, View::amplifier,
+				ByteBufCodecs.BOOL, View::manage, ByteBufCodecs.VAR_INT, View::radius, ByteBufCodecs.BOOL, View::on, ByteBufCodecs.BOOL, View::redstone, ItemStack.OPTIONAL_STREAM_CODEC, View::reactor, ItemStack.OPTIONAL_STREAM_CODEC, View::amplifier,
 				FRIEND.apply(ByteBufCodecs.list(64)), View::friends, ComponentSerialization.OPTIONAL_STREAM_CODEC, View::notice, View::new);
 
 		@Override

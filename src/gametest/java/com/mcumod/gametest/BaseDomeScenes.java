@@ -253,6 +253,18 @@ final class BaseDomeScenes extends HeroScenes {
 	private void redstone() {
 		String beside = "setblock -1 " + y + " 0 minecraft:";
 		command(beside + "redstone_block");
+		ctx.waitTicks(30);
+		command(beside + "air");
+		ctx.waitTicks(40);
+		check("as long as nobody asked for it, a stranger's signal does nothing", up(at));
+		stand(2.5, 0, 0.5, Vec3.atCenterOf(at));
+		click();
+		shot("a6_screen_no_redstone");
+		press("Redstone: off");
+		shot("a7_screen_redstone");
+		close();
+		check("asked to listen, without any signal it stays as it was", up(at));
+		command(beside + "redstone_block");
 		ctx.waitTicks(40);
 		check("already on, a signal changes nothing", up(at));
 		command(beside + "air");
