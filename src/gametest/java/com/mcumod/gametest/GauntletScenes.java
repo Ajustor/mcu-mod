@@ -43,6 +43,7 @@ final class GauntletScenes extends HeroScenes {
 			reality();
 			time();
 			soul();
+			fallen();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 			return;
 		}
@@ -564,6 +565,27 @@ final class GauntletScenes extends HeroScenes {
 		tap(Keys.ULTIMATE, 4);
 		check("and only once", ownHealth() == 8);
 		command("gamerule natural_health_regeneration true");
+		sweep();
+	}
+
+	/** Whoever threw them dies of what the first one does, while the others still fly. */
+	private void fallen() {
+		ready(InfinityStone.REALITY);
+		command("gamerule keep_inventory true");
+		command("summon minecraft:iron_golem 60.5 " + y + " -7.5 {NoAI:1b}");
+		ctx.waitTicks(3);
+		boolean[] armed = {true};
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
+			if (!armed[0] || victim.getType() != EntityTypes.IRON_GOLEM || !(source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
+			armed[0] = false;
+			player.kill(player.level());
+		});
+		tap(Keys.PRIMARY, 3);
+		check("dead while one's shards fly: the world goes on", until(60, () -> test(p -> !p.isAlive())));
+		ctx.waitTicks(10);
+		check("and no other shard strikes", !armed[0] && hurtBy(EntityTypes.IRON_GOLEM) <= 5.1);
+		ctx.runOnClient(mc -> mc.player.respawn());
+		ctx.waitTicks(20);
 		sweep();
 	}
 

@@ -366,7 +366,8 @@ public final class StonePanels {
 	// ------------------------------------------------------------------------------------------------ what lasts
 
 	private static void tick(int now) {
-		if (!LANCES.isEmpty()) LANCES.removeIf(lance -> fly(lance, now));
+		// Copies: whoever is struck may leave at that very moment, and takes theirs out.
+		for (Lance lance : List.copyOf(LANCES)) if (LANCES.contains(lance) && fly(lance, now)) LANCES.remove(lance);
 		if (!DAZED.isEmpty()) DAZED.removeIf(dazed -> {
 			if (now >= dazed.until || dazed.mob.isRemoved()) return true;
 			MindControl.forget(dazed.mob);

@@ -7610,7 +7610,30 @@ final class DuoScenes {
 		now = stones("calm_exile");
 		check("nor can he be sent away: " + java.util.Arrays.toString(now), now[1] >= 60 && now[1] <= 61 && now[2] >= -7);
 
+		stoneRound("calm_shards", "REALITY", Keys.PRIMARY, 50);
+		now = stones("calm_shards");
+		check("no shard goes after him: " + java.util.Arrays.toString(now), now[0] == now[4]);
+		stoneRound("calm_slow", "TIME", Keys.PRIMARY, 10);
+		now = stones("calm_slow");
+		check("nor is he slowed: " + java.util.Arrays.toString(now), now[5] == 0);
+		stoneRound("calm_bond", "SOUL", Keys.SLOT_5, 10);
+		if (host) server("damage Tony 10 minecraft:magic");
+		pause(5);
+		now = stones("calm_bond");
+		check("nor bound to anybody: " + java.util.Arrays.toString(now), now[0] == now[4] && now[6] <= 1100);
+
 		if (host) server("gamerule pvp true");
+		stoneRound("shards", "REALITY", Keys.PRIMARY, 50);
+		now = stones("shards");
+		check("where they may, five shards at half strength: " + java.util.Arrays.toString(now), now[4] - now[0] > 900 && now[4] - now[0] <= 1250);
+		stoneRound("slow", "TIME", Keys.PRIMARY, 10);
+		now = stones("slow");
+		check("slowed, half as long as a monster: " + java.util.Arrays.toString(now), now[5] > 40 && now[5] <= 80);
+		stoneRound("bond", "SOUL", Keys.SLOT_5, 10);
+		if (host) server("damage Tony 10 minecraft:magic");
+		pause(5);
+		now = stones("bond");
+		check("bound, a quarter of the blow reaches him and half stays: " + java.util.Arrays.toString(now), Math.abs(now[4] - now[0] - 250) < 80 && Math.abs(now[6] - 1500) < 80);
 		stoneRound("impact", "POWER", Keys.SLOT_5, 15);
 		now = stones("impact");
 		check("where they may, he takes half of it: " + java.util.Arrays.toString(now), now[4] - now[0] > 200 && now[4] - now[0] <= 800);

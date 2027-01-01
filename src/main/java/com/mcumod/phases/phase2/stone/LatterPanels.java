@@ -255,7 +255,8 @@ public final class LatterPanels {
 	// ------------------------------------------------------------------------------------------------ what lasts
 
 	private static void tick(int now) {
-		if (!FLYING.isEmpty()) FLYING.removeIf(shard -> fly(shard, now));
+		// Not while going through the list itself: what a shard strikes may die of it, and the dead take theirs out.
+		for (Shard shard : List.copyOf(FLYING)) if (FLYING.contains(shard) && fly(shard, now)) FLYING.remove(shard);
 		if (!BONDS.isEmpty()) BONDS.entrySet().removeIf(one -> {
 			if (!holds(one.getKey(), one.getValue(), now)) return true;
 			if (now % 4 == 0) thread(one.getKey(), one.getValue().target);
