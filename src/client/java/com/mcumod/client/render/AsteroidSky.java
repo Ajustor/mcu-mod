@@ -2,6 +2,7 @@ package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.mixin.RenderPipelinesInvoker;
+import com.mcumod.phases.phase3.knowhere.KnowherePlan;
 import com.mcumod.phases.phase3.space.AsteroidPlan;
 import com.mcumod.phases.phase3.space.Orbit;
 import com.mcumod.phases.phase3.space.Planet;
@@ -45,13 +46,16 @@ public final class AsteroidSky {
 			.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
 			.withCull(true).build();
 	private static final int AROUND = 14, UP = 9, QUADS = AROUND * UP;
+	/** The head of Knowhere, for its face to be known from afar. */
+	private static final int HEAD_AROUND = 128, HEAD_UP = 80, MOST = HEAD_AROUND * HEAD_UP;
+	private static final double HEAD = 95;
 	/** Everything is drawn this much smaller and nearer: the picture is the same, and nothing is beyond what the game draws. */
 	private static final float SCALE = 0.05f;
 	/** Smaller than that on the screen, there is no need. */
 	private static final double SPECK = 0.0035;
 	private static final double SUN_X = 0.4851, SUN_Y = 0.7276, SUN_Z = 0.4851;
 
-	private record Shape(double x, double y, double z, double radius, int first) {
+	private record Shape(double x, double y, double z, double radius, int first, int quads) {
 	}
 
 	private record Built(List<Shape> shapes, float[] places, int[] colours) {
@@ -87,7 +91,7 @@ public final class AsteroidSky {
 			work = null;
 		}
 		eye = fromEarth.add(0, Orbit.MIDDLE_Y, 0);
-		RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(QUADS * 6);
+		RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(MOST * 6);
 		for (Shape one : shapes) {
 			double far = away(one);
 			// One is inside, or next to it: it is there for real.
@@ -104,7 +108,7 @@ public final class AsteroidSky {
 	private static boolean hidden(Shape one, double far) {
 		Vec3 way = new Vec3(one.x, one.y, one.z).subtract(eye).scale(1 / far);
 		for (Planet planet : Planet.values()) {
-			if (planet == Planet.NIDAVELLIR) continue;
+			if (!planet.hasAir()) continue;
 			Orbit.Point from = planet.from(eye.x, eye.y, eye.z);
 			double along = -(from.x() * way.x + from.y() * way.y + from.z() * way.z);
 			if (along <= 0 || along > far) continue;
@@ -124,8 +128,8 @@ public final class AsteroidSky {
 		RenderSystem.bindDefaultUniforms(pass);
 		pass.setUniform("DynamicTransforms", uniforms);
 		pass.setVertexBuffer(0, mesh.slice());
-		pass.setIndexBuffer(quads.getBuffer(QUADS * 6), quads.type());
-		for (Shape one : seen) pass.drawIndexed(QUADS * 6, 1, 0, one.first, 0);
+		pass.setIndexBuffer(quads.getBuffer(MOST * 6), quads.type());
+		for (Shape one : seen) pass.drawIndexed(one.quads * 6, 1, 0, one.first, 0);
 	}
 
 	private static Built build() {
@@ -135,11 +139,11 @@ public final class AsteroidSky {
 			if (rock.boulder() != null && !rocks.contains(rock)) rocks.add(rock);
 		}
 		List<Shape> shapes = new ArrayList<>();
-		float[] places = new float[rocks.size() * QUADS * 12];
-		int[] colours = new int[rocks.size() * QUADS];
+		float[] places = new float[(rocks.size() * QUADS + MOST) * 12];
+		int[] colours = new int[rocks.size() * QUADS + MOST];
 		int vertex = 0;
 		for (AsteroidPlan.Rock rock : rocks) {
-			shapes.add(new Shape(rock.x(), rock.y(), rock.z(), rock.radius(), vertex));
+			shapes.add(new Shape(rock.x(), rock.y(), rock.z(), rock.radius(), vertex, QUADS));
 			double[][][] skin = new double[AROUND + 1][UP + 1][];
 			AsteroidPlan.Mat[][] mats = new AsteroidPlan.Mat[AROUND + 1][UP + 1];
 			for (int i = 0; i <= AROUND; i++) for (int j = 0; j <= UP; j++) {
@@ -160,7 +164,37 @@ public final class AsteroidSky {
 				vertex += 4;
 			}
 		}
+		head(shapes, places, colours, vertex);
 		return new Built(shapes, places, colours);
+	}
+
+	/** A little smaller than it is, so that its blocks cover it once one is near enough to see them. */
+	private static void head(List<Shape> shapes, float[] places, int[] colours, int vertex) {
+		Planet at = Planet.KNOWHERE;
+		shapes.add(new Shape(at.x, at.y, at.z, HEAD, vertex, MOST));
+		double[][][] skin = new double[HEAD_AROUND + 1][HEAD_UP + 1][];
+		for (int i = 0; i <= HEAD_AROUND; i++) for (int j = 0; j <= HEAD_UP; j++) {
+			double turn = i % HEAD_AROUND * 2 * Math.PI / HEAD_AROUND, up = Math.PI * j / HEAD_UP - Math.PI / 2;
+			double wx = Math.cos(turn) * Math.cos(up), wy = Math.sin(up), wz = Math.sin(turn) * Math.cos(up), out = KnowherePlan.surface(wx, wy, wz) - 1.5;
+			skin[i][j] = new double[]{wx * out, wy * out, wz * out};
+		}
+		for (int i = 0; i < HEAD_AROUND; i++) for (int j = 0; j < HEAD_UP; j++) {
+			double[][] quad = {skin[i][j], skin[i][j + 1], skin[i + 1][j + 1], skin[i + 1][j]};
+			double x = 0, y = 0, z = 0;
+			for (int k = 0; k < 4; k++) {
+				x += quad[k][0] / 4;
+				y += quad[k][1] / 4;
+				z += quad[k][2] / 4;
+				for (int c = 0; c < 3; c++) places[(vertex + k) * 3 + c] = (float) (quad[k][c] + (c == 0 ? at.x : c == 1 ? at.y : at.z));
+			}
+			// Where the eyes are, the lights of the city.
+			boolean eye = KnowherePlan.isEye(x, y + KnowherePlan.MIDDLE, z);
+			double spark = AsteroidPlan.hash(i, j, 0, 91);
+			int base = eye ? spark < 0.12 ? 0xFFD090 : spark < 0.4 ? 0x9A6230 : 0x2E2018 : KnowherePlan.shell((int) Math.floor(x), (int) Math.floor(y + KnowherePlan.MIDDLE), (int) Math.floor(z)) == KnowherePlan.Mat.WORN ? 0x6B5D55 : 0x8F8071;
+			double lit = eye ? 1 : 0.5 + 0.5 * Math.max(light(quad), -0.5);
+			colours[vertex / 4] = 0xFF000000 | (int) ((base >> 16) * lit) << 16 | (int) ((base >> 8 & 255) * lit) << 8 | (int) ((base & 255) * lit);
+			vertex += 4;
+		}
 	}
 
 	private static double light(double[][] quad) {

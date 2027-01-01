@@ -77,7 +77,7 @@ public final class Space {
 		return planet.from(at.x, at.y, at.z);
 	}
 
-	/** Where a place of the open world of Nidavellir is in space. */
+	/** Where a place of a world without air is in space. */
 	private static Vec3 shift(Planet open) {
 		return new Vec3(open.x, -Planet.OPEN_DOWN, open.z);
 	}
@@ -155,13 +155,13 @@ public final class Space {
 		}
 		Planet here = planet(level);
 		if (here == null) return null;
-		boolean soon = here.hasAir() ? at.y > (before == null ? AHEAD : AHEAD - 30) : fromStar(at) > (before == null ? 200 : 180);
+		boolean soon = here.hasAir() ? at.y > (before == null ? AHEAD : AHEAD - 30) : fromMiddle(at) > (before == null ? 200 : 180);
 		return soon ? level.getServer().getLevel(KEY) : null;
 	}
 
-	/** In the world of Nidavellir. */
-	private static double fromStar(Vec3 at) {
-		return Planet.NIDAVELLIR.from(at.x + Planet.NIDAVELLIR.x, at.y - Planet.OPEN_DOWN, at.z + Planet.NIDAVELLIR.z).length();
+	/** In a world without air: all of them have their middle as high. */
+	private static double fromMiddle(Vec3 at) {
+		return new Vec3(at.x, at.y - Planet.OPEN_DOWN - Planet.NIDAVELLIR.y, at.z).length();
 	}
 
 	/** Where it comes out over there. */
@@ -192,7 +192,7 @@ public final class Space {
 	}
 
 	static boolean crossesNow(Vec3 at, Level level, Vec3 moved) {
-		if (!isSpace(level)) return planet(level).hasAir() ? moved.y > 0 && at.y >= Orbit.EDGE : fromStar(at) > Planet.LEFT;
+		if (!isSpace(level)) return planet(level).hasAir() ? moved.y > 0 && at.y >= Orbit.EDGE : fromMiddle(at) > Planet.LEFT;
 		Planet near = near(at);
 		Orbit.Point here = from(near, at);
 		return near.hasAir() ? Orbit.enters(here, new ShipFlight.Motion(moved.x, moved.y, moved.z)) : here.length() < Planet.ENTERED;

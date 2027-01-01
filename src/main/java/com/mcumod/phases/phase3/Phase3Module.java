@@ -18,6 +18,7 @@ import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.block.Phase3Blocks;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.morag.MoragEntities;
+import com.mcumod.phases.phase3.knowhere.Knowhere;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
 import com.mcumod.phases.phase3.space.BenatarWreckFeature;
 import com.mcumod.phases.phase3.space.Space;
@@ -51,6 +52,7 @@ public final class Phase3Module implements PhaseModule {
 		Phase3Abilities.register();
 		Asgard.register();
 		Nidavellir.register();
+		Knowhere.register();
 		Vormir.register();
 		Svartalfheim.register();
 		Titan.register();

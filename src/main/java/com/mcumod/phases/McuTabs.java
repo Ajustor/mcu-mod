@@ -75,11 +75,12 @@ public final class McuTabs {
 			List.of("arc_generator", "stark_cable", "arc_motor", "stark_workbench", "particle_accelerator", "production_line", "suit_platform", "suit_ring", "suit_station", "pod_station"),
 			List.of("jarvis_server", "jarvis_speaker", "jarvis_relay", "jarvis_sensor", "jarvis_workshop", "regeneration_cradle", "oxygen_compressor", "portal_device"),
 			List.of("mystic_lectern", "wakandan_stall", "shuri_bench", "dome_generator", "base_dome_generator", "dome_amplifier"),
-			// Building blocks: Wakanda, Asgard, Nidavellir, Vormir, asteroids
+			// Building blocks: Wakanda, Asgard, Nidavellir, Knowhere, Vormir, asteroids
 			List.of("wakandan_clay", "wakandan_stairs", "wakandan_dark_clay", "wakandan_carving", "wakandan_metal", "wakandan_vein", "wakandan_paving", "wakandan_lit_paving",
 					"wakandan_thatch", "wakandan_window", "wakandan_lamp", "wakandan_screen"),
 			List.of("asgard_gold", "asgard_trim", "asgard_pillar", "rainbow_bridge", "golden_leaves"),
 			List.of("dwarven_steel", "dwarven_plate", "dwarven_rib", "dwarven_brick"),
+			List.of("celestial_bone", "worn_celestial_bone", "celestial_marrow", "dock_plate", "salvaged_plate", "rusty_salvaged_plate"),
 			List.of("vormir_rock", "vormir_sand", "vormir_carved", "asteroid_rock", "asteroid_crust"),
 			// Ores, then materials
 			List.of("palladium_ore", "deepslate_palladium_ore", "asteroid_palladium_ore", "titanium_ore", "deepslate_titanium_ore", "vibranium_ore", "asteroid_vibranium_ore", "uru_ore"),

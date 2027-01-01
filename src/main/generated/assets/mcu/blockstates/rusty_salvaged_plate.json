@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mcu:block/rusty_salvaged_plate"
+    }
+  }
+}

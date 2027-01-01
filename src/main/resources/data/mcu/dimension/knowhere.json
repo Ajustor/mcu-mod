@@ -1,0 +1,18 @@
+{
+ "type": "mcu:knowhere",
+ "generator": {
+  "type": "mcu:knowhere",
+  "settings": {
+   "biome": "mcu:knowhere",
+   "features": false,
+   "lakes": false,
+   "layers": [
+    {
+     "block": "minecraft:air",
+     "height": 1
+    }
+   ],
+   "structure_overrides": []
+  }
+ }
+}

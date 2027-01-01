@@ -1,0 +1,74 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "back": "mcu:block/bounty_board_back",
+  "front": "mcu:block/bounty_board",
+  "particle": "mcu:block/bounty_board_back"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#back"
+    },
+    "south": {
+     "texture": "#back"
+    },
+    "east": {
+     "texture": "#back"
+    },
+    "west": {
+     "texture": "#back"
+    },
+    "up": {
+     "texture": "#back"
+    },
+    "down": {
+     "texture": "#back"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    2
+   ],
+   "to": [
+    16,
+    16,
+    2.02
+   ],
+   "faces": {
+    "north": {
+     "texture": "#front"
+    },
+    "south": {
+     "texture": "#front"
+    },
+    "east": {
+     "texture": "#front"
+    },
+    "west": {
+     "texture": "#front"
+    },
+    "up": {
+     "texture": "#front"
+    },
+    "down": {
+     "texture": "#front"
+    }
+   }
+  }
+ ]
+}

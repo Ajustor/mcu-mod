@@ -608,6 +608,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new ConflictScenes(ctx, sp).play();
 				return;
 			}
+			if ("knowhere".equals(Played.scene())) {
+				new KnowhereScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("nidavellir".equals(Played.scene())) {
 				new AsgardScenes(ctx, sp, ground).nidavellir();
 				return;

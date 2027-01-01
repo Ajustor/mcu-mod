@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.phases.invasion.InvasionBlocks;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
+import com.mcumod.phases.phase3.knowhere.KnowhereBlocks;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
@@ -42,6 +43,7 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		for (Block block : AsgardBlocks.all()) builder(block == AsgardBlocks.LEAVES ? BlockTags.LEAVES : BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(VormirBlocks.ROCK)).add(key(VormirBlocks.CARVED));
 		builder(BlockTags.MINEABLE_WITH_SHOVEL).add(key(VormirBlocks.SAND));
+		for (Block block : KnowhereBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		for (Block block : NidavellirBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(ResourceKey.create(Registries.BLOCK, McuMod.id("arc_motor"))); // only with Create
 		for (Block block : SpaceBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));

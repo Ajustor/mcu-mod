@@ -73,6 +73,7 @@ final class McuTranslations {
 		ContractScreenTexts.write();
 		ComboTexts.write();
 		PlaceTexts.write();
+		KnowhereTexts.write();
 		InvasionTexts.write();
 		LokiTexts.write();
 		OutworldTexts.write();

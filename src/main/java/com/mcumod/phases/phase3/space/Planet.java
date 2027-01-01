@@ -15,11 +15,13 @@ public enum Planet {
 	/** On the island in front of the temple, never under water. */
 	MORAG("mcu:morag", 2300, Orbit.MIDDLE_Y, 700, 0, 96),
 	/** No planet: a star within its rings. Its blocks are where the picture shows them, {@link #OPEN_DOWN} lower. */
-	NIDAVELLIR("mcu:nidavellir", -2900, 40, -2500, 0, 0);
+	NIDAVELLIR("mcu:nidavellir", -2900, 40, -2500, 0, 0),
+	/** No planet either: a head, whose eyes look south. Open like Nidavellir, and as high. */
+	KNOWHERE("mcu:knowhere", 2300, 40, -2000, 0, 0);
 
-	/** The star of Nidavellir is this much higher in its own world than in space. */
+	/** What is in the middle of the worlds without air is this much higher in its own world than in space. */
 	public static final int OPEN_DOWN = 88;
-	/** The world of Nidavellir ends there; one leaves it a little further than one enters. */
+	/** Those worlds end there; one leaves it a little further than one enters. */
 	public static final double ENTERED = 300, LEFT = 316;
 
 	/** Id of the world. */
@@ -40,7 +42,7 @@ public enum Planet {
 
 	/** Air to come down through. */
 	public boolean hasAir() {
-		return this != NIDAVELLIR;
+		return this != NIDAVELLIR && this != KNOWHERE;
 	}
 
 	public Orbit.Point from(double px, double py, double pz) {

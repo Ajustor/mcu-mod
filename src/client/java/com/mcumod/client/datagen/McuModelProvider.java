@@ -48,6 +48,7 @@ import com.mcumod.phases.phase2.morag.LightRuneBlock;
 import com.mcumod.phases.phase2.morag.MoragBlocks;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.asgard.RainbowBridgeBlock;
+import com.mcumod.phases.phase3.knowhere.KnowhereBlocks;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.OxygenCompressorBlock;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
@@ -140,6 +141,9 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Block block : List.of(SpaceBlocks.ROCK, SpaceBlocks.CRUST, SpaceBlocks.PALLADIUM_ORE, SpaceBlocks.VIBRANIUM_ORE)) existing(blocks, block);
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(SpaceBlocks.COMPRESSOR).with(PropertyDispatch.initial(OxygenCompressorBlock.BOTTLES, OxygenCompressorBlock.RUNNING)
 				.generate((bottles, on) -> BlockModelGenerators.plainVariant(McuMod.id("block/oxygen_compressor_" + bottles + (on ? "_on" : ""))))));
+		// tools/gen_knowhere.py
+		KnowhereBlocks.all().forEach(block -> existing(blocks, block));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(KnowhereBlocks.BOARD, BlockModelGenerators.plainVariant(McuMod.id("block/bounty_board"))));
 		// tools/gen_nidavellir.py
 		NidavellirBlocks.all().forEach(block -> existing(blocks, block));
 		for (Block block : List.of(NidavellirBlocks.STAR_HEART, NidavellirBlocks.STAR_CRUST, NidavellirBlocks.IRIS, NidavellirBlocks.HANDLE)) existing(blocks, block);

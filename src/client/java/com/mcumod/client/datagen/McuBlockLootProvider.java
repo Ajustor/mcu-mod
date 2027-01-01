@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
+import com.mcumod.phases.phase3.knowhere.KnowhereBlocks;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
 import com.mcumod.phases.phase3.vormir.VormirBlocks;
@@ -41,6 +42,7 @@ public class McuBlockLootProvider extends FabricBlockLootSubProvider {
 		dropSelf(Phase3Blocks.HEART_SHAPED_HERB);
 		AsgardBlocks.all().forEach(this::dropSelf);
 		NidavellirBlocks.all().forEach(this::dropSelf);
+		KnowhereBlocks.all().forEach(this::dropSelf);
 		VormirBlocks.all().forEach(this::dropSelf);
 		WakandaBlocks.all().forEach(this::dropSelf);
 		dropSelf(BaseDomes.GENERATOR);
