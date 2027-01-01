@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:arrow",
+    "L": "minecraft:leather",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "LAL",
+    "LAL",
+    "TLT"
+  ],
+  "result": {
+    "id": "mcu:hawkeye_quiver"
+  }
+}

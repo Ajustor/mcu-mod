@@ -135,6 +135,7 @@ public abstract class AvatarRendererMixin {
 		PodPose.Frame pod = seen ? PodStep.frame((Player) entity, partialTick) : null;
 		state.setData(McuRenderData.POD, pod);
 		if (pod != null) pod.strip(state);
+		com.mcumod.client.render.HawkeyeClient.show(seen ? (Player) entity : null, state);
 		com.mcumod.client.render.falcon.WingsView.show(seen || !(entity instanceof Player) ? entity : null, state, partialTick);
 		com.mcumod.client.render.octopus.ArmsView.show(seen || !(entity instanceof Player) ? entity : null, state, partialTick);
 		state.setData(McuRenderData.REACTOR, entity.getAttachedOrElse(McuAttachments.ARC_REACTOR, 0));

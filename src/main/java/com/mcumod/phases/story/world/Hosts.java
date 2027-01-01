@@ -7,6 +7,7 @@ import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.Baron;
 import com.mcumod.phases.story.entity.Barnes;
+import com.mcumod.phases.story.entity.Barton;
 import com.mcumod.phases.story.entity.CaptainRogers;
 import com.mcumod.phases.story.entity.OutpostHero;
 import com.mcumod.phases.story.entity.RedSkull;
@@ -24,6 +25,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +33,9 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -47,6 +52,9 @@ public final class Hosts {
 	private static final double UNSEEN = 14;
 	/** Of the bases that have no rooms of their own: see {@link HydraBaseRooms}. */
 	private static final BlockPos STRUCKER = new BlockPos(-3, -10, 6), ZEMO = new BlockPos(-3, -12, 5);
+	/** On the roof of an outpost, and the foot of the ladder that goes up there, against its corner. */
+	private static final BlockPos BARTON = new BlockPos(-3, 5, 2), LADDER = new BlockPos(7, 0, 4);
+	private static final int RUNGS = 5;
 	/** Beside Fury. */
 	private static final BlockPos ROGERS = new BlockPos(2, 0, 0), BARNES = new BlockPos(3, 0, 1);
 	/** Towards whoever comes in. */
@@ -65,6 +73,8 @@ public final class Hosts {
 	private static final AttachmentType<Host> HOST = AttachmentRegistry.create(McuMod.id("host"), b -> b.persistent(Host.CODEC));
 	/** The same, of the second one an outpost may have. */
 	private static final AttachmentType<Host> FRIEND = AttachmentRegistry.create(McuMod.id("host_friend"), b -> b.persistent(Host.CODEC));
+	/** And of the one on its roof. */
+	private static final AttachmentType<Host> ARCHER = AttachmentRegistry.create(McuMod.id("host_archer"), b -> b.persistent(Host.CODEC));
 	/** How many times in a row he could not come because somebody was looking. */
 	private static final Map<BlockPos, Integer> LOOKED_AT = new HashMap<>();
 
@@ -99,7 +109,7 @@ public final class Hosts {
 	}
 
 	private static AttachmentType<Host> kind(Trooper one) {
-		return one instanceof Barnes ? FRIEND : HOST;
+		return one instanceof Barnes ? FRIEND : one instanceof Barton ? ARCHER : HOST;
 	}
 
 	/** One of those of an outpost fell back. */
@@ -119,6 +129,7 @@ public final class Hosts {
 		if (post == Post.SHIELD_OUTPOST) {
 			visit(level, radio, origin, near, StoryEntities.CAPTAIN_ROGERS, HOST, CaptainRogers.AFTER, ROGERS);
 			visit(level, radio, origin, near, StoryEntities.BARNES, FRIEND, Barnes.AFTER, BARNES);
+			if (visit(level, radio, origin, near, StoryEntities.BARTON, ARCHER, Barton.AFTER, BARTON)) ladder(level, origin);
 			return;
 		}
 		if (post != Post.HYDRA_FORTRESS && spot(post) == null) return;
@@ -152,19 +163,30 @@ public final class Hosts {
 	}
 
 	/** Those who come to an outpost once somebody there has done what brings them, and stay as long as nobody gets the better of them. */
-	private static void visit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near, EntityType<? extends OutpostHero> type, AttachmentType<Host> kind, String after, BlockPos beside) {
+	private static boolean visit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near, EntityType<? extends OutpostHero> type, AttachmentType<Host> kind, String after, BlockPos beside) {
 		Host host = radio.getAttachedOrElse(kind, NOBODY);
-		if (level.getEntity(host.who()) instanceof OutpostHero one && one.isAlive()) return;
-		if (host.beaten() != NEVER && level.getGameTime() - host.beaten() < DAYS) return;
-		if (near.stream().noneMatch(p -> Sides.side(p) != Side.HYDRA && Stories.progress(p).isDone(after))) return;
+		if (level.getEntity(host.who()) instanceof OutpostHero one && one.isAlive()) return false;
+		if (host.beaten() != NEVER && level.getGameTime() - host.beaten() < DAYS) return false;
+		if (near.stream().noneMatch(p -> Sides.side(p) != Side.HYDRA && Stories.progress(p).isDone(after))) return false;
 		Vec3 feet = free(level, origin.offset(beside));
-		if (feet == null || waits(level, radio, near, feet)) return;
+		if (feet == null || waits(level, radio, near, feet)) return false;
 		OutpostHero one = type.create(level, EntitySpawnReason.STRUCTURE);
-		if (one == null) return;
+		if (one == null) return false;
 		put(one, feet, 0);
 		one.station(radio.getBlockPos(), BlockPos.containing(feet), 4);
 		radio.setAttached(kind, new Host(one.getUUID(), host.beaten()));
-		if (!level.addFreshEntity(one)) beaten(level, one);
+		if (level.addFreshEntity(one)) return true;
+		beaten(level, one);
+		return false;
+	}
+
+	/** So that one can go and see him. Only where there is nothing yet, and nothing of anybody's is touched. */
+	private static void ladder(ServerLevel level, BlockPos origin) {
+		BlockState rung = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.EAST);
+		for (int i = 0; i < RUNGS; i++) {
+			BlockPos at = origin.offset(LADDER).above(i);
+			if (level.getBlockState(at).isAir() && rung.canSurvive(level, at)) level.setBlockAndUpdate(at, rung);
+		}
 	}
 
 	private static void sit(ServerLevel level, TransmitterBlockEntity radio, BlockPos origin, List<ServerPlayer> near) {

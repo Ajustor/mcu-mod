@@ -26,7 +26,7 @@ class SideStoryTest {
 
 	private static Story everything() {
 		Map<String, Act> acts = new HashMap<>();
-		for (String name : List.of("hydra", "loki", "ultron", "darkness", "infinity", "hydra_orders", "wings", "wings_orders", "ghost", "ghost_orders")) {
+		for (String name : List.of("hydra", "loki", "ultron", "darkness", "infinity", "hydra_orders", "wings", "wings_orders", "ghost", "ghost_orders", "aim")) {
 			try {
 				acts.put("mcu:" + name, Act.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(Files.readString(ACTS.resolve(name + ".json")))).getOrThrow());
 			} catch (IOException e) {
@@ -131,6 +131,23 @@ class SideStoryTest {
 			}
 			assertTrue(entriesOf(progress, "ghost").isEmpty() && entriesOf(progress, "wings").isEmpty());
 		}
+	}
+
+	@Test
+	void theArcherWaitsForThoseFurySent() {
+		StoryProgress progress = StoryProgress.NEW.finish("mcu:hydra/contact");
+		assertTrue(entriesOf(progress, "aim").isEmpty());
+		progress = progress.finish("mcu:hydra/signal");
+		assertEquals(List.of("mcu:aim/contest"), entriesOf(progress, "aim"));
+		assertTrue(entriesOf(progress.as(Side.HYDRA), "aim").isEmpty());
+		for (String id : List.of("mcu:aim/contest", "mcu:aim/partner")) {
+			Story.Entry entry = STORY.get(id);
+			assertEquals("clint_barton", entry.mission().giver());
+			for (Goal goal : entry.mission().goals()) progress = goal.kind() == Goal.Kind.TALK ? STORY.talk(progress, "clint_barton") : progress.atLeast(goal.deed(), goal.count());
+			assertTrue(STORY.finished(progress).contains(entry), id);
+			progress = progress.finish(id);
+		}
+		assertTrue(entriesOf(progress, "aim").isEmpty());
 	}
 
 	private static List<String> entriesOf(StoryProgress progress, String act) {

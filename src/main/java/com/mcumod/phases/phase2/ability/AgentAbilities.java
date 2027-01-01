@@ -137,6 +137,14 @@ public final class AgentAbilities {
 		}
 	}
 
+	/** Off the ground and towards that point, without getting hurt on landing. */
+	public static void reel(ServerPlayer player, Vec3 to) {
+		Vec3 pull = to.subtract(player.position());
+		player.setDeltaMovement(pull.normalize().scale(Math.min(2.6, 0.6 + pull.length() * 0.1)).add(0, 0.35, 0));
+		player.syncVelocity = true;
+		FallGuard.protect(player, 80);
+	}
+
 	private static final class Grapple extends PlayerAbility {
 		Grapple() {
 			super(GRAPPLE, PATH, stamina(15f, 25));
@@ -151,11 +159,7 @@ public final class AgentAbilities {
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			Vec3 end = Combat.lookEnd(player, GRAPPLE_RANGE);
 			if (level.noCollision(AABB.ofSize(end, 0.3, 0.3, 0.3))) return false; // nothing to hold on to
-			Vec3 pull = end.subtract(player.position());
-			double distance = pull.length();
-			player.setDeltaMovement(pull.normalize().scale(Math.min(2.6, 0.6 + distance * 0.1)).add(0, 0.35, 0));
-			player.syncVelocity = true;
-			FallGuard.protect(player, 80);
+			reel(player, end);
 			return true;
 		}
 	}

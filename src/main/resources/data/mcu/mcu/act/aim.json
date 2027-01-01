@@ -1,0 +1,28 @@
+{
+  "order": 7,
+  "missions": [
+    {
+      "id": "contest",
+      "giver": "clint_barton",
+      "needs": ["mcu:hydra/signal"],
+      "goals": [
+        {"kind": "talk", "target": "clint_barton", "place": "mcu:shield_outpost"},
+        {"kind": "use", "target": "mcu:clay_target", "count": 5, "place": "mcu:shield_outpost"},
+        {"kind": "talk", "target": "clint_barton", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:hawkeye_bow"}, {"item": "mcu:hawkeye_quiver"}, {"item": "mcu:explosive_arrow", "count": 6}, {"item": "mcu:shock_arrow", "count": 6}],
+      "experience": 160
+    },
+    {
+      "id": "partner",
+      "giver": "clint_barton",
+      "needs": ["contest"],
+      "goals": [
+        {"kind": "use", "target": "mcu:hawk_arrow", "count": 20},
+        {"kind": "talk", "target": "clint_barton", "place": "mcu:shield_outpost"}
+      ],
+      "rewards": [{"item": "mcu:net_arrow", "count": 12}, {"item": "mcu:grapple_arrow", "count": 12}, {"item": "mcu:vibranium_ingot", "count": 2}],
+      "experience": 220
+    }
+  ]
+}

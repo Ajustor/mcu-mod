@@ -136,6 +136,7 @@ ae1da096c7c3663c7c899e47ff42bce9eb4da5e7 assets/mcu/items/dwarven_brick.json
 39c836a218d4fb640379203b19780ff646455db0 assets/mcu/items/dwarven_rib.json
 950fc2ed8d07ba6cad461430271cbf9415e3842b assets/mcu/items/dwarven_steel.json
 c9c8bd7678cb349017caa34504d3ec2823985170 assets/mcu/items/energy_condenser.json
+2cb1318e14f78b77f10629e8138d8f265eeda848 assets/mcu/items/explosive_arrow.json
 c81a5e100df2f10e505d8363a78f8e8a174ef7f3 assets/mcu/items/eye_of_agamotto.json
 b00c42c96aeb84416b1a0df993339d41b3d3b608 assets/mcu/items/eye_of_agamotto_empty.json
 97d892d564532ba4f69144b55d4982255bb2de66 assets/mcu/items/falcon_plans.json
@@ -145,8 +146,11 @@ cbedf005c177027a2cc2631e8742dd68d9a0b66e assets/mcu/items/falcon_wings.json
 2aff6450189f87fdecca3538c61b55f5fa907e74 assets/mcu/items/gamma_serum.json
 e9314218ece998924999122b7e7372b727e910c6 assets/mcu/items/gold_titanium_ingot.json
 4c30f81fa75ad7e7fa7082cb20a9fe56b65f460c assets/mcu/items/golden_leaves.json
+1927a61334e178e9a25d6f22ca0778aecd94dc4b assets/mcu/items/grapple_arrow.json
 00a2b39e6656bfb8a327f810a13af27adfe9d371 assets/mcu/items/grapple_gun.json
 47f4984dfe2ad2b86550aa9aa66dd3bf983cdb8d assets/mcu/items/groot_branch.json
+f8cf515403ce9efb6a0d67f62fbdd13daebc694f assets/mcu/items/hawkeye_bow.json
+ad1176b2280b821d33cd3de3a1688825a0260fb6 assets/mcu/items/hawkeye_quiver.json
 2dc84d1abf943a975ac000095a1df22421cfe6ea assets/mcu/items/heart_shaped_elixir.json
 bc5dcf06e51e2d437a502a8ec5a47466b62e8011 assets/mcu/items/heart_shaped_herb.json
 f3f67d284ab97bcd8841a37aee7fbab4d291a830 assets/mcu/items/hela_helmet.json
@@ -259,6 +263,7 @@ a131555ace938d021433d58bbbf023d7b1c3a713 assets/mcu/items/mystic_robes_chestplat
 dbf4287bb5f35ba9490e77a3c53ec7517786b3a6 assets/mcu/items/mystic_tome.json
 34cc88a34ffb4c5a77a5ccba7aefcb20159f70c1 assets/mcu/items/nano_housing.json
 c4f06b46035ff05c0f3d08a479b59ec23534c75f assets/mcu/items/necrosword.json
+17a49603b0f93a6e3a79d03f78c3bafc28722b6f assets/mcu/items/net_arrow.json
 66be6d2c772c250594e8eef9902bbf2d04605531 assets/mcu/items/neural_link.json
 48423e7f032a2a3993c737ac34dfdea173e88fe9 assets/mcu/items/new_element.json
 d9d1953e139986b08e0eed7d3dab096cce6a632b assets/mcu/items/octopus_arms.json
@@ -296,6 +301,7 @@ b204413c0d5fb061fb997a172c075fbe7f7f8be4 assets/mcu/items/shield_badge.json
 325cd20323a34a28b1fcc1c7eea7b66da620f848 assets/mcu/items/shield_suit_boots.json
 967e841bc66ed643d6c1218cf26272bf652aace9 assets/mcu/items/shield_suit_chestplate.json
 370ecfde64aaf8b0d2b60111ed5795ea1b3e4d93 assets/mcu/items/shield_suit_leggings.json
+36f3f39cfa6d53804031049c0568fb0090e10156 assets/mcu/items/shock_arrow.json
 e270aeffee9cb32475c1ad1fcdd12eef12ae0a37 assets/mcu/items/shuri_bench.json
 b81141dad8d53661a3f779e8da7f8a0d02bace6f assets/mcu/items/sling_ring.json
 7a929fe6b8a63cbeffcdb48f5cbbc9c8be49775a assets/mcu/items/smart_glasses_helmet.json
@@ -404,6 +410,7 @@ df0085aaa4b00714fe153e2beedd6430105aa2da assets/mcu/models/item/cloak_of_levitat
 eb59ec1cef5098a4f76ec5fdcf331245407a2df0 assets/mcu/models/item/containment_orb.json
 4c0e4940aa048d698a23ce3834dcf656f0265716 assets/mcu/models/item/dome_amplifier.json
 2bc650e5d63aea301bcc6e884de129978ebf6c88 assets/mcu/models/item/energy_condenser.json
+67da1b0bfaaf219ed4f199cc269ce6f4b22f4405 assets/mcu/models/item/explosive_arrow.json
 6c4b148767f0da8c2689e4c0e44f188adf484636 assets/mcu/models/item/eye_of_agamotto.json
 d791b728532b4d88bd417cddc0a31e120ec24753 assets/mcu/models/item/eye_of_agamotto_empty.json
 5e5aa5503381faa281a7dac8e69a2afb9b39bef3 assets/mcu/models/item/falcon_plans.json
@@ -412,8 +419,11 @@ e749054c42a75891ded48e8ecf3a7c996bf13203 assets/mcu/models/item/flawed_serum.jso
 d3b4c1dbf5de58156c6ef84c468181b923bdd08b assets/mcu/models/item/fury_pager.json
 a511c950ff73bc8351c436f08999a48f0b9daab9 assets/mcu/models/item/gamma_serum.json
 208d2344703a9b93d7ec5beb0e01ca4112546602 assets/mcu/models/item/gold_titanium_ingot.json
+a949c917f06d7262e5eafa609f4d242042060452 assets/mcu/models/item/grapple_arrow.json
 257819500b011a0795a5154cfd68342632df0f88 assets/mcu/models/item/grapple_gun.json
 f06fc82c4222ac90abde11ae50f4fdba7a5bcd6f assets/mcu/models/item/groot_branch.json
+14ecd545cfa378e8148577abbec55be55bdb4121 assets/mcu/models/item/hawkeye_bow.json
+cdc32d3b4f6d3bbd4d92f212b5f791226d8acbdc assets/mcu/models/item/hawkeye_quiver.json
 6a311ece52e97167eaa92c829097793bdefb3ce1 assets/mcu/models/item/heart_shaped_elixir.json
 f6ffe9db621f07968470c64ae2dc101c948d9c37 assets/mcu/models/item/hela_helmet.json
 f9e254793dcb4e0927440218bbd85fe8bd5261ac assets/mcu/models/item/hydra_insignia.json
@@ -510,6 +520,7 @@ fcfb8b332f75699c3df1a47d4437dff7e17b9690 assets/mcu/models/item/mystic_robes_boo
 07a4e598613e928f1ced9d246ab660e1506c1050 assets/mcu/models/item/mystic_robes_leggings.json
 6a3f5498e91b14b3e60ed8a9500c296b26246c21 assets/mcu/models/item/mystic_tome.json
 2f2858f6b00582b6562377d8b29af3bb64248eeb assets/mcu/models/item/nano_housing.json
+5e16334668820caf162fd8a79a75fb34fcb6b093 assets/mcu/models/item/net_arrow.json
 e15ed39ba28ccf49c5559e71ed46e382e4802cbf assets/mcu/models/item/neural_link.json
 1b46b99b40ccbf1cb04b6c50cb782e4b09a2f322 assets/mcu/models/item/octopus_arms.json
 c897e35c27bf391c76d332e2dcdc1a33fd50eb3f assets/mcu/models/item/oxygen_tank.json
@@ -536,6 +547,7 @@ e8bd6114ad6fc19d04aaf4d25d34c164c4935f14 assets/mcu/models/item/reality_stone.js
 1d8bbc3eea136910908b16424b22767ca304374f assets/mcu/models/item/shield_suit_boots.json
 edc1c2acc785c333938d6baa5b56b273acaf72af assets/mcu/models/item/shield_suit_chestplate.json
 f3616c51230250a19e27a035bd24519c72820c71 assets/mcu/models/item/shield_suit_leggings.json
+5e0ce3e815e9a8cef76fd11c974d7265f93f25f8 assets/mcu/models/item/shock_arrow.json
 c03a4b53992b4af61208973851d64883a4c61375 assets/mcu/models/item/sling_ring.json
 d4b2b25327538aa9ab10f86caaaf261934d2130b assets/mcu/models/item/smart_glasses_helmet.json
 24bce0b32d3546d2889d2f2a58cdaab9d3e436b1 assets/mcu/models/item/soul_stone.json

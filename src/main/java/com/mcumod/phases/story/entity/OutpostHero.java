@@ -40,9 +40,14 @@ public abstract class OutpostHero extends Trooper {
 		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (one, level) -> one instanceof Player player && Sides.areFoes(this, player) && defends(one)));
 	}
 
+	/** In blocks around his post. */
+	protected int reach() {
+		return DEFENDS;
+	}
+
 	/** Only what comes to the place he is in: he does not go looking for a fight. */
 	protected boolean defends(LivingEntity one) {
-		return !hasHome() || one.blockPosition().closerThan(getHomePosition(), DEFENDS);
+		return !hasHome() || one.blockPosition().closerThan(getHomePosition(), reach());
 	}
 
 	@Override

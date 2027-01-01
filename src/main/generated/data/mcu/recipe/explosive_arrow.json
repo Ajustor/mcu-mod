@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:arrow",
+    "H": "minecraft:gunpowder"
+  },
+  "pattern": [
+    " A ",
+    "AHA",
+    " A "
+  ],
+  "result": {
+    "count": 4,
+    "id": "mcu:explosive_arrow"
+  }
+}

@@ -107,6 +107,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.stark.NewElementGlow.register();
 		com.mcumod.client.render.octopus.OctopusClient.register();
 		com.mcumod.client.render.falcon.FalconClient.register();
+		com.mcumod.client.render.HawkeyeClient.register();
 		com.mcumod.client.render.winter.WinterClient.register();
 		com.mcumod.client.render.loki.LokiPathClient.register();
 		com.mcumod.client.render.skull.SkullClient.register();

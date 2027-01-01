@@ -45,6 +45,7 @@ public final class McuTabs {
 			List.of("mystic_tome", "sling_ring", "eye_of_agamotto", "eye_of_agamotto_empty", "cagliostro_book"),
 			// The agents of S.H.I.E.L.D.
 			List.of("shield_suit_chestplate", "shield_suit_leggings", "shield_suit_boots", "shield_badge", "shield_pistol", "icer", "widow_bite", "grapple_gun"),
+			List.of("hawkeye_bow", "hawkeye_quiver", "explosive_arrow", "shock_arrow", "net_arrow", "grapple_arrow"),
 			// Black Panther
 			suits("black_panther"), List.of("heart_shaped_elixir", "wakandan_spear"),
 			// Spider-Man

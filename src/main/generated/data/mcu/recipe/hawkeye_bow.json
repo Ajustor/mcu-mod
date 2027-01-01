@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": "mcu:circuit",
+    "B": "minecraft:bow",
+    "L": "minecraft:leather",
+    "T": "mcu:titanium_ingot"
+  },
+  "pattern": [
+    "TLT",
+    "#B ",
+    "T  "
+  ],
+  "result": {
+    "id": "mcu:hawkeye_bow"
+  }
+}

@@ -189,6 +189,7 @@ src/main/java/com/mcumod/phases/stark/platform/*            platform:* ring:* ja
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line
 src/main/java/com/mcumod/phases/stark/station/*             iron stark duo:station duo:guard duo:legion duo:suits duo:podstation
 src/main/java/com/mcumod/phases/stark/*                     iron stark duo:station duo:guard duo:legion duo:reactor duo:basedome duo:suits duo:jarvisbase duo:basevoice
+src/main/java/com/mcumod/phases/hawkeye/*                   hawkeye:*
 src/main/java/com/mcumod/phases/falcon/*                    falcon:* flightboost combos:powers contracts:target duo:winter
 src/main/java/com/mcumod/phases/octopus/*                   octopus:* branches:octopus duo:octopus gear combos:powers contracts:target contracts:extraction
 src/main/java/com/mcumod/phases/warmachine/*               warmachine mark45

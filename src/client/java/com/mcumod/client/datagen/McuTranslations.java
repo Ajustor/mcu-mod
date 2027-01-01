@@ -85,6 +85,7 @@ final class McuTranslations {
 		StarkTexts.write();
 		OctopusTexts.write();
 		FalconTexts.write();
+		HawkeyeTexts.write();
 		LokiPathTexts.write();
 		RenounceTexts.write();
 		SkullPathTexts.write();

@@ -51,6 +51,8 @@ public enum Gesture {
 	/** The same for longer, sweeping from left to right. */
 	SWEEP(12, (a, p) -> p.right(-1.57f, -0.6f + 1.2f * Math.min(1f, a / 8f), 0f).aim()),
 	BOTH(12, (a, p) -> p.right(-1.57f, -0.15f, 0f).left(-1.57f, 0.15f, 0f).aim()),
+	/** A bow held out, the other hand at the string; then that hand flies back past the cheek. */
+	DRAW(13, (a, p) -> p.right(-1.57f, -0.12f, 0f).left(a < 4 ? -1.5f : -1.35f, a < 4 ? 0.62f : 1.25f, 0f).legs(0.1f).aim()),
 	/** Chest forward, arms thrown back. */
 	CHEST(10, (a, p) -> p.right(0.55f, 0f, 0.55f).left(0.55f, 0f, -0.55f).lean(-9f)),
 	/** Picking targets: one hand goes from one to the next, both feet planted under the launchers. */
@@ -333,6 +335,8 @@ public enum Gesture {
 		put(LEAP, AntTactics.PASS);
 		put(BOTH, WaspAbilities.STING);
 		put(LEAP, WaspAbilities.DIVE);
+		for (com.mcumod.phases.hawkeye.ArrowKind arrow : com.mcumod.phases.hawkeye.ArrowKind.values()) put(DRAW, arrow.id);
+		put(DRAW, com.mcumod.phases.hawkeye.Hawkeye.VOLLEY);
 		put(BOTH, com.mcumod.phases.falcon.Falcon.GUNS);
 		put(POINT, com.mcumod.phases.falcon.Falcon.REDWING);
 		put(GUARD, com.mcumod.phases.falcon.Falcon.SHIELD);

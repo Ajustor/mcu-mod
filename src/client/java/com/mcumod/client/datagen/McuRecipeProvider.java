@@ -137,6 +137,19 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("TTT").pattern("EHE").pattern("T#T")
 						.define('T', Phase1Items.TITANIUM_INGOT).define('E', Phase1Items.REPULSOR_EMITTER).define('H', OctopusItems.HARNESS).define('#', StarkItems.ADVANCED_CIRCUIT)
 						.unlockedBy("has_falcon_plans", has(com.mcumod.phases.falcon.FalconItems.PLANS)), "falcon_wings");
+				// The bow of Hawkeye, and what goes with it: see HawkeyeItems.
+				save(shaped(RecipeCategory.COMBAT, com.mcumod.phases.hawkeye.HawkeyeItems.BOW)
+						.pattern("TLT").pattern("#B ").pattern("T  ")
+						.define('T', Phase1Items.TITANIUM_INGOT).define('L', Items.LEATHER).define('#', StarkItems.CIRCUIT).define('B', Items.BOW)
+						.unlockedBy("has_badge", has(Phase2Items.SHIELD_BADGE)), "hawkeye_bow");
+				save(shaped(RecipeCategory.COMBAT, com.mcumod.phases.hawkeye.HawkeyeItems.QUIVER)
+						.pattern("LAL").pattern("LAL").pattern("TLT")
+						.define('T', Phase1Items.TITANIUM_INGOT).define('L', Items.LEATHER).define('A', Items.ARROW)
+						.unlockedBy("has_badge", has(Phase2Items.SHIELD_BADGE)), "hawkeye_quiver");
+				arrows(com.mcumod.phases.hawkeye.HawkeyeItems.EXPLOSIVE, Items.GUNPOWDER, "explosive_arrow");
+				arrows(com.mcumod.phases.hawkeye.HawkeyeItems.SHOCK, Items.REDSTONE, "shock_arrow");
+				arrows(com.mcumod.phases.hawkeye.HawkeyeItems.NET, Items.STRING, "net_arrow");
+				arrows(com.mcumod.phases.hawkeye.HawkeyeItems.GRAPPLE, Items.TRIPWIRE_HOOK, "grapple_arrow");
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.PLATFORM)
 						.pattern("TGT").pattern("I#I").pattern("BWB")
 						.define('T', Items.PISTON).define('G', Items.GLASS).define('I', Items.IRON_INGOT)
@@ -487,6 +500,12 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 			}
 
 			/** Mark II and III: sheet metal {@code m}, accent {@code x}, a circuit, and emitters in chest and boots. */
+			/** Four ordinary arrows, and what goes on their heads. */
+			private void arrows(Item made, Item head, String name) {
+				save(shaped(RecipeCategory.COMBAT, made, 4).pattern(" A ").pattern("AHA").pattern(" A ").define('A', Items.ARROW).define('H', head)
+						.unlockedBy("has_bow", has(com.mcumod.phases.hawkeye.HawkeyeItems.BOW)), name);
+			}
+
 			private void stark(SuitDefinition suit, Item m, Item x) {
 				Item emitter = Phase1Items.REPULSOR_EMITTER;
 				piece(suit, SuitPiece.HELMET, m, b -> b.pattern("M#M").pattern("MLM").define('M', m).define('#', StarkItems.CIRCUIT).define('L', Items.GLASS_PANE));

@@ -386,12 +386,25 @@ public class McuModelProvider extends FabricModelProvider {
 		items.itemModelOutput.accept(OctopusItems.ARMS, ItemModelUtils.select(new DisplayContext(), ItemModelUtils.specialModel(McuMod.id("item/octopus_arms_held"), new com.mcumod.client.render.octopus.ArmsItem.Unbaked()), // tools/gen_octopus.py
 				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(ModelTemplates.FLAT_ITEM.create(OctopusItems.ARMS, TextureMapping.layer0(OctopusItems.ARMS), items.modelOutput)))));
 		for (Item flat : List.of(com.mcumod.phases.falcon.FalconItems.PLANS, com.mcumod.phases.falcon.FalconItems.WINGS)) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM); // tools/drawn_icons/falcon.py
+		for (Item flat : com.mcumod.phases.hawkeye.HawkeyeItems.flat()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM); // tools/drawn_icons/hawkeye.py
+		bow(items, com.mcumod.phases.hawkeye.HawkeyeItems.BOW);
 		for (Item part : List.of(OctopusItems.MECHANICAL_ARM, OctopusItems.HARNESS)) items.generateFlatItem(part, ModelTemplates.FLAT_ITEM);
 		items.generateFlatItem(OutriderItems.AMPLIFIER, ModelTemplates.FLAT_ITEM);
 		items.itemModelOutput.accept(HelaItems.NECROSWORD, ItemModelUtils.plainModel(McuMod.id("item/necrosword"))); // tools/gen_hela.py
 		for (Item piece : Phase1Items.allSuitPieces()) {
 			items.generateFlatItem(piece, ModelTemplates.FLAT_ITEM);
 		}
+	}
+
+	/** Held as the game holds its own. */
+	private static void bow(ItemModelGenerators items, Item bow) {
+		JsonObject model = new JsonObject(), textures = new JsonObject();
+		String path = "item/" + BuiltInRegistries.ITEM.getKey(bow).getPath();
+		textures.addProperty("layer0", McuMod.id(path).toString());
+		model.addProperty("parent", "minecraft:item/bow");
+		model.add("textures", textures);
+		items.modelOutput.accept(McuMod.id(path), () -> model);
+		items.itemModelOutput.accept(bow, ItemModelUtils.plainModel(McuMod.id(path)));
 	}
 
 	/** A pistol drawn from the side, its muzzle to the right: in a hand it is turned to point ahead, and made as thick as it should be. The game mirrors what it is given for the left hand. */

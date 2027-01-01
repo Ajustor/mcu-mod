@@ -64,6 +64,7 @@ public final class McuMod implements ModInitializer {
 		StarkModule.register();
 		com.mcumod.phases.octopus.OctopusModule.register();
 		com.mcumod.phases.falcon.FalconModule.register();
+		com.mcumod.phases.hawkeye.HawkeyeModule.register();
 		com.mcumod.phases.loki.LokiModule.register();
 		com.mcumod.phases.skull.SkullModule.register();
 		com.mcumod.phases.winter.WinterModule.register();

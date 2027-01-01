@@ -2,6 +2,8 @@ package com.mcumod.client.anim;
 
 import com.mcumod.client.render.McuRenderData;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
+import com.mcumod.phases.hawkeye.Hawkeye;
+import com.mcumod.phases.hawkeye.HawkeyeItems;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
@@ -99,7 +101,7 @@ public final class GunHold {
 
 	/** The arm that has what this shot or this power comes out of; null when no weapon is needed, or none is held. */
 	public static HumanoidArm arm(Player player, String power) {
-		Item gun = gun(power), weapon = gun == null ? Weapons.POWERS.get(power) : gun;
+		Item gun = gun(power), weapon = gun != null ? gun : Hawkeye.isShot(power) ? HawkeyeItems.BOW : Weapons.POWERS.get(power);
 		InteractionHand hand = weapon == null ? null : SoldierAbilities.handHolding(player, weapon);
 		return hand == null ? null : hand.asArm(player.getMainArm());
 	}

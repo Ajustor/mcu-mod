@@ -471,7 +471,39 @@ def rogers():
     return body, head_of(ROGERS, wired=False)
 
 
-BODIES = {"captain_rogers": rogers, "shield_agent": agent, "enthralled_agent": enthralled, "captive_agent": captive, "shield_senior_agent": senior, "nick_fury": fury}
+CLINT = Face("#DFAF8E", "#6B4A2E", "#6E7F86", "crop", temples="#5E4128")
+CLINT.old = False
+
+
+def barton():
+    """Clint Barton, as on a mission: a dark suit without sleeves, purple where it is sewn, a guard on the arm that holds the bow, and his quiver."""
+    import gen_hawkeye
+    k = Kit("#25242E", "#1B1A22", "#15141B", "#8D97A5", 231)
+    purple, d, skin = hexc("#6C38A3"), k.ds, cloth(CLINT.skin, 232, 0.03)
+    k.worn = light = shade(purple, 1.45)
+    hide = cloth(hexc("#2F2A35"), 233, 0.06)
+    pad = sewn(cloth(hexc("#34323F"), 234, 0.05), front=line(light, (0, 0.2), (3.5, 0.2), w=0.1) + line(d, (0.4, 2.6), (3.4, 3.1)))
+    body = [
+        Box("body", -4, 0, -2, 8, 12, 4, sewn(k.s, front=[rect(purple, 3.6, 0, 4.4, 12), *line(d, (1.8, 0), (2.2, 12)), *line(d, (6.2, 0), (5.8, 12))], back=line(d, (4, 0), (4, 12)) + line(light, (1.2, 0), (2, 12), w=0.12) + line(light, (6.8, 0), (6, 12), w=0.12),
+                                              sides=[rect(purple, 1.4, 0, 2.6, 12), *line(d, (1.4, 0), (1.4, 12)), *line(d, (2.6, 0), (2.6, 12))]), grow=0.3),
+        Box("body", -3, -1.1, -2.7, 6, 1.5, 5.5, sewn(k.s, around=line(light, (0, 0.2), (6, 0.2), w=0.1), front=[rect(CLINT.skin, 2.5, 0, 3.5, 1.5)])),
+        *pair("body", -3.7, 0.7, -2.8, 3.5, 4, 0.5, pad, rot=(3, 4, 0)), *pair("body", -4.35, 0.1, -2.5, 1.5, 1.5, 5, sewn(hide, around=line(light, (0, 0.3), (5, 0.3), w=0.1))),
+        Box("body", -4.5, 9.3, -2.5, 9, 1.5, 5, sewn(hide, around=line(shade(WEB, 2.4), (0, 0.15), (9, 0.15), w=0.08) + line(shade(WEB, 2.4), (0, 1.35), (9, 1.35), w=0.08)), grow=0.04),
+        Box("body", -1.25, 9.1, -3, 2.5, 2, 0.5, panel(STEEL, front=[rect(purple, 0.5, 0.5, 2, 1.5)])), *pair("body", -4.6, 9.2, -1.5, 1, 2.5, 3, sewn(hide, sides=line(light, (0, 0.9), (3, 0.9), w=0.08))),
+    ]
+    tattoo = [*line(shade(CLINT.skin, 0.55), (0.6, 2.6), (1.6, 3.4), (2.6, 2.6), (3.4, 3.4), w=0.3)]
+    grip = [rect(k.hide, 0, 9, 4, 12), *line(k.dl, (0, 9.1), (4, 9.1))]
+    arm = lambda marks: sewn(skin, right=marks + grip, front=[*line(shade(CLINT.skin, 0.78), (0.4, 4.4), (3.6, 4.6), w=0.14), *grip], back=grip, left=grip, bottom=[rect(k.hide, 0, 0, 4, 4)])  # noqa: E731
+    guard = sewn(hide, around=line(light, (0, 0.3), (5, 0.3), w=0.1) + line(light, (0, 3.2), (5, 3.2), w=0.1), right=[t for y in (1.1, 1.8, 2.5) for t in line(STEEL, (1, y), (4, y), w=0.12)])
+    arms = [Box("right_arm", -3, -2, -2, 4, 12, 4, arm([])), Box("left_arm", -3, -2, -2, 4, 12, 4, arm(tattoo)), Box("arm", -3.4, -2.4, -2.5, 3.5, 1.5, 5, sewn(hide, around=line(light, (0, 1.2), (5, 1.2), w=0.1)), rot=(0, 0, -6)),
+            Box("left_arm", -3.5, 4.4, -2.5, 5, 3.5, 5, guard), Box("right_arm", -3.5, 6, -2.5, 5, 1.5, 5, sewn(hide, around=line(light, (0, 0.2), (5, 0.2), w=0.1)))]
+    legs = [Box("leg", -2, 0, -2, 4, 12, 4, sewn(k.s, right=[rect(purple, 1.5, 0, 2.5, 6.5), *line(d, (1.5, 0), (1.5, 6.5)), *line(d, (2.5, 0), (2.5, 6.5))], front=line(d, (0, 2), (4, 2.4)) + line(d, (0, 3.4), (4, 3.6))), grow=0.24),
+            Box("leg", -1.75, 4, -2.8, 3.5, 2.5, 1, panel(hexc("#3A3846"), front=line(seam(PLATE), (0.5, 0.7), (1.75, 1.3), (3, 0.7)))), *k.boots(6.5, 0.08)[:-2],
+            Box("right_leg", -2.9, 1, -1.5, 0.5, 3, 3, sewn(hide, right=line(light, (0, 0.8), (3, 0.8), w=0.08)))]
+    return body + arms + legs + gen_hawkeye.quiver("body"), head_of(CLINT, wired=False)
+
+
+BODIES = {"clint_barton": barton, "captain_rogers": rogers, "shield_agent": agent, "enthralled_agent": enthralled, "captive_agent": captive, "shield_senior_agent": senior, "nick_fury": fury}
 
 
 def parts_of(boxes):
