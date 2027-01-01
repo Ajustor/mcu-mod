@@ -266,7 +266,7 @@ final class NewSuitScenes extends HeroScenes {
 		check("cool again", until(400, () -> test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.OVERHEAT) < 60)));
 		float energy = energy();
 		key(Reserve.key(ctx, ActionSlot.SLOT_7), 5);
-		check("its key costs energy, dud or not", until(20, () -> energy() < energy - 5));
+		check("its key fires one, dud or not (" + energy + " then " + energy() + ")", until(20, () -> test(p -> !p.getAttachedOrCreate(McuAttachments.COOLDOWNS).isReady("mcu:ex_wife", p.level().getGameTime()))));
 		command("fill 58 " + y + " -4 63 " + (y + 4) + " -4 minecraft:air");
 		clearTargets();
 

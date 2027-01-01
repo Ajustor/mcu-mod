@@ -282,7 +282,7 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('R', Items.DYE.pick(DyeColor.RED)).define('A', Items.AMETHYST_SHARD).define('E', emitter).define('P', strong).define('M', alloy).define('#', StarkItems.STARK_CIRCUIT));
 					// War Machine: thick plates, and what it takes to load the guns.
 					piece(com.mcumod.phases.warmachine.WarMachine.SUIT, piece, Phase1Items.TITANIUM_INGOT, b -> b.pattern("TGT").pattern("BPB").pattern("T#T")
-							.define('T', Phase1Items.TITANIUM_INGOT).define('G', Items.GUNPOWDER).define('B', Items.IRON_BLOCK).define('P', strong).define('#', StarkItems.ADVANCED_CIRCUIT));
+							.define('T', Phase1Items.TITANIUM_INGOT).define('G', Items.GUNPOWDER).define('B', Items.IRON_BLOCK).define('P', strong).define('#', StarkItems.STARK_CIRCUIT));
 					// Mark 50: nanites instead of plates, in a housing of their own.
 					piece(Phase3Suits.MARK_50, piece, Phase1Items.VIBRANIUM_INGOT, b -> b.pattern("VDV").pattern("EPE").pattern("D#D")
 							.define('V', Phase1Items.VIBRANIUM_INGOT).define('D', Items.DIAMOND).define('E', emitter).define('#', StarkItems.STARK_CIRCUIT).define('P', strong));

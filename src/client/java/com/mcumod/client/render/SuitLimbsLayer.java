@@ -46,7 +46,7 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 	/** The same model for one's own arm on the screen, which no layer draws. */
 	private static SuitLimbsLayer latest;
 
-	private final ModelPart breech, barrels;
+	private final ModelPart breech, barrels, pod;
 	private final Look gun = new Look(GUN);
 	private final ModelPart fin, emitter, core, halo;
 	private final Look fins = new Look(FINS), saber = new Look(SABER);
@@ -80,6 +80,7 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		halo = context.bakeLayer(layer(SABER, "halo", false));
 		breech = context.bakeLayer(layer(GUN, "breech", false));
 		barrels = context.bakeLayer(layer(GUN, "barrels", false));
+		pod = context.bakeLayer(layer(GUN, "pod", false));
 		latest = this;
 	}
 
@@ -93,6 +94,7 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		register(FINS, "fin", false);
 		register(GUN, "breech", false);
 		register(GUN, "barrels", false);
+		register(GUN, "pod", false);
 		for (String part : new String[]{"emitter", "core", "halo"}) register(SABER, part, false);
 		for (boolean mirror : new boolean[]{false, true}) {
 			register(WINGS, "fore", mirror);
@@ -148,8 +150,9 @@ public class SuitLimbsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 		pose.popPose();
 	}
 
-	/** Barrels down along the back; to fire it swings up and over the shoulder, and then follows the eyes. */
+	/** The box of missiles on one shoulder, and the gun: barrels down along the back; to fire it swings up and over the shoulder, and then follows the eyes. */
 	private void minigun(float out, float spin, float pitch, PoseStack pose, SubmitNodeCollector collector, int light) {
+		collector.submitModelPart(pod, pose, gun.solid, light, OverlayTexture.NO_OVERLAY, null);
 		float up = out * out * (3f - 2f * out);
 		pose.pushPose();
 		pose.translate(Mth.lerp(up, -2.6f, -5.6f) / 16f, (Mth.lerp(up, 1.5f, -5.2f) - 2f * Mth.sin(up * Mth.PI)) / 16f, (Mth.lerp(up, 5f, 0.5f) + 2f * Mth.sin(up * Mth.PI)) / 16f);
