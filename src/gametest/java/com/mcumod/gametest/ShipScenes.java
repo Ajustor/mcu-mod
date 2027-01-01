@@ -267,7 +267,11 @@ final class ShipScenes extends HeroScenes {
 
 		/** Whether it went on through the change of world, and was going fast enough for that to mean something. */
 		static boolean wentOn() {
-			return fast > 1 && still < 2 && back == 0;
+			return wentOn(1);
+		}
+
+		static boolean wentOn(double pace) {
+			return fast > pace && still < 2 && back == 0;
 		}
 
 		/** Whether the view did too. There may be no pace to compare with: a passenger's ship may have stopped before that, on a bad line, or its height hardly changes. */
@@ -314,10 +318,15 @@ final class ShipScenes extends HeroScenes {
 	}
 
 	private void seam(String which) {
+		seam(which, 1);
+	}
+
+	/** @param pace it has to have had just before, in blocks a tick: less where it slows down on purpose until the other world is ready */
+	private void seam(String which, double pace) {
 		check(which + ": one world change, no screen (" + Watch.crossings + ", " + Watch.screens + " frames with one)", Watch.crossings == 1 && Watch.screens == 0);
 		check(which + ": in one's seat in every frame (" + Watch.alone + " of " + Watch.frames + " without, " + Watch.loose + " beside it)", Watch.alone + Watch.loose == 0);
 		check(which + ": nothing jumps (" + Watch.worst + ")", Watch.jump <= 0);
-		check(which + ": the ship goes on, without a stop or a step back (" + Watch.still + " slow in a row, " + Watch.back + " backwards;" + Watch.moves + ")", Watch.wentOn());
+		check(which + ": the ship goes on, without a stop or a step back (" + Watch.still + " slow in a row, " + Watch.back + " backwards;" + Watch.moves + ")", Watch.wentOn(pace));
 		check(which + ": the view goes on through it (" + Watch.carrying() + ")", Watch.carried());
 		check(which + ": the look stays (" + Watch.turn + ")", Watch.turn < 1);
 		McuMod.LOGGER.info("[check] {} slowest frame {} ms, {} ms at the change, {} ticks in the stand-in", which, Watch.slowest / 1000000, Watch.atCrossing / 1000000, com.mcumod.client.render.ShipCrossing.waited());
@@ -750,7 +759,7 @@ final class ShipScenes extends HeroScenes {
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		check("there (" + world() + " " + mine() + ")", world().toString().equals(goal.world));
 		if (!open) check("from the side, not from above (" + height + ")", height < 0.75);
-		seam("in");
+		seam("in", open ? 0.1 : 1);
 		ctx.waitTicks(40);
 		shot("b3_there");
 		// And away again.
