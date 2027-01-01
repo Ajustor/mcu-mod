@@ -1,6 +1,6 @@
 # 1.15 : Ultron Infini (*What If…?*, saison 1, épisodes 8 et 9)
 
-Demandé par l'auteur le 1er janvier 2027 : pouvoir **devenir** cet Ultron-là. **Proposition** : rien n'est codé, les questions de la fin sont à trancher d'abord.
+Demandé par l'auteur le 1er janvier 2027 : pouvoir **devenir** cet Ultron-là. Rien n'est codé.
 
 ## Dans la série
 Ultron entre dans le corps prévu pour Vision, la Pierre de l'Esprit au front. Il coupe Thanos en deux et prend ses cinq autres Pierres, qu'il porte dans le torse. Il vide l'univers, entend alors le Gardien, et le poursuit d'un univers à l'autre. Il est vaincu par un virus, l'esprit de Zola, porté par une flèche tirée dans son œil.
@@ -15,37 +15,47 @@ Le berceau et les corps de Vision et d'Ultron (`phase2/synth`), le lien neuronal
 
 Les Pierres sont uniques : il n'y a donc qu'un Ultron Infini par monde, et il y a toujours moyen de les lui reprendre. Le vrai corps dort là où on l'a laissé et reste vulnérable, comme aujourd'hui.
 
-## 2. Ses pouvoirs (cinq touches, aucune nouvelle)
-| Touche | Effet |
-|---|---|
-| **R** | **Rayon du front**, continu, qui balaie : il traverse tous les ennemis devant lui. Sur un boss, de gros dégâts, jamais la mort d'un coup |
-| **G** | **La lance** : lancée, elle revient |
-| **V** | **Les Pierres** : tenue, une roue (celle des armures) pour choisir un de leurs pouvoirs ; un appui bref le relance |
-| **B** | **Légion** : des sentinelles d'Ultron descendent et combattent pour lui |
-| **Z** | Bref : **géant** pendant vingt secondes. Tenu, comme aujourd'hui : revenir dans son corps |
+## 2. Ses pouvoirs : un panneau complet par Pierre
+Décidé par l'auteur : **la Pierre active se choisit comme une armure**, et chacune a son panneau complet.
 
-Il vole, ne mange ni ne respire, va dans l'espace sans vaisseau. Le claquement de doigts passe par la roue, avec les règles du Gant.
+- **V tenu** : la roue des Pierres, la même que celle des armures ; on continue de bouger, et relâcher sur une Pierre la rend active. **V bref** : revenir à la précédente.
+- **R, G, B et Z** font ce que dit la Pierre active. La lumière du torse, du front et de la lance prend sa couleur, et l'affichage des touches change avec elle.
+- **Z tenu** reste le retour dans son corps. **Le claquement de doigts** est au centre de la roue, avec les six, aux règles du Gant.
+- Une Pierre pas encore sertie est grise sur la roue, et dit ce qui manque.
+
+| Pierre | **R** | **G** | **B** | **Z** (bref) |
+|---|---|---|---|---|
+| **Esprit** (jaune) | Rayon du front, continu, qui traverse tout | Tous les monstres alentour obéissent | Légion : des sentinelles descendent | Onde qui étourdit : tous lâchent leur cible |
+| **Puissance** (violet) | Poing de Puissance : rayon large | Lance chargée, explose et revient | Impact au sol, repousse en cercle | **Géant** vingt secondes, coups plus larges |
+| **Espace** (bleu) | Saut là où l'on regarde | Deux portails | Attirer tout vers un point, puis relâcher | Exil : la cible est envoyée cent blocs plus loin |
+| **Réalité** (rouge) | Éclats de matière qui suivent la cible | Monstres changés en créatures inoffensives | Mur de matière, qui s'efface seul | Doubles de soi qui trompent les ennemis |
+| **Temps** (vert) | Ralentir une cible | Remonter dix secondes | Arrêter le temps autour de soi | Boucle : le dernier coup reçu n'a pas eu lieu |
+| **Âme** (orange) | Arracher une âme : elle soigne et combat | Voir les vivants à travers les murs | Lien : les dégâts reçus passent à la cible | Moisson : soigne selon les vaincus récents |
+
+Les pouvoirs du Gant et de la Mark 85 servent de base ; ceux-là sont plus forts et ne remplissent aucune surcharge. Chacun a sa recharge, et changer de Pierre ne la remet pas à zéro. Sur un boss : de gros dégâts, jamais la mort d'un coup, ni exil ni métamorphose.
+
+Il vole, ne mange ni ne respire, et va dans l'espace sans vaisseau.
 
 ## 3. Sa limite
 - **Rien ne casse de bloc**, et entre joueurs ses dégâts sont réduits de moitié, comme pour tous.
 - **La flèche de Zola** : une cinquième flèche de Hawkeye, faite avec un disque de Zola trouvé chez HYDRA. Dans l'œil, elle coupe ses Pierres une minute. N'importe qui peut donc l'arrêter avec un arc et un peu d'adresse.
 - **Vaincu**, il laisse tomber les Pierres et le corps ; l'esprit retourne dans le vrai corps.
 
-## 4. Le passage entre les univers
-Avec les six Pierres, il **brise le ciel** et entre dans des mondes brisés :
-- **Trois univers**, petits et faits à l'avance, chacun avec un adversaire d'une autre réalité : une planète vidée par les drones, une New York où Thanos a gagné, une Asgard en fête.
-- **Le combat contre le Gardien** au bout, qui traverse les trois décors. Il se gagne par sa fuite : le Gardien ne meurt pas.
-
-## 5. L'affronter
-Pour qui préfère le combattre : un **Ultron Infini** qui vient d'un autre univers, boss de fin à faire à plusieurs. Il porte des échos des Pierres, pas les vraies. Gagné, il laisse un **éclat du multivers**.
-
 ## Étapes
-- **1.15.0** : le devenir, ses pouvoirs, sa limite.
-- **1.15.1** : les univers et le Gardien.
-- **1.15.2** : le boss.
+- **1.15.0** : le devenir, la roue, et les panneaux de l'Esprit, de la Puissance et de l'Espace.
+- **1.15.1** : les panneaux de la Réalité, du Temps et de l'Âme, le claquement, la flèche de Zola.
 
-## À décider par l'auteur
-1. Le corps vient-il de Vision, comme dans la série, ou celui d'Ultron suffit-il ?
-2. Le géant : vraiment plus grand (proposé : trois fois, vingt secondes), ou seulement une image ?
-3. Entre joueurs : autorisé partout, ou seulement quand le règlement du serveur le permet ?
-4. Ordre des étapes, et le boss : dans la 1.15 ou plus tard ?
+Une Pierre dont le panneau n'est pas encore là garde en attendant ses deux pouvoirs du Gant.
+
+## Décidé par l'auteur
+1. Un panneau complet de capacités pour chaque Pierre.
+2. La Pierre active se choisit comme on choisit son armure.
+3. **Le multivers vient après, dans une mise à jour à part, la plus grosse du mod.** Il n'est pas dans la 1.15.
+
+## Proposé, faute d'avis contraire
+- Le corps est celui de Vision, volé au berceau, comme dans la série.
+- Le géant est vraiment plus grand : trois fois.
+- Entre joueurs : permis, dégâts de moitié, et une règle du jeu pour que le serveur puisse le couper.
+
+## Gardé pour la mise à jour du multivers
+Briser le ciel et passer d'un univers à l'autre ; des mondes d'une autre réalité (une planète vidée par les drones, une New York où Thanos a gagné, une Asgard en fête) ; le combat contre le Gardien à travers ces décors ; un Ultron Infini d'un autre univers comme boss à plusieurs.
