@@ -260,7 +260,7 @@ final class NewSuitScenes extends HeroScenes {
 		ctx.waitTicks(60);
 		whole = health();
 		server(p -> com.mcumod.phases.warmachine.WarMachine.launch(p, p.level(), true));
-		ctx.waitTicks(50);
+		ctx.waitTicks(50); // on purpose: time enough to go off, had it been a good one
 		check("the dud does nothing at all", health() == whole && sp.getServer().computeOnServer(s -> s.overworld().getEntities(com.mcumod.phases.phase1.entity.Phase1Entities.HEAVY_MISSILE, e -> true).isEmpty()));
 		refill();
 		check("cool again", until(400, () -> test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.OVERHEAT) < 60)));
@@ -285,7 +285,7 @@ final class NewSuitScenes extends HeroScenes {
 		shot("e_sentry_back");
 		ctx.waitTicks(60);
 		server(p -> p.interactOn(p.level().getEntities(Phase2Entities.SUIT_SENTRY, e -> true).getFirst(), net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO));
-		ctx.waitTicks(80);
+		ctx.waitTicks(80); // on purpose: the whole of its closing
 		check("and closes on its owner again, whole", whole(suit));
 		finish();
 	}
