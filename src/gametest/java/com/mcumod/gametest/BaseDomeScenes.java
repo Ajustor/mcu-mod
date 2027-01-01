@@ -172,6 +172,7 @@ final class BaseDomeScenes extends HeroScenes {
 
 	private void use() {
 		place();
+		redstone();
 		attack();
 		limits();
 		taken();
@@ -246,6 +247,36 @@ final class BaseDomeScenes extends HeroScenes {
 		check("no wider than allowed, whoever asks", dome(at).radius() == 48);
 		ask(BaseDomePayloads.Act.RADIUS, 24, "");
 		check("twenty-four again", dome(at).radius() == 24);
+	}
+
+	/** A signal that comes switches it on, one that goes switches it off; in between, the screen has its say. */
+	private void redstone() {
+		String beside = "setblock -1 " + y + " 0 minecraft:";
+		command(beside + "redstone_block");
+		ctx.waitTicks(40);
+		check("already on, a signal changes nothing", up(at));
+		command(beside + "air");
+		check("the signal goes, so does the dome", until(40, () -> !up(at) && !on(at)));
+		command(beside + "redstone_block");
+		check("the signal comes, so does the dome", until(40, () -> up(at) && on(at)));
+		ctx.waitTicks(20);
+		ask(BaseDomePayloads.Act.SWITCH, 0, "");
+		ctx.waitTicks(60);
+		check("switched off by hand under the same signal, it stays so", !up(at));
+		command(beside + "air");
+		ctx.waitTicks(40);
+		ask(BaseDomePayloads.Act.SWITCH, 1, "");
+		ctx.waitTicks(60);
+		check("switched on by hand without any signal, it stays so", up(at));
+		for (int i = 0; i < 6; i++) {
+			command(beside + (i % 2 == 0 ? "redstone_block" : "air"));
+			ctx.waitTicks(2);
+		}
+		check("after a signal that flickers, it is as the last one said", until(60, () -> !up(at)));
+		ctx.waitTicks(40);
+		check("and stays so", !up(at));
+		ask(BaseDomePayloads.Act.SWITCH, 1, "");
+		check("back on for what follows", until(40, () -> up(at)));
 	}
 
 	/** As the screen asks. */

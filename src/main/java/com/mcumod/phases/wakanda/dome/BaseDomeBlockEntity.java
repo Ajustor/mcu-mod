@@ -47,6 +47,8 @@ public class BaseDomeBlockEntity extends BlockEntity {
 	/** Nobody's. */
 	private static final UUID NOBODY = new UUID(0, 0);
 	private static final int ROUND = 40;
+	/** The land is looked at each time it is switched on: a signal that flickers waits that long. */
+	private static final int CALM = 20;
 
 	private UUID owner = NOBODY;
 	private String ownerName = "";
@@ -62,6 +64,8 @@ public class BaseDomeBlockEntity extends BlockEntity {
 	private boolean fallen;
 	/** When it was last switched, or its radius changed. */
 	private long asked = -100;
+	/** Whether redstone reached it when it last listened; whether it has to listen again. */
+	private boolean signal, listening = true;
 
 	public BaseDomeBlockEntity(BlockPos pos, BlockState state) {
 		super(BaseDomes.ENTITY, pos, state);
@@ -152,6 +156,7 @@ public class BaseDomeBlockEntity extends BlockEntity {
 	/** It may have come down under fire, or a city may have been found next to it. */
 	void tick() {
 		ServerLevel here = (ServerLevel) level;
+		if (listening) hear(here);
 		if ((here.getGameTime() + worldPosition.asLong()) % ROUND != 0) return;
 		EnergyDome dome = EnergyDomes.of(here, worldPosition);
 		boolean should = on && source() != null;
@@ -159,6 +164,27 @@ public class BaseDomeBlockEntity extends BlockEntity {
 			if (settle(false) != null) BaseDomes.tell(here, owner, Component.translatable("message.mcu.base_dome_gave_way", worldPosition.getX(), worldPosition.getZ()));
 		}
 		show();
+	}
+
+	/** Something beside it has changed. */
+	void listen() {
+		listening = true;
+	}
+
+	/** A signal that comes switches it on, one that goes switches it off. As long as it stays the same, the screen has its say. */
+	private void hear(ServerLevel here) {
+		long now = here.getGameTime();
+		if (now >= asked && now - asked < CALM) return;
+		listening = false;
+		boolean heard = here.hasNeighborSignal(worldPosition);
+		if (heard == signal) return;
+		signal = heard;
+		setChanged();
+		if (on == heard) return;
+		asked = now;
+		on = heard;
+		Component refused = settle(heard);
+		if (refused != null) BaseDomes.tell(here, owner, refused);
 	}
 
 	private void show() {
@@ -308,6 +334,7 @@ public class BaseDomeBlockEntity extends BlockEntity {
 		friends = input.read("friends", FRIEND.listOf()).orElse(List.of());
 		radius = BaseDomeRules.radius(input.getIntOr("radius", BaseDomeRules.USUAL));
 		on = input.getBooleanOr("on", true);
+		signal = input.getBooleanOr("signal", false);
 		reactor = input.read("reactor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		amplifier = input.read("amplifier", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		left = Math.clamp(input.getFloatOr("left", BaseDomeRules.FIRST), -1, 1);
@@ -322,6 +349,7 @@ public class BaseDomeBlockEntity extends BlockEntity {
 		output.store("friends", FRIEND.listOf(), friends);
 		output.putInt("radius", radius);
 		output.putBoolean("on", on);
+		output.putBoolean("signal", signal);
 		if (!reactor.isEmpty()) output.store("reactor", ItemStack.CODEC, reactor);
 		if (!amplifier.isEmpty()) output.store("amplifier", ItemStack.CODEC, amplifier);
 		output.putFloat("left", left);

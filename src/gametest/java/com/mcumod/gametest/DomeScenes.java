@@ -66,6 +66,7 @@ final class DomeScenes extends HeroScenes {
 			scenes.film();
 			if (part.equals("inside")) scenes.inside();
 			if (part.equals("many")) scenes.many();
+			if (part.equals("chests")) for (String where : new String[] {"plains", "slope"}) scenes.chests(where);
 			for (String name : part.split(",")) if (PLACES.containsKey(name)) scenes.land(name, PLACES.get(name));
 			failures = scenes.failures;
 		}
@@ -307,6 +308,65 @@ final class DomeScenes extends HeroScenes {
 		shot("falls_0");
 		ctx.waitTicks(40);
 		shot("falls_1");
+	}
+
+	/** Chests in the cellar, on every floor and along the edge: none of those inside is drawn for whoever is outside, in the open or not. */
+	private void chests(String where) {
+		BlockPos at = site(where, PLACES.get(where));
+		int radius = 24;
+		eye(Vec3.atCenterOf(at).add(0, 20, 0), Vec3.atCenterOf(at));
+		still(1200);
+		List<View> views = views(where, at, radius);
+		int x = at.getX(), y = at.getY(), z = at.getZ();
+		command("fill " + (x - 6) + " " + (y - 12) + " " + (z - 6) + " " + (x + 6) + " " + (y - 2) + " " + (z + 6) + " minecraft:stone_bricks hollow");
+		act(l -> {
+			for (int dx = -radius; dx <= radius; dx += 4) for (int dz = -radius; dz <= radius; dz += 4) for (int dy = -radius; dy <= radius; dy += 3) {
+				BlockPos one = at.offset(dx, dy, dz);
+				boolean cellar = Math.abs(dx) < 6 && Math.abs(dz) < 6 && dy < -2;
+				if (one.distSqr(at) >= radius * radius || !cellar && !(l.getBlockState(one).isAir() && l.getBlockState(one.east()).isAir())) continue;
+				// Every other one is a double chest, whose second half may be just outside.
+				var chest = net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState();
+				boolean two = (dx / 4 + dz / 4 & 1) == 0;
+				l.setBlock(one, two ? chest.setValue(net.minecraft.world.level.block.ChestBlock.TYPE, net.minecraft.world.level.block.state.properties.ChestType.LEFT) : chest, 18);
+				if (two) l.setBlock(one.east(), chest.setValue(net.minecraft.world.level.block.ChestBlock.TYPE, net.minecraft.world.level.block.state.properties.ChestType.RIGHT), 18);
+			}
+		});
+		ctx.waitTicks(40);
+		look(where + "_chests_a", views);
+		eye(views.get(2).from, views.get(2).to);
+		ctx.waitTicks(10);
+		int before = drawn(at, radius).size();
+		check(where + ": without the dome, they are (" + before + ")", before > 200);
+		raise(at, radius);
+		ctx.waitTicks(60);
+		for (View view : views) {
+			eye(view.from, view.to);
+			still(200);
+			shot(where + "_chests_b_" + view.name);
+			List<String> seen = drawn(at, radius);
+			check(where + ", from " + view.name + ": no chest is drawn (" + seen.size() + ": " + seen.stream().limit(12).toList() + ")", seen.isEmpty());
+		}
+	}
+
+	/** Of the chests above the sheet of that dome, even by half, those the game would draw from here: where they are, from its middle. */
+	private List<String> drawn(BlockPos at, int radius) {
+		return ctx.computeOnClient(mc -> {
+			var ground = com.mcumod.client.render.energy.ClearLand.ground(mc.level, at);
+			java.util.function.Predicate<BlockPos> under = pos -> {
+				if (ground == null) return pos.distSqr(at) < radius * radius;
+				int column = ground.at(pos.getX(), pos.getZ());
+				return ground.changes(column) && pos.getY() > ground.floor(column) && ground.covers(column, pos.getY()) && pos.getY() <= ground.highest(column);
+			};
+			List<String> seen = new ArrayList<>();
+			for (BlockPos pos : BlockPos.betweenClosed(at.offset(-radius - 1, -radius, -radius - 1), at.offset(radius + 1, radius, radius + 1))) {
+				if (!(mc.level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)) continue;
+				var state = chest.getBlockState();
+				boolean two = state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE;
+				if (!under.test(pos) && !(two && under.test(net.minecraft.world.level.block.ChestBlock.getConnectedBlockPos(pos, state)))) continue;
+				if (mc.getBlockEntityRenderDispatcher().tryExtractRenderState(chest, 0, null, false) != null) seen.add(pos.subtract(at).toShortString());
+			}
+			return seen;
+		});
 	}
 
 	/** What several of them cost, all in sight. */
