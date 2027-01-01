@@ -641,6 +641,7 @@ final class Mark85Scenes extends HydraFights {
 		check("the blade goes out with the energy", !test(Mark85Weapons::isBladeLit));
 		server(p -> p.setAttached(McuAttachments.COOLDOWNS, CooldownTracker.EMPTY));
 		float whole = health();
+		dry(true);
 		for (ActionSlot place : List.of(ActionSlot.PRIMARY, ActionSlot.SECONDARY, SHIELD, COLLECTOR)) {
 			KeyMapping key = place.isKey() ? Keys.of(place) : Reserve.key(ctx, place);
 			drain();
@@ -650,6 +651,7 @@ final class Mark85Scenes extends HydraFights {
 			release(key);
 		}
 		ctx.waitTicks(10);
+		dry(false);
 		check("and nobody is hurt", health() == whole);
 		rested();
 		hold(SHIELD, 8);
@@ -668,8 +670,25 @@ final class Mark85Scenes extends HydraFights {
 		}
 	}
 
+	private static volatile boolean dry, listening;
+
+	/** Nothing left whenever a key is heard: on a slow machine, the reactor gives some back before that. */
+	private void dry(boolean on) {
+		if (!listening) {
+			listening = true;
+			net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+				if (dry) server.getPlayerList().getPlayers().forEach(Mark85Scenes::drain);
+			});
+		}
+		dry = on;
+	}
+
+	private static void drain(ServerPlayer p) {
+		p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 0));
+	}
+
 	private void drain() {
-		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(ResourceType.ARC_ENERGY, 0)));
+		server(Mark85Scenes::drain);
 	}
 
 	/** Another world, then death, shield up and lightning kept. */
