@@ -25,6 +25,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
+import com.mcumod.phases.phase2.synth.SynthPaths;
 import com.mcumod.phases.phase2.synth.VisionStone;
 import com.mcumod.phases.stark.ward.Lent;
 import java.util.List;
@@ -86,6 +87,7 @@ public final class Phase2Abilities {
 		provide(SYNTHETIC_PRIORITY, AbilitySource.INNATE, SynthAbilities::of);
 		crouched(SYNTHETIC_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.UTILITY && VisionStone.turns(player) ? VisionStone.SOCKET : null);
 		crouched(SYNTHETIC_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_6 && NeuralLink.isWorn(player) && !Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) && player.getAttachedOrElse(McuAttachments.UNDER_SUIT, GearContents.EMPTY).equals(GearContents.EMPTY) ? NeuralLink.TRANSFER : null);
+		crouched(SYNTHETIC_PRIORITY + 1, AbilitySource.INNATE, SynthPaths::crouched);
 		// Both come from Veronica, on one key: a module for its wearer, crouching a cage for the others.
 		crouched(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_6
 				&& Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) ? Hulkbuster.CAGE : null);

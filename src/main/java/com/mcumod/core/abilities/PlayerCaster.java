@@ -4,11 +4,13 @@ import com.mcumod.core.McuCore;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.progression.Mastery;
 import com.mcumod.core.progression.SkillNode;
 import com.mcumod.core.progression.SkillNode.Passive;
 import com.mcumod.core.progression.SkillTree;
+import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.stark.StarkPower;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
@@ -129,7 +131,7 @@ public class PlayerCaster implements AbilityCaster {
 		float output = cost.resource() == ResourceType.ARC_ENERGY ? worth(player) : 1f;
 		float expense = ability instanceof PlayerAbility own ? own.expense(player) : 1f;
 		return new AbilityCost(cost.resource(), cost.amount() * (1f - saving) * expense / output, cost.heat() * (1f - cooling) * (1f - cooled),
-				Math.round(cost.cooldownTicks() * (1f - haste)));
+				Math.round(cost.cooldownTicks() * (1f - haste) * (HeroPath.isBody(path) ? SyntheticBody.slowness(player) : 1f)));
 	}
 
 	@Override

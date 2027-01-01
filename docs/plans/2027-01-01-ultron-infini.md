@@ -56,6 +56,7 @@ Demandé par l'auteur le 1er janvier 2027. Aujourd'hui ni Ultron ni Vision n'ont
 Demandé par l'auteur le 1er janvier 2027 : **un vrai gameplay de synthézoïde** pour qui prend cette voie, pas un simple costume avec trois pouvoirs. Proposition :
 - **Un corps de machine** : ni faim, ni air, ni poison, ni soins par la nourriture. À la place, une **énergie** qui baisse avec les pouvoirs et se recharge, pour Vision, au soleil **et par la Pierre de l'Esprit** (décidé par l'auteur : elle le nourrit sans cesse, de jour comme de nuit ; sans elle, il n'a que le soleil et sa réserve) ; pour Ultron, à un réacteur ou en buvant la redstone.
 - **Il s'abîme et se répare** : sous la moitié de sa vie, plaques fendues et étincelles, pouvoirs plus lents. Il se répare avec du fer ou du vibranium, ou à son berceau. L'eau ne lui fait rien ; la foudre le surcharge, puis le sonne.
+- **Il ne dort pas** (décidé par l'auteur) : il ne compte pas parmi les joueurs requis pour passer la nuit. Un lit lui sert encore de point de réapparition.
 - **Une vue à soi** : affichage propre à chaque corps (cibles, intégrité, énergie), vision de nuit, êtres vivants ou machines mis en évidence.
 - **Se déplacer autrement** : vol sans élan, atterrissage en impact, traversée des murs pour Vision ; Ultron passe d'un corps à l'autre.
 - **Le monde réagit** : les golems et les drones le prennent pour un des leurs, les villageois fuient Ultron et se méfient de Vision sans son apparence humaine.

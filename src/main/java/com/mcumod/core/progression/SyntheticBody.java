@@ -11,12 +11,19 @@ public final class SyntheticBody {
 	/** Paths one follows with one's mind. */
 	public static final Set<String> LEARNT = Set.of("mystic", "agent", "ant_man", "octopus", "loki");
 
+	private static final float WORN = 1.5f;
+
 	private SyntheticBody() {
 	}
 
 	/** Which one, {@link #HUMAN} for everybody else. Known by both sides. */
 	public static int of(LivingEntity player) {
 		return player.getAttachedOrElse(McuAttachments.SYNTHETIC, HUMAN);
+	}
+
+	/** How much longer what this body does takes it, torn as it is. */
+	public static float slowness(LivingEntity player) {
+		return is(player) && player.getHealth() < player.getMaxHealth() / 2 ? WORN : 1f;
 	}
 
 	public static boolean is(LivingEntity player) {

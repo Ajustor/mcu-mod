@@ -64,7 +64,7 @@ public final class McuCommands {
 						.suggests((c, b) -> SharedSuggestionProvider.suggest(HeroPath.all().stream().map(HeroPath::id), b))
 						.executes(c -> {
 							String path = StringArgumentType.getString(c, "path");
-							if (HeroPath.byId(path) == null) return unknown(c.getSource().getPlayerOrException(), path);
+							if (HeroPath.byId(path) == null || HeroPath.isBody(path)) return unknown(c.getSource().getPlayerOrException(), path);
 							ServerPlayer player = c.getSource().getPlayerOrException();
 							PathConflicts.between(HeroPowers.profile(player).paths(), path).forEach(other -> Renunciation.forget(player, other));
 							StartingPower.give(player, path);
@@ -92,7 +92,7 @@ public final class McuCommands {
 	/** As they could do themselves, and refused for the same reasons. */
 	private static int renounce(CommandContext<CommandSourceStack> c, ServerPlayer player) {
 		String path = StringArgumentType.getString(c, "path");
-		Component why = HeroPath.byId(path) == null ? Component.translatable("message.mcu.unknown_path", path) : Renunciation.command(player, path);
+		Component why = HeroPath.byId(path) == null || HeroPath.isBody(path) ? Component.translatable("message.mcu.unknown_path", path) : Renunciation.command(player, path);
 		if (why == null) return 1;
 		c.getSource().sendFailure(why);
 		return 0;

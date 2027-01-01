@@ -207,6 +207,7 @@ stones                      300   27  finished  mystic   -
 synth                       480   75  finished  mystic   -
 synth:stone                 300   32  finished  mystic   -
 synth:cradle                300   29  finished  mystic   -
+synth:life                  420   49  finished  mystic   -
 gauntlet                    300   34  finished  mystic   -
 gauntlet:panels             300   21  finished  mystic   -
 gauntlet:latter             300   25  finished  mystic   -

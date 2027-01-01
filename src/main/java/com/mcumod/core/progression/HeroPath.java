@@ -20,6 +20,8 @@ public record HeroPath(String id, int color, int maxLevel) {
 	public static final HeroPath WINTER_SOLDIER = new HeroPath("winter_soldier", 0xFF93A4B5);
 
 	private static final Map<String, HeroPath> ALL = new LinkedHashMap<>();
+	/** Those one only has in a certain body: nobody begins with one, is given one, or gives it up. */
+	private static final Map<String, HeroPath> BODIES = new LinkedHashMap<>();
 
 	public HeroPath(String id, int color) {
 		this(id, color, HeroProgress.MAX_LEVEL);
@@ -36,8 +38,23 @@ public record HeroPath(String id, int color, int maxLevel) {
 		return path;
 	}
 
+	public static synchronized HeroPath registerBody(HeroPath path) {
+		if (ALL.containsKey(path.id()) || BODIES.putIfAbsent(path.id(), path) != null) throw new IllegalStateException("Duplicate hero path " + path.id());
+		return path;
+	}
+
 	public static HeroPath byId(String id) {
-		return ALL.get(id);
+		HeroPath hero = ALL.get(id);
+		return hero == null ? BODIES.get(id) : hero;
+	}
+
+	public static boolean isBody(String id) {
+		return BODIES.containsKey(id);
+	}
+
+	/** See {@link #registerBody}. */
+	public static Collection<HeroPath> bodies() {
+		return Collections.unmodifiableCollection(BODIES.values());
 	}
 
 	/** Registration order = tab order. */

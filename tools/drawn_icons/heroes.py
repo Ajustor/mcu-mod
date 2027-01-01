@@ -10,6 +10,7 @@ import hawkeye
 import octopus
 import symbiote
 import stones
+import synth
 import wanda
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -666,6 +667,7 @@ def draw():
     wanda.icons(new)
     symbiote.icons(new)
     stones.icons(new)
+    synth.icons(new)
     hawkeye.icons(new)
     green_magic(new)
     branches_of_the_panther(new)

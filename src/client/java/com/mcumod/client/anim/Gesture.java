@@ -34,6 +34,7 @@ import com.mcumod.phases.phase2.ability.Phase2SuitWeapons;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase2.stone.StonePanels;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
+import com.mcumod.phases.phase2.synth.SynthPaths;
 import com.mcumod.phases.phase2.ability.SpacePortal;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase2.ability.SuitCall;
@@ -296,6 +297,10 @@ public enum Gesture {
 		put(POINT, SynthAbilities.ULTRON_BEAM);
 		put(PULLING, SynthAbilities.MAGNETISM);
 		put(RAISE, SynthAbilities.LEGION);
+		put(RAISE, SynthPaths.SOOTHE);
+		put(POINT, SynthPaths.HAND);
+		put(CROSS, SynthPaths.DETONATE);
+		put(PULLING, SynthPaths.DEBRIS);
 		put(POINT, LatterPanels.SHARDS, LatterPanels.SLOW, LatterPanels.BOND);
 		put(RAISE, LatterPanels.WALL);
 		put(WIDE, LatterPanels.DOUBLES);

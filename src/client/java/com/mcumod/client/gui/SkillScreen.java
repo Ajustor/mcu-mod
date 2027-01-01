@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -101,7 +102,7 @@ public class SkillScreen extends Screen {
 	/** Tabs of the screen, in order. */
 	public List<HeroPath> paths() {
 		LocalPlayer player = minecraft.player;
-		return player == null ? List.of() : HeroPath.all().stream().filter(p -> HeroPowers.has(player, p.id()) && !(HeroProfile.IRON_MAN.equals(p.id()) && HeroPowers.isGiven(player))).toList();
+		return player == null ? List.of() : Stream.concat(HeroPath.bodies().stream(), HeroPath.all().stream()).filter(p -> HeroPowers.has(player, p.id()) && !(HeroProfile.IRON_MAN.equals(p.id()) && HeroPowers.isGiven(player))).toList();
 	}
 
 	/** Which of two trees a super-soldier has. */
@@ -407,7 +408,7 @@ public class SkillScreen extends Screen {
 	}
 
 	private boolean onRenounce(double mx, double my) {
-		return path != null && inside(mx, my, left() + 8, renounceY() - 3, font.width(renounceLabel()) + 4, 15);
+		return path != null && !HeroPath.isBody(path) && inside(mx, my, left() + 8, renounceY() - 3, font.width(renounceLabel()) + 4, 15);
 	}
 
 	/** Middle of the button that asks whether to give this power up; of those that answer, once it is asked. */
@@ -506,6 +507,7 @@ public class SkillScreen extends Screen {
 	}
 
 	private void renounce(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		if (HeroPath.isBody(path)) return;
 		boolean pointed = onRenounce(mouseX, mouseY) && picked == null;
 		int x = left() + 10, y = renounceY();
 		g.text(font, renounceLabel(), x, y, pointed ? Sheet.REFUSED : Sheet.SOFT);

@@ -204,6 +204,23 @@ def winter_soldier(p):  # the arm, from the side, and its star
         p.line((x, 69), (x, 71))
 
 
+def vision(p):  # a cut gem in its setting, and the light that leaves it
+    p.polygon(48, 40, 24, 8), p.polygon(48, 40, 14, 8), p.polygon(48, 40, 6, 4)
+    for k in range(8):
+        p.ray(48, 40, 14, 24, -90 + 45 * k), p.ray(48, 40, 28, 33 if k % 2 else 37, -90 + 45 * k)
+    p.mirrored((20, 10), (10, 20), (10, 60), (20, 70))
+
+
+def ultron(p):  # one core, and all those it drives
+    p.polygon(48, 40, 13, 6), p.arc(48, 40, 6), p.arc(48, 40, 9, 200, 340)
+    for k in range(6):
+        a = math.radians(30 + 60 * k)
+        x, y = 48 + 30 * math.cos(a), 40 + 30 * math.sin(a)
+        p.polygon(x, y, 6, 6), p.dot(x, y), p.ray(48, 40, 13, 24, 30 + 60 * k)
+    for k in range(6):
+        p.arc(48, 40, 30, 44 + 60 * k, 76 + 60 * k)
+
+
 def human(p):  # nothing yet: a figure and its measures
     p.arc(48, 12, 7, ry=8)
     p.line((44, 20), (44, 23), (34, 26), (30, 50), (34, 50), (38, 34), (39, 50), (38, 78), (45, 78), (48, 54), (51, 78), (58, 78), (57, 50), (58, 34), (62, 50), (66, 50), (62, 26), (52, 23), (52, 20))
@@ -214,7 +231,7 @@ def human(p):  # nothing yet: a figure and its measures
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, octopus, loki, falcon, chaos, winter_soldier, human):
+    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, octopus, loki, falcon, chaos, winter_soldier, vision, ultron, human):
         plan = Plan()
         draw(plan)
         plan.im.save(OUT / f"{draw.__name__}.png", optimize=True)

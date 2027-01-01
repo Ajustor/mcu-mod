@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase1.ability;
 
+import com.mcumod.phases.phase2.synth.SynthPaths;
 import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.progression.ArcReactor;
@@ -252,7 +253,7 @@ public final class HoverFlight {
 		}
 
 		boolean allowed = canFly(player, pool) || otherSource(player, pool) != null;
-		speed(player, canFly(player, pool) ? SuitTraits.of(player, SuitPiece.BOOTS).flySpeed() : SuitTraits.WALK_IN_THE_AIR);
+		speed(player, canFly(player, pool) ? SuitTraits.of(player, SuitPiece.BOOTS).flySpeed() : SuitTraits.WALK_IN_THE_AIR * SynthPaths.flight(player));
 		if (allowed == abilities.mayfly) return;
 		if (!allowed && isGrounded(player, pool)) {
 			boolean falls = abilities.flying && !player.onGround();

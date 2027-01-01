@@ -70,6 +70,7 @@ public final class Phase2Module implements PhaseModule {
 		structures();
 		CradleBlock.register();
 		SynthMind.register();
+		com.mcumod.phases.phase2.synth.SynthLife.start();
 		Disguise.register();
 		com.mcumod.phases.phase2.stone.UniqueStones.register();
 		com.mcumod.phases.phase2.astral.Astral.register();

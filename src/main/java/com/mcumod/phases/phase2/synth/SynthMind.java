@@ -9,6 +9,7 @@ import com.mcumod.phases.phase1.ability.HulkAbilities;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.stark.ward.Lent;
 import com.mojang.serialization.DynamicOps;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -85,7 +86,7 @@ public final class SynthMind {
 	/** Every {@code period} ticks: metal neither eats nor breathes, and no poison bites it. */
 	public static void update(ServerPlayer player) {
 		if (!SyntheticBody.is(player)) return;
-		player.getFoodData().setFoodLevel(20);
+		SynthLife.update(player);
 		player.setAirSupply(player.getMaxAirSupply());
 		for (var effect : List.of(MobEffects.POISON, MobEffects.HUNGER, MobEffects.WITHER)) player.removeEffect(effect);
 	}
@@ -147,6 +148,8 @@ public final class SynthMind {
 	private static void possess(ServerPlayer player, Synthezoid synth) {
 		player.setAttached(McuAttachments.SYNTHETIC, synth.kind());
 		VisionStone.enter(player, synth.isStoneless());
+		SynthPaths.keep(player);
+		SynthLife.begin(player);
 		Disguise.drop(player);
 		player.removeAllEffects();
 		player.setHealth(Math.max(1f, player.getMaxHealth() * synth.getHealth() / synth.getMaxHealth())); // the bar keeps its proportion when it grows
@@ -207,6 +210,7 @@ public final class SynthMind {
 
 	/** @return whether they really die: only if there is no body to go back to */
 	private static boolean dies(ServerPlayer player) {
+		if (leaps(player)) return false;
 		OwnBody own = player.getAttached(McuAttachments.OWN_BODY);
 		if (own != null && own.state() != OwnBody.LOST) {
 			player.setHealth(1f);
@@ -218,13 +222,34 @@ public final class SynthMind {
 		return true;
 	}
 
+	/** Ultron is in all of them: when one falls he goes on in the nearest of the others. */
+	private static boolean leaps(ServerPlayer player) {
+		if (SyntheticBody.of(player) != SyntheticBody.ULTRON) return false;
+		int ranks = HeroPowers.rank(player, SynthPaths.LEAP);
+		Synthezoid next = SynthPaths.drones(player, SynthRules.leapRange(ranks)).stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+		if (next == null) return false;
+		ServerLevel level = player.level();
+		Vec3 at = next.position(), left = player.position();
+		float health = SynthRules.leaps(next.getHealth() / next.getMaxHealth(), ranks), yaw = next.getYRot();
+		next.discard();
+		level.sendParticles(ParticleTypes.EXPLOSION, left.x, left.y + 1, left.z, 3, 0.3, 0.5, 0.3, 0);
+		player.teleportTo(level, at.x, at.y, at.z, Set.of(), yaw, 0f, true);
+		player.removeAllEffects();
+		player.setHealth(Math.max(1f, player.getMaxHealth() * health));
+		flash(level, at);
+		player.sendOverlayMessage(Component.translatable("message.mcu.ultron_leaps"));
+		return true;
+	}
+
 	/** Who they were, with what they have learnt since. */
 	private static void human(ServerPlayer player, OwnBody own) {
 		HeroProfile now = HeroPowers.profile(player);
 		Set<String> paths = new HashSet<>(now.paths());
 		if (own != null) paths.addAll(own.profile().paths());
+		paths.removeAll(Set.of(SynthPaths.VISION, SynthPaths.ULTRON));
 		player.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(paths, false, now.valor()));
 		player.removeAttached(McuAttachments.SYNTHETIC);
+		SynthLife.end(player);
 		VisionStone.enter(player, false);
 		Disguise.drop(player);
 		player.removeAttached(McuAttachments.OWN_BODY);

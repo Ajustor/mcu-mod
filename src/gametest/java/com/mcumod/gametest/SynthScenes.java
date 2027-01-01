@@ -18,6 +18,7 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.synth.CradleBlock;
+import com.mcumod.phases.phase2.synth.SynthLife;
 import com.mcumod.phases.phase2.synth.SynthMind;
 import com.mcumod.phases.phase2.synth.Synthezoid;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -56,6 +57,11 @@ final class SynthScenes extends HeroScenes {
 		needs(SyntheticBody.ULTRON, "ultron");
 		if ("cradle".equals(Played.part())) {
 			cradle();
+			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
+		if ("life".equals(Played.part())) {
+			life();
 			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 			return;
 		}
@@ -355,7 +361,7 @@ final class SynthScenes extends HeroScenes {
 		ctx.waitTicks(15);
 		server(p -> p.getFoodData().setFoodLevel(3));
 		ctx.waitTicks(12);
-		check(who + " is never hungry", test(p -> SyntheticBody.of(p) == kind && p.getFoodData().getFoodLevel() == 20));
+		check(who + " is never hungry", test(p -> SyntheticBody.of(p) == kind && p.getFoodData().getFoodLevel() > 10));
 		command("fill 58 " + y + " -2 63 " + (y + 4) + " 3 minecraft:glass");
 		command("fill 59 " + y + " -1 62 " + (y + 3) + " 2 minecraft:water");
 		view(CameraType.FIRST_PERSON, 180, 0);
@@ -649,6 +655,256 @@ final class SynthScenes extends HeroScenes {
 		command("damage @p 1000 minecraft:mob_attack");
 		check("with one, it leaves that one", until(100, () -> test(p -> !SyntheticBody.is(p))) && stones() == 1);
 		command("kill @e[type=item]");
+	}
+
+	// ------------------------------------------------------------------------------------------------ a life of metal
+
+	private float energy() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(SynthLife.ENERGY));
+	}
+
+	private void energy(float much) {
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).with(SynthLife.ENERGY, much)));
+	}
+
+	private void become(int kind) {
+		command("kill @e[type=!player]");
+		ctx.waitTicks(3);
+		command("kill @e[type=item]");
+		server(p -> {
+			if (SyntheticBody.is(p)) SynthMind.enter(p, Synthezoid.create(p.level(), kind, p.position(), 180, p));
+			else {
+				reset(p);
+				p.getInventory().clearContent();
+				SynthMind.enter(p, Synthezoid.create(p.level(), kind, new net.minecraft.world.phys.Vec3(60.5, y, -1.5), 180, p));
+			}
+			p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+		});
+		ctx.waitTicks(12);
+		command("kill @e[type=mcu:synthezoid]");
+		ctx.waitTicks(25);
+		command("kill @e[type=item]");
+		place();
+	}
+
+	private void place() {
+		server(p -> {
+			p.teleportTo(p.level(), 60.5, y, -1.5, java.util.Set.of(), 180f, 0f, false);
+			p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+			p.setHealth(p.getMaxHealth());
+		});
+		energy(100);
+		view(CameraType.FIRST_PERSON, 180, 0);
+	}
+
+	private void learnAll(String path) {
+		server(p -> {
+			HeroPowers.addXp(p, path, 1_000_000);
+			var progress = HeroPowers.progress(p);
+			for (int pass = 0; pass < 6; pass++) for (var node : com.mcumod.core.progression.SkillTree.ofPath(path)) progress = progress.buy(node);
+			p.setAttached(McuAttachments.HERO_PROGRESS, progress);
+		});
+		ctx.waitTicks(12);
+	}
+
+	private void crouched(KeyMapping key) {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(3);
+		tap(key, 3);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		ctx.waitTicks(4);
+	}
+
+	/** How many must sleep where there are two like them. */
+	private int needed() {
+		return sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			var night = new net.minecraft.server.players.SleepStatus();
+			night.update(List.of(p, p));
+			return night.sleepersNeeded(100);
+		});
+	}
+
+	private boolean learnt(String path) {
+		return test(p -> com.mcumod.core.progression.SkillTree.ofPath(path).stream().allMatch(node -> HeroPowers.rank(p, node.id()) == node.maxRank()));
+	}
+
+	private void life() {
+		command("gamerule send_command_feedback false");
+		command("gamerule natural_health_regeneration true");
+		ctx.getInput().moveCursor(3, 0);
+		become(SyntheticBody.VISION);
+		check("in the body of Vision, his tree and no other", test(p -> HeroPowers.has(p, "vision") && !HeroPowers.has(p, "ultron")));
+		check("nobody can begin with it", com.mcumod.core.progression.HeroPath.all().stream().noneMatch(path -> path.id().equals("vision") || path.id().equals("ultron")));
+
+		energy(20);
+		ctx.waitTicks(40);
+		float sun = energy();
+		check("the sun and the stone feed him (" + sun + ")", sun > 25 && sun < 30);
+		command("time set midnight");
+		ctx.waitTicks(3);
+		energy(20);
+		ctx.waitTicks(40);
+		float stone = energy();
+		check("at night, the stone alone (" + stone + ")", stone > 22 && stone < sun - 1);
+		server(p -> p.setAttached(McuAttachments.STONELESS, true));
+		energy(20);
+		ctx.waitTicks(40);
+		check("without either, next to nothing (" + energy() + ")", energy() > 20 && energy() < 21.5);
+		energy(2);
+		tap(Keys.PRIMARY, 3);
+		check("too little is left for the beam", energy() < 4);
+		energy(50);
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
+		tap(Keys.PRIMARY, 3);
+		check("the beam costs some (" + energy() + ")", energy() < 45);
+		server(p -> p.removeAttached(McuAttachments.STONELESS));
+		command("time set noon");
+
+		server(p -> p.setHealth(10));
+		ctx.waitTicks(100);
+		check("food does not heal him (" + ownHealth() + ")", ownHealth() == 10);
+		hand(Items.IRON_INGOT);
+		view(CameraType.FIRST_PERSON, 180, -40);
+		use(false);
+		check("iron mends (" + ownHealth() + ")", ownHealth() == 13 && test(p -> p.getMainHandItem().isEmpty()));
+		hand(Phase1Items.VIBRANIUM_INGOT);
+		ctx.waitTicks(20);
+		use(false);
+		check("vibranium mends more (" + ownHealth() + ")", ownHealth() == 28);
+		hand(Items.REDSTONE);
+		ctx.waitTicks(20);
+		energy(10);
+		use(false);
+		check("redstone is not for him", energy() < 20 && test(p -> p.getMainHandItem().is(Items.REDSTONE)));
+		hand(null);
+		command("setblock 61 " + y + " -2 mcu:regeneration_cradle[facing=east,part=foot]");
+		ctx.waitTicks(45);
+		check("a cradle next to him mends him (" + ownHealth() + ")", ownHealth() > 29);
+		command("fill 60 " + y + " -4 63 " + y + " 0 air");
+		command("kill @e[type=item]");
+		server(p -> p.setHealth(15));
+		ctx.waitTicks(12);
+		check("badly damaged, all he does takes longer", test(p -> SyntheticBody.slowness(p) > 1));
+		place();
+		energy(5);
+		command("damage @p 2 minecraft:lightning_bolt");
+		ctx.waitTicks(3);
+		check("lightning fills him, and stuns him", energy() > 95 && test(p -> p.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)));
+		command("effect clear @p");
+
+		place();
+		check("the night does not wait for him", needed() == 1);
+		command("time set midnight");
+		command("setblock 60 " + y + " -3 minecraft:red_bed[facing=north,part=foot]");
+		command("setblock 60 " + y + " -4 minecraft:red_bed[facing=north,part=head]");
+		ctx.waitTicks(3);
+		view(CameraType.FIRST_PERSON, 180, 28);
+		use(false);
+		shot("l6_bed");
+		check("no bed for him, but a place to come back to", test(p -> !p.isSleeping() && p.getRespawnConfig() != null && p.getRespawnConfig().respawnData().pos().equals(new BlockPos(60, y, -4))));
+		command("fill 60 " + y + " -4 60 " + y + " -3 air");
+		command("time set noon");
+		command("kill @e[type=item]");
+
+		learnAll("vision");
+		check("everything can be learnt", learnt("vision"));
+		check("faster in the air", test(p -> p.getAbilities().getFlyingSpeed() > 1.5f * com.mcumod.phases.phase1.ability.SuitTraits.WALK_IN_THE_AIR));
+		ctx.setScreen(com.mcumod.client.gui.SkillScreen::new);
+		ctx.waitTicks(5);
+		shot("l1_vision_tree");
+		ctx.setScreen(() -> null);
+
+		place();
+		command("summon minecraft:iron_golem 60.5 " + y + " -4.3 {NoAI:1b}");
+		ctx.waitTicks(3);
+		double before = health();
+		crouched(Keys.PRIMARY);
+		check("crouch and R: a hand through the golem (" + (before - health()) + ")", before - health() > 18);
+		server(p -> p.level().getEntities(EntityTypes.IRON_GOLEM, g -> true).getFirst().setNoAi(false));
+		server(p -> p.level().getEntities(EntityTypes.IRON_GOLEM, g -> true).getFirst().setTarget(p));
+		check("who defends himself", test(p -> p.level().getEntities(EntityTypes.IRON_GOLEM, g -> true).getFirst().getTarget() == p));
+		command("kill @e[type=iron_golem]");
+		command("summon minecraft:iron_golem 60.5 " + y + " -6.5");
+		ctx.waitTicks(3);
+		server(p -> p.level().getEntities(EntityTypes.IRON_GOLEM, g -> g.isAlive()).getFirst().setTarget(p));
+		check("a golem he did nothing to takes him for one of his own", test(p -> p.level().getEntities(EntityTypes.IRON_GOLEM, g -> g.isAlive()).getFirst().getTarget() == null));
+		command("kill @e[type=iron_golem]");
+
+		place();
+		command("summon minecraft:husk 60.5 " + y + " -9.5 {PersistenceRequired:1b}");
+		ctx.waitTicks(3);
+		server(p -> p.level().getEntities(EntityTypes.HUSK, h -> true).getFirst().setTarget(p));
+		crouched(Keys.SLOT_5);
+		ctx.waitTicks(40);
+		check("crouch and B: soothed, it wants nothing of him", test(p -> p.level().getEntities(EntityTypes.HUSK, h -> h.isAlive()).getFirst().getTarget() == null));
+		check("for eight seconds", until(200, () -> test(p -> p.level().getEntities(EntityTypes.HUSK, h -> h.isAlive()).stream().anyMatch(h -> h.getTarget() == p))));
+		command("kill @e[type=husk]");
+
+		place();
+		command("summon minecraft:iron_golem 60.5 " + y + " -3.5 {NoAI:1b}");
+		server(p -> {
+			p.teleportTo(60.5, y + 15, -1.5);
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+		});
+		ctx.waitTicks(3);
+		before = health();
+		crouched(Keys.SECONDARY);
+		check("crouch and G: down from up there (" + (before - health()) + ")", before - health() > 9 && test(p -> p.getY() < y + 1) && ownHealth() > 40);
+		shot("l2_fall");
+
+		server(p -> p.setHealth(20));
+		hold(Keys.ULTIMATE, 40);
+		check("back home: no such tree, no gauge, no eyes for the night", until(100, () -> test(p -> !SyntheticBody.is(p))) && test(p -> !HeroPowers.has(p, "vision") && !p.getAttachedOrCreate(McuAttachments.RESOURCES).isEnabled(SynthLife.ENERGY)
+				&& !p.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION)));
+
+		check("the night waits for a human", needed() == 2);
+		become(SyntheticBody.ULTRON);
+		check("in Ultron, his", test(p -> HeroPowers.has(p, "ultron") && !HeroPowers.has(p, "vision")));
+		energy(10);
+		hand(Items.REDSTONE);
+		view(CameraType.FIRST_PERSON, 180, -40);
+		use(false);
+		check("he drinks redstone (" + energy() + ")", energy() > 24);
+		hand(null);
+		learnAll("ultron");
+		check("everything can be learnt there too", learnt("ultron"));
+		ctx.setScreen(com.mcumod.client.gui.SkillScreen::new);
+		ctx.waitTicks(5);
+		shot("l3_ultron_tree");
+		ctx.setScreen(() -> null);
+		command("summon minecraft:villager 60.5 " + y + " -6.5");
+		check("villagers run from him", until(200, () -> test(p -> p.level().getEntities(EntityTypes.VILLAGER, v -> true).getFirst().distanceTo(p) > 9)));
+		command("kill @e[type=villager]");
+
+		place();
+		for (double z : new double[] {-6, -10, -14}) command("summon minecraft:iron_golem 60.5 " + y + " " + z + " {NoAI:1b}");
+		ctx.waitTicks(3);
+		tap(Keys.PRIMARY, 4);
+		check("his beam goes through one", wounded(-6) > 14 && wounded(-10) > 14 && wounded(-14) == 0);
+		command("kill @e[type=iron_golem]");
+		place();
+		tap(Keys.SLOT_6, 4);
+		shot("l4_debris");
+		check("H: a shield of scrap", test(p -> p.hasEffect(net.minecraft.world.effect.MobEffects.RESISTANCE)));
+		tap(Keys.UTILITY, 6);
+		check("a larger legion", test(p -> synths(p).stream().filter(s -> s.kind() == Synthezoid.DRONE).count() == 5));
+		command("effect clear @p");
+		command("damage @p 1000 minecraft:mob_attack");
+		ctx.waitTicks(10);
+		check("destroyed, he goes on in a drone (" + ownHealth() + ")", test(p -> p.isAlive() && SyntheticBody.of(p) == SyntheticBody.ULTRON && synths(p).size() == 4) && ownHealth() > 20 && ownHealth() < 40);
+		place();
+		command("summon minecraft:iron_golem 60.5 " + y + " -4 {NoAI:1b}");
+		ctx.waitTicks(20);
+		tap(Keys.SLOT_5, 4);
+		check("B: they explode", test(p -> synths(p).isEmpty()) && wounded(-4) > 5);
+		shot("l5_detonate");
+		command("kill @e[type=iron_golem]");
+		command("damage @p 1000 minecraft:mob_attack");
+		check("without a drone he goes home", until(100, () -> test(p -> p.isAlive() && !SyntheticBody.is(p) && !HeroPowers.has(p, "ultron"))));
+		become(SyntheticBody.VISION);
+		check("what he learnt is kept", learnt("vision"));
 	}
 
 	private int found(ServerPlayer p, Item item) {
