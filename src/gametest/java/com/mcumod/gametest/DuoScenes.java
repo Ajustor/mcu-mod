@@ -145,6 +145,7 @@ final class DuoScenes {
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
 		else if ("lokipath".equals(System.getenv("MCU_DUO_STORY"))) lokiPath();
 		else if ("skull".equals(System.getenv("MCU_DUO_STORY"))) skull();
+		else if ("rivalry".equals(System.getenv("MCU_DUO_STORY"))) rivalry();
 		else if ("winter".equals(System.getenv("MCU_DUO_STORY"))) winter();
 		else if ("astral".equals(System.getenv("MCU_DUO_STORY"))) astral();
 		else if ("ultron".equals(System.getenv("MCU_DUO_STORY"))) ultron();
@@ -7560,6 +7561,82 @@ final class DuoScenes {
 		if (!host) check("two FE a tick: " + lasted[0] + " ticks for 400 without a reactor; with one still going after " + lasted[1], lasted[0] > 100 && lasted[0] < 400 && lasted[1] == lasted[0] + 200);
 		meet("end");
 		if (!host) leave();
+	}
+
+	/** Whiplash comes for Tony, and Steve is there: both see him and both can hurt him, but what he tears off is for Tony alone. */
+	private void rivalry() {
+		quiet();
+		round("rival", "iron_man", "soldier");
+		if (host) {
+			place(TONY, "minecraft:overworld", "60.5 -60 0.5 180 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 18.5 180 0");
+			server("effect give @a minecraft:resistance infinite 3 true");
+			check("whole to begin with", until(60, () -> bare() == 0));
+			server("kill @e[type=minecraft:item]"); // the only thing on the ground will be what he tears off
+			server("execute as Tony at Tony run mcu rivals call whiplash");
+		}
+		check("he comes, for both", until(400, () -> whiplash() > 0));
+		pause(10);
+		shot("a_he_comes");
+		meet("come");
+		float whole = whiplash();
+		if (host) check("what Steve does to him, Tony sees", until(300, () -> whiplash() < whole));
+		else {
+			for (int i = 0; i < 8 && whiplash() >= whole; i++) { // nothing gets to him while he makes his entrance
+				server("damage @e[type=mcu:whiplash,limit=1] 30 minecraft:player_attack by Steve");
+				until(25, () -> whiplash() < whole);
+			}
+			check("Steve can hurt him too", whiplash() < whole);
+		}
+		meet("struck");
+		if (host) check("his whip tears a piece off", until(900, () -> bare() == 1));
+		meet("torn");
+		if (host) server("kill @e[type=mcu:whiplash]");
+		check("gone, for both", until(100, () -> whiplash() == 0));
+		check("it lies there, for both", until(60, () -> pieces() == 1));
+		if (host) {
+			place(TONY, "minecraft:overworld", "90.5 -60 0.5 180 0");
+			server("execute at @e[type=minecraft:item,limit=1] run tp Steve ~ ~ ~");
+		}
+		pause(60); // on purpose: long enough to pick anything up
+		if (!host) {
+			check("Steve stands on it", ctx.computeOnClient(mc -> {
+				for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity lies && lies.distanceTo(mc.player) < 1) return true;
+				return false;
+			}));
+			check("and does not get it", pieces() == 1);
+			shot("b_not_for_him");
+		}
+		meet("not_his");
+		if (host) {
+			server("execute at @e[type=minecraft:item,limit=1] run tp Tony ~ ~ ~");
+			check("Tony does", until(100, () -> ctx.computeOnClient(mc -> mc.player.getInventory().getNonEquipmentItems().stream().anyMatch(s -> s.getItem() instanceof com.mcumod.phases.phase1.item.MarkSuitPieceItem)) || bare() == 0));
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Life of Whiplash as this player's game has it, none when he is not there. */
+	private float whiplash() {
+		return ctx.computeOnClient(mc -> {
+			for (var e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.rival.Whiplash him && him.isAlive()) return him.getHealth();
+			return 0f;
+		});
+	}
+
+	/** Places of a suit where this player wears nothing. */
+	private int bare() {
+		return ctx.computeOnClient(mc -> (int) java.util.stream.Stream.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET)
+				.filter(slot -> mc.player.getItemBySlot(slot).isEmpty()).count());
+	}
+
+	/** Those of suits on the ground around. */
+	private int pieces() {
+		return ctx.computeOnClient(mc -> {
+			int n = 0;
+			for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity lies && lies.getItem().getItem() instanceof com.mcumod.phases.phase1.item.MarkSuitPieceItem) n++;
+			return n;
+		});
 	}
 
 	/** Tony with an arm of metal, then with wings: what Steve sees of them, what a guard is worth, and somebody who falls. */

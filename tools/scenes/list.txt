@@ -383,6 +383,7 @@ duo:branches                480   30  -         duo      -
 duo:loki                    780   43  -         duo      -
 duo:lokipath                480   37  -         duo      -
 duo:skull                   480   24  -         duo      -
+duo:rivalry                 480   10  -         duo      -
 duo:winter                  480   20  -         duo      -
 duo:ultron                  660   43  -         duo      -
 duo:hela                    600   41  -         duo      -
