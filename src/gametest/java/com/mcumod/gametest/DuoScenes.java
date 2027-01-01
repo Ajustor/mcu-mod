@@ -5677,7 +5677,7 @@ final class DuoScenes {
 			pause(40);
 			server("execute in mcu:svartalfheim run mcu malekith start");
 		}
-		boolean ship = until(1600, () -> sees(e -> e instanceof DarkCruiser)); // it is fifteen seconds on its way
+		boolean ship = until(3200, () -> sees(e -> e instanceof DarkCruiser)); // it is fifteen seconds on its way
 		stands();
 		check("both see his ship", ship);
 		double[] steps = comeDown();

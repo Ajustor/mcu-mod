@@ -640,7 +640,8 @@ class HeroScenes {
 			int plates = suit.id().equals("hela") ? 3 : suit.id().equals("thanos") ? 24 : 0;
 			if (plates > 0) check(suit.id() + " protects, and only that", test(p -> p.getArmorValue() == plates && p.getMaxHealth() == 20));
 			else check(suit.id() + " protects and lends health", test(p -> p.getArmorValue() >= 8 && p.getMaxHealth() >= 24));
-			if (!suit.id().startsWith("mark")) check(suit.id() + " does not need the reactor, nor lets one fly", test(p -> !ArmorGantryBlockEntity.needsReactor(p) && !p.getAbilities().mayfly));
+			if (suit.id().equals("war_machine")) check("war_machine needs the reactor, like those of Stark", test(ArmorGantryBlockEntity::needsReactor));
+			else if (!suit.id().startsWith("mark")) check(suit.id() + " does not need the reactor, nor lets one fly", test(p -> !ArmorGantryBlockEntity.needsReactor(p) && !p.getAbilities().mayfly));
 			boolean helmet = suit.pieces().contains(SuitPiece.HELMET);
 			tap(Keys.HELMET, 12);
 			check(suit.id() + (helmet ? " opens its helmet, still worn" : " has no helmet to open"),

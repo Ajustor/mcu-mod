@@ -317,10 +317,10 @@ final class SuitUpScenes extends HeroScenes {
 		cut();
 	}
 
-	/** Every armour of Stark that has plates, and nothing else. */
+	/** Every armour of Stark that has plates, the one of Rhodes, and nothing else. */
 	private void plated() {
 		List<String> ids = Phase1Items.SUITS.entrySet().stream().filter(suit -> suit.getValue().values().iterator().next().equipMode().isPlated()).map(Map.Entry::getKey).sorted().toList();
-		check("the armours that open: " + ids, ids.equals(java.util.stream.Stream.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 39, 42, 43, 44, 45, 46, 47).map(n -> "mark" + n).sorted().toList()));
+		check("the armours that open: " + ids, ids.equals(java.util.stream.Stream.concat(java.util.stream.Stream.of("war_machine"), java.util.stream.Stream.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 39, 42, 43, 44, 45, 46, 47).map(n -> "mark" + n)).sorted().toList()));
 	}
 
 	/** Told to open, then to shut before it is open. */
