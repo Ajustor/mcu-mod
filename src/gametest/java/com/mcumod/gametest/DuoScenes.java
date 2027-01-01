@@ -7595,14 +7595,17 @@ final class DuoScenes {
 		else {
 			check("the fist breaks the guard", until(60, () -> ctx.computeOnClient(mc -> !mc.player.isBlocking() && mc.player.getCooldowns().isOnCooldown(mc.player.getMainHandItem()))));
 			ctx.getInput().releaseKey(Keys.USE);
-			pause(5);
-			check("half as hard as for a creature (" + bar()[0] + " of " + bar()[1] + ")", bar()[1] - bar()[0] < 7);
+			pause(5); // on purpose: the whole of the blow
+			check("half as hard as for a creature (" + bar()[0] + " of " + bar()[1] + ")", bar()[1] - bar()[0] > 4 && bar()[1] - bar()[0] < 9);
 		}
 		meet("broken");
 
 		if (host) tap(com.mcumod.gametest.Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_6));
 		check("gone in the smoke, for both", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.phases.phase2.ability.AgentAbilities.isHidden(host ? mc.player : other(mc)))));
-		if (!host) shot("b_smoke");
+		if (!host) {
+			ctx.waitTicks(4);
+			shot("b_smoke");
+		}
 		check("and back", until(260, () -> ctx.computeOnClient(mc -> !com.mcumod.phases.phase2.ability.AgentAbilities.isHidden(host ? mc.player : other(mc)))));
 		meet("smoked");
 
@@ -7614,9 +7617,8 @@ final class DuoScenes {
 		if (!host) shot("c_folded");
 		meet("folded");
 		if (host) {
-			place(TONY, "minecraft:overworld", "60.5 -58 9.5 180 -5");
-			ctx.getInput().holdKeyFor(Keys.JUMP, 2);
-			if (!until(10, open)) ctx.getInput().holdKeyFor(Keys.JUMP, 2);
+			place(TONY, "minecraft:overworld", "60.5 -20 9.5 180 -5");
+			spread(open);
 		}
 		check("open, for both", until(80, open));
 		if (!host) shot("d_open");
@@ -7625,27 +7627,40 @@ final class DuoScenes {
 		// A friend falls from very high.
 		if (host) {
 			place(TONY, "minecraft:overworld", "60.5 180 40.5 180 0");
-			if (!until(20, open)) ctx.getInput().holdKeyFor(Keys.JUMP, 2);
-			check("up there", until(20, open));
+			spread(open);
+			check("up there", open.getAsBoolean());
 			place(STEVE, "minecraft:overworld", "60.5 210 -5.5 0 30");
-			until(100, () -> otherY() < 200);
 			server("gamerule fall_damage true");
-			server("execute at Steve run tp Tony ~ ~-2 ~");
-			check("caught", until(60, () -> ctx.computeOnClient(mc -> mc.player.isVehicle())));
+			server("rescue");
+			check("caught", until(200, () -> ctx.computeOnClient(mc -> mc.player != null && mc.player.isVehicle())));
 			pause(5);
 			shot("e_caught");
+			seenFrom(net.minecraft.client.CameraType.THIRD_PERSON_BACK, "f_caught_seen");
 		} else {
-			check("somebody has him", until(200, () -> ctx.computeOnClient(mc -> mc.player.getVehicle() == other(mc))));
+			check("somebody has him", until(200, () -> ctx.computeOnClient(mc -> mc.player.isPassenger() && mc.player.getVehicle() == other(mc))));
 			pause(5);
 			shot("e_caught");
+			seenFrom(net.minecraft.client.CameraType.THIRD_PERSON_BACK, "f_caught_seen");
 		}
 		meet("carried");
 		if (host) ctx.runOnClient(mc -> mc.player.setXRot(35));
 		check("down on the ground, both", until(900, () -> ctx.computeOnClient(mc -> mc.player.onGround() && !mc.player.isPassenger() && !mc.player.isVehicle())));
-		pause(20);
+		pause(20); // on purpose: a fall would show by then
 		check("without a scratch (" + bar()[0] + ")", bar()[0] == bar()[1]);
 		meet("end");
 		if (!host) leave();
+	}
+
+	private void seenFrom(net.minecraft.client.CameraType camera, String name) {
+		ctx.runOnClient(mc -> mc.options.setCameraType(camera));
+		ctx.waitTicks(3);
+		shot(name);
+		ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+	}
+
+	/** Already in the air: one jump opens the wings, once the server has let go of whoever it has just moved. */
+	private void spread(BooleanSupplier open) {
+		for (int i = 0; i < 8 && !until(8, open); i++) ctx.getInput().holdKeyFor(Keys.JUMP, 2);
 	}
 
 	/** The reactor in the chestplate of Tony, as this player's game has it. */

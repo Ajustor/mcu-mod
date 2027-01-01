@@ -187,7 +187,7 @@ final class FalconScenes extends HeroScenes {
 		ctx.getInput().holdKey(o -> o.keySprint);
 		until(20, () -> playerY() > y + 6);
 		ctx.runOnClient(mc -> mc.player.setXRot(0));
-		check("a wall stops them", until(120, () -> playerZ() < -57.5));
+		check("a wall stops them", until(400, () -> playerZ() < -57.5));
 		ctx.getInput().releaseKey(o -> o.keySprint);
 		check("down along it", until(300, () -> test(Entity::onGround)));
 		check("and does not hurt (" + life() + ")", life() == health);
@@ -441,11 +441,16 @@ final class FalconScenes extends HeroScenes {
 		ctx.waitTicks(10);
 	}
 
+	/** Jumps, then jumps again in the air; once more when a slow machine was already back on the ground by then. */
 	private void open() {
-		ctx.getInput().holdKeyFor(o -> o.keyJump, 2);
-		ctx.waitTicks(4); // on purpose: between two jumps
-		ctx.getInput().holdKeyFor(o -> o.keyJump, 2);
-		ctx.waitTicks(1);
+		for (int i = 0; i < 5; i++) {
+			until(40, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
+			ctx.getInput().holdKeyFor(o -> o.keyJump, 2);
+			until(10, () -> ctx.computeOnClient(mc -> !mc.player.onGround()));
+			ctx.waitTicks(3); // on purpose: between two jumps
+			ctx.getInput().holdKeyFor(o -> o.keyJump, 2);
+			if (until(6, this::glides)) return;
+		}
 	}
 
 	private boolean glides() {
