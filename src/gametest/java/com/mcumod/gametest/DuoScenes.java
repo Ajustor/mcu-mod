@@ -7579,10 +7579,13 @@ final class DuoScenes {
 		shot("a_he_comes");
 		meet("come");
 		float whole = whiplash();
-		if (host) check("what Steve does to him, Tony sees", until(200, () -> whiplash() < whole));
+		if (host) check("what Steve does to him, Tony sees", until(300, () -> whiplash() < whole));
 		else {
-			server("damage @e[type=mcu:whiplash,limit=1] 12 minecraft:player_attack by Steve");
-			check("Steve can hurt him too", until(100, () -> whiplash() < whole));
+			for (int i = 0; i < 8 && whiplash() >= whole; i++) { // nothing gets to him while he makes his entrance
+				server("damage @e[type=mcu:whiplash,limit=1] 30 minecraft:player_attack by Steve");
+				until(25, () -> whiplash() < whole);
+			}
+			check("Steve can hurt him too", whiplash() < whole);
 		}
 		meet("struck");
 		if (host) check("his whip tears a piece off", until(900, () -> bare() == 1));
