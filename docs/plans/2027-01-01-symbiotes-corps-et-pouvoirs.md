@@ -1,6 +1,6 @@
 # 1.13.5 : les symbiotes, un corps et des pouvoirs
 
-Écrit le 1er janvier 2027. **À valider par l'auteur.** Suite de la [1.13.4](2027-01-01-wanda-hawkeye-symbiotes.md).
+Écrit le 1er janvier 2027. **Accepté par l’auteur le même jour.** [Plan de réalisation](2027-01-01-symbiotes-realisation.md). Suite de la [1.13.4](2027-01-01-wanda-hawkeye-symbiotes.md).
 
 « Décidé » : choisi par l'auteur. « Proposé » : choix de conception, à corriger si besoin.
 
