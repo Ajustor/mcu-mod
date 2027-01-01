@@ -61,8 +61,8 @@ public class CrewScreen extends Screen {
 				boolean here = (crew.here() >> one.ordinal() & 1) != 0;
 				Sheet.Press press = new Sheet.Press(left() + WIDTH - 8 - (ORDERS.length - i) * (PRESS + 3), top() + ROWS + one.ordinal() * ROW + 17, PRESS, 14,
 						Component.translatable("screen.mcu.crew." + order.name().toLowerCase(Locale.ROOT)), now == order.ordinal() ? ACCENT : 0, b -> tell(one, order.ordinal(), 0));
-				press.active = now != order.ordinal() && (order != Order.GUARD || here && !minecraft.player.isPassenger());
-				if (!press.active) press.ink = now == order.ordinal() ? 0xFF0E1A22 : Sheet.SOFT;
+				press.active = now == order.ordinal() || order != Order.GUARD || here && !minecraft.player.isPassenger(); // told again to guard, they guard where one is now
+				if (!press.active) press.ink = Sheet.SOFT;
 				addRenderableWidget(press);
 			}
 		}

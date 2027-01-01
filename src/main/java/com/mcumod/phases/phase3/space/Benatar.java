@@ -676,15 +676,16 @@ public class Benatar extends Entity {
 		return getPassengers().size() < SEATS.length && (crew || getPassengers().stream().filter(one -> !(one instanceof CrewMate)).count() < ROOM_FOR);
 	}
 
-	/** The pilot in front, the others in the order they came. */
+	/** The pilot in front, then the other players, then the rest, in the order they came. */
 	int seat(Entity passenger) {
 		if (standIn >= 0) return standIn;
 		Entity pilot = getControllingPassenger();
 		if (passenger == pilot) return 0;
 		int seat = 1;
+		boolean player = passenger instanceof Player, came = false;
 		for (Entity one : getPassengers()) {
-			if (one == passenger) break;
-			if (one != pilot) seat++;
+			if (one == passenger) came = true;
+			else if (one != pilot && (one instanceof Player ? !player || !came : !player && !came)) seat++;
 		}
 		return Math.min(seat, SEATS.length - 1);
 	}
