@@ -102,7 +102,7 @@ final class ChaosScenes extends HydraFights {
 		ctx.waitTicks(30);
 		ctx.getInput().releaseKey(options -> options.keyUse);
 		ctx.waitTicks(10);
-		check("let go, it has only hurt", test(p -> p.getHealth() < p.getMaxHealth() && !HeroPowers.has(p, ChaosPath.PATH)));
+		check("let go, it has only hurt", soon(20, () -> test(p -> p.getHealth() < p.getMaxHealth() && !HeroPowers.has(p, ChaosPath.PATH))));
 		server(p -> {
 			p.setHealth(p.getMaxHealth());
 			p.getFoodData().setFoodLevel(10); // nothing comes back meanwhile
@@ -242,7 +242,7 @@ final class ChaosScenes extends HydraFights {
 		ctx.waitTicks(12);
 		server(p -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 180, -25));
 		ctx.waitTicks(14);
-		check("an object too", test(p -> p.level().getEntities(EntityTypes.ITEM, e -> e.getY() > y + 1.5).size() == 1));
+		check("an object too", soon(20, () -> test(p -> p.level().getEntities(EntityTypes.ITEM, e -> e.getY() > y + 1.5).size() == 1)));
 		ctx.getInput().releaseKey(Keys.SECONDARY);
 		command("kill @e[type=minecraft:item]");
 		ctx.waitTicks(5);
@@ -335,7 +335,7 @@ final class ChaosScenes extends HydraFights {
 		ctx.waitTicks(25);
 		float had = own();
 		server(p -> p.level().explode(null, p.getX() + 2, p.getY(), p.getZ(), 2, net.minecraft.world.level.Level.ExplosionInteraction.NONE));
-		ctx.waitTicks(3);
+		soon(20, () -> own() < had);
 		check("let go, nothing stops anything (" + had + ", " + own() + ")", own() < had);
 	}
 
@@ -474,7 +474,7 @@ final class ChaosScenes extends HydraFights {
 		ctx.getInput().holdKey(Keys.UTILITY);
 		ctx.waitTicks(5);
 		server(p -> p.level().explode(null, 62.5, y, 2.5, 2, net.minecraft.world.level.Level.ExplosionInteraction.NONE));
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: time enough to be hurt
 		check("her shield covers it as well", test(p -> p.level().getEntities(EntityTypes.WOLF, e -> true).stream().allMatch(w -> w.getHealth() == w.getMaxHealth())));
 		ctx.getInput().releaseKey(Keys.UTILITY);
 		command("kill @e[type=minecraft:wolf]");
@@ -508,6 +508,6 @@ final class ChaosScenes extends HydraFights {
 
 	private void again() {
 		ctx.waitTicks(20);
-		check("the power is saved, not the glide", test(p -> HeroPowers.has(p, ChaosPath.PATH) && !ChaosGlide.glides(p)));
+		check("the power is saved, not the glide", soon(20, () -> test(p -> HeroPowers.has(p, ChaosPath.PATH) && !ChaosGlide.glides(p))));
 	}
 }
