@@ -332,12 +332,12 @@ final class StorageScenes extends HeroScenes {
 	}
 
 	private void film() {
-		fill(Items.OAK_LOG, 12, Items.COBBLESTONE, 192, Items.RAW_IRON, 20, Items.REDSTONE, 20, Items.COAL, 5, Items.IRON_INGOT, 9);
+		fill(Items.OAK_LOG, 12, Items.COBBLESTONE, 192, Items.RAW_IRON, 20, Items.REDSTONE, 20, Items.COAL, 5, Items.IRON_INGOT, 40);
 		ctx.waitTicks(60); // on purpose: what was told at the start goes away
-		FixedCamera.follow(ctx, new Vec3(66.6, y + 2.1, 2.6), new Vec3(65.4, y + 0.9, 0.4), 60);
+		FixedCamera.follow(ctx, new Vec3(66.1, y + 1.75, 1.9), new Vec3(65.5, y + 0.85, 0.5), 60);
 		Film film = Film.start(ctx, "atelier").roll(5);
-		say("make six pistons");
-		film.roll(110);
+		say("make six crafters");
+		film.roll(75);
 		film.stop();
 		FixedCamera.leave(ctx);
 		check("filmed", true);
