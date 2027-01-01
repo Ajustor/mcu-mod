@@ -93,6 +93,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.13.2 : l'atelier de JARVIS ([plan](plans/2027-01-01-jarvis-stockage.md)) | `feat/1.13.2` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.2.md`](notes/1.13.2.md) |
 | 1.13.3 : Wanda ([plan](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) et les ordres de JARVIS ([plan](plans/2027-01-01-jarvis-petit-modele.md)) | `feat/1.13.3` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.3.md`](notes/1.13.3.md) |
 | 1.13.4 : les symbiotes ([plan](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) | `feat/1.13.4` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.4.md`](notes/1.13.4.md) |
+| 1.13.5 : le corps et les pouvoirs des symbiotes ([conception](plans/2027-01-01-symbiotes-corps-et-pouvoirs.md), [plan](plans/2027-01-01-symbiotes-realisation.md)) | `feat/1.13.5` | Codée, **pas publiée** : images à montrer à l'auteur d'abord. Notes : [`notes/1.13.5.md`](notes/1.13.5.md) |
 | 1.15 : un panneau de pouvoirs par Pierre, pour tous, puis Ultron Infini ([plan](plans/2027-01-01-ultron-infini.md)) | | Plan accepté |
 | Plus tard : le multivers, la plus grosse mise à jour du mod (fin du même plan) | | À préparer |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |
@@ -151,7 +152,7 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 - **Arrivées et vols toujours animés** : rien n'apparaît ni ne saute d'un endroit à l'autre sous les yeux de quelqu'un.
 - **Lieux** : une silhouette, des abords qui épousent le terrain, un intérieur à explorer, des habitants, de la lumière et du mouvement.
 - **Mark I** : elle s'enfile à la main, pièce par pièce, ou sur la plateforme. Mark II, III, IV et VI : la plateforme seulement.
-- **Symbiotes** : à faire sur les nanites qui se déplacent (`core/matter/MovingMatter`).
+- **Symbiotes** : le symbiote est un corps à lui, par-dessus un héros ou un costume, jamais dans une armure d'Iron Man. L'armure symbiotique viendra plus tard : ce sera celle de **Superior Iron Man**, à faire sur les nanites qui se déplacent (`core/matter/MovingMatter`).
 - **Plafonds** : les armures seules les traversent, accepté pour l'instant. L'expérience demandée par niveau ne s'adoucit pas.
 - **Tests** : ne lancer que les scènes liées à ce qui a changé, et dire ce qui n'a pas été rejoué.
 - **Une seule** Pierre de l'Infini de chaque par monde.

@@ -542,10 +542,13 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Planer** (`ChaosGlide`) : le client bouge le joueur, le serveur compte le mana et annule la chute. Jamais pour qui peut déjà voler.
 - **Sorcière rouge** : jauge `chaos_rising`, qui monte à chaque sort (`ChaosPath.stir`) et éclate à 100. Elle ne tue jamais celle qui la porte.
 
-**Symbiotes** (`phases/symbiote`, scène `symbiote`)
-- Un compagnon, pas une voie : `SymbioteBond` (faim, repas de trop) est gardé avec le joueur et survit à la mort ; `SymbioteAttachments.COVERS` dit à tous s'il est sorti, `FOOD` à son hôte seul. Les nombres sont dans `SymbioteRules`.
+**Symbiotes** (`phases/symbiote`, scènes `symbiote`, `symbiote:powers`, `symbiote:look`, `duo:symbiote`)
+- Un compagnon, pas une voie : `SymbioteBond` (faim, repas de trop, souche) est gardé avec le joueur et survit à la mort. `SymbioteAttachments.FORM` (`SymbioteForm` : caché, se montre, sorti) et `STRAIN` sont connus de tous, `FOOD` de son hôte seul. Les nombres sont dans `SymbioteRules`.
+- **Sorti**, il prend les touches par `InputRouter.takeOver` : ce que l'on a choisi dans le menu n'est pas touché et revient quand il rentre. `Strain` dit ce que fait chaque touche ; une souche de plus n'est qu'une ligne et un corps.
+- Il ne sort pas dans une armure d'Iron Man (`Symbiote.isArmoured` : toute pièce qui ne se met pas à la main comme un costume), et rentre si l'on en enfile une. Accroupi, U reste la touche du casque ; dans une armure, toujours.
+- `SymbiotePowers` paie avec la faim, sans voie ni jauge de héros. `Lash` tient les tentacules côté serveur. `SymbioteFx` dit à tous ce qu'il faut dessiner ; `Tendril` en donne la forme, la même sur chaque écran.
 - `Symbiote.blow` passe par `LivingEntityMixin` pour les deux sens ; les cloches et les blocs musicaux par `LoudBlocksMixin`, les repas par `ConsumableMixin`.
-- `SymbioteLayer` recouvre le corps et la main ; peau et masque viennent de `tools/gen_symbiote.py`.
+- Les corps (Venom, Carnage, la masse), leurs peaux et l'ordre dans lequel la peau s'étale viennent de `tools/symbiote_bodies.py`. `SymbioteLayer` pose ce corps sur le joueur ; une fois entier, `hide` retire de l'image tout ce qui est porté, sauf ce qui pend du dos. `SymbioteGestures` dessine ce qui sort du corps et tient la pose.
 - `SymbioteMass` attend dans `BlackMeteoriteFeature` ; `Carnage` est un `StoryBoss` jamais sauvegardé.
 
 **Mark 45** (`Mark45Weapons`)
