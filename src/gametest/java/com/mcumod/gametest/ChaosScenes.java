@@ -70,8 +70,12 @@ final class ChaosScenes extends HydraFights {
 	}
 
 	/** Guards, and Zemo with them: whoever does this has beaten them first. */
-	private void alone() {
-		server(p -> p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(80)).forEach(Entity::discard));
+	private void alone(BlockPos machine) {
+		server(p -> {
+			for (Mob one : p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(80))) one.hurtServer(p.level(), p.damageSources().genericKill(), 1_000_000);
+			((com.mcumod.phases.story.world.TransmitterBlockEntity) p.level().getBlockEntity(machine)).silence(p);
+		});
+		check("nobody is left there", soon(60, () -> test(p -> p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(80)).stream().noneMatch(LivingEntity::isAlive))));
 	}
 
 	private void awakening() {
@@ -87,7 +91,7 @@ final class ChaosScenes extends HydraFights {
 		server(p -> {
 			p.removeAllEffects();
 		});
-		alone();
+		alone(machine);
 		command("gamemode survival @a");
 		face(Vec3.atCenterOf(machine).add(0, 3, 0)); // a machine at hand is used first
 		check("in a laboratory it answers", soon(60, this::called));
@@ -97,7 +101,6 @@ final class ChaosScenes extends HydraFights {
 		ctx.getInput().releaseKey(options -> options.keyUse);
 		ctx.waitTicks(10);
 		check("let go, it has only hurt", test(p -> p.getHealth() < p.getMaxHealth() && !HeroPowers.has(p, ChaosPath.PATH)));
-		alone();
 		server(p -> {
 			p.setHealth(p.getMaxHealth());
 			p.getFoodData().setFoodLevel(10); // nothing comes back meanwhile
