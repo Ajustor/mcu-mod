@@ -9,7 +9,7 @@ Ultron entre dans le corps prévu pour Vision, la Pierre de l'Esprit au front. I
 Le berceau et les corps de Vision et d'Ultron (`phase2/synth`), le lien neuronal qui y envoie l'esprit, les corps synthétiques qui ne craignent pas les Pierres, les six Pierres uniques et leurs pouvoirs, le plastron de la Mark 85 où on les sertit, le claquement de doigts, les drones d'Ultron, Titan, et l'arc de Hawkeye (1.13.1).
 
 ## 1. Le devenir
-1. **Le corps** : Ultron doit prendre celui de Vision. On envoie son esprit dans le corps d'Ultron, puis on s'approche d'un berceau où Vision attend la foudre : on y entre à sa place, avec la Pierre de l'Esprit.
+1. **Le corps** : on fabrique celui de Vision au berceau, comme aujourd'hui, puis on y envoie son esprit par le lien neuronal. Parti de son propre corps, on est Vision ; **parti du corps d'Ultron, on reste Ultron, dans le corps de Vision**, la Pierre de l'Esprit au front : c'est le début d'Ultron Infini.
 2. **Les cinq autres Pierres** : on les sertit dans le torse, une par une, comme dans la Mark 85. Chacune ajoute son pouvoir et change l'allure : armure claire, cape, lance, six lumières dans la poitrine.
 3. **Les six** : il s'éveille. Annonce à tout le monde, ciel qui vire au violet quelques secondes.
 
@@ -47,7 +47,7 @@ Demandé par l'auteur le 1er janvier 2027. Aujourd'hui ni Ultron ni Vision n'ont
 - **Deux voies, `ultron` et `vision`**, chacune avec son niveau et son expérience, gagnés seulement dans ce corps.
 - **Les trois pouvoirs d'aujourd'hui restent offerts d'entrée** : personne ne perd ce qu'il a déjà.
 - **Ultron, trois branches** : *Arsenal* (rayon continu, double rayon, coups au corps à corps), *Essaim* (plus de sentinelles, ordres, explosion, passer d'un drone à l'autre à la mort du corps), *Métal* (attirer, jeter et broyer, bouclier de débris, réparation par le fer).
-- **Au bout de l'arbre, l'Éveil** : la compétence qui permet de prendre le corps de Vision, donc de devenir Ultron Infini. Les Pierres ajoutent alors leurs panneaux par-dessus.
+- **Aucune compétence ne mène d'un corps à l'autre** (décidé par l'auteur) : on ne devient pas Vision depuis l'arbre d'Ultron. Il faut fabriquer le corps de Vision, puis y envoyer son esprit.
 - **Vision, trois branches** : *Pierre de l'Esprit* (rayon continu, apaiser, lire les intentions ; éteinte tant que la Pierre n'est pas à son front), *Densité* (traverser plus loin, devenir très lourd pour frapper, passer la main à travers un ennemi), *Synthèse* (vol plus rapide, réparation, apparence humaine plus parfaite).
 
 ## Vision sans sa Pierre
