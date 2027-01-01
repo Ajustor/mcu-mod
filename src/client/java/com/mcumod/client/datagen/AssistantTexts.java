@@ -217,7 +217,7 @@ final class AssistantTexts {
 		McuTranslations.add("dimension.mcu.mcu.space", "Space", "Espace");
 		McuTranslations.add("dimension.mcu.mcu.mirror_world", "Mirror Dimension", "Dimension Miroir");
 
-		McuTranslations.add("message.mcu.assistant_away", "Nobody hears you: it takes a closed suit helmet (not that of the Mark I), smart glasses, or a JARVIS speaker", "Personne ne vous entend : il faut un casque fermé (pas celui de la Mark I), des lunettes ou une enceinte JARVIS");
+		McuTranslations.add("message.mcu.assistant_away", "Nobody hears you: it takes a closed suit helmet (not that of the Mark I), smart glasses, a synthetic body, or a JARVIS speaker", "Personne ne vous entend : il faut un casque fermé (pas celui de la Mark I), des lunettes, un corps synthétique ou une enceinte JARVIS");
 		McuTranslations.add("message.mcu.assistant_no_answer", "This server has no assistant", "Ce serveur n'a pas d'assistant");
 
 		McuTranslations.add("screen.mcu.settings", "Settings", "Réglages");
@@ -257,10 +257,10 @@ final class AssistantTexts {
 		McuTranslations.add("settings.mcu.microphone_stop", "Stop", "Arrêter");
 		McuTranslations.add("settings.mcu.microphone_error", "This microphone does not open", "Ce micro ne s'ouvre pas");
 		McuTranslations.add("settings.mcu.heard", "Heard: %s", "Entendu : %s");
-		McuTranslations.add("settings.mcu.privacy", "The microphone opens only with a helmet or glasses, near a base that hears you, or for this test. What you say stays on this computer.",
-				"Le micro n'est ouvert qu'avec casque ou lunettes, près d'une base qui vous entend, ou pour ce test. Ce que vous dites reste sur cet ordinateur.");
-		McuTranslations.add("settings.mcu.privacy_mind", "The microphone opens only with a helmet, glasses, a base nearby or this test. What is no order goes to the language model you chose.",
-				"Le micro n'est ouvert qu'avec casque, lunettes, base proche ou pour ce test. Ce qui n'est pas un ordre va au modèle de langage que vous avez choisi.");
+		McuTranslations.add("settings.mcu.privacy", "The microphone opens only with a helmet, glasses or a synthetic body, near a base that hears you, or for this test. What you say stays on this computer.",
+				"Le micro n'est ouvert qu'avec casque, lunettes ou corps synthétique, près d'une base qui vous entend, ou pour ce test. Ce que vous dites reste sur cet ordinateur.");
+		McuTranslations.add("settings.mcu.privacy_mind", "The microphone opens only with a helmet, glasses, a synthetic body, a base nearby or this test. What is no order goes to the language model you chose.",
+				"Le micro n'est ouvert qu'avec casque, lunettes, corps synthétique, base proche ou pour ce test. Ce qui n'est pas un ordre va au modèle de langage que vous avez choisi.");
 		McuTranslations.add("settings.mcu.players", "Players…", "Joueurs…");
 		McuTranslations.add("settings.mcu.mind", "Conversation", "Conversation");
 		McuTranslations.add("settings.mcu.mind_open", "Talk…", "Discuter…");

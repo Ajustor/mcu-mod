@@ -18,6 +18,19 @@ final class SynthTexts {
 		add("message.mcu.synth_no_drone", "No drone of yours around: call the Legion first", "Aucun de vos drones alentour : appelez d'abord la Légion");
 		add("message.mcu.ultron_leaps", "Your body is destroyed: you go on in a drone", "Votre corps est détruit : vous continuez dans un drone");
 
+		add("message.mcu.spare_stands", "A spare body stands there, empty. Crouch and press H from another body of yours to go into it", "Un corps de rechange se tient là, vide. Accroupi et H depuis un autre de vos corps pour y passer");
+		add("message.mcu.synth_body_gone", "That body is no longer there", "Ce corps n'est plus là");
+		add("screen.mcu.bodies", "My bodies", "Mes corps");
+		add("screen.mcu.bodies_go", "Go in", "Y aller");
+		add("screen.mcu.bodies_bare", "Spare body", "Corps de rechange");
+		add("screen.mcu.bodies_near", "%s blocks away (%s)", "À %s blocs (%s)");
+		add("screen.mcu.bodies_far", "In another world: %s (%s)", "Dans un autre monde : %s (%s)");
+		add("screen.mcu.bodies_none", "No other body. Make one in a regeneration cradle: a vibranium body, then an arc reactor", "Aucun autre corps. Fabriquez-en un au berceau de régénération : un corps de vibranium, puis un réacteur ARK");
+		add("screen.mcu.looks", "Outfit", "Tenue");
+		add("screen.mcu.look.0", "Classic", "Classique");
+		add("screen.mcu.look.1", "Ivory", "Ivoire");
+		add("screen.mcu.look.2", "Dusk", "Crépuscule");
+
 		skill("vision_focus", "Focus", "Concentration", "+12% damage per rank", "+12 % de dégâts par rang");
 		skill("vision_soothe", "Soothe", "Apaiser", "Crouch: monsters within 14 blocks forget whom they were after for 8 seconds. Needs the Mind Stone. Not bosses", "Accroupi : les monstres à moins de 14 blocs oublient leur cible pendant 8 secondes. Demande la Pierre de l'Esprit. Pas les boss");
 		skill("vision_reach", "Thin as Air", "Fin comme l'air", "Go through walls 8 blocks thicker per rank", "Traversez des murs plus épais de 8 blocs par rang");

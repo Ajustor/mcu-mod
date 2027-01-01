@@ -740,7 +740,7 @@ final class McuTranslations {
 		add("message.mcu.cradle_guarded", "This cradle is on guarded land", "Ce berceau est sur un terrain protégé");
 		add("message.mcu.link_nobody", "No synthetic body of yours there", "Aucun corps synthétique à vous par ici");
 		add("message.mcu.cradle_0", "Empty: lay a vibranium body or an Ultron body in it", "Vide : couchez-y un corps de vibranium ou un corps d'Ultron");
-		add("message.mcu.cradle_1", "The body needs the Mind Stone", "Il manque à ce corps la pierre de l'Esprit");
+		add("message.mcu.cradle_1", "The Mind Stone for Vision. Or none: a neural link to go in, an arc reactor to make it stand, empty", "La pierre de l'Esprit pour Vision. Ou sans elle : un lien neuronal pour y entrer, un réacteur ARK pour le mettre debout, vide");
 		add("message.mcu.cradle_2", "A neural link: your mind goes in. Or lightning nearby, and he wakes up by himself", "Un lien neuronal : votre esprit y entre. Ou la foudre tout près : il s'éveille seul");
 		add("message.mcu.cradle_3", "This body needs an arc reactor", "Il manque à ce corps un réacteur ARK");
 		add("message.mcu.vision_wakes", "Vision wakes up. Empty hand: follow or stay. Crouching: take his stone back", "Vision s'éveille. Main vide : suivre ou rester. Accroupi : lui reprendre la pierre");

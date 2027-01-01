@@ -1,5 +1,6 @@
 package com.mcumod.phases.stark.jarvis;
 
+import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.stark.platform.SuitRingBlockEntity;
 import com.mcumod.phases.stark.platform.SuitRingBlock;
 import com.mcumod.phases.stark.StarkBlocks;
@@ -164,7 +165,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	/** Why that player may not have that done; null if they may. */
 	public Answer refuses(ServerPlayer player, Right needed) {
 		if (right(player).ordinal() < needed.ordinal() || !player.isAlive() || player.isSpectator()) return Answer.NOT_ALLOWED;
-		return speaker(player) != null || isWithinReach(player) ? null : Answer.TOO_FAR;
+		return speaker(player) != null || isWithinReach(player) || isPlugged(player) ? null : Answer.TOO_FAR;
 	}
 
 	boolean isWithinReach(Player player) {
@@ -413,6 +414,13 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 			best = at.distanceToSqr(who);
 		}
 		return nearest;
+	}
+
+	/** Its owner, in a synthetic body: one machine speaks to the other, however far. */
+	boolean isPlugged(Player player) {
+		if (!SyntheticBody.is(player) || !owner.equals(player.getUUID()) || !works()) return false;
+		look();
+		return older == null;
 	}
 
 	/** Shows that this speaker speaks, for so many ticks. */

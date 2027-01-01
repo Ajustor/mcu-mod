@@ -1,5 +1,6 @@
 package com.mcumod.phases.stark.jarvis.talk;
 
+import com.mcumod.phases.stark.jarvis.JarvisBases;
 import com.mcumod.assistant.Line;
 import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.phases.stark.jarvis.JarvisRules;
@@ -29,7 +30,7 @@ final class BaseVoice {
 	/** Everybody close enough to a speaker to hear it, whoever they are, and the one it answers. */
 	static List<ServerPlayer> near(JarvisServerBlockEntity base, BlockPos speaker, ServerPlayer asker) {
 		Vec3 from = Vec3.atCenterOf(speaker);
-		return asker.level().players().stream().filter(player -> player == asker || JarvisRules.hears(from, player.getEyePosition())).toList();
+		return asker.level().getServer().getPlayerList().getPlayers().stream().filter(player -> player == asker || player.level() == base.getLevel() && JarvisRules.hears(from, player.getEyePosition())).toList();
 	}
 
 	/** @param asker the one it answers, null for none: a question is for them */
@@ -48,7 +49,7 @@ final class BaseVoice {
 	static void tell(JarvisServerBlockEntity base, List<ServerPlayer> audience, List<Line.Said> said) {
 		if (said.isEmpty()) return;
 		Map<BlockPos, List<ServerPlayer>> by = new LinkedHashMap<>();
-		for (ServerPlayer player : audience) if (base.speaker(player) instanceof BlockPos speaker) by.computeIfAbsent(speaker, key -> new ArrayList<>()).add(player);
+		for (ServerPlayer player : audience) if (JarvisBases.hearing(player) instanceof JarvisBases.Heard heard && heard.base() == base && heard.speaker() instanceof BlockPos speaker) by.computeIfAbsent(speaker, key -> new ArrayList<>()).add(player);
 		by.forEach((speaker, players) -> say(base, speaker, players, said, null, Ask.NOTHING, List.of()));
 	}
 

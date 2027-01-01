@@ -74,7 +74,7 @@ public final class SynthMind {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
 			if (!(entity instanceof ServerPlayer player) || !SyntheticBody.is(player) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
 			OwnBody own = player.getAttached(McuAttachments.OWN_BODY);
-			return !(own != null && own.isReturning()) && !SynthAbilities.isWeightless(player)
+			return !(own != null && own.isReturning()) && !SynthBodies.isTravelling(player) && !SynthAbilities.isWeightless(player)
 					&& !source.is(DamageTypeTags.IS_DROWNING) && !source.is(DamageTypeTags.IS_FREEZING) && !source.is(DamageTypeTags.IS_FALL);
 		});
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> !(entity instanceof ServerPlayer player) || !SyntheticBody.is(player) || dies(player));
@@ -94,7 +94,7 @@ public final class SynthMind {
 	// ------------------------------------------------------------------------------------------------ going in
 
 	/** @return why not, or null */
-	private static String obstacle(ServerPlayer player) {
+	static String obstacle(ServerPlayer player) {
 		OwnBody own = player.getAttached(McuAttachments.OWN_BODY);
 		if (own != null && own.isReturning()) return "message.mcu.synth_already";
 		if (HulkAbilities.isHulk(player)) return "message.mcu.synth_hulk";
@@ -137,8 +137,14 @@ public final class SynthMind {
 
 	/** From one machine into another: the first is left standing, their own body sleeps on, or stays lost. */
 	private static void move(ServerPlayer player, Synthezoid synth) {
+		arrive(player, synth, false);
+	}
+
+	/** In that body from now on, near or far. @param destroyed nothing but scrap is left of the one they were in */
+	static void arrive(ServerPlayer player, Synthezoid synth, boolean destroyed) {
 		flash(player.level(), player.position());
-		leave(player);
+		if (destroyed) Synthezoid.wreck(player.level(), SyntheticBody.of(player), isStoneless(player), player.position());
+		else leave(player);
 		possess(player, synth);
 		OwnBody own = player.getAttached(McuAttachments.OWN_BODY);
 		player.sendSystemMessage(Component.translatable(own == null || own.state() == OwnBody.LOST ? "message.mcu.synth_moved_lost" : "message.mcu.synth_moved"));
@@ -156,8 +162,12 @@ public final class SynthMind {
 		ItemStack hammer = synth.getMainHandItem().copy();
 		Vec3 at = synth.position();
 		float yaw = synth.getYRot();
+		SynthBodies.dress(player, synth.look());
+		if (synth.hasCustomName()) player.setAttached(McuAttachments.BODY_NAME, synth.getCustomName().getString());
+		else player.removeAttached(McuAttachments.BODY_NAME);
+		ServerLevel there = (ServerLevel) synth.level();
 		synth.discard();
-		player.teleportTo(player.level(), at.x, at.y, at.z, Set.of(), yaw, 0f, true);
+		player.teleportTo(there, at.x, at.y, at.z, Set.of(), yaw, 0f, true);
 		if (!hammer.isEmpty()) player.getInventory().placeItemBackInInventory(hammer, Prediction.SERVER_ONLY);
 		flash(player.level(), at);
 	}
@@ -169,9 +179,11 @@ public final class SynthMind {
 	/** The machine they were in stays where it is, as worn as they leave it. */
 	private static void leave(ServerPlayer player) {
 		Synthezoid left = Synthezoid.create(player.level(), SyntheticBody.of(player), player.position(), player.getYRot(), player);
-		left.stoneless(isStoneless(player));
+		left.stoneless(isStoneless(player)).look(SynthBodies.look(player));
+		if (player.getAttached(McuAttachments.BODY_NAME) instanceof String name) left.setCustomName(Component.literal(name));
 		left.setHealth(left.getMaxHealth() * player.getHealth() / player.getMaxHealth());
 		left.guard();
+		SynthBodies.saw(player.level(), left, player.getUUID()); // now: its land may fall asleep before it ticks once
 	}
 
 	/** Their own body, asleep on the ground: their face, their armour. */
@@ -217,9 +229,22 @@ public final class SynthMind {
 			player.setAttached(McuAttachments.OWN_BODY, own.now(OwnBody.FLEEING));
 			return false;
 		}
-		Synthezoid.wreck(player.level(), SyntheticBody.of(player), isStoneless(player), player.position());
-		human(player, own);
+		if (SynthBodies.flee(player)) {
+			player.setHealth(1f);
+			return false;
+		}
+		perishes(player);
 		return true;
+	}
+
+	/** No body of theirs was left anywhere. */
+	static void perish(ServerPlayer player) {
+		player.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE);
+	}
+
+	private static void perishes(ServerPlayer player) {
+		Synthezoid.wreck(player.level(), SyntheticBody.of(player), isStoneless(player), player.position());
+		human(player, player.getAttached(McuAttachments.OWN_BODY));
 	}
 
 	/** Ultron is in all of them: when one falls he goes on in the nearest of the others. */
@@ -251,6 +276,8 @@ public final class SynthMind {
 		player.removeAttached(McuAttachments.SYNTHETIC);
 		SynthLife.end(player);
 		VisionStone.enter(player, false);
+		player.removeAttached(McuAttachments.BODY_LOOK);
+		player.removeAttached(McuAttachments.BODY_NAME);
 		Disguise.drop(player);
 		player.removeAttached(McuAttachments.OWN_BODY);
 		WAITING.remove(player.getUUID());

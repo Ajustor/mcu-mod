@@ -1,5 +1,7 @@
 package com.mcumod.client.render;
 
+import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.phases.phase2.synth.SynthBodies;
 import com.mcumod.McuMod;
 import com.mcumod.client.fx.BeamRenderer;
 import com.mcumod.client.light.DynamicLights;
@@ -35,7 +37,10 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 
 	private static final Identifier[] SKINS = {null, McuMod.id("textures/entity/synth/vision.png"), McuMod.id("textures/entity/synth/ultron.png"),
 			McuMod.id("textures/entity/synth/drone.png")};
-	private static final Identifier CAPE_TEXTURE = McuMod.id("textures/entity/synth/cape.png");
+	/** The colours of Vision, then the same without the stone; and the capes that go with them. */
+	private static final Identifier[] VISIONS = {McuMod.id("textures/entity/synth/vision.png"), McuMod.id("textures/entity/synth/vision_ivory.png"), McuMod.id("textures/entity/synth/vision_dusk.png"),
+			McuMod.id("textures/entity/synth/vision_bare.png"), McuMod.id("textures/entity/synth/vision_ivory_bare.png"), McuMod.id("textures/entity/synth/vision_dusk_bare.png")};
+	private static final Identifier[] CAPES = {McuMod.id("textures/entity/synth/cape.png"), McuMod.id("textures/entity/synth/cape_ivory.png"), McuMod.id("textures/entity/synth/cape_dusk.png")};
 	private static final ModelLayerLocation BODY = new ModelLayerLocation(McuMod.id("synthezoid"), "main");
 	private static final ModelLayerLocation CAPE = new ModelLayerLocation(McuMod.id("synthezoid"), "cape");
 	public static final int MIND = 0xFFD23F, RED = 0xFF3030;
@@ -44,7 +49,13 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 		private int kind = SyntheticBody.VISION;
 	}
 
-	public static Identifier skin(int kind) {
+	/** Of a player: see {@link #VISIONS}. */
+	public static int look(net.minecraft.world.entity.LivingEntity one) {
+		return SynthBodies.look(one) + (one.getAttachedOrElse(McuAttachments.STONELESS, false) ? CAPES.length : 0);
+	}
+
+	public static Identifier skin(int kind, int look) {
+		if (kind == SyntheticBody.VISION) return VISIONS[Mth.clamp(look, 0, VISIONS.length - 1)];
 		return SKINS[Mth.clamp(kind, 1, SKINS.length - 1)];
 	}
 
@@ -88,7 +99,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 		@Override
 		public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
 			if (state.isInvisible || McuRenderData.isGhost(state) || kind.applyAsInt(state) != SyntheticBody.VISION || !state.chestEquipment.isEmpty()) return;
-			collector.submitModel(model, state, pose, RenderTypes.entityCutout(CAPE_TEXTURE), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+			collector.submitModel(model, state, pose, RenderTypes.entityCutout(CAPES[state.getDataOrDefault(McuRenderData.SYNTH_LOOK, 0) % CAPES.length]), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
 		}
 	}
 
@@ -100,7 +111,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 
 	/** What the plain body wears, which may be nothing: see {@link UltronBody}. */
 	public static Identifier skin(int kind, HumanoidRenderState state) {
-		return UltronBody.shows(kind, state) ? UltronBody.NO_SKIN : skin(kind);
+		return UltronBody.shows(kind, state) ? UltronBody.NO_SKIN : skin(kind, state.getDataOrDefault(McuRenderData.SYNTH_LOOK, 0));
 	}
 
 	public static void register() {
@@ -127,6 +138,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 	public void extractRenderState(Synthezoid synth, State state, float partialTick) {
 		super.extractRenderState(synth, state, partialTick);
 		state.kind = synth.kind();
+		state.setData(McuRenderData.SYNTH_LOOK, Mth.clamp(synth.look(), 0, CAPES.length - 1) + (synth.isStoneless() ? CAPES.length : 0));
 		state.setData(McuRenderData.GHOST, synth.isPhasing());
 	}
 

@@ -267,6 +267,11 @@ public final class McuAttachments {
 	/** That the body they are in has no stone on its forehead: unsaid, it has. Synced to everyone. Gone with that body. */
 	public static final AttachmentType<Boolean> STONELESS = AttachmentRegistry.create(McuMod.id("stoneless"),
 			b -> b.persistent(Codec.BOOL).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+	/** Which of the colours of Vision that body wears, see {@code SynthBodies}: unsaid, his own. Synced to everyone. Gone with that body. */
+	public static final AttachmentType<Integer> BODY_LOOK = AttachmentRegistry.create(McuMod.id("body_look"),
+			b -> b.persistent(Codec.INT).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+	/** What the synthetic body they are in was called, for when they leave it. */
+	public static final AttachmentType<String> BODY_NAME = AttachmentRegistry.create(McuMod.id("body_name"), b -> b.persistent(Codec.STRING));
 	/** That what Vision does comes from the stone for now, rather than from his body. */
 	public static final AttachmentType<Boolean> MIND_IN_USE = AttachmentRegistry.create(McuMod.id("mind_in_use"),
 			b -> b.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));

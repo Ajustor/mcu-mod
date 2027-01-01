@@ -80,6 +80,7 @@ final class BaseVoiceScenes extends HeroScenes {
 			scenes.routines();
 			scenes.speaker();
 			scenes.glasses();
+			scenes.plugged();
 			scenes.french();
 			scenes.alerts();
 			scenes.suits();
@@ -395,6 +396,33 @@ final class BaseVoiceScenes extends HeroScenes {
 		expect("state of the base", "All is well at the base");
 		server(p -> p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY));
 		check("glasses off", until(60, () -> ctx.computeOnClient(mc -> !Assistants.shows(mc.player))));
+	}
+
+	/** Nothing on the face, no speaker around: a synthetic body is plugged into its own server. */
+	private void plugged() {
+		stand(80.5, 4.5);
+		check("nobody listens to a body of flesh there", until(100, () -> !heard()));
+		server(p -> com.mcumod.phases.phase2.synth.SynthMind.enter(p, com.mcumod.phases.phase2.synth.Synthezoid.create(p.level(), com.mcumod.core.progression.SyntheticBody.VISION, p.position(), 180, p)));
+		check("in a synthetic one, its server does", until(100, () -> heard() && ctx.computeOnClient(mc -> Assistants.shows(mc.player))));
+		expect("open the hangar door", "Hangar door");
+		are("from in between the speakers", 15, 0, 0);
+		expect("state of the base", "All is well at the base");
+		expect("toggle the hangar door", "Hangar door: off");
+		are("turned once", 0, 0, 0);
+		server(p -> p.teleportTo(p.level().getServer().getLevel(net.minecraft.world.level.Level.NETHER), 0.5, 200, 0.5, java.util.Set.of(), 180f, 0f, false));
+		ctx.waitTicks(40);
+		command("forceload add 56 -4 100 8");
+		check("from another world, as long as the base is loaded", until(200, this::heard));
+		expect("open the hangar door", "Hangar door");
+		are("from there too", 15, 0, 0);
+		server(p -> p.teleportTo(p.level().getServer().overworld(), 62.5, y, 4.5, java.util.Set.of(), 180f, 0f, false));
+		command("forceload remove all");
+		beside();
+		expect("close the hangar door", "Hangar door");
+		server(p -> SynthScenes.own(p, com.mcumod.phases.phase2.synth.OwnBody.WAKING));
+		check("back in the flesh", until(200, () -> !test(p -> com.mcumod.core.progression.SyntheticBody.is(p))));
+		server(p -> p.level().getEntities(Phase2Entities.SYNTHEZOID, one -> true).forEach(net.minecraft.world.entity.Entity::discard));
+		beside();
 	}
 
 	private void french() {

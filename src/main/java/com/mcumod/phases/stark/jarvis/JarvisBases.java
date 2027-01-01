@@ -1,5 +1,6 @@
 package com.mcumod.phases.stark.jarvis;
 
+import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.McuMod;
 import com.mcumod.phases.stark.power.CableNetworks;
 import java.util.IdentityHashMap;
@@ -119,7 +120,19 @@ public final class JarvisBases {
 			best = far;
 			nearest = new Heard(base, speaker);
 		}
-		return nearest;
+		return nearest != null || !SyntheticBody.is(player) ? nearest : plugged(player);
+	}
+
+	/** In a synthetic body, far from any speaker: their own server, wherever it is at work. Those of the world they are in first. */
+	private static Heard plugged(ServerPlayer player) {
+		Heard other = null;
+		for (Map.Entry<ServerLevel, Land> land : List.copyOf(ALL.entrySet())) for (JarvisServerBlockEntity base : List.copyOf(land.getValue().servers)) {
+			if (base.isRemoved() || !base.isPlugged(player)) continue;
+			Heard heard = new Heard(base, base.getBlockPos());
+			if (land.getKey() == player.level()) return heard;
+			other = heard;
+		}
+		return other;
 	}
 
 	/** The question of {@code Assistants.available}, on both sides. */
@@ -136,7 +149,7 @@ public final class JarvisBases {
 	/** Those a base has something to say to: whoever it would listen to, where they are now. */
 	public static List<ServerPlayer> audience(JarvisServerBlockEntity base) {
 		if (!(base.getLevel() instanceof ServerLevel level)) return List.of();
-		return level.players().stream().filter(player -> hearing(player) instanceof Heard heard && heard.base() == base).toList();
+		return level.getServer().getPlayerList().getPlayers().stream().filter(player -> hearing(player) instanceof Heard heard && heard.base() == base).toList();
 	}
 
 	private static void update(ServerPlayer player) {

@@ -65,6 +65,11 @@ final class SynthScenes extends HeroScenes {
 			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 			return;
 		}
+		if ("bodies".equals(Played.part())) {
+			bodies();
+			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
 		if ("stone".equals(Played.part())) {
 			stone();
 			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
@@ -135,7 +140,15 @@ final class SynthScenes extends HeroScenes {
 		use(false);
 		hand(Phase2Items.NEURAL_LINK);
 		use(false);
-		check("a body without a stone takes nobody in", content() == 1 && test(p -> !SyntheticBody.is(p) && synths(p).isEmpty()));
+		check("a body without a stone takes one in, and stays without", content() == 0 && test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && p.getAttachedOrElse(McuAttachments.STONELESS, false)));
+		hold(Keys.ULTIMATE, 40);
+		check("and lets one out", until(100, () -> test(p -> !SyntheticBody.is(p))));
+		server(p -> synths(p).forEach(net.minecraft.world.entity.Entity::discard));
+		command("tp @a 60.5 " + y + " -0.5 180 26");
+		view(CameraType.FIRST_PERSON, 180, 26);
+		ctx.waitTicks(10);
+		hand(Phase2Items.VIBRANIUM_BODY);
+		use(false);
 		hand(Phase2Items.MIND_STONE);
 		use(false);
 		check("the stone is in", content() == 2);
@@ -219,6 +232,113 @@ final class SynthScenes extends HeroScenes {
 	private static boolean fits(ServerPlayer p, ItemStack link) {
 		Gear.open(p);
 		return p.containerMenu.slots.stream().anyMatch(slot -> slot instanceof com.mcumod.phases.phase2.gear.GearMenu.Place place && place.gear == GearSlot.TEMPLE && place.mayPlace(link));
+	}
+
+	private static final int FAR = 2000;
+
+	static void own(ServerPlayer p, int state) {
+		var own = p.getAttached(McuAttachments.OWN_BODY);
+		p.setAttached(McuAttachments.OWN_BODY, new com.mcumod.phases.phase2.synth.OwnBody(own.profile(), own.place(), own.body(), own.vigour(), own.food(), state));
+	}
+
+	private List<com.mcumod.phases.phase2.synth.SynthBodies.Row> rows() {
+		return ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.BodiesScreen list ? list.rows() : null);
+	}
+
+	private void go(java.util.UUID body) {
+		ctx.runOnClient(mc -> {
+			net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.SynthBodies.Go(body));
+			mc.setScreenAndShow(null);
+		});
+	}
+
+	/** Bodies kept aside: made without a stone, named, listed, gone into from afar, and what becomes of whoever loses theirs. */
+	private void bodies() {
+		server(this::reset);
+		command("weather clear");
+		for (String half : new String[] {"-4 mcu:regeneration_cradle[facing=north,part=head]", "-3 mcu:regeneration_cradle[facing=north,part=foot]", "-4 mcu:regeneration_cradle[facing=north,part=head]"}) command("setblock 60 " + y + " " + half);
+		command("tp @a 60.5 " + y + " -0.5 180 26");
+		view(CameraType.FIRST_PERSON, 180, 26);
+		ctx.waitTicks(10);
+		hand(Phase2Items.VIBRANIUM_BODY);
+		use(false);
+		hand(Phase1Items.ARC_REACTOR);
+		use(false);
+		check("an arc reactor makes a body without a stone stand up", content() == 0 && synth(s -> s.kind() == SyntheticBody.VISION && s.isStoneless() && s.isEmpty() && s.belongsTo(s.level().players().getFirst())));
+		server(p -> {
+			Synthezoid s = synths(p).getFirst();
+			s.teleportTo(62.5, y + 3, 0.5);
+			s.setCustomName(net.minecraft.network.chat.Component.literal("Spare one"));
+			p.addItem(new ItemStack(Items.STICK));
+		});
+		command("summon minecraft:husk 62.5 " + y + " 4.5 {PersistenceRequired:1b,NoAI:1b,equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
+		ctx.waitTicks(60);
+		check("nobody in it: it fell, stays there and fights nobody", synth(s -> s.onGround() && s.distanceToSqr(62.5, y, 0.5) < 1) && test(p -> p.level().getEntities(EntityTypes.HUSK, e -> e.getHealth() == e.getMaxHealth()).size() == 1));
+		command("kill @e[type=husk]");
+		command("tp @a 62.5 " + y + " 4 180 5");
+		view(CameraType.FIRST_PERSON, 180, 5);
+		ctx.waitTicks(10);
+		shot("b1_spare");
+
+		// From the body of Vision, his own stone on the forehead.
+		server(p -> {
+			synths(p).forEach(s -> s.teleportTo(70.5, y, 0.5));
+			SynthMind.enter(p, Synthezoid.create(p.level(), SyntheticBody.VISION, new net.minecraft.world.phys.Vec3(60.5, y, 3.5), 180, p));
+			p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+		});
+		command("tp @a 60.5 " + y + " 3.5 180 -30");
+		ctx.waitTicks(25);
+		sneakTransfer();
+		check("crouching, without a link: the list of one's bodies", until(40, () -> rows() != null));
+		check("the spare one, by its name, where it stands", rows().size() == 1 && rows().getFirst().name().equals("Spare one") && rows().getFirst().health() == 100 && rows().getFirst().stoneless() && Math.abs(rows().getFirst().away() - 10) < 3);
+		ctx.waitTicks(5);
+		shot("b2_list");
+		for (int look = 1; look < com.mcumod.phases.phase2.synth.SynthBodies.LOOKS; look++) {
+			int worn = look;
+			ctx.runOnClient(mc -> {
+				net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.SynthBodies.Dress(worn));
+				mc.setScreenAndShow(null);
+			});
+			check("in other colours: " + look, until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.phase2.synth.SynthBodies.look(mc.player) == worn)));
+			view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+			ctx.waitTicks(10);
+			shot("b3_look_" + look);
+			view(CameraType.THIRD_PERSON_BACK, 180, 5);
+			ctx.waitTicks(10);
+			shot("b4_look_" + look + "_back");
+		}
+		java.util.UUID spare = sp.getServer().computeOnServer(s -> synths(s.getPlayerList().getPlayers().getFirst()).getFirst().getUUID());
+		server(p -> p.setHealth(p.getMaxHealth() / 2));
+		go(spare);
+		check("gone into the spare one", until(60, () -> test(p -> p.distanceToSqr(70.5, y, 0.5) < 2 && p.getAttachedOrElse(McuAttachments.STONELESS, false) && p.getHealth() > p.getMaxHealth() * 0.9)));
+		check("the other stays behind, dressed, worn, with its stone", synth(s -> s.look() == 2 && !s.isStoneless() && Math.abs(s.getHealth() / s.getMaxHealth() - 0.5) < 0.1 && s.distanceToSqr(60.5, y, 0.5) < 4));
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		ctx.waitTicks(10);
+		shot("b5_in_the_spare");
+		command("tp @a 75.5 " + y + " 0.5 180 0");
+		go(java.util.UUID.randomUUID());
+		ctx.waitTicks(20);
+		check("an unknown body takes one nowhere", test(p -> SyntheticBody.is(p) && p.distanceToSqr(75.5, y, 0.5) < 4));
+
+		// Far away, where nothing is loaded.
+		server(p -> p.teleportTo(p.level(), FAR + 0.5, 150, 0.5, java.util.Set.of(), 180f, 0f, false));
+		ctx.waitTicks(40);
+		server(p -> p.level().setBlockAndUpdate(new BlockPos(FAR, 149, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+		server(p -> p.teleportTo(p.level(), FAR + 0.5, 150, 0.5, java.util.Set.of(), 180f, 0f, false));
+		java.util.UUID home = sp.getServer().computeOnServer(s -> com.mcumod.phases.phase2.synth.SynthBodies.known(s.getPlayerList().getPlayers().getFirst()).getFirst().id());
+		check("its land is asleep", until(900, () -> test(p -> p.level().getEntity(home) == null)));
+		go(home);
+		check("gone home, from " + FAR + " blocks away", until(300, () -> test(p -> p.distanceToSqr(60.5, y, 0.5) < 9 && !p.getAttachedOrElse(McuAttachments.STONELESS, false))));
+		check("the spare keeps its name", test(p -> com.mcumod.phases.phase2.synth.SynthBodies.known(p).stream().anyMatch(one -> one.name().equals("Spare one"))) || until(60, () -> test(p -> com.mcumod.phases.phase2.synth.SynthBodies.known(p).stream().anyMatch(one -> one.name().equals("Spare one")))));
+
+		// Nothing to go home to, and the body destroyed.
+		server(p -> own(p, com.mcumod.phases.phase2.synth.OwnBody.LOST));
+		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), Float.MAX_VALUE));
+		check("destroyed, the real body lost: on in the one that is left", until(300, () -> test(p -> p.isAlive() && SyntheticBody.is(p) && p.getX() > FAR - 20)));
+		ctx.waitTicks(25); // on purpose: a second blow as hard does nothing right after the first
+		check("none is left now", test(p -> com.mcumod.phases.phase2.synth.SynthBodies.known(p).isEmpty()));
+		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), Float.MAX_VALUE));
+		check("the last one destroyed: death", until(60, () -> test(p -> !p.isAlive() && !SyntheticBody.is(p))));
 	}
 
 	private void birth() {
@@ -1035,6 +1155,9 @@ final class SynthScenes extends HeroScenes {
 		command("gamerule immediate_respawn true");
 		command("kill @a");
 		ctx.waitTicks(30);
-		check("and dies with him: a human again, with their own powers", test(p -> p.isAlive() && !SyntheticBody.is(p) && HeroPowers.has(p, "spider") && p.getMaxHealth() < 30));
+		check("him destroyed, on in the body Ultron left", test(p -> p.isAlive() && SyntheticBody.of(p) == SyntheticBody.ULTRON && synths(p).isEmpty()));
+		command("kill @a");
+		ctx.waitTicks(30);
+		check("the last one destroyed, death: a human again, with their own powers", test(p -> p.isAlive() && !SyntheticBody.is(p) && HeroPowers.has(p, "spider") && p.getMaxHealth() < 30));
 	}
 }

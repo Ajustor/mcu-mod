@@ -6,6 +6,7 @@ import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import java.util.Comparator;
@@ -89,7 +90,7 @@ public final class NeuralLink {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return isWorn(player);
+			return isWorn(player) || SyntheticBody.is(player);
 		}
 
 		@Override
@@ -105,6 +106,11 @@ public final class NeuralLink {
 				if (UseBlockCallback.EVENT.invoker().interact(player, level, InteractionHand.MAIN_HAND, hit) == InteractionResult.PASS) return CradleBlock.inhabit(level, foot, player);
 				player.sendOverlayMessage(Component.translatable("message.mcu.cradle_guarded"));
 				return false;
+			}
+			// Whoever is in one of their bodies can reach the others from anywhere.
+			if (SyntheticBody.is(player)) {
+				SynthBodies.open(player);
+				return true;
 			}
 			player.sendOverlayMessage(Component.translatable("message.mcu.link_nobody"));
 			return false;

@@ -52,6 +52,7 @@ public final class SynthLife {
 	}
 
 	public static void start() {
+		SynthBodies.register();
 		UseItemCallback.EVENT.register((player, level, hand) -> use(player, level, hand));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
 			if (!(entity instanceof ServerPlayer player) || !SyntheticBody.is(player) || !source.is(DamageTypeTags.IS_LIGHTNING) || !player.isAlive()) return;

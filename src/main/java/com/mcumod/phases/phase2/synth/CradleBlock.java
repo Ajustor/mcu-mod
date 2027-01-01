@@ -42,7 +42,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The regeneration cradle, two blocks long. A vibranium body and the Mind Stone in it, then lightning: Vision wakes up. Whoever goes
- * in themselves, by a neural link, needs no lightning: their mind is what wakes him. The body of Ultron only asks for an arc reactor.
+ * in themselves, by a neural link, needs no lightning: their mind is what wakes him, and needs no stone either. An arc reactor makes the
+ * body stand up without anybody in it; that of Ultron knows no other way.
  */
 public class CradleBlock extends HorizontalDirectionalBlock {
 
@@ -80,12 +81,14 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 	private void wake(ServerLevel level, BlockPos foot, BlockState state, int kind, Player maker) {
 		fill(level, foot, state, EMPTY);
 		Vec3 at = above(foot, state);
-		Synthezoid.create(level, kind, at, state.getValue(FACING).getOpposite().toYRot(), maker);
+		// Without the stone, a body and nobody in it.
+		boolean bare = kind == SyntheticBody.VISION && state.getValue(CONTENT) == BODY;
+		Synthezoid.create(level, kind, at, state.getValue(FACING).getOpposite().toYRot(), maker).stoneless(bare).look(bare ? SynthBodies.IVORY : SynthBodies.CLASSIC);
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 1, at.z, 120, 0.8, 0.8, 0.8, 0.5);
 		level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 2, 0.5, 0.2, 0.5, 0);
 		level.playSound(null, foot, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.5f, 0.8f);
 		if (maker instanceof ServerPlayer player) {
-			player.sendSystemMessage(Component.translatable(kind == SyntheticBody.VISION ? "message.mcu.vision_wakes" : "message.mcu.ultron_stands"));
+			player.sendSystemMessage(Component.translatable(bare ? "message.mcu.spare_stands" : kind == SyntheticBody.VISION ? "message.mcu.vision_wakes" : "message.mcu.ultron_stands"));
 		}
 	}
 
@@ -100,7 +103,8 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 			player.sendOverlayMessage(Component.translatable("message.mcu.cradle_guarded"));
 			return false;
 		}
-		Synthezoid synth = Synthezoid.create(level, SyntheticBody.VISION, above(foot, state), state.getValue(FACING).getOpposite().toYRot(), player);
+		boolean bare = state.getValue(CONTENT) == BODY;
+		Synthezoid synth = Synthezoid.create(level, SyntheticBody.VISION, above(foot, state), state.getValue(FACING).getOpposite().toYRot(), player).stoneless(bare).look(bare ? SynthBodies.IVORY : SynthBodies.CLASSIC);
 		boolean in = SynthMind.enter(player, synth);
 		if (in) fill(level, foot, state, EMPTY);
 		else synth.discard();
@@ -110,7 +114,7 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 	/** The foot of the cradle there, if Vision lies in it and only waits for a mind; or null. */
 	static BlockPos ready(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
-		if (!(state.getBlock() instanceof CradleBlock) || state.getValue(CONTENT) != STONE || Reflections.isReflection(level, pos)) return null;
+		if (!(state.getBlock() instanceof CradleBlock) || state.getValue(CONTENT) != STONE && state.getValue(CONTENT) != BODY || Reflections.isReflection(level, pos)) return null;
 		return state.getValue(PART) == BedPart.FOOT ? pos : pos.relative(towardsOther(state));
 	}
 
@@ -129,11 +133,11 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		int content = state.getValue(CONTENT);
-		if (content == STONE && stack.is(Phase2Items.NEURAL_LINK)) {
+		if ((content == STONE || content == BODY) && stack.is(Phase2Items.NEURAL_LINK)) {
 			if (level instanceof ServerLevel server) NeuralLink.enter((ServerPlayer) player, stack, server, state.getValue(PART) == BedPart.FOOT ? pos : pos.relative(towardsOther(state)));
 			return InteractionResult.SUCCESS;
 		}
-		boolean reactor = content == ULTRON && Phase1Items.reactors().contains(stack.getItem());
+		boolean reactor = (content == ULTRON || content == BODY) && Phase1Items.reactors().contains(stack.getItem());
 		int next = content == EMPTY && stack.is(Phase2Items.VIBRANIUM_BODY) ? BODY : content == EMPTY && stack.is(Phase2Items.ULTRON_BODY) ? ULTRON
 				: content == BODY && stack.is(Phase2Items.MIND_STONE) ? STONE : -1;
 		if (next < 0 && !reactor) return InteractionResult.TRY_WITH_EMPTY_HAND;
@@ -141,7 +145,7 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 		stack.consume(1, player);
 		if (reactor) {
 			BlockPos foot = state.getValue(PART) == BedPart.FOOT ? pos : pos.relative(towardsOther(state));
-			wake(server, foot, level.getBlockState(foot), SyntheticBody.ULTRON, player);
+			wake(server, foot, level.getBlockState(foot), content == ULTRON ? SyntheticBody.ULTRON : SyntheticBody.VISION, player);
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		fill(level, pos, state, next);

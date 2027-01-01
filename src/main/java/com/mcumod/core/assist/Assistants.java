@@ -2,6 +2,7 @@ package com.mcumod.core.assist;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.gear.GearSlot;
@@ -31,9 +32,9 @@ public final class Assistants {
 		return player.getItemBySlot(EquipmentSlot.HEAD).is(SMART_GLASSES) || Gear.get(player, GearSlot.FACE).is(SMART_GLASSES);
 	}
 
-	/** Either one, for somebody who is there at all. */
+	/** Either one, for somebody who is there at all. A mind in a synthetic body needs neither: it is plugged straight in. */
 	public static boolean shows(Player player) {
-		return player.isAlive() && !player.isSpectator() && (helmetClosed(player) || glasses(player));
+		return player.isAlive() && !player.isSpectator() && (helmetClosed(player) || glasses(player) || SyntheticBody.is(player));
 	}
 
 	/** Somebody listens to them: what they have before their eyes, or the base they are in. */

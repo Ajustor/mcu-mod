@@ -64,6 +64,76 @@ def vision(part, face, i, j, x, y):
     return shade(rgba(CRIMSON), 0.8 + 0.12 * noise(x, y, 5)) if j > 7 else cloth(0.92)
 
 
+def ivory(part, face, i, j, x, y):
+    """White porcelain, its joints in pale gold: a fan of three ribs on the chest."""
+    white, seam = "#E9EBEE", "#D9C38A"
+
+    def plate(k=1.0):
+        return shade(rgba(white), k * (0.93 + 0.07 * noise(x, y, 11)))
+
+    def gilt(k=1.0):
+        return shade(rgba(seam), k * (0.94 + 0.1 * noise(x, y, 3)))
+    if part == "head":
+        if face == "front":
+            if j in (1, 2) and i in (3, 4):
+                return shade(rgba(STONE), 1.12 if j == 1 else 0.95)
+            if j == 4 and i in (1, 2, 5, 6):
+                return rgba("#DDF3FF") if i in (1, 6) else rgba("#8FC7EA")
+            if j == 3 and i in (1, 2, 5, 6) or j == 6 and i in (3, 4):
+                return plate(0.76)
+            return gilt(0.95) if i in (0, 7) and j > 3 else plate()
+        return gilt(0.9) if face in ("left", "right") and i == 3 and j > 2 else plate(0.95)
+    if part == "body":
+        if face == "front" and j < 7 and (i, j) in {(3, 6), (4, 6), (3, 5), (4, 5), (2, 4), (5, 4), (3, 3), (4, 3), (1, 2), (6, 2), (0, 1), (7, 1), (3, 1), (4, 1), (3, 2), (4, 2)}:
+            return gilt()
+        return gilt(0.9) if j == 9 else gilt(0.7) if j == 10 else plate(0.86 if face in ("left", "right") else 1.0)
+    if part == "arm":
+        return gilt() if j in (7, 11) else plate(0.9 if j > 7 else 1.0)
+    return gilt() if j == 6 or j == 11 else plate(0.9 if j > 6 else 1.0)
+
+
+def dusk(part, face, i, j, x, y):
+    """The evening: a deep teal suit in panels, a red sun low on the chest and its copper rays."""
+    def flesh(k=1.0):
+        return shade(rgba("#A32B34"), k * (0.94 + 0.12 * noise(x, y, 4)))
+
+    def cloth(k=1.0):
+        return shade(rgba("#1D4650"), k * (0.88 + 0.14 * noise(x, y, 7)) * (0.72 if x % 4 == 0 else 1.0))
+
+    def copper(k=1.0):
+        return shade(rgba("#C9793A"), k * (0.94 + 0.1 * noise(x, y, 3)))
+    if part == "head":
+        if face == "front":
+            if j in (1, 2) and i in (3, 4):
+                return shade(rgba(STONE), 1.12 if j == 1 else 0.95)
+            if j == 4 and i in (1, 2, 5, 6):
+                return rgba("#FFF1D6") if i in (1, 6) else rgba("#E8A24A")
+            if j == 3 and i in (1, 2, 5, 6) or j == 6 and i in (3, 4):
+                return flesh(0.66)
+            return copper() if i in (0, 7) and j in (2, 3, 6) else flesh()
+        return copper(0.85) if face in ("left", "right") and j == 2 else flesh(0.9)
+    if part == "body":
+        if face == "front":
+            far = math.hypot(i - 3.5, j - 6.5)
+            if far < 2.3 and j < 7:
+                return shade(rgba("#D8323A"), 1.15 - 0.1 * far)
+            if j == 7 or j < 6 and (i, j) in {(0, 2), (1, 3), (3, 1), (4, 1), (3, 2), (4, 2), (7, 2), (6, 3), (0, 5), (7, 5)}:
+                return copper()
+        return copper(0.8) if j == 10 else cloth(0.8 if face in ("left", "right") else 1.0)
+    if part == "arm":
+        return flesh() if j > 9 or face == "bottom" else copper() if j in (2, 9) else cloth()
+    return copper() if j == 8 else shade(rgba("#7C222B"), 0.9) if j > 8 else cloth(0.92)
+
+
+def bare(paint):
+    """The same without the stone: an empty setting."""
+    def other(part, face, i, j, x, y):
+        if part == "head" and face == "front" and j in (1, 2) and i in (3, 4):
+            return shade(paint(part, face, 2, 1, x, y), 0.55)
+        return paint(part, face, i, j, x, y)
+    return other
+
+
 def robot(metal, seam, glow, core):
     def paint(part, face, i, j, x, y):
         def plate(k=1.0):
@@ -106,6 +176,17 @@ def cape(x, y):
     face, i, j = hit
     fold = 0.86 + 0.14 * math.cos(i * 1.3 + 0.4 * math.sin(j * 0.4))
     return shade(rgba("#E2B94C"), fold * (0.92 + 0.12 * noise(x, y, 9)) * (0.78 if j > 19 or i in (0, 11) else 1.0) * (0.8 if face == "front" else 1.0))
+
+
+def other_cape(plain, line, pattern):
+    def px(x, y):
+        hit = unfold(0, 0, 12, 21, 1)(x, y)
+        if not hit:
+            return CLEAR
+        face, i, j = hit
+        fold = 0.88 + 0.12 * math.cos(i * 1.3 + 0.4 * math.sin(j * 0.4))
+        return shade(rgba(line if pattern(i, j) else plain), fold * (0.93 + 0.1 * noise(x, y, 9)) * (0.8 if face == "front" else 1.0))
+    return px
 
 
 # ------------------------------------------------------------------------------------------------ the cradle
@@ -180,6 +261,10 @@ def cradle():
 if __name__ == "__main__":
     for file, paint in (("vision", vision), ("ultron", robot(STEEL, SEAM, GLOW, GLOW)), ("drone", robot("#5E6670", "#22262C", GLOW, "#FF7A3A"))):
         write_png(TEX / "entity" / "synth" / f"{file}.png", 64, 64, skin(paint))
+    for file, paint in (("vision_bare", bare(vision)), ("vision_ivory", ivory), ("vision_ivory_bare", bare(ivory)), ("vision_dusk", dusk), ("vision_dusk_bare", bare(dusk))):
+        write_png(TEX / "entity" / "synth" / f"{file}.png", 64, 64, skin(paint))
     write_png(TEX / "entity" / "synth" / "cape.png", 32, 32, cape)
+    write_png(TEX / "entity" / "synth" / "cape_ivory.png", 32, 32, other_cape("#F2F1EC", "#D9C38A", lambda i, j: i in (0, 11) or j == 19))
+    write_png(TEX / "entity" / "synth" / "cape_dusk.png", 32, 32, other_cape("#B5652F", "#E0A04C", lambda i, j: (j + abs(i % 6 - 3)) % 6 == 0))
     cradle()
     print("synthetic bodies written to", ASSETS)

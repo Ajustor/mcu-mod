@@ -1,5 +1,7 @@
 package com.mcumod.client.assistant;
 
+import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.stark.jarvis.JarvisRules;
 import com.mcumod.assistant.BaseRequest;
 import com.mcumod.assistant.BaseRequest.Kind;
 import com.mcumod.assistant.BaseUnderstanding;
@@ -94,7 +96,10 @@ public final class BaseTalking {
 		return JarvisBase.hearing() instanceof Hearing hearing ? place(hearing.speaker()) : null;
 	}
 
+	/** Null: in their own head. So it is for a synthetic body no speaker is near to. */
 	private static Place place(BlockPos speaker) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null && SyntheticBody.is(player) && !JarvisRules.hears(Vec3.atCenterOf(speaker), player.getEyePosition())) return null;
 		return new Place(Minecraft.getInstance().level.dimension(), Vec3.atCenterOf(speaker));
 	}
 
