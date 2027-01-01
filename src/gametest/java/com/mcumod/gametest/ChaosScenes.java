@@ -69,6 +69,11 @@ final class ChaosScenes extends HydraFights {
 		return test(p -> p.getAttachedOrElse(ChaosAttachments.CALLED, false));
 	}
 
+	/** Guards, and Zemo with them: whoever does this has beaten them first. */
+	private void alone() {
+		server(p -> p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(80)).forEach(Entity::discard));
+	}
+
 	private void awakening() {
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase2Items.LOKI_SCEPTER)));
 		ctx.waitTicks(45); // on purpose: twice the time it takes to look around
@@ -80,9 +85,9 @@ final class ChaosScenes extends HydraFights {
 		command("gamemode survival @a");
 		within(100, p -> p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(60)).size() == 7);
 		server(p -> {
-			p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(80)).forEach(Entity::discard);
 			p.removeAllEffects();
 		});
+		alone();
 		command("gamemode survival @a");
 		face(Vec3.atCenterOf(machine).add(0, 3, 0)); // a machine at hand is used first
 		check("in a laboratory it answers", soon(60, this::called));
@@ -92,6 +97,7 @@ final class ChaosScenes extends HydraFights {
 		ctx.getInput().releaseKey(options -> options.keyUse);
 		ctx.waitTicks(10);
 		check("let go, it has only hurt", test(p -> p.getHealth() < p.getMaxHealth() && !HeroPowers.has(p, ChaosPath.PATH)));
+		alone();
 		server(p -> {
 			p.setHealth(p.getMaxHealth());
 			p.getFoodData().setFoodLevel(10); // nothing comes back meanwhile

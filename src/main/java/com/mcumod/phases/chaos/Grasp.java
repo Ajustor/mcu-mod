@@ -67,7 +67,10 @@ final class Grasp {
 	static boolean carry(ServerPlayer player, ServerLevel level, int tick) {
 		Entity held = HELD.get(player.getUUID());
 		int rank = HeroPowers.rank(player, ChaosPath.HEAVY);
-		if (held == null || !held.isAlive() || held.level() != level || held.distanceTo(player) > ChaosRules.reach(rank) * 1.5 || tick > ChaosRules.holds(rank, held instanceof Player)) return false;
+		if (held == null || !held.isAlive() || held.level() != level || held.distanceTo(player) > ChaosRules.reach(rank) * 1.5 || tick > ChaosRules.holds(rank, held instanceof Player)) {
+			HELD.remove(player.getUUID()); // too long or too far: it falls where it is
+			return false;
+		}
 		Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(ChaosRules.BEFORE + held.getBbWidth() / 2)).add(0, 0.25 * Math.sin(tick * 0.15) - held.getBbHeight() / 2, 0);
 		Vec3 pull = at.subtract(held.position()).scale(0.35);
 		push(held, pull.length() > 1.2 ? pull.normalize().scale(1.2) : pull);
