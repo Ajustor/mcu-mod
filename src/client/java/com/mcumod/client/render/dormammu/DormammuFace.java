@@ -11,6 +11,7 @@ import com.mcumod.phases.dormammu.LoopView;
 import com.mcumod.phases.dormammu.dark.DarkPlan;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -43,8 +44,6 @@ final class DormammuFace implements LoopFx.Presence {
 	static double spent;
 	private double last = Double.NEGATIVE_INFINITY, flow;
 	private float brow, mouth, tight, glare, there;
-	// What one point of the face is made of: see at().
-	private float rim, ridge, eye, lips, socket;
 
 	@Override
 	public void submit(LoopView view, double clock, Beat blow, Vec3 middle, PoseStack pose, SubmitNodeCollector collector) {
@@ -128,11 +127,19 @@ final class DormammuFace implements LoopFx.Presence {
 
 	private void shape(LoopView view) {
 		float cell = 2f * (float) SPAN_Y * DarkPlan.FACE_HIGH / HIGH, tired = Mth.clamp(view.weary() / (float) LoopRules.WEARY, 0, 1);
-		for (int j = 0; j <= HIGH; j++) for (int i = 0; i <= WIDE; i++) out[j * (WIDE + 1) + i] = at(x(i), y(j));
-		for (int j = 0; j < HIGH; j++) for (int i = 0; i < WIDE; i++) {
+		// No row needs another: they are shared out.
+		IntStream.rangeClosed(0, HIGH).parallel().forEach(j -> {
+			Point point = new Point();
+			for (int i = 0; i <= WIDE; i++) out[j * (WIDE + 1) + i] = point.at(x(i), y(j));
+		});
+		IntStream.range(0, HIGH).parallel().forEach(j -> row(j, new Point(), cell, tired));
+	}
+
+	private void row(int j, Point point, float cell, float tired) {
+		for (int i = 0; i < WIDE; i++) {
 			float x = x(i + 0.5f), y = y(j + 0.5f);
-			at(x, y);
-			float ragged = rim + 0.13f * (noise(x * 9, y * 9 - (float) flow * 0.8f) - 0.5f) + 0.10f * (hash(i, j) - 0.5f);
+			point.at(x, y);
+			float ragged = point.rim + 0.13f * (noise(x * 9, y * 9 - (float) flow * 0.8f) - 0.5f) + 0.10f * (hash(i, j) - 0.5f);
 			if (ragged > there) {
 				colour[j * WIDE + i] = 0;
 				continue;
@@ -141,27 +148,8 @@ final class DormammuFace implements LoopFx.Presence {
 			float gx = (out[k + 1] + out[k + WIDE + 2] - out[k] - out[k + WIDE + 1]) / (2 * cell), gy = (out[k] + out[k + 1] - out[k + WIDE + 1] - out[k + WIDE + 2]) / (2 * cell);
 			float n = Mth.invSqrt(gx * gx + gy * gy + 1);
 			float lit = Math.max(0, (-gx * 0.252f - gy * 0.756f + 0.605f) * n), below = Math.max(0, (gx * 0.704f + gy * 0.503f + 0.503f) * n);
-			colour[j * WIDE + i] = paint(lit, below, tired);
+			colour[j * WIDE + i] = point.paint(lit, below, tired);
 		}
-	}
-
-	private int paint(float lit, float below, float tired) {
-		float k = Mth.clamp(ridge * 0.72f + lit * 0.62f - 0.27f - 0.55f * socket, 0, 1);
-		float one = Math.min(1, k * 2), two = Math.max(0, k * 2 - 1), three = Mth.clamp((ridge - 0.82f) * 5, 0, 1) * Mth.clamp(lit * 1.5f - 0.35f, 0, 1);
-		float eyes = 0.75f * (float) Math.exp(-Math.max(0, eye - 1) * (1.3f - 0.6f * Math.max(0, glare))) * (1 + 0.5f * Math.min(0, glare));
-		float inside = Mth.clamp((1.04f - lips) * 2.2f, 0, 1) * Mth.clamp(mouth * 3, 0, 1), deeper = Mth.clamp(1 - lips, 0, 1);
-		int argb = 0xFF;
-		for (int i = 0; i < 3; i++) {
-			float c = Mth.lerp(three, Mth.lerp(two, Mth.lerp(one, DEEP[i], MID[i]), HOT[i]), TIP[i]);
-			c = (c + below * (i == 0 ? 10 : i == 1 ? 34 : 60)) * (0.5f + 0.7f * lit) * (1 - 0.35f * tired);
-			c = Mth.lerp(eyes, c, i == 0 ? 255 : i == 1 ? 96 : 30);
-			if (eye < 1) c = eye < 0.55f + 0.25f * glare ? i == 0 ? 255 : i == 1 ? 246 : 200 : i == 0 ? 255 : i == 1 ? 190 : 70;
-			// A furnace, behind bars of the same stuff as the ridges.
-			float fire = (i == 0 ? 200 + 55 * deeper : i == 1 ? 40 + 170 * deeper : 24 + 80 * deeper) * (0.25f + 0.75f * (1 - ridge * (1 - deeper * 0.6f)));
-			c = Mth.lerp(inside, c, fire);
-			argb = argb << 8 | Mth.clamp((int) c, 0, 255);
-		}
-		return argb;
 	}
 
 	private static float x(float i) {
@@ -172,35 +160,59 @@ final class DormammuFace implements LoopFx.Presence {
 		return (float) ((1 - 2 * j / HIGH) * SPAN_Y);
 	}
 
-	/** How far that point stands out, in blocks; x and y are counted in halves of his height. The rest is left in the fields. */
-	private float at(float x, float y) {
-		float a = Math.abs(x), t = (float) flow;
-		float wide = y > 0.1f ? 0.80f - 0.22f * square((y - 0.1f) / 0.9f) : 0.80f - 0.44f * (float) Math.pow(Math.min(1, (0.1f - y) / 1.1f), 1.7);
-		rim = (float) Math.sqrt(square(x / wide) + Math.pow(Math.abs(y), 2.6));
-		if (rim > 1.35f) {
-			ridge = socket = 0;
-			eye = lips = 9;
-			return 0;
+	/** What one point of the face is made of. */
+	private final class Point {
+		private float rim, ridge, eye, lips, socket;
+
+		/** How far that point stands out, in blocks; x and y are counted in halves of his height. The rest is left in the fields. */
+		float at(float x, float y) {
+			float a = Math.abs(x), t = (float) flow;
+			float wide = y > 0.1f ? 0.80f - 0.22f * square((y - 0.1f) / 0.9f) : 0.80f - 0.44f * (float) Math.pow(Math.min(1, (0.1f - y) / 1.1f), 1.7);
+			rim = (float) Math.sqrt(square(x / wide) + Math.pow(Math.abs(y), 2.6));
+			if (rim > 1.35f) {
+				ridge = socket = 0;
+				eye = lips = 9;
+				return 0;
+			}
+			float z = 13 * Mth.sqrt(Math.max(0, 1 - rim * rim));
+			z += (5 + 1.5f * brow) * bump((y - 0.27f - 0.30f * a + 0.07f * brow) / 0.085f) * Mth.clamp((0.72f - a) / 0.2f, 0, 1);
+			float ex = a - 0.31f, ey = y - 0.115f, u = ex * 0.94f + ey * 0.34f, v = -ex * 0.34f + ey * 0.94f;
+			socket = bump(Mth.sqrt(square(u / 0.25f) + square(v / 0.13f)));
+			eye = Mth.sqrt(square(u / 0.155f) + square((v + 0.008f) / (0.052f * (1 - 0.25f * brow + 0.45f * glare))));
+			z -= 7.5f * socket;
+			z += 5.5f * bump(x / 0.085f) * Mth.clamp((0.26f - y) / 0.12f, 0, 1) * Mth.clamp((y + 0.24f) / 0.1f, 0, 1);
+			z -= 3 * bump((a - 0.05f) / 0.035f) * bump((y + 0.215f) / 0.03f);
+			z += 4 * bump((u - 0.06f) / 0.2f) * bump((v + 0.24f) / 0.10f);
+			z -= 3.5f * bump((a - 0.50f) / 0.13f) * bump((y + 0.36f) / 0.2f);
+			float my = -0.47f - 0.4f * a * a, gap = 0.022f + 0.13f * mouth;
+			lips = Mth.sqrt(square(a / 0.33f) + square((y - my) / gap));
+			z += 2.4f * bump((y - my - gap - 0.05f) / 0.05f) * bump(a / 0.3f) + 2.4f * bump((y - my + gap + 0.05f) / 0.05f) * bump(a / 0.26f);
+			z -= (3 + 6 * mouth) * Mth.clamp(1.25f - lips, 0, 1);
+			z += 3 * bump(Mth.sqrt(square(x / 0.17f) + square((y + 0.80f) / 0.10f)));
+			float warp = noise(x * 3.1f + 7, y * 3.1f + t * 0.3f) * 1.5f + noise(x * 7, y * 7 - t * 0.45f) * 0.5f;
+			float phase = z * (0.34f + 0.16f * tight) + warp * 1.9f + 3.4f * rim - t;
+			ridge = (float) Math.pow(1 - 2 * Math.abs(phase - Mth.floor(phase) - 0.5f), 1.5);
+			return z + ridge * (1.7f + 0.9f * tight) * Mth.clamp((1.2f - rim) * 4, 0, 1);
 		}
-		float z = 13 * Mth.sqrt(Math.max(0, 1 - rim * rim));
-		z += (5 + 1.5f * brow) * bump((y - 0.27f - 0.30f * a + 0.07f * brow) / 0.085f) * Mth.clamp((0.72f - a) / 0.2f, 0, 1);
-		float ex = a - 0.31f, ey = y - 0.115f, u = ex * 0.94f + ey * 0.34f, v = -ex * 0.34f + ey * 0.94f;
-		socket = bump(Mth.sqrt(square(u / 0.25f) + square(v / 0.13f)));
-		eye = Mth.sqrt(square(u / 0.155f) + square((v + 0.008f) / (0.052f * (1 - 0.25f * brow + 0.45f * glare))));
-		z -= 7.5f * socket;
-		z += 5.5f * bump(x / 0.085f) * Mth.clamp((0.26f - y) / 0.12f, 0, 1) * Mth.clamp((y + 0.24f) / 0.1f, 0, 1);
-		z -= 3 * bump((a - 0.05f) / 0.035f) * bump((y + 0.215f) / 0.03f);
-		z += 4 * bump((u - 0.06f) / 0.2f) * bump((v + 0.24f) / 0.10f);
-		z -= 3.5f * bump((a - 0.50f) / 0.13f) * bump((y + 0.36f) / 0.2f);
-		float my = -0.47f - 0.4f * a * a, gap = 0.022f + 0.13f * mouth;
-		lips = Mth.sqrt(square(a / 0.33f) + square((y - my) / gap));
-		z += 2.4f * bump((y - my - gap - 0.05f) / 0.05f) * bump(a / 0.3f) + 2.4f * bump((y - my + gap + 0.05f) / 0.05f) * bump(a / 0.26f);
-		z -= (3 + 6 * mouth) * Mth.clamp(1.25f - lips, 0, 1);
-		z += 3 * bump(Mth.sqrt(square(x / 0.17f) + square((y + 0.80f) / 0.10f)));
-		float warp = noise(x * 3.1f + 7, y * 3.1f + t * 0.3f) * 1.5f + noise(x * 7, y * 7 - t * 0.45f) * 0.5f;
-		float phase = z * (0.34f + 0.16f * tight) + warp * 1.9f + 3.4f * rim - t;
-		ridge = (float) Math.pow(1 - 2 * Math.abs(phase - Mth.floor(phase) - 0.5f), 1.5);
-		return z + ridge * (1.7f + 0.9f * tight) * Mth.clamp((1.2f - rim) * 4, 0, 1);
+
+		int paint(float lit, float below, float tired) {
+			float k = Mth.clamp(ridge * 0.72f + lit * 0.62f - 0.27f - 0.55f * socket, 0, 1);
+			float one = Math.min(1, k * 2), two = Math.max(0, k * 2 - 1), three = Mth.clamp((ridge - 0.82f) * 5, 0, 1) * Mth.clamp(lit * 1.5f - 0.35f, 0, 1);
+			float eyes = 0.75f * (float) Math.exp(-Math.max(0, eye - 1) * (1.3f - 0.6f * Math.max(0, glare))) * (1 + 0.5f * Math.min(0, glare));
+			float inside = Mth.clamp((1.04f - lips) * 2.2f, 0, 1) * Mth.clamp(mouth * 3, 0, 1), deeper = Mth.clamp(1 - lips, 0, 1);
+			int argb = 0xFF;
+			for (int i = 0; i < 3; i++) {
+				float c = Mth.lerp(three, Mth.lerp(two, Mth.lerp(one, DEEP[i], MID[i]), HOT[i]), TIP[i]);
+				c = (c + below * (i == 0 ? 10 : i == 1 ? 34 : 60)) * (0.5f + 0.7f * lit) * (1 - 0.35f * tired);
+				c = Mth.lerp(eyes, c, i == 0 ? 255 : i == 1 ? 96 : 30);
+				if (eye < 1) c = eye < 0.55f + 0.25f * glare ? i == 0 ? 255 : i == 1 ? 246 : 200 : i == 0 ? 255 : i == 1 ? 190 : 70;
+				// A furnace, behind bars of the same stuff as the ridges.
+				float fire = (i == 0 ? 200 + 55 * deeper : i == 1 ? 40 + 170 * deeper : 24 + 80 * deeper) * (0.25f + 0.75f * (1 - ridge * (1 - deeper * 0.6f)));
+				c = Mth.lerp(inside, c, fire);
+				argb = argb << 8 | Mth.clamp((int) c, 0, 255);
+			}
+			return argb;
+		}
 	}
 
 	private static float square(float a) {
