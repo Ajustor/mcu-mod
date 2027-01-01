@@ -1,12 +1,13 @@
 # Wanda, Hawkeye, les symbiotes, puis la 1.14
 
-Écrit le 1er janvier 2027. **Rien n'est codé et rien n'est décidé** : ce sont des propositions, à montrer à l'auteur avant de commencer. Chaque partie est une version à elle seule.
+Écrit le 1er janvier 2027. **Accepté par l'auteur le même jour**, avec une précision : les flèches de Hawkeye sont toutes à tête chercheuse. Chaque partie est une version à elle seule.
 
 Règles déjà connues : cinq emplacements de capacités, aucune nouvelle touche, moitié moins de dégâts entre joueurs, aucun bloc cassé, aucune recette qui demande une armure précédente.
 
 ## 1.13.1 : Hawkeye
 - **Un équipement, pas un pouvoir** : un arc à poulies et un carquois, dans la voie `agent`. Pas de nouvelle voie.
-- **R** : tirer, avec la flèche choisie. **G** : changer de flèche (explosive, grappin, électrique, filet, à tête chercheuse). **V** : trois flèches d'un coup.
+- **R** : tirer, avec la flèche choisie. **G** : changer de flèche (simple, explosive, électrique, filet, grappin). **V** : trois flèches d'un coup.
+- **Toutes ses flèches cherchent leur cible** : elles suivent l'ennemi visé, jamais un ami, et ne traversent pas les murs.
 - **Le carquois** se porte dans le dos (`GearSlot.BACK`) ; chaque flèche spéciale se fabrique et se compte.
 - **On le rencontre** sur le toit d'un avant-poste, avec une mission de tir.
 - Sert de base : `grapple_gun`, `SpiderGadgets` (changer de gadget), `SwarmDart` (flèche chercheuse).
@@ -30,9 +31,9 @@ Règles déjà connues : cinq emplacements de capacités, aucune nouvelle touche
 3. **Captain Marvel** : une voie gagnée tard, avec un moteur à vitesse lumière ; voler dans l'espace sans vaisseau, absorber l'énergie des autres.
 4. **Une planète de plus** par version, jamais deux.
 
-## À demander à l'auteur
-1. Cet ordre (Hawkeye, Wanda, symbiotes) ou un autre ?
-2. Hawkeye dans la voie `agent`, ou sa propre voie ?
-3. Le symbiote : compagnon par-dessus son héros (proposé), ou voie à part ?
-4. La peur de Wanda entre joueurs : trouble de la vue seulement (proposé), ou rien du tout ?
-5. Par quoi commencer la 1.14 ?
+## Décidé par l'auteur
+1. L'ordre : Hawkeye, Wanda, les symbiotes.
+2. Hawkeye est un équipement de la voie `agent`.
+3. Le symbiote est un compagnon, par-dessus le héros que l'on est.
+4. La peur de Wanda ne fait que troubler la vue d'un joueur.
+5. La 1.14 : la Dimension Miroir durable, puis les Gardiens, puis Captain Marvel.
