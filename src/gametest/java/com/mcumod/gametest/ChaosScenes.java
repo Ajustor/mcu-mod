@@ -276,12 +276,12 @@ final class ChaosScenes extends HydraFights {
 		Vec3 from = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().position());
 		Film film = Film.start(ctx, "glide");
 		ctx.getInput().holdKey(options -> options.keyUp);
-		film.roll(22);
-		shot("c05_glide");
-		film.roll(18).stop();
-		ctx.getInput().releaseKey(options -> options.keyUp);
+		film.roll(40);
 		Vec3 to = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().position());
 		check("far and slowly (" + from.subtract(to) + ")", from.z - to.z > 12 && from.y - to.y < 4 && from.y - to.y > 0.5);
+		shot("c05_glide");
+		ctx.getInput().releaseKey(options -> options.keyUp);
+		film.stop();
 		FixedCamera.leave(ctx);
 		ready();
 		ctx.getInput().holdKey(options -> options.keyShift);

@@ -98,7 +98,7 @@ final class StartScenes {
 	private static void locked(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		List<String> open = List.of("iron_man", "soldier", "hulk", "mystic", "panther");
 		List<String> found = HeroPath.all().stream().map(HeroPath::id).filter(path -> !open.contains(path)).toList();
-		check("five powers may be chosen, seven are to be found: " + found, test(sp, p -> StartingPower.open(p).containsAll(open) && StartingPower.open(p).size() == 5) && found.size() == 7);
+		check("five powers may be chosen, eight are to be found: " + found, test(sp, p -> StartingPower.open(p).containsAll(open) && StartingPower.open(p).size() == 5) && found.size() == 8);
 		click(ctx, s -> s.centre("panther"));
 		boolean kept = true;
 		for (String path : found) {

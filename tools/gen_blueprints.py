@@ -183,6 +183,14 @@ def falcon(p):  # the wings, spread, and their pack
     p.arc(48, 42, 3), p.mirrored((44, 60), (43, 70), (46, 70), (46, 61))
 
 
+def chaos(p):  # her tiara, from the front, and the threads around it
+    p.mirrored((47, 62), (40, 48), (30, 42), (20, 44), (14, 54), (10, 40), (8, 20), (12, 4), (20, 22), (30, 31), (40, 30), (47, 22))
+    p.mirrored((47, 54), (42, 43), (31, 37), (20, 38), (15, 42), (13, 32), (13, 20), (18, 28), (30, 36)), p.arc(47.5, 38, 3, ry=5), p.arc(47.5, 38, 5.5, ry=8)
+    for r, a, b in ((34, 200, 250), (34, 290, 340), (37, 25, 75), (37, 105, 155), (32, 60, 120)):
+        p.arc(47.5, 40, r, a, b)
+    p.mirrored((24, 52), (28, 60), (26, 68), (32, 76)), p.mirrored((34, 54), (36, 62), (34, 70), (38, 78))
+
+
 def winter_soldier(p):  # the arm, from the side, and its star
     p.line((6, 20), (14, 12), (28, 12), (34, 20), (32, 34), (10, 34), (6, 20)), p.polygon(20, 23, 8, 5, inner=3.4)
     p.line((32, 16), (52, 22), (52, 38), (32, 34))
@@ -206,7 +214,7 @@ def human(p):  # nothing yet: a figure and its measures
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, octopus, loki, falcon, winter_soldier, human):
+    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, octopus, loki, falcon, chaos, winter_soldier, human):
         plan = Plan()
         draw(plan)
         plan.im.save(OUT / f"{draw.__name__}.png", optimize=True)

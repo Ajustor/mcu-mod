@@ -60,10 +60,12 @@ final class MindScenes extends HeroScenes {
 			for (String command : new String[] {"time set noon", "weather clear", "gamerule spawn_mobs false"}) scenes.command(command);
 			scenes.suit();
 			int asked = 0, done = 0;
-			for (String sentence : new String[] {"il y a beaucoup trop de vent sur ma figure", "j'étouffe un peu là-dedans", "j'aimerais admirer la vue depuis les nuages", "merci tu es formidable", "que penses-tu de captain america"}) {
+			for (String sentence : new String[] {"il y a beaucoup trop de vent sur ma figure", "merci tu es formidable", "que penses-tu de captain america", "j'aimerais admirer la vue depuis les nuages", "j'étouffe un peu là-dedans"}) {
+				// The last one opens the helmet, and with it goes the assistant.
+				boolean was = ctx.computeOnClient(mc -> mc.player.getAbilities().flying);
 				scenes.say(sentence);
 				String said = scenes.said(90);
-				boolean flew = ctx.computeOnClient(mc -> mc.player.getAbilities().flying);
+				boolean flew = ctx.computeOnClient(mc -> mc.player.getAbilities().flying) != was;
 				scenes.check("\"" + sentence + "\" is answered, and nothing happens by itself: " + said, said != null && !flew && scenes.wears());
 				if (said == null || !said.endsWith("monsieur ?") || !said.contains("Dois-je")) continue;
 				asked++;
@@ -73,7 +75,6 @@ final class MindScenes extends HeroScenes {
 				String then = scenes.said(5);
 				McuMod.LOGGER.info("[jarvis] yes: {}", then);
 				if (then != null) done++;
-				if (sentence.contains("nuages")) break;
 			}
 			scenes.check("it asked (" + asked + ") and did what one agreed to (" + done + ")", asked > 0 && done == asked);
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
