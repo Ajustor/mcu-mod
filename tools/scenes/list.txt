@@ -392,6 +392,7 @@ duo:rocks                   420   14  -         duo      -
 duo:hydrabase               420   10  -         duo      -
 duo:guard                   540   37  -         duo      -
 duo:gift                    480   20  -         duo      -
+duo:stones                  420   20  -         duo      -
 duo:invasion                780   40  -         duo      -
 duo:legion                  480   22  -         duo      -
 duo:branches                480   30  -         duo      -

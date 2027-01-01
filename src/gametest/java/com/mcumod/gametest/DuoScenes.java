@@ -172,6 +172,7 @@ final class DuoScenes {
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
 		else if ("gift".equals(System.getenv("MCU_DUO_STORY"))) gift();
+		else if ("stones".equals(System.getenv("MCU_DUO_STORY"))) stones();
 		else if ("branches".equals(System.getenv("MCU_DUO_STORY"))) branches();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
 		else if ("rivals".equals(System.getenv("MCU_DUO_STORY"))) rivals();
@@ -7574,6 +7575,65 @@ final class DuoScenes {
 		if (!host) return;
 		place(TONY, "minecraft:overworld", "63.5 -60 2.5 180 8"); // beside the station, not in front of it
 		place(STEVE, "minecraft:overworld", "63.5 -60 -1 0 8");
+	}
+
+	/** What the server says: health of Steve in hundredths, his x and z, the size of Tony in hundredths, and the health Steve may have. */
+	private int[] stones(String what) {
+		String name = (host ? "tony_" : "steve_") + "stones_" + what;
+		server("stones " + name);
+		await(name);
+		meet(what + "_read"); // nothing changes before both know
+		return java.util.Arrays.stream(read(name).trim().split(" ")).mapToInt(Integer::parseInt).toArray();
+	}
+
+	/** Tony with that stone, Steve before him; then that key. */
+	private void stoneRound(String name, String stone, KeyMapping key, int after) {
+		if (host) server("stones wear " + stone);
+		place(TONY, "minecraft:overworld", "60.5 -60 -2.5 180 0");
+		place(STEVE, "minecraft:overworld", "60.5 -60 -6.5 0 0");
+		pause(20);
+		meet(name + "_ready");
+		if (host) tap(key);
+		pause(after);
+		meet(name + "_done");
+	}
+
+	/** What the stones do to another player: nothing where players may not fight, half of it where they may, and nobody is sent out of a base. */
+	private void stones() {
+		quiet();
+		round("stones", "none", "none");
+		if (host) server("gamerule pvp false");
+		stoneRound("calm", "POWER", Keys.SLOT_5, 15);
+		int[] now = stones("calm");
+		check("where players may not fight, the impact does nothing to him: " + java.util.Arrays.toString(now), now[0] == now[4] && now[2] >= -7);
+		stoneRound("calm_exile", "SPACE", Keys.ULTIMATE, 15);
+		now = stones("calm_exile");
+		check("nor can he be sent away: " + java.util.Arrays.toString(now), now[1] >= 60 && now[1] <= 61 && now[2] >= -7);
+
+		if (host) server("gamerule pvp true");
+		stoneRound("impact", "POWER", Keys.SLOT_5, 15);
+		now = stones("impact");
+		check("where they may, he takes half of it: " + java.util.Arrays.toString(now), now[4] - now[0] > 200 && now[4] - now[0] <= 800);
+		check("and is thrown back", now[2] < -8);
+		stoneRound("giant", "POWER", Keys.ULTIMATE, 30);
+		check("both see Tony three times larger", ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p.getGameProfile().name().equals("Tony")).anyMatch(p -> Math.abs(p.getScale() - 3) < 0.01 && p.getBbHeight() > 5)));
+		shot("stones_giant");
+		meet("giant_seen");
+		if (host) server("item replace entity Tony weapon.mainhand with air");
+		check("without the gauntlet he is himself again", until(60, () -> ctx.computeOnClient(mc -> mc.level.players().stream().filter(p -> p.getGameProfile().name().equals("Tony")).allMatch(p -> p.getScale() == 1))));
+		meet("giant_gone");
+
+		if (host) server("stones dome on");
+		stoneRound("base", "SPACE", Keys.ULTIMATE, 15);
+		now = stones("base");
+		check("nobody is sent out of a base: " + java.util.Arrays.toString(now), now[1] >= 60 && now[1] <= 61 && now[2] >= -7 && now[3] == 100);
+		if (host) server("stones dome off");
+		stoneRound("exile", "SPACE", Keys.ULTIMATE, 25);
+		now = stones("exile");
+		double far = Math.hypot(now[1] - 60.5, now[2] + 6.5);
+		check("outside of it, a hundred blocks away (" + far + "), unhurt", far > 97 && far < 103 && now[0] == now[4]);
+		meet("end");
+		if (!host) leave();
 	}
 
 	/** Tony gives a suit to Steve, who has no path at all. */

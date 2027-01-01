@@ -904,6 +904,31 @@ public final class DuoServer implements DedicatedServerModInitializer {
 							+ (steve == null ? 0 : com.mcumod.phases.stark.SuitCharge.get(com.mcumod.phases.stark.ward.Lent.battery(steve))) + " " + (gained ? 1 : 0) + " " + (own ? 1 : 0));
 				}
 			}
+			case "stones" -> {
+				// stones wear <stone>: on Tony's hand, nothing on Steve, both well; stones dome on|off: over Steve; stones <signal>: health of Steve in hundredths, where he is, how large Tony is
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+				String[] w = words[1].split(" ");
+				BlockPos source = new BlockPos(60, -60, -6);
+				if (w[0].equals("wear")) {
+					for (ServerPlayer one : List.of(tony, steve)) {
+						kit(one, "none");
+						one.getInventory().clearContent();
+						one.removeAllEffects();
+						one.setHealth(one.getMaxHealth());
+						one.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+						one.setAttached(McuAttachments.RESOURCES, one.getAttachedOrCreate(McuAttachments.RESOURCES).add(com.mcumod.phases.phase2.ability.StoneAbilities.OVERLOAD, -100f));
+					}
+					tony.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, com.mcumod.phases.phase2.stone.InfinityGauntletItem.put(new ItemStack(com.mcumod.phases.phase2.item.Phase2Items.INFINITY_GAUNTLET),
+							new com.mcumod.phases.phase2.stone.GauntletStones(com.mcumod.phases.phase2.stone.GauntletStones.ALL, com.mcumod.phases.phase2.stone.InfinityStone.valueOf(w[1]).ordinal())));
+				} else if (w[0].equals("dome")) {
+					var rules = new com.mcumod.core.energy.EnergyReserve.Rules(1000, 1, 20, 0.5f);
+					long now = home.getGameTime();
+					if (w[1].equals("off")) com.mcumod.core.energy.EnergyDomes.remove(home, source);
+					// Over both: the one who sends him away is a guest there.
+					else com.mcumod.core.energy.EnergyDomes.raise(home, new com.mcumod.core.energy.EnergyDome(source, net.minecraft.world.phys.Vec3.atCenterOf(source), 14, 0, -60, com.mcumod.core.energy.EnergyDome.BLUE_VIOLET, rules,
+							com.mcumod.core.energy.EnergyReserve.full(rules, now), true, now - 200));
+				} else DuoScenes.signal(w[0], Math.round(steve.getHealth() * 100) + " " + Math.round(steve.getX()) + " " + Math.round(steve.getZ()) + " " + Math.round(tony.getScale() * 100) + " " + Math.round(steve.getMaxHealth() * 100));
+			}
 			case "gift" -> {
 				// gift put: Tony's station with a Mark 46, and he can call; gift nano: a Mark 85 with a stone, in its housing, on him; gift <signal>: what Steve wears, has and may do, and what Tony has left
 				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
