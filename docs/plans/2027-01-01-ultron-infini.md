@@ -48,7 +48,7 @@ Demandé par l'auteur le 1er janvier 2027. Aujourd'hui ni Ultron ni Vision n'ont
 - **Les trois pouvoirs d'aujourd'hui restent offerts d'entrée** : personne ne perd ce qu'il a déjà.
 - **Ultron, trois branches** : *Arsenal* (rayon continu, double rayon, coups au corps à corps), *Essaim* (plus de sentinelles, ordres, explosion, passer d'un drone à l'autre à la mort du corps), *Métal* (attirer, jeter et broyer, bouclier de débris, réparation par le fer).
 - **Aucune compétence ne mène d'un corps à l'autre** (décidé par l'auteur) : on ne devient pas Vision depuis l'arbre d'Ultron. Il faut fabriquer le corps de Vision, puis y envoyer son esprit.
-- **Vision, trois branches** : *Pierre de l'Esprit* (rayon continu, apaiser, lire les intentions ; éteinte tant que la Pierre n'est pas à son front), *Densité* (traverser plus loin, devenir très lourd pour frapper, passer la main à travers un ennemi), *Synthèse* (vol plus rapide, réparation, apparence humaine plus parfaite).
+- **Vision, trois branches** : *Pierre de l'Esprit* (rayon continu, apaiser, lire les intentions ; sans la Pierre au front, seul le rayon reste, affaibli), *Densité* (traverser plus loin, devenir très lourd pour frapper, passer la main à travers un ennemi), *Synthèse* (vol plus rapide, réparation, apparence humaine plus parfaite).
 
 ## Vivre en synthézoïde
 Demandé par l'auteur le 1er janvier 2027 : **un vrai gameplay de synthézoïde** pour qui prend cette voie, pas un simple costume avec trois pouvoirs. Proposition :
@@ -65,12 +65,12 @@ Demandé par l'auteur le 1er janvier 2027 : **un vrai gameplay de synthézoïde*
 Demandé par l'auteur le 1er janvier 2027.
 - **Des corps inactifs** : on en fabrique autant qu'on veut au berceau, **sans Pierre ni foudre**. Ils restent debout, éteints, là où on les pose, et gardent le nom qu'on leur donne.
 - **S'y transporter** : par le lien neuronal devant le corps, ou, une fois synthézoïde, depuis une liste de ses corps (nom, lieu, intégrité). Celui qu'on quitte redevient inactif sur place, tel qu'on l'a laissé (`SynthMind.move` le fait déjà de près).
-- **Sans Pierre, un corps sert quand même** : vol, force, densité et traversée des murs, avec l'énergie du soleil. Le rayon et le panneau de l'Esprit demandent la Pierre, qui est unique : on la porte d'un corps à l'autre.
+- **Sans Pierre, un corps sert quand même** : vol, force, densité et traversée des murs, avec l'énergie du soleil, **et le rayon du front** (décidé par l'auteur) : moins fort et plus coûteux, sans traverser ses cibles. Le panneau de l'Esprit demande la Pierre, qui est unique : on la porte d'un corps à l'autre.
 - **Ils sont vulnérables** : un corps détruit est perdu. Détruit pendant qu'on est dedans, on rentre dans son vrai corps ; celui-ci mort, dans le corps inactif le plus proche.
 - **Trois tenues pour Vision**, au choix dans son écran, sans effet sur les pouvoirs : **classique** ; **blanche** (tout blanc, plastron, ceinture, bottes et gantelets relevés d'or pâle) ; **finale de *VisionQuest*** (visage rouge, panneaux bleu-vert sombre, grand losange rouge sur la poitrine, cape dorée à motifs et col relevé). Un corps sans Pierre est blanc au départ. Dessins propres au mod ; les sources se contredisent sur la cape (jaune ou or) : à vérifier sur des images avant de dessiner.
 
 ## Vision sans sa Pierre
-Décidé par l'auteur : dans le corps de Vision, **on peut retirer la Pierre de son front sans en mourir**. Le corps pâlit et reste debout, l'esprit dedans. Il garde le vol, la force et le passage à travers les murs ; il perd le rayon du front et le panneau de l'Esprit, jusqu'à ce qu'on la lui rende. La Pierre va dans l'inventaire, et peut donc être donnée, sertie ou volée. Un Vision sans personne dedans s'éteint toujours quand on la lui prend.
+Décidé par l'auteur : dans le corps de Vision, **on peut retirer la Pierre de son front sans en mourir**. Le corps pâlit et reste debout, l'esprit dedans. Il garde le vol, la force et le passage à travers les murs ; il garde aussi **le rayon du front**, affaibli et tiré sur sa propre énergie ; il perd le panneau de l'Esprit, jusqu'à ce qu'on la lui rende. La Pierre va dans l'inventaire, et peut donc être donnée, sertie ou volée. Un Vision sans personne dedans s'éteint toujours quand on la lui prend.
 
 ## 3. Sa limite
 - **Rien ne casse de bloc**, et entre joueurs ses dégâts sont réduits de moitié, comme pour tous.
