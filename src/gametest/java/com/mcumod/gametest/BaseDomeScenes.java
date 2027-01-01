@@ -260,8 +260,11 @@ final class BaseDomeScenes extends HeroScenes {
 		stand(2.5, 0, 0.5, Vec3.atCenterOf(at));
 		click();
 		shot("a6_screen_no_redstone");
-		press("Redstone: off");
+		press("Redstone");
 		shot("a7_screen_redstone");
+		ctx.getInput().setCursorPos(2, 2);
+		ctx.waitTicks(3);
+		shot("a8_screen_redstone_lit");
 		close();
 		check("asked to listen, without any signal it stays as it was", up(at));
 		command(beside + "redstone_block");

@@ -66,8 +66,8 @@ public class BaseDomeScreen extends Screen {
 	protected void init() {
 		int x = left(), y = top();
 		addRenderableWidget(new Sheet.Press(x + WIDTH - 78, y + 34, 68, 18, Component.translatable(view.on() ? "screen.mcu.dome_switch_off" : "screen.mcu.dome_switch_on"), view.on() ? 0 : ACCENT, b -> ask(Act.SWITCH, view.on() ? 0 : 1, "")));
-		Sheet.Press redstone = new Sheet.Press(x + WIDTH - 78, y + 12, 68, 18, Component.translatable(view.redstone() ? "screen.mcu.dome_redstone_on" : "screen.mcu.dome_redstone_off"), view.redstone() ? ACCENT : 0, b -> ask(Act.REDSTONE, view.redstone() ? 0 : 1, ""));
-		redstone.setTooltip(Tooltip.create(Component.translatable("screen.mcu.dome_redstone")));
+		Sheet.Press redstone = new Sheet.Press(x + WIDTH - 78, y + 12, 68, 18, Component.translatable("screen.mcu.dome_redstone_button"), view.redstone() ? ACCENT : 0, b -> ask(Act.REDSTONE, view.redstone() ? 0 : 1, ""));
+		redstone.setTooltip(Tooltip.create(Component.translatable(view.redstone() ? "screen.mcu.dome_redstone_on" : "screen.mcu.dome_redstone_off", Component.translatable("screen.mcu.dome_redstone"))));
 		addRenderableWidget(redstone);
 		if (!view.reactor().isEmpty()) addRenderableWidget(new Sheet.Press(x + WIDTH - 78, y + 60, 68, 18, Component.translatable("screen.mcu.dome_eject"), 0, b -> ask(Act.EJECT, 0, "")));
 		if (!view.amplifier().isEmpty()) addRenderableWidget(new Sheet.Press(x + WIDTH - 78, y + 82, 68, 18, Component.translatable("screen.mcu.dome_take_amplifier"), 0, b -> ask(Act.EJECT, 1, "")));

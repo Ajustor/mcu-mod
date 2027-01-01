@@ -48,8 +48,9 @@ final class WakandaTexts {
 		McuTranslations.advancement("base_dome", "A Hill Like Any Other", "Une colline comme les autres", "Get a dome generator of your own", "Obtenez votre propre générateur de dôme");
 		add("alert.mcu.base_dome", "Your dome has fallen", "Votre dôme est tombé");
 		add("alert.mcu.base_dome.text", "At %s, %s: the base is in plain sight. The dome is back in %s seconds if the fire stops", "En %s, %s : la base est à découvert. Le dôme revient dans %s secondes si les tirs cessent");
-		add("screen.mcu.dome_redstone_on", "Redstone: on", "Redstone : oui");
-		add("screen.mcu.dome_redstone_off", "Redstone: off", "Redstone : non");
+		add("screen.mcu.dome_redstone_on", "On. %s", "Activé. %s");
+		add("screen.mcu.dome_redstone_off", "Off. %s", "Désactivé. %s");
+		add("screen.mcu.dome_redstone_button", "Redstone", "Redstone");
 		add("screen.mcu.dome_redstone", "A signal that comes switches the dome on, one that goes switches it off. Anyone who walks in may then place a torch beside it.", "Un signal qui arrive allume le dôme, un signal qui s'arrête l'éteint. Qui entre à pied peut alors y poser une torche.");
 		add("message.mcu.base_dome_theirs", "This generator belongs to %s", "Ce générateur appartient à %s");
 		add("message.mcu.base_dome_fed", "The reactor feeds the dome", "Le réacteur alimente le dôme");
