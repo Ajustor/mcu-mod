@@ -50,6 +50,16 @@ Demandé par l'auteur le 1er janvier 2027. Aujourd'hui ni Ultron ni Vision n'ont
 - **Aucune compétence ne mène d'un corps à l'autre** (décidé par l'auteur) : on ne devient pas Vision depuis l'arbre d'Ultron. Il faut fabriquer le corps de Vision, puis y envoyer son esprit.
 - **Vision, trois branches** : *Pierre de l'Esprit* (rayon continu, apaiser, lire les intentions ; éteinte tant que la Pierre n'est pas à son front), *Densité* (traverser plus loin, devenir très lourd pour frapper, passer la main à travers un ennemi), *Synthèse* (vol plus rapide, réparation, apparence humaine plus parfaite).
 
+## Vivre en synthézoïde
+Demandé par l'auteur le 1er janvier 2027 : **un vrai gameplay de synthézoïde** pour qui prend cette voie, pas un simple costume avec trois pouvoirs. Proposition :
+- **Un corps de machine** : ni faim, ni air, ni poison, ni soins par la nourriture. À la place, une **énergie** qui baisse avec les pouvoirs et se recharge au soleil pour Vision (la Pierre), à un réacteur ou en buvant la redstone pour Ultron.
+- **Il s'abîme et se répare** : sous la moitié de sa vie, plaques fendues et étincelles, pouvoirs plus lents. Il se répare avec du fer ou du vibranium, ou à son berceau. L'eau ne lui fait rien ; la foudre le surcharge, puis le sonne.
+- **Une vue à soi** : affichage propre à chaque corps (cibles, intégrité, énergie), vision de nuit, êtres vivants ou machines mis en évidence.
+- **Se déplacer autrement** : vol sans élan, atterrissage en impact, traversée des murs pour Vision ; Ultron passe d'un corps à l'autre.
+- **Le monde réagit** : les golems et les drones le prennent pour un des leurs, les villageois fuient Ultron et se méfient de Vision sans son apparence humaine.
+- **Mourir** : Vision détruit, l'esprit rentre dans le vrai corps. Ultron, lui, **saute dans un autre de ses drones** s'il en reste un à portée.
+- **Ce qu'on laisse** : pas d'armure, pas de Mjolnir pour Ultron, et le vrai corps reste à protéger.
+
 ## Vision sans sa Pierre
 Décidé par l'auteur : dans le corps de Vision, **on peut retirer la Pierre de son front sans en mourir**. Le corps pâlit et reste debout, l'esprit dedans. Il garde le vol, la force et le passage à travers les murs ; il perd le rayon du front et le panneau de l'Esprit, jusqu'à ce qu'on la lui rende. La Pierre va dans l'inventaire, et peut donc être donnée, sertie ou volée. Un Vision sans personne dedans s'éteint toujours quand on la lui prend.
 
@@ -61,7 +71,8 @@ Décidé par l'auteur : dans le corps de Vision, **on peut retirer la Pierre de 
 ## Étapes
 - **1.14.0** : la roue et les panneaux de l'Esprit, de la Puissance et de l'Espace, pour tous les porteurs ; Vision sans sa Pierre.
 - **1.14.1** : les panneaux de la Réalité, du Temps et de l'Âme.
-- **1.14.2** : les arbres d'Ultron et de Vision, Ultron Infini, et la flèche de Zola.
+- **1.14.2** : vivre en synthézoïde, les arbres d'Ultron et de Vision.
+- **1.14.3** : Ultron Infini, et la flèche de Zola.
 
 Une Pierre dont le panneau n'est pas encore là garde en attendant ses deux pouvoirs d'aujourd'hui.
 
