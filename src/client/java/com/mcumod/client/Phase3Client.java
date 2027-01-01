@@ -62,6 +62,7 @@ final class Phase3Client {
 		AsgardianRenderer.register();
 		com.mcumod.client.render.FolkRenderer.register();
 		com.mcumod.client.gui.BountyScreen.register();
+		com.mcumod.client.gui.CrewScreen.register();
 		OutworldRenderer.register();
 		Phase3Fx.register();
 	}

@@ -135,6 +135,7 @@ final class DuoScenes {
 		else if ("asgard".equals(System.getenv("MCU_DUO_STORY"))) asgard();
 		else if ("snap".equals(System.getenv("MCU_DUO_STORY"))) snap();
 		else if ("ship".equals(System.getenv("MCU_DUO_STORY"))) ship();
+		else if ("crew".equals(System.getenv("MCU_DUO_STORY"))) crew();
 		else if ("space".equals(System.getenv("MCU_DUO_STORY"))) space();
 		else if ("void".equals(System.getenv("MCU_DUO_STORY"))) outside();
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
@@ -1650,6 +1651,56 @@ final class DuoScenes {
 			leave();
 			connect();
 			check("back in the seat (" + parked.distanceTo(me()) + ")", until(60, this::seated) && parked.distanceTo(me()) < 3);
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** How many of the crew are aboard, as this game sees it. */
+	private int crewAboard() {
+		return ctx.computeOnClient(mc -> {
+			int count = 0;
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.phase3.crew.CrewMate mate && mate.getVehicle() instanceof com.mcumod.phases.phase3.space.Benatar) count++;
+			return count;
+		});
+	}
+
+	/** Tony has a crew; Steve comes aboard, and one of them stands up for him. */
+	private void crew() {
+		if (host) prepare();
+		round("start", "none", "none");
+		if (host) {
+			server("summon mcu:benatar 60.5 -60 -10.5");
+			server("execute as Tony run mcu crew");
+		}
+		place(TONY, "minecraft:overworld", "64.5 -60 -10.5 90 5");
+		pause(40);
+		if (host) climbAboard();
+		check("the four aboard with Tony, for everybody to see", until(100, () -> crewAboard() == 4));
+		meet("tony_in");
+		if (!host) {
+			place(STEVE, "minecraft:overworld", "56.5 -60 -10.5 -90 5");
+			pause(15);
+			climbAboard();
+			check("Steve aboard", until(60, this::seated));
+		}
+		meet("both_in");
+		check("one of them gave up their seat", until(60, () -> crewAboard() == 3));
+		pause(30); // on purpose: long enough for them to try and come back
+		check("and does not take it back", crewAboard() == 3 && seated());
+		shot("crew_together");
+		meet("seen");
+		if (!host) {
+			check("out", getsOut());
+			place(STEVE, "minecraft:overworld", "50.5 -60 -10.5 -90 5");
+		}
+		meet("out");
+		check("the seat is theirs again", until(100, () -> crewAboard() == 4));
+		if (host) {
+			ctx.getInput().holdKey(options -> options.keyUp);
+			pause(60);
+			ctx.getInput().releaseKey(options -> options.keyUp);
+			check("they fly with their captain", crewAboard() == 4);
 		}
 		meet("end");
 		if (!host) leave();

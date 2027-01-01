@@ -5,6 +5,9 @@ import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
+import com.mcumod.phases.phase3.crew.CrewMate;
+import com.mcumod.phases.phase3.crew.CrewRules;
+import com.mcumod.phases.phase3.crew.Crews;
 import com.mcumod.phases.phase3.knowhere.KnowhereItems;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -46,6 +49,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.item.Item;
@@ -87,7 +91,11 @@ public class Benatar extends Entity {
 	}
 
 	private static final EntityDataAccessor<Integer> PARTS = SynchedEntityData.defineId(Benatar.class, EntityDataSerializers.INT);
+	/** Where the pilot of the crew takes it: the place of a {@link Planet} in its list, or -1. */
+	private static final EntityDataAccessor<Integer> COURSE = SynchedEntityData.defineId(Benatar.class, EntityDataSerializers.INT);
 	private static final int ROOM = 27;
+	/** How many it takes, besides the crew: there is one more seat, for them only. */
+	private static final int ROOM_FOR = 4;
 
 	/** What is carried in it. */
 	private final SimpleContainer hold = new SimpleContainer(ROOM) {
@@ -102,7 +110,7 @@ public class Benatar extends Entity {
 	private static final float PATCH = 60f;
 	private static final double PETS = 6;
 	/** Pilot, copilot, and two behind: to the left, up, ahead. All within its box, so that nobody sits in a wall. */
-	private static final Vec3[] SEATS = {new Vec3(0.55, 1.3, 1.25), new Vec3(-0.55, 1.3, 1.25), new Vec3(0.55, 1.3, 0.1), new Vec3(-0.55, 1.3, 0.1)};
+	private static final Vec3[] SEATS = {new Vec3(0.55, 1.3, 1.25), new Vec3(-0.55, 1.3, 1.25), new Vec3(0.55, 1.3, 0.1), new Vec3(-0.55, 1.3, 0.1), new Vec3(0, 1.3, -0.6)};
 
 	/** Client: how much the engines push, 0 to 1, and how far it leans. */
 	private float thrust, thrustO, roll, rollO;
@@ -185,6 +193,42 @@ public class Benatar extends Entity {
 		return hold;
 	}
 
+	/** By whoever looks after it on the way. */
+	public void mend(float points) {
+		if (!isWreck() && hull() < maxHull()) entityData.set(HULL, Math.min(maxHull(), hull() + points));
+	}
+
+	public int course() {
+		return entityData.get(COURSE);
+	}
+
+	/** @param planet -1 to give the helm back */
+	public void steerTo(int planet) {
+		entityData.set(COURSE, planet);
+	}
+
+	/** Server: the first touch of the captain gives them the helm back, and so does getting there. */
+	private void keepCourse() {
+		if (course() < 0) return;
+		Planet to = Planet.values()[course()];
+		boolean there = Space.planet(level()) == to && Course.isThere(to, getY());
+		if (!there && getControllingPassenger() instanceof ServerPlayer pilot && getPassengers().stream().anyMatch(one -> one instanceof CrewMate mate && mate.member() == CrewRules.Member.PILOT)) {
+			Input in = pilot.getLastClientInput();
+			if (!in.forward() && !in.backward() && !in.left() && !in.right() && !in.jump()) return;
+		}
+		steerTo(-1);
+		if (getControllingPassenger() instanceof ServerPlayer pilot) pilot.sendOverlayMessage(Component.translatable(there ? "message.mcu.crew.there" : "message.mcu.crew.helm"));
+	}
+
+	/** Where the crew's pilot looks, or null when the captain flies. */
+	private Course.Helm helm(Player pilot) {
+		if (course() < 0 || pilot.zza != 0 || pilot.xxa != 0 || pilot.isJumping()) return null;
+		Planet to = Planet.values()[course()], here = Space.planet(level());
+		if (Space.isSpace(level())) return Course.inSpace(to, getX(), getY(), getZ());
+		if (here == null) return null;
+		return here == to ? new Course.Helm(getYRot(), 25) : Course.out(here, getX(), getY(), getZ(), getYRot());
+	}
+
 	public float maxHull() {
 		return has(Part.PLATING) ? PLATED_HULL : MAX_HULL;
 	}
@@ -211,6 +255,7 @@ public class Benatar extends Entity {
 		builder.define(WRECK, false);
 		builder.define(JUMPING, false);
 		builder.define(PARTS, 0);
+		builder.define(COURSE, -1);
 	}
 
 	// ------------------------------------------------------------------ flight
@@ -313,10 +358,17 @@ public class Benatar extends Entity {
 			boolean held = level().isClientSide() && !hasLand(Vec3.ZERO);
 			ShipFlight.Motion now = new ShipFlight.Motion(v.x, v.y, v.z), next;
 			if (getControllingPassenger() instanceof Player pilot) {
-				setYRot(ShipFlight.turn(getYRot(), pilot.getYRot()));
-				setXRot(ShipFlight.pitch(getXRot(), pilot.getXRot(), Math.hypot(v.x, v.z)));
-				next = ShipFlight.fly(now, getYRot(), pilot.getXRot(), pilot.zza, pilot.xxa, pilot.isJumping(), onGround(), Space.isSpace(level()), has(Part.ENGINE) ? ShipFlight.ENGINE : 1);
-				next = Space.steer(level(), position(), next, pilot.zza > 0 && !pilot.isJumping() && pilot.getXRot() > -10);
+				Course.Helm helm = helm(pilot);
+				float before = getYRot(), yaw = helm == null ? pilot.getYRot() : (float) helm.yaw(), pitch = helm == null ? pilot.getXRot() : (float) helm.pitch();
+				setYRot(ShipFlight.turn(getYRot(), yaw));
+				setXRot(ShipFlight.pitch(getXRot(), pitch, Math.hypot(v.x, v.z)));
+				if (helm != null) { // the captain turns with it, as any passenger does, and looks where they like
+					float turned = ShipFlight.wrap(getYRot() - before);
+					pilot.setYRot(pilot.getYRot() + turned);
+					pilot.setYHeadRot(pilot.getYHeadRot() + turned);
+				}
+				next = ShipFlight.fly(now, getYRot(), pitch, helm == null ? pilot.zza : 1, pilot.xxa, pilot.isJumping(), onGround(), Space.isSpace(level()), has(Part.ENGINE) ? ShipFlight.ENGINE : 1);
+				next = Space.steer(level(), position(), next, (helm != null || pilot.zza > 0) && !pilot.isJumping() && pitch > -10);
 				if (level().isClientSide()) next = wary(next);
 			} else {
 				setXRot(getXRot() * 0.85f);
@@ -357,6 +409,7 @@ public class Benatar extends Entity {
 		Vec3 moved = position().subtract(last);
 		last = position();
 		since++;
+		keepCourse();
 		jump(level);
 		bound = getControllingPassenger() instanceof ServerPlayer ? Space.bound(this, level, bound) : null;
 		if (bound == null) return;
@@ -372,8 +425,11 @@ public class Benatar extends Entity {
 	/** Sprinting towards a planet far away: walls of light all around, and one comes out near it. */
 	private void jump(ServerLevel level) {
 		if (jump == 0) {
-			if (!Space.isSpace(level) || !(getControllingPassenger() instanceof ServerPlayer pilot) || !pilot.getLastClientInput().sprint()) return;
-			goal = Space.ahead(position(), pilot.getLookAngle());
+			if (!Space.isSpace(level) || !(getControllingPassenger() instanceof ServerPlayer pilot)) return;
+			boolean steered = course() >= 0;
+			if (!steered && !pilot.getLastClientInput().sprint()) return;
+			Planet to = steered ? Planet.values()[course()] : null;
+			goal = !steered ? Space.ahead(position(), pilot.getLookAngle()) : Course.jumps(to, getX(), getY(), getZ(), getYRot(), since) ? to : null;
 			if (goal == null) return;
 			entityData.set(JUMPING, true);
 			level.playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1f, 0.6f);
@@ -409,7 +465,10 @@ public class Benatar extends Entity {
 	public void restoreFrom(Entity before) {
 		super.restoreFrom(before);
 		setId(before.getId());
-		if (before instanceof Benatar ship) seated.addAll(ship.seated);
+		if (before instanceof Benatar ship) {
+			seated.addAll(ship.seated);
+			steerTo(ship.course());
+		}
 	}
 
 	/** Client: goes on exactly as that one did, {@code shift} further. */
@@ -452,6 +511,7 @@ public class Benatar extends Entity {
 		seated.addAll(ship.seated);
 		entityData.set(HULL, ship.hull());
 		entityData.set(PARTS, ship.entityData.get(PARTS));
+		entityData.set(COURSE, ship.course());
 	}
 
 	/** Client: takes its place until the server shows it. */
@@ -574,26 +634,30 @@ public class Benatar extends Entity {
 	}
 
 	private void board(ServerPlayer player) {
-		if (getPassengers().size() >= SEATS.length) {
-			// People first: a pet gives up its seat.
-			Entity pet = getPassengers().stream().filter(one -> !(one instanceof Player)).findFirst().orElse(null);
+		if (!hasRoom(false)) {
+			// People first: a pet gives up its seat, or one of the crew.
+			boolean full = getPassengers().size() >= SEATS.length;
+			Entity pet = getPassengers().stream().filter(one -> !(one instanceof Player) && (full || !(one instanceof CrewMate))).findFirst().orElse(null);
 			if (pet == null) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.ship_full"));
 				return;
 			}
 			pet.stopRiding();
+			if (!hasRoom(false)) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.ship_full"));
+				return;
+			}
 		}
 		McuCore.PIPELINE.channels().end(new ServerPlayerCaster(player));
 		if (!player.startRiding(this)) return;
 		player.sendOverlayMessage(Component.translatable(getControllingPassenger() == player ? "message.mcu.ship_pilot" : "message.mcu.ship_passenger"));
 		for (LivingEntity pet : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(PETS), e -> comesAlong(e, player))) {
-			if (getPassengers().size() >= SEATS.length) break;
-			pet.startRiding(this);
+			if (hasRoom(pet instanceof CrewMate)) pet.startRiding(this);
 		}
 	}
 
 	private static boolean comesAlong(LivingEntity e, Player owner) {
-		return e.isAlive() && !e.isPassenger() && !e.isVehicle() && e.getBbWidth() <= 1.4f && e instanceof OwnableEntity pet && pet.getOwner() == owner
+		return e.isAlive() && !Crews.staysBehind(e) && !e.isPassenger() && !e.isVehicle() && e.getBbWidth() <= 1.4f && e instanceof OwnableEntity pet && pet.getOwner() == owner
 				&& !(e instanceof TamableAnimal tame && tame.isOrderedToSit());
 	}
 
@@ -604,7 +668,12 @@ public class Benatar extends Entity {
 
 	@Override
 	protected boolean canAddPassenger(Entity passenger) {
-		return !isWreck() && getPassengers().size() < SEATS.length;
+		return !isWreck() && hasRoom(passenger instanceof CrewMate);
+	}
+
+	/** @param crew for one of the crew */
+	public boolean hasRoom(boolean crew) {
+		return getPassengers().size() < SEATS.length && (crew || getPassengers().stream().filter(one -> !(one instanceof CrewMate)).count() < ROOM_FOR);
 	}
 
 	/** The pilot in front, the others in the order they came. */

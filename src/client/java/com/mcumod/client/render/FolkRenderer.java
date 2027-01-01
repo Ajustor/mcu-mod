@@ -1,6 +1,8 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase3.crew.CrewMate;
+import com.mcumod.phases.phase3.crew.Crews;
 import com.mcumod.phases.phase3.knowhere.FolkLook;
 import com.mcumod.phases.phase3.knowhere.FolkLook.Part;
 import com.mcumod.phases.phase3.knowhere.KnowhereEntities;
@@ -13,6 +15,7 @@ import java.util.Map;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -22,6 +25,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
@@ -72,6 +76,11 @@ public class FolkRenderer<T extends Mob> extends HumanoidMobRenderer<T, FolkRend
 			on.get(Part.GOGGLES).addOrReplaceChild("glass", CubeListBuilder.create().texOffs(64, 50).addBox(-4.5f, -5, -5, 9, 2, 1).texOffs(64, 54).addBox(-4.5f, -5, -4, 9, 1, 8, new CubeDeformation(0.05f)), PartPose.ZERO);
 			on.get(Part.COAT).addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(64, 32).addBox(-4, 11, -2, 8, 9, 4, new CubeDeformation(0.45f)), PartPose.ZERO);
 			on.get(Part.PACK).addOrReplaceChild("bag", CubeListBuilder.create().texOffs(92, 32).addBox(-3, 1, 2.1f, 6, 8, 3), PartPose.ZERO);
+			for (int i = 0; i < 6; i++) {
+				PartDefinition leaf = on.get(Part.LEAVES).addOrReplaceChild("l" + i, CubeListBuilder.create().texOffs(100, 46).addBox(-2.5f, -6.5f, -0.5f, 5, 7, 1), PartPose.offsetAndRotation(3.2f * Mth.sin(i * Mth.TWO_PI / 6), -7.6f, 3.2f * Mth.cos(i * Mth.TWO_PI / 6), 0.75f, i * Mth.TWO_PI / 6 + Mth.PI, 0));
+				leaf.addOrReplaceChild("end", CubeListBuilder.create().texOffs(100, 55).addBox(-1.5f, -4.5f, -0.5f, 3, 5, 1), PartPose.offsetAndRotation(0, -6.2f, 0, 0.7f, 0, 0));
+			}
+			on.get(Part.LEAVES).addOrReplaceChild("bud", CubeListBuilder.create().texOffs(114, 46).addBox(-1.5f, -11, -1.5f, 3, 3, 3), PartPose.ZERO);
 			return LayerDefinition.create(mesh, 128, 64);
 		}
 
@@ -104,9 +113,16 @@ public class FolkRenderer<T extends Mob> extends HumanoidMobRenderer<T, FolkRend
 	}
 
 	public static void register() {
+		KnowhereFolk.gone = one -> Crews.isOut(Minecraft.getInstance().player, one);
+		EntityRendererRegistry.register(KnowhereEntities.CREW, context -> new FolkRenderer<>(context, CrewMate::look, one -> one.action() != Trooper.NONE));
 		ModelLayerRegistry.registerModelLayer(LAYER, Model::layer);
 		EntityRendererRegistry.register(KnowhereEntities.FOLK, context -> new FolkRenderer<>(context, KnowhereFolk::look, one -> false));
 		EntityRendererRegistry.register(KnowhereEntities.OUTLAW, context -> new FolkRenderer<>(context, Outlaw::look, one -> one.action() != Trooper.NONE || one.isAggressive()));
+	}
+
+	@Override
+	public boolean shouldRender(T one, Frustum seen, double x, double y, double z, float partialTick) {
+		return !(one instanceof KnowhereFolk folk && folk.isGone()) && super.shouldRender(one, seen, x, y, z, partialTick);
 	}
 
 	@Override

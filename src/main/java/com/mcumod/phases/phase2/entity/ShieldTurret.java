@@ -38,14 +38,23 @@ public class ShieldTurret extends Entity {
 		super(type, level);
 	}
 
+	public static boolean has(ServerLevel level, Player owner) {
+		return !level.getEntities(Phase2Entities.SHIELD_TURRET, t -> owner.getUUID().equals(t.owner)).isEmpty();
+	}
+
 	/** In front of its owner, or where they stand when there is no room. The one they had goes. */
 	public static boolean set(ServerLevel level, Player owner) {
+		return set(level, owner, owner);
+	}
+
+	/** @param by whoever sets it down for them */
+	public static boolean set(ServerLevel level, Player owner, LivingEntity by) {
 		for (ShieldTurret old : level.getEntities(Phase2Entities.SHIELD_TURRET, t -> owner.getUUID().equals(t.owner))) old.leave(level);
 		ShieldTurret one = new ShieldTurret(Phase2Entities.SHIELD_TURRET, level);
 		one.owner = owner.getUUID();
-		Vec3 at = owner.position().add(Vec3.directionFromRotation(0, owner.getYRot()).scale(1.6)).add(0, 0.1, 0);
-		one.snapTo(at.x, at.y, at.z, owner.getYRot(), 0);
-		if (!level.noCollision(one)) one.snapTo(owner.getX(), owner.getY(), owner.getZ(), owner.getYRot(), 0);
+		Vec3 at = by.position().add(Vec3.directionFromRotation(0, by.getYRot()).scale(1.6)).add(0, 0.1, 0);
+		one.snapTo(at.x, at.y, at.z, by.getYRot(), 0);
+		if (!level.noCollision(one)) one.snapTo(by.getX(), by.getY(), by.getZ(), by.getYRot(), 0);
 		return level.addFreshEntity(one);
 	}
 

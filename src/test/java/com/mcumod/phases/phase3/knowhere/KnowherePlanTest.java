@@ -78,6 +78,7 @@ class KnowherePlanTest {
 	@Test
 	void passersByHaveRoomToo() {
 		Set<Long> seen = walked();
+		for (int[] at : KnowherePlan.crew()) assertTrue(seen.contains(key(at[0], G, at[1])), "crew " + at[0] + " " + at[1]);
 		for (int[] at : KnowherePlan.passers()) assertTrue(seen.contains(key(at[0], G, at[1])), at[0] + " " + at[1]);
 	}
 

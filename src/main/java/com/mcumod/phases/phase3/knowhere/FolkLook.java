@@ -19,11 +19,15 @@ public enum FolkLook {
 	DRIFTER_5(1f, Part.TENTACLES, Part.COAT),
 	OUTLAW_0(1.08f, Part.HORNS, Part.COAT),
 	OUTLAW_1(1f, Part.CREST, Part.GOGGLES, Part.PACK),
-	OUTLAW_2(1.04f, Part.TENTACLES, Part.SNOUT, Part.COAT);
+	OUTLAW_2(1.04f, Part.TENTACLES, Part.SNOUT, Part.COAT),
+	CREW_PILOT(1f, Part.CREST, Part.GOGGLES, Part.COAT),
+	CREW_MECHANIC(1.08f, Part.TENTACLES, Part.PACK, Part.GOGGLES),
+	CREW_BRUISER(1.24f, Part.HORNS, Part.SNOUT),
+	CREW_HEALER(0.96f, Part.LEAVES, Part.COAT);
 
 	/** What a body may have that another has not. */
 	public enum Part {
-		HORNS, ANTENNAE, EARS, CREST, TENTACLES, CAP, SNOUT, GOGGLES, COAT, PACK;
+		HORNS, ANTENNAE, EARS, CREST, TENTACLES, CAP, SNOUT, GOGGLES, COAT, PACK, LEAVES;
 
 		public final String id = name().toLowerCase(Locale.ROOT);
 	}
@@ -46,6 +50,11 @@ public enum FolkLook {
 
 	public static FolkLook drifter(int which) {
 		return values()[DRIFTER_0.ordinal() + Math.floorMod(which, DRIFTERS)];
+	}
+
+	/** @param which in the order of {@code CrewRules.Member} */
+	public static FolkLook crew(int which) {
+		return values()[CREW_PILOT.ordinal() + which];
 	}
 
 	public static FolkLook outlaw(int which) {

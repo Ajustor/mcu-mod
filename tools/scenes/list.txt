@@ -324,6 +324,9 @@ planets:vormir              300   14  finished  space    -
 planets:nidavellir          300   13  finished  space    -
 planets:titan               300   14  finished  space    -
 planets:morag               300   14  finished  space    -
+crew:tavern                 400   26  finished  space    -
+crew:land                   400   18  finished  space    -
+crew:ship                   500   25  finished  space    -
 planets:knowhere            300   13  finished  space    -
 knowhere:city               300    3  finished  space    -
 knowhere:market             300   31  finished  space    -
@@ -386,6 +389,7 @@ duo:bifrost                 480   18  -         duo      -
 duo:asgard                  360   19  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -
+duo:crew                    420    8  -         duo      -
 duo:space                   480   38  -         duo      -
 duo:void                    420   26  -         duo      -
 duo:story                   480   35  -         duo      -

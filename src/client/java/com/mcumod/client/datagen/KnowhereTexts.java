@@ -26,6 +26,7 @@ final class KnowhereTexts {
 		goods();
 		folk();
 		bounties();
+		crew();
 		block("bounty_board", "Bounty Board", "Tableau des primes");
 	}
 
@@ -73,6 +74,55 @@ final class KnowhereTexts {
 				{"Somebody paid twelve thousand units for a tape. Twelve thousand. For a tape.", "Quelqu'un a payé douze mille unités pour une cassette. Douze mille. Pour une cassette."},
 				{"No stones here, friend. The last one who sold one took half the block with him.", "Pas de Pierre ici, l'ami. Le dernier qui en a vendu une a emporté la moitié du quartier avec lui."}};
 		for (int i = 0; i < lines.length; i++) add("message.mcu.knowhere.drifter." + i, lines[i][0], lines[i][1]);
+	}
+
+	private static void crew() {
+		String[][] who = {{"pilot", "Ysha Tarn"}, {"mechanic", "Tikko"}, {"bruiser", "Brakk"}, {"healer", "Oru"}};
+		for (String[] one : who) add("entity.mcu.crew." + one[0], one[1], one[1]);
+		for (String[] one : new String[][]{who[0], {"ship_mechanic", "Tikko"}, who[2], who[3]}) add("entity.mcu.knowhere_folk." + one[0], one[1], one[1]);
+		add("entity.mcu.crew", "Crew Member", "Équipier");
+		add("message.mcu.crew.says", "%s: %s", "%s : %s");
+		add("message.mcu.crew.pilot.asks", "“I fly with people who have seen something. Set foot on Vormir, Titan and Morag, then we talk.”",
+				"« Je vole avec des gens qui ont vu du pays. Pose le pied sur Vormir, Titan et Morag, et on en reparle. »");
+		add("message.mcu.crew.pilot.joins", "“Three worlds and still in one piece? Move over, I have the helm.”", "« Trois mondes, et encore en un seul morceau ? Pousse-toi, je prends les commandes. »");
+		add("message.mcu.crew.pilot.again", "“Where to?”", "« On va où ? »");
+		add("message.mcu.crew.mechanic.asks", "“My tools stayed in a wreck. 12 titanium ingots, 3 advanced circuits, 2 tesseract cells: I make new ones, and I come along.”",
+				"« Mes outils sont restés dans une épave. 12 lingots de titane, 3 circuits avancés, 2 cellules du Tesseract : j'en refais, et je viens. »");
+		add("message.mcu.crew.mechanic.joins", "“Ooh, look at that! Right. What is broken on your ship? Everything? Perfect.”", "« Oh, regarde-moi ça ! Bon. Qu'est-ce qui est cassé sur ton vaisseau ? Tout ? Parfait. »");
+		add("message.mcu.crew.mechanic.again", "“I have packed. I had never unpacked.”", "« Mes affaires sont prêtes. Je ne les avais pas défaites. »");
+		add("message.mcu.crew.bruiser.asks", "“Two bounties, from the board outside. Then Brakk believes you.”", "« Deux primes, au tableau dehors. Après, Brakk te croit. »");
+		add("message.mcu.crew.bruiser.joins", "“Good. Brakk walks in front.”", "« Bien. Brakk marche devant. »");
+		add("message.mcu.crew.bruiser.again", "“Who do we hit?”", "« On tape qui ? »");
+		add("message.mcu.crew.healer.asks", "“I need soil from afar: 8 Vormir sand, 8 asteroid dust. And 8 glow berries, for the smell.”",
+				"« Il me faut de la terre de loin : 8 sables de Vormir, 8 poussières d'astéroïde. Et 8 baies lumineuses, pour l'odeur. »");
+		add("message.mcu.crew.healer.joins", "“It will grow well in there. So will I. Let us go.”", "« Ça poussera bien là-dedans. Moi aussi. Allons-y. »");
+		add("message.mcu.crew.healer.again", "“I have had enough light here.”", "« J'ai eu assez de lumière ici. »");
+		for (String[] one : who) add("message.mcu.crew." + one[0] + ".out", "“I am already on my way.”", "« Je suis déjà en route. »");
+		add("message.mcu.crew.waits", "%s is waiting: %s", "%s attend : %s");
+		add("message.mcu.crew.worlds", "worlds seen %s/%s", "mondes visités %s/%s");
+		add("message.mcu.crew.hunts", "bounties paid %s/%s", "primes encaissées %s/%s");
+		add("message.mcu.crew.seen", "World seen for the pilot: %s/%s", "Monde vu, pour la pilote : %s/%s");
+		add("message.mcu.crew.how", "Right click one of your crew to give orders; aboard, press the first power key", "Clic droit sur un équipier pour lui donner un ordre ; à bord, la première touche de pouvoir");
+		add("message.mcu.crew.not_yours", "%s only listens to %s", "%s n'écoute que %s");
+		add("message.mcu.crew.course", "Course set: %s. Any move of yours takes the helm back", "Cap sur %s. Le moindre de vos gestes reprend les commandes");
+		add("message.mcu.crew.there", "We are there: the helm is yours", "On y est : à vous les commandes");
+		add("message.mcu.crew.helm", "You have the helm", "Vous avez les commandes");
+		add("message.mcu.crew.at_port", "%s is at the tavern of Knowhere: go and get them there", "%s est à la taverne de Knowhere : allez l'y chercher");
+		add("message.mcu.crew.order_port", "%s goes back to the port", "%s rentre au port");
+		add("message.mcu.crew.order_with", "%s comes with you", "%s vous accompagne");
+		add("message.mcu.crew.order_guard", "%s guards this place", "%s garde cet endroit");
+		add("message.mcu.crew.fell", "%s could not go on, and is resting at the tavern of Knowhere", "%s n'en pouvait plus, et se remet à la taverne de Knowhere");
+		add("screen.mcu.crew", "Your crew", "Votre équipage");
+		add("screen.mcu.crew.pilot", "Flies to any world, shoots from afar", "Pilote pour vous, tire de loin");
+		add("screen.mcu.crew.mechanic", "Mends the hull, sets up a turret", "Répare la coque, pose une tourelle");
+		add("screen.mcu.crew.bruiser", "Fires the ship's gun, draws the blows", "Tient le canon, attire les coups");
+		add("screen.mcu.crew.healer", "Heals you, roots the enemy", "Soigne, enracine l'ennemi");
+		add("screen.mcu.crew.unknown", "Somebody at the tavern of Knowhere", "Quelqu'un, à la taverne de Knowhere");
+		add("screen.mcu.crew.with", "Follow", "Suivre");
+		add("screen.mcu.crew.guard", "Guard here", "Garder ici");
+		add("screen.mcu.crew.port", "To the port", "Au port");
+		add("screen.mcu.crew.fly", "Ysha Tarn can take you to:", "Ysha Tarn peut vous conduire à :");
+		add("screen.mcu.crew.helm", "Take the helm", "Reprendre");
 	}
 
 	private static void bounties() {

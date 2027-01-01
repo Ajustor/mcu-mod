@@ -768,6 +768,13 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Primes** : `BountyRules` (pur, testé) tire les avis du jour de la graine du monde, les mêmes pour tous ; `Bounties` garde le carnet de chacun (attachement `mcu:bounties`) et fait apparaître le hors-la-loi à 28-50 blocs du chasseur. `Outlaw` ne vise que son chasseur et qui le frappe ; il n'est jamais enregistré et s'en va si le chasseur meurt, part ou s'éloigne de plus de 130 blocs.
 - Habitants et hors-la-loi sont originaux ; les clins d'œil aux Gardiens sont dans les dialogues, la cassette et la pousse.
 
+**L'équipage** (`phases/phase3/crew`, scènes `crew:tavern`, `land`, `ship` et `duo:crew`)
+- **Carnet** : `CrewRules` (pur, testé) : qui a demandé, qui a rejoint, et l'ordre de chacun (`PORT`, `WITH`, `GUARD`). Un carnet par joueur, attaché et gardé à la mort, envoyé à lui seul : sa propre taverne montre une chaise vide quand l'équipier est avec lui (`KnowhereFolk.isGone`).
+- **Présence** : `Crews` regarde deux fois par seconde où chacun devrait être et le fait apparaître ou partir. `CrewMate` n'est jamais enregistré sur le disque : rien ne se perd ni ne se double, le carnet suffit. Il passe d'un monde à l'autre comme passager du vaisseau.
+- **À bord** : une cinquième place, pour l'équipage seulement (`Benatar.hasRoom`). Le cap choisi est une donnée du vaisseau (`COURSE`) ; `Course` (pur, testé entre tous les mondes) dit où regarder, et c'est le jeu du capitaine qui vole, avec les mêmes règles que lui. Le serveur rend les commandes au premier geste ou à l'arrivée.
+- **À terre** : ils ne s'en prennent qu'à ce qui en veut au capitaine ou à l'un d'eux, et à ce que le capitaine frappe ; jamais à un joueur.
+- `/mcu crew [pilot|mechanic|bruiser|healer]` pour un opérateur.
+
 **Le vide** (`Vacuum`, `Oxygen`, scène `vacuum`)
 - **Qui respire** : à bord ; Mark 50, Mark 85 et Mark 39 complètes, casque fermé ; corps synthétiques ; combinaison ou masque avec de l'oxygène. Sinon 8 s de souffle (1 min 30 s pour un Asgardien), puis des dégâts. On ne peut sortir du vaisseau que si l'on respire dehors.
 - **Sous l'eau** (`SuitTraits.isWatertight`) : toutes les armures d'Iron Man à partir de la Mark VI, complètes et casque fermé ; les Mark I à V prennent l'eau. L'Iron Spider, étanche, aussi. La combinaison spatiale y vit sur ses bouteilles (`Vacuum.breathesBottled`, appelé seulement quand rien d'autre ne fait respirer) ; le masque des Gardiens, non.

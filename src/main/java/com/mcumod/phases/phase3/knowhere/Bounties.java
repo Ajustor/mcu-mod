@@ -3,6 +3,7 @@ package com.mcumod.phases.phase3.knowhere;
 import com.mcumod.McuMod;
 import com.mcumod.phases.phase3.knowhere.BountyRules.Book;
 import com.mcumod.phases.phase3.knowhere.BountyRules.Notice;
+import com.mcumod.phases.phase3.crew.Crews;
 import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.phases.story.Stories;
 import io.netty.buffer.ByteBuf;
@@ -129,6 +130,7 @@ public final class Bounties {
 				hunter.level().playSound(null, hunter.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.3f);
 			} else hunter.level().playSound(null, hunter.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1f);
 			hunter.setAttached(BOOK, after);
+			if (what == Act.CLAIM) Crews.hunted(hunter);
 		}
 		show(hunter);
 	}

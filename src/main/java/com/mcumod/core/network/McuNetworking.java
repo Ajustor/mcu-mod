@@ -93,6 +93,7 @@ public final class McuNetworking {
 			}
 			if (!player.isAlive() || player.isSpectator()) return;
 			if (Benatar.carries(player)) {
+				if (payload.slot() == ActionSlot.PRIMARY && com.mcumod.phases.phase3.crew.Crews.open(player)) return;
 				player.sendOverlayMessage(Component.translatable("message.mcu.ship_powers"));
 				return;
 			}

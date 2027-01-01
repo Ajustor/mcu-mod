@@ -55,9 +55,14 @@ public final class KnowherePlan {
 	private KnowherePlan() {
 	}
 
+	/** Where those who look for a captain sit, in the tavern: as many as there are kinds of them. */
+	public static List<int[]> crew() {
+		return List.of(new int[]{7, -37}, new int[]{-7, -37}, new int[]{10, -40}, new int[]{-10, -40});
+	}
+
 	/** Where passers-by are at home: along the street, on the square, in the tavern. */
 	public static List<int[]> passers() {
-		return List.of(new int[]{3, 2}, new int[]{-3, -9}, new int[]{4, -22}, new int[]{-4, -28}, new int[]{-12, 16}, new int[]{13, 20}, new int[]{7, -40}, new int[]{-7, -44});
+		return List.of(new int[]{3, 2}, new int[]{-3, -9}, new int[]{4, -22}, new int[]{-4, -28}, new int[]{-12, 16}, new int[]{13, 20}, new int[]{3, -40}, new int[]{-7, -44});
 	}
 
 	/** Nothing at all in that column. */

@@ -71,7 +71,8 @@ def blocks():
 # What grows on a face, or is worn on it: (u, v, w, h, d) of its boxes in the picture, see FolkRenderer.
 PARTS = {"horns": [(64, 0, 2, 5, 2), (64, 8, 1, 5, 1)], "antennae": [(72, 0, 1, 6, 1), (72, 8, 2, 2, 2)], "ears": [(80, 0, 1, 7, 3)], "crest": [(88, 0, 1, 6, 8)],
          "tentacles": [(108, 0, 2, 4, 2), (116, 0, 1, 4, 1)], "cap": [(64, 16, 12, 3, 12), (28, 48, 8, 3, 8)], "snout": [(112, 16, 4, 3, 2)],
-         "goggles": [(64, 50, 9, 2, 1), (64, 54, 9, 1, 8)], "coat": [(64, 32, 8, 9, 4)], "pack": [(92, 32, 6, 8, 3)]}
+         "goggles": [(64, 50, 9, 2, 1), (64, 54, 9, 1, 8)], "coat": [(64, 32, 8, 9, 4)], "pack": [(92, 32, 6, 8, 3)],
+         "leaves": [(100, 46, 5, 7, 1), (100, 55, 3, 5, 1), (114, 46, 3, 3, 3)]}
 
 #   name: (skin, marks on it, clothes, second colour, apron, eyes, what has a colour of its own)
 FOLK = {
@@ -89,6 +90,10 @@ FOLK = {
     "outlaw_0": ("#5C4A58", "#3E303C", "#1E1E24", "#8E2A24", None, "#FF3A2A", {"horns": "#1A181C", "coat": "#1E1E24"}),
     "outlaw_1": ("#C8B04A", "#8E7A28", "#3A2A22", "#9A5A2A", None, "#201810", {"crest": "#B03428", "pack": "#3E3630"}),
     "outlaw_2": ("#4C7A5E", "#305642", "#2C2434", "#7A4AA0", None, "#FFE060", {"coat": "#2C2434"}),
+    "crew_pilot": ("#3FA7B8", "#24748A", "#7A2E3A", "#E6B450", None, "#FFF2C0", {"crest": "#F0683C", "coat": "#7A2E3A"}),
+    "crew_mechanic": ("#D9A066", "#A8703C", "#3A5A78", "#F0A030", "#4A4038", "#40F0D0", {"pack": "#B8862C"}),
+    "crew_bruiser": ("#8A93A6", "#5C6478", "#3A2C28", "#C04A2C", None, "#FFC23A", {"horns": "#E8DCC0"}),
+    "crew_healer": ("#8FAF6A", "#5F7F44", "#4E3A5C", "#E8C8F0", None, "#F8F0FF", {"leaves": "#5FA04A", "coat": "#4E3A5C"}),
 }
 
 
@@ -117,6 +122,10 @@ def folk():
                     return rgba("#1A1214")
                 if part == "crest" and i % 2:
                     return shade(c, 0.75)
+                if part == "leaves":
+                    if x >= 114:
+                        return shade(rgba("#F08AC0"), 0.9 + 0.2 * noise(x, y, 160))
+                    return shade(c, 1.25 if i == (2 if y < 55 else 1) and face in ("front", "back") else 0.9)
                 if part == "horns" and j % 2:
                     return shade(c, 0.82)
                 if part == "coat" and j == 8:

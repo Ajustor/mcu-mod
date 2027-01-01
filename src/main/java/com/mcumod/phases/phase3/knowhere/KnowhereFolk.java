@@ -1,6 +1,8 @@
 package com.mcumod.phases.phase3.knowhere;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase3.crew.CrewRules.Member;
+import com.mcumod.phases.phase3.crew.Crews;
 import com.mcumod.phases.phase3.realm.RealmKeeper;
 import com.mojang.serialization.Codec;
 import java.util.List;
@@ -53,7 +55,9 @@ public class KnowhereFolk extends AbstractVillager {
 		/** Never the same things two days in a row. */
 		ANTIQUARY("antiquary", FolkLook.ANTIQUARY, "antiquary_rarities", "antiquary_buys"),
 		BARKEEP("barkeep", FolkLook.BARKEEP, "barkeep_sells", "barkeep_buys"),
-		DRIFTER("drifter", null);
+		DRIFTER("drifter", null),
+		/** Who look for a captain, at their tables: see {@link Crews}. The same four for everybody. */
+		PILOT("pilot", FolkLook.CREW_PILOT), SHIP_MECHANIC("ship_mechanic", FolkLook.CREW_MECHANIC), BRUISER("bruiser", FolkLook.CREW_BRUISER), HEALER("healer", FolkLook.CREW_HEALER);
 
 		public static final Codec<Role> CODEC = StringRepresentable.fromEnum(Role::values);
 		private final String name;
@@ -64,6 +68,16 @@ public class KnowhereFolk extends AbstractVillager {
 			this.name = name;
 			this.look = look;
 			this.goods = Stream.of(goods).map(one -> ResourceKey.create(Registries.TRADE_SET, McuMod.id("knowhere/" + one))).toList();
+		}
+
+		/** Never away from where they are. */
+		public boolean stays() {
+			return this != DRIFTER;
+		}
+
+		/** Whom one can take along, or null. */
+		public Member member() {
+			return ordinal() > DRIFTER.ordinal() ? Member.values()[ordinal() - DRIFTER.ordinal() - 1] : null;
 		}
 
 		public boolean sells() {
@@ -120,13 +134,13 @@ public class KnowhereFolk extends AbstractVillager {
 		if (level().isClientSide()) return;
 		goalSelector.removeAllGoals(goal -> true);
 		goalSelector.addGoal(0, new FloatGoal(this));
-		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, role.sells() ? 10f : 6f));
+		goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, role.stays() ? 10f : 6f));
 		goalSelector.addGoal(9, new RandomLookAroundGoal(this));
 		if (role.sells()) {
 			goalSelector.addGoal(1, new TradeWithPlayerGoal(this));
 			goalSelector.addGoal(1, new LookAtTradingPlayerGoal(this));
-			return;
 		}
+		if (role.stays()) return;
 		goalSelector.addGoal(1, new PanicGoal(this, 0.9));
 		goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.55));
 		goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.45));
@@ -134,6 +148,18 @@ public class KnowhereFolk extends AbstractVillager {
 
 	public Role role() {
 		return Role.values()[entityData.get(ROLE)];
+	}
+
+	/** On the side of a player: who sits there for everybody but them. */
+	public static java.util.function.Predicate<Member> gone = one -> false;
+
+	public boolean isGone() {
+		return level().isClientSide() && role().member() != null && gone.test(role().member());
+	}
+
+	@Override
+	public boolean isPickable() {
+		return !isGone() && super.isPickable();
 	}
 
 	public FolkLook look() {
@@ -157,7 +183,10 @@ public class KnowhereFolk extends AbstractVillager {
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (hand != InteractionHand.MAIN_HAND || !isAlive()) return super.mobInteract(player, hand);
 		if (!(player instanceof ServerPlayer visitor) || !(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
-		if (!role().sells()) {
+		if (role().member() != null) {
+			getLookControl().setLookAt(visitor);
+			Crews.talk(visitor, role().member());
+		} else if (!role().sells()) {
 			getLookControl().setLookAt(visitor);
 			visitor.sendOverlayMessage(Component.translatable("message.mcu.knowhere.drifter." + getRandom().nextInt(LINES)));
 		} else if (!isTrading()) {
@@ -204,18 +233,18 @@ public class KnowhereFolk extends AbstractVillager {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-		if (role().sells() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+		if (role().stays() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 		return super.hurtServer(level, source, amount);
 	}
 
 	@Override
 	public boolean canBeSeenAsEnemy() {
-		return !role().sells() && super.canBeSeenAsEnemy();
+		return !role().stays() && super.canBeSeenAsEnemy();
 	}
 
 	@Override
 	public boolean isPushable() {
-		return !role().sells() && super.isPushable();
+		return !role().stays() && super.isPushable();
 	}
 
 	@Override
