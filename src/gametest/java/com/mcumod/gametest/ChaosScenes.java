@@ -73,8 +73,10 @@ final class ChaosScenes extends HydraFights {
 	private void alone(BlockPos machine) {
 		server(p -> {
 			for (Mob one : p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(80))) one.hurtServer(p.level(), p.damageSources().genericKill(), 1_000_000);
-			((com.mcumod.phases.story.world.TransmitterBlockEntity) p.level().getBlockEntity(machine)).silence(p);
 		});
+		face(Vec3.atCenterOf(machine));
+		use();
+		check("its radio is off", test(p -> p.level().getBlockState(machine).getValue(com.mcumod.phases.story.world.TransmitterBlock.SILENT)));
 		check("nobody is left there", soon(60, () -> test(p -> p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(80)).stream().noneMatch(LivingEntity::isAlive))));
 	}
 
