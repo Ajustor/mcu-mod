@@ -162,7 +162,7 @@ final class CosmicScenes extends HydraFights {
 		check("a blast goes in (" + energy() + ")", soon(10, () -> energy() > 60) && own() == life);
 		server(p -> p.setRemainingFireTicks(40));
 		ctx.waitTicks(25);
-		check("fire too", own() == life);
+		check("fire too", own() == life); // on purpose: nothing is to happen for as long as the fire lasts
 		husk(63.5, 3.5, ",NoAI:1b");
 		ctx.waitTicks(3);
 		server(p -> {
@@ -216,7 +216,7 @@ final class CosmicScenes extends HydraFights {
 		float life = own();
 		server(p -> p.hurtServer(p.level(), p.damageSources().lava(), 6));
 		ctx.waitTicks(3);
-		check("lava does nothing", own() == life);
+		check("lava does nothing", own() == life); // on purpose: nothing is to happen
 		husk(60.5, -8.5, ",NoAI:1b");
 		energy(300);
 		view(CameraType.FIRST_PERSON, 180, 3);
