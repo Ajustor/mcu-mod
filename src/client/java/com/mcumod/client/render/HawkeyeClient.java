@@ -38,6 +38,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 /** The arrows of Hawkeye in the air, his quiver on a back, and the light on whoever the next arrow is for. */
 public final class HawkeyeClient {
@@ -69,9 +70,25 @@ public final class HawkeyeClient {
 
 	private static void tick(Minecraft minecraft) {
 		LocalPlayer player = minecraft.player;
+		if (minecraft.level != null && !minecraft.isPaused()) for (Entity one : minecraft.level.entitiesForRendering()) if (one instanceof HawkArrow arrow) trail(arrow);
 		Entity locked = player == null || minecraft.isPaused() || !Hawkeye.isArcher(player) ? null : Hawkeye.next(player);
 		lock = locked == null ? -1 : locked.getId();
 		if (locked != null) BeamRenderer.glow(locked.getBoundingBox().getCenter().add(0, locked.getBbHeight() / 2 + 0.35, 0), LOCK, 0.22f, 2);
+	}
+
+	/** The way it came: at that pace nobody would see it turn. */
+	private static void trail(HawkArrow arrow) {
+		Vec3 from = new Vec3(arrow.xo, arrow.yo, arrow.zo), to = arrow.position();
+		double way = from.distanceToSqr(to);
+		if (arrow.tickCount < 2 || way < 0.01 || way > 64) return;
+		int colour = switch (arrow.kind()) {
+			case PLAIN -> LOCK;
+			case EXPLOSIVE -> 0xFF8A3C;
+			case SHOCK -> 0x7FE6FF;
+			case NET -> 0xE8ECF2;
+			case GRAPPLE -> 0xE0C48A;
+		};
+		BeamRenderer.add(from, to, colour, 0.06f, 10);
 	}
 
 	/** Null for whoever is not to be seen with it. */

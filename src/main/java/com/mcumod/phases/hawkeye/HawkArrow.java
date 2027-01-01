@@ -4,8 +4,6 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.story.Stories;
-import java.util.UUID;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -34,12 +32,12 @@ public class HawkArrow extends AbstractArrow {
 	/** What the missions call an arrow that hit an enemy. */
 	public static final String ID = "mcu:hawk_arrow";
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(HawkArrow.class, EntityDataSerializers.INT);
+	/** The number of whom it looks for, or -1: everybody's game turns it the same way, and sees it go smoothly. */
+	private static final EntityDataAccessor<Integer> TARGET = SynchedEntityData.defineId(HawkArrow.class, EntityDataSerializers.INT);
 	private static final int STUCK = 60, LOST = 120, SHOCKED = 40, NETTED = 70, ARCS = 2;
 	private static final double BLAST = 3.2, ARC = 3.5;
 	private static final float PLAYERS = 0.5f;
-	static final int TRAIL = 0xB06BFF;
 
-	private UUID target;
 	private float damage;
 
 	public HawkArrow(EntityType<? extends HawkArrow> type, Level level) {
@@ -50,7 +48,7 @@ public class HawkArrow extends AbstractArrow {
 	public HawkArrow(ServerLevel level, LivingEntity owner, ArrowKind kind, Entity target, float damage) {
 		super(HawkeyeModule.ARROW, owner, level, new ItemStack(Items.ARROW), null);
 		entityData.set(KIND, kind.ordinal());
-		this.target = target == null ? null : target.getUUID();
+		entityData.set(TARGET, target == null ? -1 : target.getId());
 		this.damage = damage;
 		pickup = Pickup.DISALLOWED;
 	}
@@ -63,6 +61,7 @@ public class HawkArrow extends AbstractArrow {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(KIND, 0);
+		builder.define(TARGET, -1);
 	}
 
 	@Override
@@ -77,18 +76,13 @@ public class HawkArrow extends AbstractArrow {
 
 	@Override
 	public void tick() {
-		if (!(level() instanceof ServerLevel level)) {
-			if (!isInGround()) level().addParticle(new DustParticleOptions(TRAIL, 0.5f), getX(), getY(), getZ(), 0, 0, 0);
-		} else if (isInGround() ? inGroundTime > STUCK : tickCount > LOST) {
+		if (!level().isClientSide() && (isInGround() ? inGroundTime > STUCK : tickCount > LOST)) {
 			discard();
 			return;
-		} else if (!isInGround() && target != null && tickCount > HomingRules.STRAIGHT && tickCount < HomingRules.GIVES_UP) {
-			Entity goal = level.getEntity(target);
-			if (goal == null || !goal.isAlive()) target = null; // straight on from here
-			else {
-				setDeltaMovement(HomingRules.steer(getDeltaMovement(), goal.getBoundingBox().getCenter().subtract(position()), goal instanceof Player ? HomingRules.TURN_PLAYER : HomingRules.TURN));
-				needsSync = true;
-			}
+		}
+		if (!isInGround() && tickCount > HomingRules.STRAIGHT && tickCount < HomingRules.GIVES_UP && level().getEntity(entityData.get(TARGET)) instanceof Entity goal) {
+			if (goal.isAlive()) setDeltaMovement(HomingRules.steer(getDeltaMovement(), goal.getBoundingBox().getCenter().subtract(position()), goal instanceof Player ? HomingRules.TURN_PLAYER : HomingRules.TURN));
+			else if (!level().isClientSide()) entityData.set(TARGET, -1); // straight on from here
 		}
 		super.tick();
 	}

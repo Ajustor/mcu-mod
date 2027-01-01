@@ -345,20 +345,24 @@ final class HawkeyeScenes extends HydraFights {
 			int slot = 10;
 			for (Item item : List.of(HawkeyeItems.EXPLOSIVE, HawkeyeItems.SHOCK, HawkeyeItems.NET, HawkeyeItems.GRAPPLE)) p.getInventory().setItem(slot++, new ItemStack(item, 9));
 		});
-		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-		for (int x = -8; x <= 8; x += 4) husk(x, 15 - Math.abs(x) / 2, "0b");
-		command("effect give @e[type=minecraft:husk] minecraft:slowness infinite 1 true");
-		look(0, -2);
-		Film film = Film.start(ctx, "hawkeye").roll(8);
-		for (int i = 0; i < 3; i++) {
+		for (int x : new int[]{-7, 0, 7}) husk(x, 18, "1b");
+		ctx.waitTicks(20); // on purpose: what was told at the start goes away
+		FixedCamera.follow(ctx, new Vec3(-7.5, high + 4.5, -2.5), new Vec3(1.2, high + 1.8, 9), 60);
+		look(0, -28);
+		Film film = Film.start(ctx, "hawkeye").roll(6);
+		for (ActionSlot slot : new ActionSlot[]{ActionSlot.UTILITY, ActionSlot.UTILITY}) {
 			rest();
-			ctx.getInput().holdKeyFor(key(i == 1 ? ActionSlot.UTILITY : ActionSlot.PRIMARY), 1);
-			film.roll(18);
+			ctx.getInput().holdKeyFor(key(slot), 1);
+			film.roll(24);
 		}
-		next(ArrowKind.EXPLOSIVE);
-		ctx.getInput().holdKeyFor(key(ActionSlot.PRIMARY), 1);
-		film.roll(26);
+		for (ArrowKind kind : new ArrowKind[]{ArrowKind.EXPLOSIVE, ArrowKind.SHOCK}) {
+			next(kind);
+			look(kind == ArrowKind.SHOCK ? 24 : -24, -14);
+			ctx.getInput().holdKeyFor(key(ActionSlot.PRIMARY), 1);
+			film.roll(24);
+		}
 		film.stop();
+		FixedCamera.leave(ctx);
 		check("filmed", true);
 	}
 
