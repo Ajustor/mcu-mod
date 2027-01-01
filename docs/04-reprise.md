@@ -84,7 +84,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.11.5 : le pilote automatique et la conversation | `feat/1.11.5` | Publiée le 31 décembre 2026. Notes : [`notes/1.11.5.md`](notes/1.11.5.md) |
 | 1.12.0 : Captain America, le Faucon, le Soldat de l'hiver ([plan](plans/2026-12-30-missions-rivaux-faucon.md)) | `feat/1.12.0` | Publiée le 1er janvier 2027. Notes : [`notes/1.12.0.md`](notes/1.12.0.md) |
 | 1.12.1 : les rivaux et les missions d'un seul héros (même plan) | `feat/1.12.1` | Publiée le 1er janvier 2027. Notes : [`notes/1.12.1.md`](notes/1.12.1.md) |
-| 1.13.0 : War Machine ([notes](plans/2026-12-28-war-machine-faucon.md)) | `feat/1.13.0` | Codée. Notes : [`notes/1.13.0.md`](notes/1.13.0.md) |
+| 1.13.0 : War Machine ([notes](plans/2026-12-28-war-machine-faucon.md)) | `feat/1.13.0` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.0.md`](notes/1.13.0.md) |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |
 
 `feat/combos` (combos d'équipe) puis `feat/pouvoirs` (Docteur Octopus, Loki, sérum de Crâne Rouge) sont réunies dans `feat/1.11.0` avant la publication : rien n'est publié séparément. Toutes touchent les textes, `list.txt`, `paths.txt` et `DuoScenes` : à chaque réunion, régénérer (`./gradlew runDatagen`) et rejouer `sides`, `contracts:rival` et `duo:rivals`.
