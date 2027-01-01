@@ -202,7 +202,7 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 				.filter(way -> (way.how().isByHand() || stations.contains(way.how().station())) && CraftMethods.isOpen(here, player, way.how().holder())).toList());
 		CraftPlan<Item, How> plan = CraftPlan.of(item, count, counts, ways, WorkshopBlockEntity::leaves);
 		if (!plan.isPossible()) return new Offer(plan, plan.lacks(), count == 1 ? 0 : CraftPlan.most(item, count, counts, ways, WorkshopBlockEntity::leaves), 0);
-		int cooked = plan.steps().stream().filter(step -> BURNS.contains(step.way().how().station())).mapToInt(Step::times).sum(), byHand = plan.steps().stream().filter(step -> step.way().how().isByHand()).mapToInt(Step::times).sum();
+		int cooked = plan.steps().stream().filter(step -> !step.way().how().isByHand() && BURNS.contains(step.way().how().station())).mapToInt(Step::times).sum(), byHand = plan.steps().stream().filter(step -> step.way().how().isByHand()).mapToInt(Step::times).sum();
 		if (cooked > 0 && machines.stream().filter(pos -> BURNS.contains(station(here, pos))).noneMatch(pos -> MachineLoad.isHot(here, pos))) {
 			long fuel = MachineLoad.fuel(counts) - MachineLoad.fuel(plan.taken()), lacks = Math.ceilDiv(cooked, MachineLoad.COOKS) - fuel;
 			if (lacks > 0) return new Offer(plan, Map.of(Items.COAL, lacks), 0, 0);
