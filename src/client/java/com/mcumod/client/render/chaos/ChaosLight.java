@@ -120,7 +120,7 @@ final class ChaosLight {
 				l.drawing.draw(pen, age, 1 - age / l.life);
 			}
 			for (Player player : mc.level.players()) {
-				boolean own = player == mc.player && mc.options.getCameraType() == CameraType.FIRST_PERSON;
+				boolean own = own(player);
 				if (ChaosClient.glides(player)) glide(pen, player, own);
 				if (ChaosClient.shields(player)) shield(pen, player, own);
 			}
@@ -150,6 +150,12 @@ final class ChaosLight {
 		}
 	}
 
+	/** The one who looks, out of their own eyes. */
+	private static boolean own(Entity one) {
+		Minecraft mc = Minecraft.getInstance();
+		return one == mc.player && mc.options.getCameraType() == CameraType.FIRST_PERSON;
+	}
+
 	/** In front of one shoulder or the other, as the arms are when they cast. */
 	private static Vec3 hand(Entity caster, float partial, boolean left) {
 		Vec3 look = caster.getViewVector(partial), right = new Vec3(-look.z, 0, look.x);
@@ -167,7 +173,7 @@ final class ChaosLight {
 				pen.glow(head, 0.26, PALE, 1);
 				for (int i = 0; i < 4; i++) pen.thread(tail, head, 0.3, i * 1.6, i == 0 ? PALE : RED, 0.05f, 0.9f);
 			}
-			pen.glow(from, 0.5 * left, RED, left);
+			pen.glow(from, (caster != null && own(caster) ? 0.15 : 0.5) * left, RED, left);
 		});
 		burst(level, to, 1, 9);
 	}
@@ -197,7 +203,7 @@ final class ChaosLight {
 			pen.glow(middle, held.getBbHeight() * 0.7 + 0.3, DEEP, 0.55f);
 			for (boolean side : new boolean[]{true, false}) {
 				Vec3 hand = hand(caster, pen.partial, side);
-				pen.glow(hand, 0.3, RED, 0.9f);
+				pen.glow(hand, own(caster) ? 0.1 : 0.3, RED, own(caster) ? 0.5f : 0.9f); // right before one's own eyes it would hide everything
 				pen.thread(hand, middle, 0.35, side ? 0 : 3, RED, 0.03f, 0.55f);
 				pen.thread(hand, middle, 0.22, side ? 1.5 : 4.5, PALE, 0.018f, 0.45f);
 			}
@@ -247,7 +253,7 @@ final class ChaosLight {
 				Vec3 hand = hand(caster, pen.partial, i % 2 == 0);
 				pen.thread(hand, hand.lerp(eyes, in), 0.5, i * 1.7, i == 3 ? PALE : RED, 0.04f, Math.min(1, (16 - age) / 8));
 			}
-			if (age < 6) return;
+			if (age < 6 || own(victim)) return;
 			for (int i = 0; i < 3; i++) pen.ring(eyes.add(0, 0.05, 0), new Vec3(Math.cos(i * 1.05 + age * 0.1), 0.7, Math.sin(i * 1.05 + age * 0.1)).normalize(), victim.getBbWidth() * (0.75 + 0.1 * i), i == 0 ? PALE : RED, left);
 			pen.glow(eyes, 0.8, RED, left);
 		});
@@ -325,8 +331,8 @@ final class ChaosLight {
 		Vec3 right = Vec3.directionFromRotation(0, yaw + 90), ahead = Vec3.directionFromRotation(0, yaw);
 		for (int side = -1; side <= 1; side += 2) {
 			Vec3 hand = foot.add(right.scale(0.62 * side)).add(ahead.scale(own ? 0.35 : 0.1)).add(0, player.getBbHeight() * 0.44, 0);
-			pen.glow(hand, 0.34, RED, 0.95f);
-			pen.glow(hand, 0.15, PALE, 0.95f);
+			pen.glow(hand, own ? 0.14 : 0.34, RED, 0.95f);
+			pen.glow(hand, own ? 0.06 : 0.15, PALE, 0.95f);
 			for (int i = 0; i < 3; i++) pen.thread(hand, hand.add(right.scale(0.35 * side)).add(ahead.scale(-0.5 - 0.2 * i)).add(0, -1.1 - 0.25 * i, 0), 0.25, i * 2 + side, i == 0 ? PALE : RED, 0.035f, 0.7f);
 		}
 		pen.glow(foot.add(0, 0.1, 0), 0.7, DEEP, 0.7f);
