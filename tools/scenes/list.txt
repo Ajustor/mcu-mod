@@ -247,7 +247,7 @@ loki:walk                   720    8  finished  story    -
 loki:gear                   300   15  finished  story    -
 loki:world                  300    8  finished  story    -
 loki:path                   480   36  finished  heroes   -
-chaos                       600   40  finished  heroes   -
+chaos                       600   50  finished  heroes   -
 invasion                    900   44  finished  story    -
 invasion:save               600   18  finished  story    -
 invasion:break              300    1  finished  story    -
@@ -388,7 +388,7 @@ duo:legion                  480   22  -         duo      -
 duo:branches                480   30  -         duo      -
 duo:loki                    780   43  -         duo      -
 duo:lokipath                480   37  -         duo      -
-duo:chaos                   480   15  -         duo      -
+duo:chaos                   480   14  -         duo      -
 duo:skull                   480   24  -         duo      -
 duo:rivalry                 480   10  -         duo      -
 duo:winter                  480   20  -         duo      -

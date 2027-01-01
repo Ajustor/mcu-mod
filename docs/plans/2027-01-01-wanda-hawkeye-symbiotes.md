@@ -12,7 +12,7 @@ Règles déjà connues : cinq emplacements de capacités, aucune nouvelle touche
 - **On le rencontre** sur le toit d'un avant-poste, avec une mission de tir.
 - Sert de base : `grapple_gun`, `SpiderGadgets` (changer de gadget), `SwarmDart` (flèche chercheuse).
 
-## 1.13.3 : Wanda
+## 1.13.3 : Wanda (fait)
 - **Une nouvelle voie**, `chaos`, ouverte par la Pierre de l'Esprit : approcher le sceptre de Loki dans un laboratoire d'HYDRA, et y survivre.
 - **R** : trait de chaos. **G** : soulever un ennemi ou un objet et le lancer. **V** : bouclier. **Z** : peur (un monstre fuit ou se retourne ; un joueur voit trouble, et garde la main). Double saut : planer.
 - **Deux branches** : *Sorcière rouge* (plus fort, mais le chaos monte et finit par lui échapper) ou *Protectrice* (boucliers pour les amis, soins).
