@@ -114,6 +114,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.HELMET, entity instanceof Player player ? BodyAnim.helmet(player, partialTick) : 1f);
 		if (entity instanceof Player player) NanoHoles.bare(player, state);
 		boolean seen = entity instanceof Player player && !astral && !player.isSpectator();
+		com.mcumod.client.render.symbiote.SymbioteLayer.extract(entity, state, partialTick);
 		com.mcumod.client.render.skull.RedFaceLayer.extract(entity, state, seen || !(entity instanceof Player));
 		com.mcumod.client.render.winter.MetalArmLayer.extract(entity, state, seen || !(entity instanceof Player));
 		state.setData(McuRenderData.PLATES, seen ? BodyAnim.plates((Player) entity, partialTick) : null);
@@ -213,6 +214,8 @@ public abstract class AvatarRendererMixin {
 		if (mcu$isGreen(player)) HulkLayer.renderHand(pose, collector, light, arm, arm == model.rightArm);
 		com.mcumod.client.render.winter.MetalArmLayer.renderHand(player, pose, collector, light, arm, arm == model.rightArm);
 		SuitArmorRenderer.renderHand(player, pose, collector, light, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
+		com.mcumod.client.render.symbiote.SymbioteLayer.renderHand(pose, collector, light, arm, arm == model.rightArm,
+				com.mcumod.client.render.symbiote.SymbioteLayer.spread(player, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)));
 		OwnWeapons.drawn(pose, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 	}
 }
