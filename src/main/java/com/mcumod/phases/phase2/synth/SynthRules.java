@@ -25,6 +25,11 @@ public final class SynthRules {
 		return TRICKLE + (reactor ? REACTOR : 0);
 	}
 
+	/** What the stones in his chest feed Ultron. */
+	static float infinite(int stones) {
+		return stones;
+	}
+
 	static float mends(Metal metal, int ranks) {
 		return switch (metal) {
 			case IRON -> 3f;

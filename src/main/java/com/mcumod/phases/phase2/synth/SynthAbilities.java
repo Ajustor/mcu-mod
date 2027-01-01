@@ -53,6 +53,7 @@ public final class SynthAbilities {
 		registry.register(new Beam(MIND_BEAM, SyntheticBody.VISION, 14f, 14, 3f));
 		registry.register(new Beam(BROW_BEAM, SyntheticBody.VISION, 7f, 28, 7f));
 		VisionStone.register(registry);
+		Infinite.register();
 		registry.register(new NeuralLink.Transfer());
 		registry.register(new Beam(ULTRON_BEAM, SyntheticBody.ULTRON, 12f, 12, 3f));
 		registry.register(new Density());
@@ -107,7 +108,7 @@ public final class SynthAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return SyntheticBody.of(player) == body;
+			return body == SyntheticBody.ULTRON ? SyntheticBody.isUltron(player) : SyntheticBody.of(player) == body;
 		}
 
 		@Override
@@ -190,7 +191,10 @@ public final class SynthAbilities {
 
 		@Override
 		public void channelEnd(AbilityContext ctx, int elapsed) {
-			if (elapsed <= TAP) ctx.caster().handle(ServerPlayer.class).filter(VisionStone::isInUse).ifPresent(VisionStone::wave);
+			if (elapsed <= TAP) ctx.caster().handle(ServerPlayer.class).ifPresent(player -> {
+				if (Infinite.is(player)) Infinite.tap(player);
+				else if (VisionStone.isInUse(player)) VisionStone.wave(player);
+			});
 		}
 
 		@Override
@@ -213,7 +217,7 @@ public final class SynthAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return SyntheticBody.of(player) == SyntheticBody.ULTRON;
+			return SyntheticBody.isUltron(player);
 		}
 
 		@Override
@@ -240,7 +244,7 @@ public final class SynthAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return SyntheticBody.of(player) == SyntheticBody.ULTRON;
+			return SyntheticBody.isUltron(player);
 		}
 
 		@Override

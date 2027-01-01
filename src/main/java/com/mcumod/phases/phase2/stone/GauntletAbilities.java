@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase2.stone;
 
+import com.mcumod.phases.phase2.synth.SynthAbilities;
+import com.mcumod.phases.phase2.synth.Infinite;
 import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
@@ -119,16 +121,21 @@ public final class GauntletAbilities {
 				case TIME -> StoneAbilities.TIME_FREEZE;
 				case SOUL -> LatterPanels.BOND;
 			};
-			case ULTIMATE -> switch (stone) {
-				case SPACE -> StonePanels.EXILE;
-				case MIND -> StonePanels.WAVE;
-				case POWER -> StonePanels.GIANT;
-				case REALITY -> LatterPanels.DOUBLES;
-				case TIME -> LatterPanels.UNDO;
-				case SOUL -> LatterPanels.HARVEST;
-			};
-			case SLOT_6 -> InfinityGauntletItem.wears(player, InfinityStone.SPACE) ? SpacePortal.PLACES : null;
+			case ULTIMATE -> Infinite.uses(player) ? SynthAbilities.RETURN : ultimate(stone); // held, the way home; a tap, that of the stone
+			case SLOT_6 -> (Infinite.uses(player) ? stone == InfinityStone.SPACE : InfinityGauntletItem.wears(player, InfinityStone.SPACE)) ? SpacePortal.PLACES : null;
 			default -> null;
+		};
+	}
+
+	/** What the last of its four keys does. */
+	public static AbilityId ultimate(InfinityStone stone) {
+		return switch (stone) {
+			case SPACE -> StonePanels.EXILE;
+			case MIND -> StonePanels.WAVE;
+			case POWER -> StonePanels.GIANT;
+			case REALITY -> LatterPanels.DOUBLES;
+			case TIME -> LatterPanels.UNDO;
+			case SOUL -> LatterPanels.HARVEST;
 		};
 	}
 
@@ -269,7 +276,8 @@ public final class GauntletAbilities {
 	}
 
 	private static void use(ServerPlayer player, ItemStack worn, GauntletStones stones) {
-		InfinityGauntletItem.put(worn, stones);
+		if (Infinite.uses(player)) Infinite.keep(player, stones);
+		else InfinityGauntletItem.put(worn, stones);
 		player.sendOverlayMessage(InfinityStone.values()[stones.selected()].title());
 	}
 

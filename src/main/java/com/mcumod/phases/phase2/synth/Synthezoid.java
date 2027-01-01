@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase2.synth;
 
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -58,6 +60,8 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 	private static final EntityDataAccessor<Boolean> STONELESS = SynchedEntityData.defineId(Synthezoid.class, EntityDataSerializers.BOOLEAN);
 	/** Which of his colours, see {@link SynthBodies}. */
 	private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Synthezoid.class, EntityDataSerializers.INT);
+	/** In the chest of an Infinite body, one bit each. */
+	private static final EntityDataAccessor<Integer> STONES = SynchedEntityData.defineId(Synthezoid.class, EntityDataSerializers.INT);
 	private static final byte FIRE = 70;
 	private static final double SIGHT = 20, FAR = 40;
 
@@ -108,6 +112,16 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		return this;
 	}
 
+	/** All there are in this body, on its forehead and in its chest, one bit each. */
+	public int stones() {
+		return kind() == SyntheticBody.INFINITE ? entityData.get(STONES) : kind() == SyntheticBody.VISION && !isStoneless() ? 1 << InfinityStone.MIND.ordinal() : 0;
+	}
+
+	Synthezoid stones(int set) {
+		entityData.set(STONES, set & GauntletStones.ALL);
+		return this;
+	}
+
 	public int look() {
 		return entityData.get(LOOK);
 	}
@@ -129,7 +143,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 
 	/** Nobody inside: Ultron's body without a mind, or Vision's without the stone that gives him one. */
 	public boolean isEmpty() {
-		return kind() == SyntheticBody.ULTRON || kind() == SyntheticBody.VISION && isStoneless();
+		return kind() == SyntheticBody.ULTRON || kind() == SyntheticBody.INFINITE || kind() == SyntheticBody.VISION && isStoneless();
 	}
 
 	/** Going through a wall: seen through, and nothing touches him. */
@@ -163,6 +177,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		builder.define(AIM, -1);
 		builder.define(STONELESS, false);
 		builder.define(LOOK, SynthBodies.CLASSIC);
+		builder.define(STONES, 0);
 	}
 
 	@Override
@@ -311,20 +326,20 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 	/** The stone comes out of his forehead: only a body is left, that can be woken again. */
 	private void switchOff(ServerLevel level, ServerPlayer player) {
 		level.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.NEUTRAL, 1f, 1.2f);
-		if (kind() == SyntheticBody.VISION && !isStoneless()) spawnAtLocation(level, new ItemStack(Phase2Items.MIND_STONE), 1f);
+		for (InfinityStone stone : InfinityStone.values()) if ((stones() & 1 << stone.ordinal()) != 0) spawnAtLocation(level, new ItemStack(stone.bare()), 1f);
 		spawnAtLocation(level, new ItemStack(bodyOf(kind())), 0.3f);
 		discard();
 	}
 
 	static net.minecraft.world.item.Item bodyOf(int kind) {
-		return kind == SyntheticBody.VISION ? Phase2Items.VIBRANIUM_BODY : Phase2Items.ULTRON_BODY;
+		return kind == SyntheticBody.ULTRON ? Phase2Items.ULTRON_BODY : Phase2Items.VIBRANIUM_BODY;
 	}
 
-	/** What is left of a body torn apart: never the stone's loss, nor a second one. */
-	static void wreck(ServerLevel level, int kind, boolean stoneless, Vec3 at) {
+	/** What is left of a body torn apart: never the loss of a stone, nor a second one. @param stones those that were in it, one bit each */
+	static void wreck(ServerLevel level, int kind, int stones, Vec3 at) {
 		level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 1, at.z, 3, 0.3, 0.5, 0.3, 0);
-		if (kind == SyntheticBody.VISION && !stoneless) drop(level, at, new ItemStack(Phase2Items.MIND_STONE));
-		drop(level, at, kind == SyntheticBody.VISION ? new ItemStack(Phase1Items.VIBRANIUM_INGOT, 4) : new ItemStack(Phase1Items.TITANIUM_INGOT, 6));
+		for (InfinityStone stone : InfinityStone.values()) if ((stones & 1 << stone.ordinal()) != 0) drop(level, at, new ItemStack(stone.bare()));
+		drop(level, at, kind == SyntheticBody.ULTRON ? new ItemStack(Phase1Items.TITANIUM_INGOT, 6) : new ItemStack(Phase1Items.VIBRANIUM_INGOT, 4));
 	}
 
 	private static void drop(ServerLevel level, Vec3 at, ItemStack stack) {
@@ -334,7 +349,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 	@Override
 	protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean byPlayer) {
 		super.dropCustomDeathLoot(level, source, byPlayer);
-		if (kind() != DRONE) wreck(level, kind(), isStoneless(), position());
+		if (kind() != DRONE) wreck(level, kind(), stones(), position());
 	}
 
 	/** Through a portal, or home from another world: he comes along, unless he was told to stay. */
@@ -376,6 +391,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		output.putBoolean("guarding", guarding);
 		output.putBoolean("stoneless", isStoneless());
 		output.putInt("look", look());
+		output.putInt("stones", entityData.get(STONES));
 		output.store("post", Vec3.CODEC, post);
 		if (life != Integer.MAX_VALUE) output.putInt("life", life - tickCount);
 		EntityReference.store(owner, output, "owner");
@@ -388,6 +404,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		guarding = input.getBooleanOr("guarding", false);
 		stoneless(input.getBooleanOr("stoneless", false));
 		look(input.getIntOr("look", SynthBodies.CLASSIC));
+		stones(input.getIntOr("stones", 0));
 		post = input.read("post", Vec3.CODEC).orElse(position());
 		life = input.getIntOr("life", Integer.MAX_VALUE);
 		owner = EntityReference.read(input, "owner");

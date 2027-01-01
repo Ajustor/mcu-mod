@@ -149,6 +149,7 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				arrows(com.mcumod.phases.hawkeye.HawkeyeItems.EXPLOSIVE, Items.GUNPOWDER, "explosive_arrow");
 				arrows(com.mcumod.phases.hawkeye.HawkeyeItems.SHOCK, Items.REDSTONE, "shock_arrow");
 				arrows(com.mcumod.phases.hawkeye.HawkeyeItems.NET, Items.STRING, "net_arrow");
+				arrows(com.mcumod.phases.hawkeye.HawkeyeItems.PARASITE, com.mcumod.phases.hawkeye.HawkeyeItems.DISC, "parasite_arrow");
 				arrows(com.mcumod.phases.hawkeye.HawkeyeItems.GRAPPLE, Items.TRIPWIRE_HOOK, "grapple_arrow");
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.PLATFORM)
 						.pattern("TGT").pattern("I#I").pattern("BWB")

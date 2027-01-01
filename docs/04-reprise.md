@@ -97,7 +97,8 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.13.6 : sixième touche, armures moins solides, pierres de la Mark 85 | `feat/1.13.6` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.6.md`](notes/1.13.6.md) |
 | 1.14.0 : la roue des Pierres, trois panneaux, Vision sans sa Pierre, armures offertes ([plan](plans/2027-01-01-pierres-1.14.0.md)) | `feat/1.14.0` | Publiée le 1er janvier 2027. Notes : [`notes/1.14.0.md`](notes/1.14.0.md) |
 | 1.14.1 : la Réalité, le Temps et l'Âme ; l'esprit éveille Vision au berceau, le lien neuronal se porte | `feat/1.14.1` | Publiée |
-| 1.14.2 : vivre en synthézoïde, arbres de Vision et d'Ultron, corps de rechange, tenues, serveur JARVIS en direct. Puis 1.14.3 ([plan](plans/2027-01-01-ultron-infini.md)) | `feat/1.14.2` | En cours |
+| 1.14.2 : vivre en synthézoïde, arbres de Vision et d'Ultron, corps de rechange, tenues, serveur JARVIS en direct ([plan](plans/2027-01-01-ultron-infini.md)) | `feat/1.14.2` | Publiée |
+| 1.14.3 : l'Hexarque (Ultron dans le corps de Vision, les six Pierres en lui) et la flèche parasite, dessins et noms propres au mod. Code écrit, tests unitaires verts ; **jamais joué** : reste à écrire les scènes `synth:infinite` et de la flèche, à adapter `hop()`/`deaths()` de `SynthScenes` (d'Ultron vers Vision = `INFINITE`), à regarder l'apparence, puis notes et publication | `feat/1.14.3` | En cours |
 | 1.15 : la Dimension Miroir durable, les Gardiens, Captain Marvel ([propositions](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) | | Accepté |
 | Plus tard : le multivers, la plus grosse mise à jour du mod (fin du même plan) | | À préparer |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |

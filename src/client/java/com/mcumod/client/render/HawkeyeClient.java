@@ -87,6 +87,7 @@ public final class HawkeyeClient {
 			case SHOCK -> 0x7FE6FF;
 			case NET -> 0xE8ECF2;
 			case GRAPPLE -> 0xE0C48A;
+			case PARASITE -> 0x7CFF6B;
 		};
 		BeamRenderer.add(from, to, colour, 0.06f, 10);
 	}

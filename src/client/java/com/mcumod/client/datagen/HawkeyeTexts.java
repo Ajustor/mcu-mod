@@ -17,6 +17,13 @@ final class HawkeyeTexts {
 		add("item.mcu.explosive_arrow", "Explosive Arrow", "Flèche explosive");
 		add("item.mcu.shock_arrow", "Shock Arrow", "Flèche électrique");
 		add("item.mcu.net_arrow", "Net Arrow", "Flèche-filet");
+		add("item.mcu.parasite_arrow", "Parasite Arrow", "Flèche parasite");
+		add("item.mcu.parasite_core", "Parasite Core", "Noyau parasite");
+		add("tooltip.mcu.parasite_arrow", "For Hawkeye's bow. In the eye of the Hexarch, silences his stones for a minute; stuns any other machine. Does not look for its target", "Pour l'arc d'Œil-de-Faucon. Dans l'œil de l'Hexarque, fait taire ses Pierres une minute ; étourdit toute autre machine. Ne cherche pas sa cible");
+		add("tooltip.mcu.parasite_core", "A program that lives in the machines of others. HYDRA keeps some in its bases; on an arrow, it gets into any of them", "Un programme qui vit dans les machines des autres. HYDRA en garde dans ses bases ; au bout d'une flèche, il entre dans n'importe laquelle");
+		add("message.mcu.parasite_eye", "In the eye, or the parasite does not get in", "Dans l'œil, sinon le parasite n'entre pas");
+		add("message.mcu.parasite_cut", "%s no longer hears the stones, for a minute", "%s n'entend plus les Pierres, pour une minute");
+		skill("parasite_arrow", "Parasite arrow", "Flèche parasite", "Straight ahead. In the eye of the Hexarch, silences his stones for a minute", "Tout droit. Dans l'œil de l'Hexarque, fait taire ses Pierres une minute");
 		add("item.mcu.grapple_arrow", "Grapple Arrow", "Flèche-grappin");
 		add("tooltip.mcu.hawkeye_bow", "For agents: wear the badge. Every arrow looks for its target", "Pour les agents : portez le badge. Chaque flèche cherche sa cible");
 		add("tooltip.mcu.hawkeye_quiver", "Worn on the back in the hero equipment: plain arrows never run out", "À porter dans le dos dans l'équipement de héros : les flèches simples ne s'épuisent jamais");

@@ -58,7 +58,7 @@ public class ThorWeaponItem extends Item implements ThrowableWeapon {
 	}
 
 	public boolean obeys(Player player) {
-		return SyntheticBody.of(player) != SyntheticBody.ULTRON && HeroPowers.against(player, ThorAbilities.PATH) == null && obeys.test(player);
+		return !SyntheticBody.isUltron(player) && HeroPowers.against(player, ThorAbilities.PATH) == null && obeys.test(player);
 	}
 
 	/** What it answers to whoever it does not obey. */

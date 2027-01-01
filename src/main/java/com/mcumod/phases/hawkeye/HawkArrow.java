@@ -1,5 +1,10 @@
 package com.mcumod.phases.hawkeye;
 
+import net.minecraft.network.chat.Component;
+import com.mcumod.phases.ultron.entity.UltronDrone;
+import com.mcumod.phases.phase2.synth.Synthezoid;
+import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.phase2.synth.Infinite;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
@@ -80,7 +85,7 @@ public class HawkArrow extends AbstractArrow {
 			discard();
 			return;
 		}
-		if (!isInGround() && tickCount > HomingRules.STRAIGHT && tickCount < HomingRules.GIVES_UP && level().getEntity(entityData.get(TARGET)) instanceof Entity goal) {
+		if (!isInGround() && kind() != ArrowKind.PARASITE && tickCount > HomingRules.STRAIGHT && tickCount < HomingRules.GIVES_UP && level().getEntity(entityData.get(TARGET)) instanceof Entity goal) {
 			if (goal.isAlive()) setDeltaMovement(HomingRules.steer(getDeltaMovement(), goal.getBoundingBox().getCenter().subtract(position()), goal instanceof Player ? HomingRules.TURN_PLAYER : HomingRules.TURN));
 			else if (!level().isClientSide()) entityData.set(TARGET, -1); // straight on from here
 		}
@@ -101,6 +106,7 @@ public class HawkArrow extends AbstractArrow {
 			strike(level, one, damage);
 			playSound(SoundEvents.ARROW_HIT, 1f, 1.3f);
 			land(level, hit.getLocation(), one);
+			if (kind() == ArrowKind.PARASITE) parasite(level, one, hit.getLocation());
 		} else {
 			hit.getEntity().hurtServer(level, damageSources().arrow(this, getOwner()), damage);
 		}
@@ -127,7 +133,7 @@ public class HawkArrow extends AbstractArrow {
 	private void land(ServerLevel level, Vec3 at, LivingEntity struck) {
 		if (!(getOwner() instanceof LivingEntity owner)) return;
 		switch (kind()) {
-			case PLAIN -> { }
+			case PLAIN, PARASITE -> { }
 			case EXPLOSIVE -> {
 				for (LivingEntity one : Combat.inRadius(owner, at, BLAST)) {
 					if (one != struck) strike(level, one, damage * (float) (1 - 0.5 * Math.min(1, one.getBoundingBox().getCenter().distanceTo(at) / BLAST)));
@@ -169,6 +175,18 @@ public class HawkArrow extends AbstractArrow {
 				}
 			}
 		}
+	}
+
+	/** In the eye, the mind in it gets in: the stones of Ultron hear him no more. Any other machine is only stunned. */
+	private void parasite(ServerLevel level, LivingEntity one, Vec3 at) {
+		boolean machine = SyntheticBody.is(one) || one instanceof Synthezoid || one instanceof UltronDrone;
+		if (!machine) return;
+		if (!HomingRules.inTheEye(at.y - one.getY(), one.getEyeHeight(), one.getBbHeight())) {
+			if (getOwner() instanceof ServerPlayer archer) archer.sendOverlayMessage(Component.translatable("message.mcu.parasite_eye"));
+			return;
+		}
+		stun(level, one);
+		if (one instanceof ServerPlayer player && Infinite.cut(player) && getOwner() instanceof ServerPlayer archer) archer.sendSystemMessage(Component.translatable("message.mcu.parasite_cut", player.getDisplayName()));
 	}
 
 	private void stun(ServerLevel level, LivingEntity one) {

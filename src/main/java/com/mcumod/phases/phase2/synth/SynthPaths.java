@@ -106,7 +106,7 @@ public final class SynthPaths {
 	}
 
 	static String of(int body) {
-		return body == SyntheticBody.VISION ? VISION : body == SyntheticBody.ULTRON ? ULTRON : null;
+		return body == SyntheticBody.VISION ? VISION : body == SyntheticBody.ULTRON || body == SyntheticBody.INFINITE ? ULTRON : null;
 	}
 
 	/** The tree of the body they are in, and of no other. What was learnt in each is kept. */

@@ -33,7 +33,7 @@ class RecipesTest {
 
 	/** Dug up, dropped, or given by the story: no recipe leads to them, and each is somewhere in the loot or among the rewards. */
 	private static final Set<String> FOUND = Set.of("mcu:raw_palladium", "mcu:raw_titanium", "mcu:raw_vibranium", "mcu:raw_uru",
-			"mcu:heart_shaped_herb", "mcu:chitauri_metal", "mcu:tesseract_cell", "mcu:ultron_core", "mcu:power_orb", "mcu:reality_stone");
+			"mcu:heart_shaped_herb", "mcu:chitauri_metal", "mcu:tesseract_cell", "mcu:ultron_core", "mcu:power_orb", "mcu:reality_stone", "mcu:parasite_core");
 	/** An ore taken whole, with silk touch. */
 	private static final Set<String> ORES = Set.of("mcu:palladium_ore", "mcu:deepslate_palladium_ore", "mcu:asteroid_palladium_ore",
 			"mcu:titanium_ore", "mcu:deepslate_titanium_ore", "mcu:vibranium_ore", "mcu:uru_ore");

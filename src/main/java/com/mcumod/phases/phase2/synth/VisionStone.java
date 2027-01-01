@@ -123,11 +123,12 @@ public final class VisionStone {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return isVision(player);
+			return isVision(player) || Infinite.uses(player);
 		}
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
+			if (Infinite.is(player)) return Infinite.socket(player, level);
 			boolean out = has(player);
 			ItemStack carried = out ? ItemStack.EMPTY : NanoGauntlet.carried(player, InfinityStone.MIND);
 			if (!out && carried.isEmpty()) {

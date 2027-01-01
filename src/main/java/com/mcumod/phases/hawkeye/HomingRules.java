@@ -28,4 +28,9 @@ public final class HomingRules {
 		Vec3 side = axis.normalize().cross(now);
 		return now.scale(Math.cos(most)).add(side.scale(Math.sin(most))).scale(speed);
 	}
+
+	/** Whether a blow at that height above the feet is one in the eye: as large as the head is. */
+	static boolean inTheEye(double up, double eye, double tall) {
+		return Math.abs(up - eye) <= tall * 0.14;
+	}
 }

@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.stone;
 
+import com.mcumod.phases.phase2.synth.Infinite;
 import com.mcumod.McuMod;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
@@ -171,6 +172,7 @@ public final class UniqueStones {
 	public static Set<InfinityStone> onThem(ServerPlayer player) {
 		Set<InfinityStone> all = EnumSet.noneOf(InfinityStone.class);
 		for (int i = 0; i < player.getInventory().getContainerSize(); i++) collect(player.getInventory().getItem(i), all, 0);
+		for (InfinityStone stone : InfinityStone.values()) if (Infinite.stones(player).has(stone.ordinal())) all.add(stone);
 		Gear.find(player, stack -> {
 			collect(stack, all, 0);
 			return false;

@@ -1,5 +1,6 @@
 package com.mcumod.client.render;
 
+import com.mcumod.phases.phase2.synth.Synthezoid;
 import com.mcumod.McuMod;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -48,7 +49,7 @@ public final class UltronBody<S extends HumanoidRenderState, M extends EntityMod
 	}
 
 	public static boolean shows(int kind, HumanoidRenderState state) {
-		return kind > SyntheticBody.VISION && state.headEquipment.isEmpty() && state.chestEquipment.isEmpty() && state.legsEquipment.isEmpty() && state.feetEquipment.isEmpty();
+		return (kind == SyntheticBody.ULTRON || kind == Synthezoid.DRONE) && state.headEquipment.isEmpty() && state.chestEquipment.isEmpty() && state.legsEquipment.isEmpty() && state.feetEquipment.isEmpty();
 	}
 
 	private static Identifier texture(int kind, String end) {

@@ -41,7 +41,7 @@ public final class HelmetVoicesClient {
 
 	/** Null if there is none, if it is open, or if it is but a mask or a bowl of glass. In the body of Ultron, one speaks with his voice. */
 	public static Helmet closed(Player player) {
-		if (SyntheticBody.of(player) == SyntheticBody.ULTRON) return Helmet.ULTRON;
+		if (SyntheticBody.isUltron(player)) return Helmet.ULTRON;
 		if (!(player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem worn)) return null;
 		// Not run by a reactor, but nanites all the same.
 		boolean spider = worn.suit() == Phase3Suits.IRON_SPIDER && !player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);

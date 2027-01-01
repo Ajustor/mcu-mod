@@ -3,6 +3,7 @@ import math
 
 SHAFT, DARK, STEEL, PURPLE, PALE = "#6A7080", "#2E2E3A", "#CBD3DF", "#9B55E0", "#C79BFF"
 FIRE, SPARK, NET, ROPE, WOOD = "#FFA23C", "#7FE6FF", "#E8ECF2", "#E0C48A", "#3B3846"
+PARASITE = "#7CFF6B"
 
 
 def placed(x, y, angle, s, points):
@@ -39,6 +40,11 @@ def head(d, kind, x, y, angle, s=1.0, long=12):
         for v in (-1.5, 1.5):
             d.path(at([(long - 4.2, v), (long + 3, v)]), .8 * s, "#7C8698", flat=True, outline=0).path(at([(long - .6 + v, -3.8), (long - .6 + v, 3.8)]), .8 * s, "#7C8698", flat=True, outline=0)
         return d
+    if kind == "parasite":                                                          # a seed of light, held by three claws
+        for v in (-3.4, 0, 3.4):
+            d.path(at([(long - 4.6, v * .4), (long - 1, v), (long + 3.4, v * .5)]), 1.4 * s, STEEL, round_=.5)
+        c = at([(long - .2, 0)])[0]
+        return d.oval(*c, 2.5 * s, 2.5 * s, PARASITE, flat=True, outline=.5).oval(*c, 1.1 * s, 1.1 * s, "#FFFFFF", flat=True, outline=0)
     for m in (-1, 1):                                                               # the hooks of a grapple
         d.path(at([(long - 1, 0), (long + 2.4, m * 2), (long + .6, m * 4.8), (long - 3, m * 5)]), 1.9 * s, STEEL, round_=.6)
     return d.oval(*at([(long - .4, 0)])[0], 1.9 * s, 1.9 * s, PURPLE, flat=True, outline=.4)
@@ -77,6 +83,11 @@ def icons(new):
     d.path([(4.4, 27.6), (10, 29.4), (16, 26), (21, 28.6), (27, 25.4), (29, 27)], 1.7, ROPE, round_=.5)
     arrow(d, "grapple", 14, 17, -45)
 
+    d = new("parasite_arrow")
+    for r in (7, 10.4):
+        d.arc(22.6, 9.4, r, 20, 340, 1.1, PARASITE)
+    arrow(d, "parasite", 12.8, 19.2, -45)
+
     d = new("arrow_switch")
     for kind, y in (("explosive", 7), ("shock", 16), ("net", 25)):
         arrow(d, kind, 12.6, y, 0, .82, 10)
@@ -107,5 +118,11 @@ def things(new):
     d.path([(13.4, 8.6), (25.2, 14.8)], 2.8, STEEL, round_=.7)
     d.path([(18.4, 14.6), (12, 26.4)], 2.4, PURPLE, flat=True, outline=.3)
 
-    for name in ("explosive", "shock", "net", "grapple"):
+    for name in ("explosive", "shock", "net", "grapple", "parasite"):
         arrow(new(f"{name}_arrow"), name, 14.6, 17.4, -45, 1.02)
+
+    d = new("parasite_core")
+    for a in range(0, 360, 60):
+        c, t = math.cos(math.radians(a)), math.sin(math.radians(a))
+        d.path([(16 + c * 6, 16 + t * 6), (16 + c * 10.4 - t * 2.4, 16 + t * 10.4 + c * 2.4), (16 + c * 13, 16 + t * 13)], 2, STEEL, round_=.6)
+    d.oval(16, 16, 7, 7, "#16331A", round_=1).oval(16, 16, 4, 4, PARASITE, flat=True, outline=0).oval(16, 16, 1.6, 1.6, "#FFFFFF", flat=True, outline=0)

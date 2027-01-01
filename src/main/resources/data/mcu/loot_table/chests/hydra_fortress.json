@@ -139,6 +139,11 @@
        "max": 2
       }
      }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mcu:parasite_core",
+     "weight": 3
     }
    ]
   }

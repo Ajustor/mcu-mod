@@ -102,7 +102,7 @@ public final class SynthLife {
 		player.getFoodData().setSaturation(0);
 		if (!player.getAttachedOrCreate(McuAttachments.RESOURCES).isEnabled(ENERGY)) begin(player); // from before there was any
 		boolean vision = SyntheticBody.of(player) == SyntheticBody.VISION;
-		float gain = vision ? SynthRules.vision(isInTheSun(player), VisionStone.has(player), HeroPowers.rank(player, SynthPaths.LIGHT)) : SynthRules.ultron(hasReactor(player));
+		float gain = vision ? SynthRules.vision(isInTheSun(player), VisionStone.has(player), HeroPowers.rank(player, SynthPaths.LIGHT)) : SynthRules.ultron(hasReactor(player)) + SynthRules.infinite(Infinite.isCut(player) ? 0 : Integer.bitCount(Infinite.stones(player).set()));
 		float mend = vision ? 0.25f * HeroPowers.rank(player, SynthPaths.VISION_MENDS) : 0;
 		if (isByACradle(player)) {
 			gain += SynthRules.CRADLE_FEEDS;
@@ -137,7 +137,7 @@ public final class SynthLife {
 		ItemStack held = player.getItemInHand(hand);
 		if (player.getCooldowns().isOnCooldown(held)) return InteractionResult.PASS;
 		SynthRules.Metal metal = metal(held);
-		boolean drinks = SyntheticBody.of(player) == SyntheticBody.ULTRON && held.is(Items.REDSTONE);
+		boolean drinks = SyntheticBody.isUltron(player) && held.is(Items.REDSTONE);
 		if (metal == null && !drinks || metal != null && player.getHealth() >= player.getMaxHealth()) return InteractionResult.PASS;
 		if (drinks && player.getAttachedOrElse(McuAttachments.RESOURCES, ResourcePool.createDefault()).ratio(ENERGY) >= 1) return InteractionResult.PASS;
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
@@ -165,11 +165,11 @@ public final class SynthLife {
 			CALM.remove(mob);
 		}
 		if (!(target instanceof Player player) || !SyntheticBody.is(player) || mob.getLastHurtByMob() == target) return true;
-		return !(mob instanceof IronGolem) && !(mob instanceof UltronDrone && SyntheticBody.of(player) == SyntheticBody.ULTRON);
+		return !(mob instanceof IronGolem) && !(mob instanceof UltronDrone && SyntheticBody.isUltron(player));
 	}
 
 	/** To villagers he is worse than a zombie. */
 	public static boolean frightens(LivingEntity one, LivingEntity villager) {
-		return one instanceof Player player && SyntheticBody.of(player) == SyntheticBody.ULTRON && !player.isSpectator() && player.distanceToSqr(villager) < FEARED * FEARED;
+		return one instanceof Player player && SyntheticBody.isUltron(player) && !player.isSpectator() && player.distanceToSqr(villager) < FEARED * FEARED;
 	}
 }

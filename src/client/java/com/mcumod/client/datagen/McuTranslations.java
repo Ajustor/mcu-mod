@@ -734,6 +734,7 @@ final class McuTranslations {
 		add("entity.mcu.synthezoid", "Synthezoid", "Synthézoïde");
 		add("entity.mcu.synthezoid.1", "Vision", "Vision");
 		add("entity.mcu.synthezoid.2", "Ultron Body", "Corps d'Ultron");
+		add("entity.mcu.synthezoid.4", "Hexarch", "Hexarque");
 		add("entity.mcu.synthezoid.3", "Ultron Drone", "Drone d'Ultron");
 		add("message.mcu.link_tuned", "The neural link knows your mind: it is yours alone now, and can be worn (hero equipment). Worn, crouch and use its key while looking at a body", "Le lien neuronal est synchronisé : il n'obéit plus qu'à vous et peut se porter (équipement de héros). Porté : accroupi et sa touche en regardant un corps");
 		add("message.mcu.link_not_yours", "This link is tuned to somebody else's mind", "Ce lien est synchronisé avec quelqu'un d'autre");

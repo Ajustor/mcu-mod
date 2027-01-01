@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.stone;
 
+import com.mcumod.phases.phase2.synth.Infinite;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import java.util.ArrayList;
@@ -48,10 +49,11 @@ public class InfinityGauntletItem extends Item {
 		return put(new ItemStack(Phase2Items.INFINITY_GAUNTLET), new GauntletStones(GauntletStones.ALL, 0));
 	}
 
-	/** What holds the stones somebody uses: the gauntlet in either hand, else the Mark 85 with its own on, or nothing. Both sides. */
+	/** What holds the stones somebody uses: the gauntlet in either hand, else Ultron himself, or the Mark 85 with its own on, or nothing. Both sides. */
 	public static ItemStack worn(Player player) {
 		if (player.getMainHandItem().is(Phase2Items.INFINITY_GAUNTLET)) return player.getMainHandItem();
-		return player.getOffhandItem().is(Phase2Items.INFINITY_GAUNTLET) ? player.getOffhandItem() : NanoGauntlet.worn(player);
+		if (player.getOffhandItem().is(Phase2Items.INFINITY_GAUNTLET)) return player.getOffhandItem();
+		return Infinite.is(player) ? Infinite.worn(player) : NanoGauntlet.worn(player);
 	}
 
 	public static boolean wears(Player player, InfinityStone stone) {

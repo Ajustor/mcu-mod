@@ -18,6 +18,13 @@ final class SynthTexts {
 		add("message.mcu.synth_no_drone", "No drone of yours around: call the Legion first", "Aucun de vos drones alentour : appelez d'abord la Légion");
 		add("message.mcu.ultron_leaps", "Your body is destroyed: you go on in a drone", "Votre corps est détruit : vous continuez dans un drone");
 
+		add("message.mcu.infinite_born", "The Hexarch: Ultron, in the body made for Vision. Hold V: set the Infinity Stones you carry, and choose the one in use. Crouch: your own powers, and V takes a stone out",
+				"L'Hexarque : Ultron, dans le corps fait pour Vision. V tenu : sertissez les Pierres d'Infinité que vous portez, et choisissez l'active. Accroupi : vos propres pouvoirs, et V retire une Pierre");
+		add("message.mcu.infinite_out", "%s is out of you", "%s n'est plus en vous");
+		add("message.mcu.infinite_empty", "No Infinity Stone on you", "Aucune Pierre d'Infinité sur vous");
+		add("message.mcu.infinite_cut", "Something else is in your head: your stones no longer hear you for a minute", "Quelqu'un d'autre est dans votre tête : vos Pierres ne vous entendent plus pendant une minute");
+		add("alert.mcu.infinite", "THE HEXARCH", "L'HEXARQUE");
+		add("alert.mcu.infinite.text", "%s holds the six stones. A parasite arrow in the eye would silence them", "%s porte les six Pierres. Une flèche parasite dans l'œil les ferait taire");
 		add("message.mcu.spare_stands", "A spare body stands there, empty. Crouch and press H from another body of yours to go into it", "Un corps de rechange se tient là, vide. Accroupi et H depuis un autre de vos corps pour y passer");
 		add("message.mcu.synth_body_gone", "That body is no longer there", "Ce corps n'est plus là");
 		add("screen.mcu.bodies", "My bodies", "Mes corps");

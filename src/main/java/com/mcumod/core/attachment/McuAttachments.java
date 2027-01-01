@@ -274,6 +274,15 @@ public final class McuAttachments {
 	public static final AttachmentType<Boolean> BODY_DESTROYED = AttachmentRegistry.create(McuMod.id("body_destroyed"), b -> b.persistent(Codec.BOOL));
 	/** What the synthetic body they are in was called, for when they leave it. */
 	public static final AttachmentType<String> BODY_NAME = AttachmentRegistry.create(McuMod.id("body_name"), b -> b.persistent(Codec.STRING));
+	/** The stones in the chest of Ultron. Synced to everyone: they are seen. */
+	public static final AttachmentType<com.mcumod.phases.phase2.stone.GauntletStones> INFINITE_STONES = AttachmentRegistry.create(McuMod.id("infinite_stones"),
+			b -> b.persistent(com.mcumod.phases.phase2.stone.GauntletStones.CODEC).syncWith(com.mcumod.phases.phase2.stone.GauntletStones.STREAM_CODEC, AttachmentSyncPredicate.all()));
+	/** Until which time of the game they do not hear him. Synced to everyone: they go out. */
+	public static final AttachmentType<Long> STONES_CUT = AttachmentRegistry.create(McuMod.id("stones_cut"),
+			b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
+	/** On a level: when the six were last in him. Synced to everyone there, for their sky. */
+	public static final AttachmentType<Long> INFINITE_SKY = AttachmentRegistry.create(McuMod.id("infinite_sky"),
+			b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
 	/** That what Vision does comes from the stone for now, rather than from his body. */
 	public static final AttachmentType<Boolean> MIND_IN_USE = AttachmentRegistry.create(McuMod.id("mind_in_use"),
 			b -> b.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));

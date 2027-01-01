@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase2.synth;
 
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.core.attachment.GearContents;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
@@ -130,7 +132,7 @@ public final class SynthMind {
 		kept.retainAll(SyntheticBody.LEARNT);
 		player.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(kept, false, profile.valor()));
 		flash(level, body.position());
-		possess(player, synth);
+		possess(player, synth, false);
 		player.sendSystemMessage(Component.translatable("message.mcu.synth_entered"));
 		return true;
 	}
@@ -142,19 +144,23 @@ public final class SynthMind {
 
 	/** In that body from now on, near or far. @param destroyed nothing but scrap is left of the one they were in */
 	static void arrive(ServerPlayer player, Synthezoid synth, boolean destroyed) {
+		boolean ultron = SyntheticBody.isUltron(player);
 		flash(player.level(), player.position());
-		if (destroyed) Synthezoid.wreck(player.level(), SyntheticBody.of(player), isStoneless(player), player.position());
+		if (destroyed) Synthezoid.wreck(player.level(), SyntheticBody.of(player), stones(player), player.position());
 		else leave(player);
-		possess(player, synth);
+		possess(player, synth, ultron);
 		OwnBody own = player.getAttached(McuAttachments.OWN_BODY);
 		player.sendSystemMessage(Component.translatable(own == null || own.state() == OwnBody.LOST ? "message.mcu.synth_moved_lost" : "message.mcu.synth_moved"));
 	}
 
-	/** The player becomes that body, where it stands. */
-	private static void possess(ServerPlayer player, Synthezoid synth) {
-		player.setAttached(McuAttachments.SYNTHETIC, synth.kind());
+	/** The player becomes that body, where it stands. @param ultron whose mind comes: in the body made for Vision, he stays who he is */
+	private static void possess(ServerPlayer player, Synthezoid synth, boolean ultron) {
+		int kind = ultron && synth.kind() == SyntheticBody.VISION ? SyntheticBody.INFINITE : synth.kind();
+		player.setAttached(McuAttachments.SYNTHETIC, kind);
+		Infinite.leave(player);
+		if (kind == SyntheticBody.INFINITE) Infinite.enter(player, GauntletStones.of(synth.stones()));
 		player.removeAttached(McuAttachments.BODY_DESTROYED);
-		VisionStone.enter(player, synth.isStoneless());
+		VisionStone.enter(player, kind == SyntheticBody.VISION && synth.isStoneless());
 		SynthPaths.keep(player);
 		SynthLife.begin(player);
 		Disguise.drop(player);
@@ -177,10 +183,15 @@ public final class SynthMind {
 		return player.getAttachedOrElse(McuAttachments.STONELESS, false);
 	}
 
+	/** Those in the body they are in, one bit each. */
+	private static int stones(ServerPlayer player) {
+		return Infinite.is(player) ? Infinite.stones(player).set() : VisionStone.has(player) ? 1 << InfinityStone.MIND.ordinal() : 0;
+	}
+
 	/** The machine they were in stays where it is, as worn as they leave it. */
 	private static void leave(ServerPlayer player) {
 		Synthezoid left = Synthezoid.create(player.level(), SyntheticBody.of(player), player.position(), player.getYRot(), player);
-		left.stoneless(isStoneless(player)).look(SynthBodies.look(player));
+		left.stoneless(isStoneless(player)).look(SynthBodies.look(player)).stones(stones(player));
 		if (player.getAttached(McuAttachments.BODY_NAME) instanceof String name) left.setCustomName(Component.literal(name));
 		left.setHealth(left.getMaxHealth() * player.getHealth() / player.getMaxHealth());
 		left.guard();
@@ -244,13 +255,13 @@ public final class SynthMind {
 	}
 
 	private static void perishes(ServerPlayer player) {
-		Synthezoid.wreck(player.level(), SyntheticBody.of(player), isStoneless(player), player.position());
+		Synthezoid.wreck(player.level(), SyntheticBody.of(player), stones(player), player.position());
 		human(player, player.getAttached(McuAttachments.OWN_BODY));
 	}
 
 	/** Ultron is in all of them: when one falls he goes on in the nearest of the others. */
 	private static boolean leaps(ServerPlayer player) {
-		if (SyntheticBody.of(player) != SyntheticBody.ULTRON) return false;
+		if (!SyntheticBody.isUltron(player)) return false;
 		int ranks = HeroPowers.rank(player, SynthPaths.LEAP);
 		Synthezoid next = SynthPaths.drones(player, SynthRules.leapRange(ranks)).stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
 		if (next == null) return false;
@@ -258,6 +269,12 @@ public final class SynthMind {
 		Vec3 at = next.position(), left = player.position();
 		float health = SynthRules.leaps(next.getHealth() / next.getMaxHealth(), ranks), yaw = next.getYRot();
 		next.discard();
+		if (Infinite.is(player)) {
+			// The stones are not in all of them.
+			Synthezoid.wreck(level, SyntheticBody.INFINITE, stones(player), left);
+			player.setAttached(McuAttachments.SYNTHETIC, SyntheticBody.ULTRON);
+			Infinite.leave(player);
+		}
 		level.sendParticles(ParticleTypes.EXPLOSION, left.x, left.y + 1, left.z, 3, 0.3, 0.5, 0.3, 0);
 		player.teleportTo(level, at.x, at.y, at.z, Set.of(), yaw, 0f, true);
 		player.removeAllEffects();
@@ -275,6 +292,7 @@ public final class SynthMind {
 		paths.removeAll(Set.of(SynthPaths.VISION, SynthPaths.ULTRON));
 		player.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(paths, false, now.valor()));
 		player.removeAttached(McuAttachments.SYNTHETIC);
+		Infinite.leave(player);
 		SynthLife.end(player);
 		VisionStone.enter(player, false);
 		player.removeAttached(McuAttachments.BODY_LOOK);
@@ -306,7 +324,7 @@ public final class SynthMind {
 	private static void wake(ServerPlayer player, OwnBody own, ServerLevel there, Mannequin body) {
 		ServerLevel here = player.level();
 		flash(here, player.position());
-		if (own.state() == OwnBody.FLEEING) Synthezoid.wreck(here, SyntheticBody.of(player), isStoneless(player), player.position());
+		if (own.state() == OwnBody.FLEEING) Synthezoid.wreck(here, SyntheticBody.of(player), stones(player), player.position());
 		else leave(player);
 		human(player, own);
 		for (EquipmentSlot slot : ARMOR) {

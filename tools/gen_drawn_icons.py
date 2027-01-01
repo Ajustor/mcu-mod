@@ -46,7 +46,7 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
           **{name: "octopus" for name in ("claw_strike", "claw_grab", "arms_lift", "arms_stow", "long_arms", "claw_ward", "arms_guard", "claw_dig",
                                           "octopus_might", "octopus_battery", "octopus_engineer", "free_arms", "arms_overtime", "mending_arms",
                                           "steel_grip", "steel_embrace", "steel_vice", "living_mace")},
-          **{name: "agent" for name in ("hawk_arrow", "explosive_arrow", "shock_arrow", "net_arrow", "grapple_arrow", "arrow_switch", "arrow_volley")},
+          **{name: "agent" for name in ("hawk_arrow", "explosive_arrow", "shock_arrow", "net_arrow", "grapple_arrow", "parasite_arrow", "arrow_switch", "arrow_volley")},
           **{name: "falcon" for name in ("falcon_guns", "falcon_might", "falcon_flight", "falcon_engines", "redwing", "redwing_eyes", "wing_shield",
                                          "falcon_winger", "wing_ram", "hard_wings", "wing_catch", "drone_pilot", "redwing_jam", "wide_jam", "second_redwing")},
           **{name: "stone" for name in ("mind_ray", "mind_legion", "mind_wave", "power_lance", "power_impact", "power_giant", "space_pull", "space_exile", "brow_beam", "vision_wheel", "vision_stone", "mind_transfer",

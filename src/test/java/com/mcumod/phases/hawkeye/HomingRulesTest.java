@@ -1,6 +1,7 @@
 package com.mcumod.phases.hawkeye;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.world.phys.Vec3;
@@ -46,5 +47,14 @@ class HomingRulesTest {
 	void aPlayerWhoStepsAsideAtTheLastMomentIsMissed() {
 		// Right in front of them, then three blocks to the side.
 		assertTrue(nearest(Vec3.ZERO, new Vec3(0, 0, 1), new Vec3(3, 0, 4), new Vec3(0.3, 0, 0), HomingRules.TURN_PLAYER) > 1);
+	}
+
+	@Test
+	void onlyTheEyeIsTheEye() {
+		assertTrue(HomingRules.inTheEye(1.62, 1.62, 1.8));
+		assertTrue(HomingRules.inTheEye(1.45, 1.62, 1.8));
+		assertFalse(HomingRules.inTheEye(1.2, 1.62, 1.8));
+		assertFalse(HomingRules.inTheEye(0.9, 1.62, 1.8));
+		assertTrue(HomingRules.inTheEye(4.5, 4.86, 5.4)); // a giant has a larger one
 	}
 }

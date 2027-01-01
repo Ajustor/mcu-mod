@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.stone;
 
+import com.mcumod.phases.phase2.synth.Infinite;
 import com.mcumod.McuMod;
 import com.mcumod.core.Leaving;
 import com.mcumod.core.abilities.AbilityContext;
@@ -122,12 +123,12 @@ public final class StonePanels {
 	}
 
 	static void hurt(ServerPlayer player, ServerLevel level, LivingEntity target, float damage) {
-		target.hurtServer(level, player.damageSources().indirectMagic(player, player), StoneRules.damage(damage, target instanceof Player));
+		target.hurtServer(level, player.damageSources().indirectMagic(player, player), StoneRules.damage(damage * Infinite.strength(player), target instanceof Player));
 	}
 
 	/** But those a dome of energy stands between. */
 	private static List<LivingEntity> around(ServerPlayer player, ServerLevel level, Vec3 from, double radius) {
-		return Combat.inRadius(player, from, radius).stream().filter(e -> !EnergyDomes.shelters(level, from, e.getBoundingBox().getCenter())).toList();
+		return Combat.inRadius(player, from, radius * Infinite.reach(player)).stream().filter(e -> !EnergyDomes.shelters(level, from, e.getBoundingBox().getCenter())).toList();
 	}
 
 	/** Too strong to be moved, or to be told what to do. */
@@ -152,7 +153,7 @@ public final class StonePanels {
 		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
 			if (!canUse(player) || !player.isAlive()) return false;
 			for (LivingEntity e : Combat.alongBeam(player, Combat.lookEnd(player, RAY_RANGE), 0.4)) {
-				Combat.burn(e, level, player.damageSources().indirectMagic(player, player), StoneRules.damage(1.2f, e instanceof Player));
+				Combat.burn(e, level, player.damageSources().indirectMagic(player, player), StoneRules.damage(1.2f * Infinite.strength(player), e instanceof Player));
 			}
 			StoneAbilities.strain(player, 0.75f);
 			return true;

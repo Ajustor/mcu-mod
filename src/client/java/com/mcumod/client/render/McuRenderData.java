@@ -21,6 +21,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<Integer> SYNTHETIC = RenderStateDataKey.create(() -> "mcu:synthetic");
 	/** Which of the colours of Vision, and whether the stone is missing: see {@code SynthezoidRenderer#skin}. */
 	public static final RenderStateDataKey<Integer> SYNTH_LOOK = RenderStateDataKey.create(() -> "mcu:synth_look");
+	/** The stones in the chest of Ultron: see {@code InfiniteBody#of}. */
+	public static final RenderStateDataKey<Integer> INFINITE = RenderStateDataKey.create(() -> "mcu:infinite");
 	/** How much of the Hulk they are, 0 to 1, while transforming too. */
 	public static final RenderStateDataKey<Float> BULK = RenderStateDataKey.create(() -> "mcu:bulk");
 	/** Seen from the Mirror Dimension, while they are in the real world. */

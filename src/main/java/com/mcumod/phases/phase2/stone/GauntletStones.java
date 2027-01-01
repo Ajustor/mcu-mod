@@ -30,6 +30,11 @@ public record GauntletStones(int set, int selected, int previous) {
 	public static final StreamCodec<ByteBuf, GauntletStones> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, GauntletStones::set, ByteBufCodecs.VAR_INT, GauntletStones::selected, ByteBufCodecs.VAR_INT, GauntletStones::previous, GauntletStones::new);
 
+	/** Those, the first of them in use. */
+	public static GauntletStones of(int set) {
+		return set == 0 ? EMPTY : new GauntletStones(set, Integer.numberOfTrailingZeros(set));
+	}
+
 	public boolean has(int stone) {
 		return (set & 1 << stone) != 0;
 	}
