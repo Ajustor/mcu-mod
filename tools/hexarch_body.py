@@ -26,7 +26,7 @@ FACETS = [tuple(min(255, int(v + (255 - v) * 0.55)) for v in c[:3]) + (255,) for
 OUT = g.ASSETS / "textures" / "entity" / "synth"
 #         plates     lower      frame      cells      inlay      light
 LOOKS = {
-    "hexarch": ("#D9DAE6", "#8E90AC", "#1B1730", "#443C6E", "#B08D4E", "#8CF5DC"),
+    "hexarch": ("#CFD0E0", "#514D78", "#1B1730", "#443C6E", "#B08D4E", "#8CF5DC"),
     "ivory": ("#EFE9DA", "#B9AE97", "#2A2723", "#5B5347", "#C9CED8", "#BFEFFF"),
     "dusk": ("#4A4F78", "#2F3354", "#141420", "#3A2F55", "#E08A5A", "#FFC46B"),
 }
@@ -123,16 +123,52 @@ def visage():
     return paint
 
 
+def countenance():
+    """28 x 30: what is behind the mask. Dark skin of small cells, a hard brow, eyes of light, seams where the jaw opens."""
+    skin, lit, deep = hexc("#3B3566"), hexc("#5A5290"), hexc("#16122A")
+
+    @fine
+    def paint(face, x, y, w, h):
+        if face != "front":
+            return skin
+        k = abs(x - (w - 1) / 2)
+        brow = 12.2 - k * 0.22
+        if 2.4 < k < 9 and brow + 1.4 <= y < brow + 3.4 - max(0, k - 7) * 0.6:
+            return LIGHT
+        if 1.6 < k < 10 and brow <= y < brow + 4.6:
+            return deep
+        if y < brow and y > brow - 2.4 and k < 11:
+            return lit
+        if k < 1.3 and 13 < y < 20:                                  # nose
+            return lit
+        if k < 2.2 and y == 20:
+            return deep
+        if k < 4.6 and y == 24:                                      # mouth
+            return deep
+        if k < 3.4 and y == 26:
+            return lit
+        if abs(k - 6.4 - (y - 20) * 0.1) < 0.5 and y > 17:             # the seams of the jaw
+            return BRASS if y % 4 else deep
+        if 6.9 < k < 11 and 17 < y < 19 + (k - 7) * 0.5:               # cheekbone
+            return lit
+        if k > 12 - max(0, y - 20) * 0.5:
+            return deep
+        cell = (x + (y // 3 % 2) * 2) % 4 == 0 or y % 3 == 0
+        return shade(skin, 0.86) if cell and y < 9 else skin
+    paint.metal = True
+    return paint
+
+
 def body(sixfold):
     low = panel(LOW)
     head = [
         Box("head", -3.5, -7.5, -3.5, 7, 7.5, 7, panel(PEARL, top=inlaid((3.5, 0), (3.5, 7)) + line(D, (1.2, 0), (1.9, 7)) + line(D, (5.8, 0), (5.1, 7)), sides=inlaid((0, 2.4), (3, 2), (5, 4.6), (7, 4.6)) + [hexagon(FRAME, 3.4, 5, 1.3), hexagon(BRASS, 3.4, 5, 0.8), hexagon(FRAME, 3.4, 5, 0.45)],
                                                           back=inlaid((3.5, 0), (3.5, 4)) + [("poly", FRAME, [(2, 4), (5, 4), (4.4, 7.5), (2.6, 7.5)])] + [x for y in (4.9, 5.8, 6.7) for x in line(WIRE, (2.3, y), (4.7, y))])),
-        Box("head", -3.5, -7.8, -4.3, 7, 7.5, 1, mask() if sixfold else visage()),
+        Box("head", -3.5, -7.8, -4.0 if sixfold else -4.3, 7, 7.5, 1, countenance() if sixfold else visage()),
         Box("head", -2.5, -8.3, -3.6, 5, 1, 6.5, panel(PEARL, top=inlaid((2.5, 0), (2.5, 6.5)), front=inlaid((0, 0.8), (2.5, 0.2), (5, 0.8)))),
         Box("head", -1.5, -0.9, -3.9, 3, 1, 1.5, panel(LOW, front=line(BRASS, (0, 0.3), (3, 0.3)))),
         Box("head", -2, -1, -2.5, 4, 1.5, 4.5, frame(0.5)),
-        Box("head", -1, -7.6, -5, 2, 2, 1, setting(1)),
+        Box("head", -1, -7.6, -4.4 if sixfold else -5, 2, 2, 1, setting(1)),
     ]
     head += pair("head", -4.1, -5.4, -2.6, 1, 4, 3.5, panel(PEARL, right=inlaid((0.4, 0), (1.2, 2), (0.4, 4)) + [("poly", LOW, [(1.8, 0.8), (3, 0.8), (3, 3.2), (1.8, 3.2)])]), rot=(8, 0, 4))
     head += pair("head", -3.9, -7.6, 0.4, 0.5, 2, 4, panel(LOW, sides=line(DL, (0, 1), (4, 1))), rot=(-14, 6, 0))
@@ -158,6 +194,9 @@ def body(sixfold):
     chest += pair("body", -4.2, 0.3, 1.2, 3.5, 5, 1.5, panel(PEARL, back=inlaid((0.5, 0), (1.6, 2.4), (0.8, 5)) + [hexagon(FRAME, 2.4, 1.8, 0.8), hexagon(WIRE, 2.4, 1.8, 0.45)]), rot=(4, 0, 3))
     chest += pair("body", -3.5, 5.2, 1.1, 2.5, 3.5, 1, panel(LOW, back=line(DL, (0, 1.1), (2.5, 1.6)) + line(DL, (0, 2.3), (2.5, 2.7))), rot=(-5, 0, -7))
 
+    if sixfold:                                                       # broader than the two others
+        chest += pair("body", -4.9, -1.6, -2.9, 3.5, 1.5, 6, panel(PEARL, top=inlaid((1.2, 0), (1.2, 6)), around=inlaid((0, 1), (6, 1))), rot=(0, 0, -20))
+        chest += pair("body", -2.3, -2.0, 1.2, 2, 2.5, 1, panel(LOW, back=line(BRASS, (0, 0.4), (2, 0.4)), front=line(BRASS, (0, 0.4), (2, 0.4))), rot=(-16, 0, 8))
     arms = [
         Box("arm", -2.5, -1, -1.5, 3, 11, 3, frame()),
         Box("arm", -3.6, -2.4, -2.25, 4, 3, 4.5, panel(PEARL, around=inlaid((0, 2.2), (4.5, 2.2)), top=inlaid((1, 0), (1, 4.5))), rot=(0, 0, -7)),
@@ -203,7 +242,18 @@ def moving():
         a = math.radians(-90 + 60 * k + 30)
         if k not in (2, 3):
             ring.append(Box("_", r * math.cos(a) - 0.75, r * math.sin(a) - 0.75, -0.75, 1.5, 1.5, 1.5, panel(PEARL, front=[hexagon(EDGE, 0.75, 0.75, 0.5)], back=[hexagon(EDGE, 0.75, 0.75, 0.5)]), rot=(0, 0, math.degrees(a))))
-    return m.both("petals", "arm", (0, -2, 0), petals) + m.both("blade", "arm", (-3.6, 6, 1), blades) + [m.Moving("ring", "head", (0, -4.5, 5), ring)]
+    visor = [Box("_", -3.5, -0.3, -4.0, 7, 7.5, 1, mask()), Box("_", -1, -0.1, -4.6, 2, 2, 1, setting(1))]
+    for side in (-1, 1):
+        visor.append(Box("_", 3.3 * side - 0.25, 2.2, -3.6, 0.5, 3.5, 2, panel(PEARL, sides=inlaid((0, 0.5), (2, 1.2)) + line(D, (0, 2.6), (2, 2.2)))))
+    # A mantle in four tails hung from the waist, each weighted by a plate.
+    def tail(wide, long):
+        cloth = shade(FRAME, 1.25)
+        ink = shade(cloth, 0.6)
+        weave = [s for y in range(1, int(long)) for x in range(int(wide) + 1) for s in line(ink, (x + 0.5 * (y % 2), y), (x + 0.5 * (y % 2), y + 0.5), w=0.07)]
+        drawn = weave + line(BRASS, (0.35, 0), (0.35, long), w=0.12) + line(BRASS, (wide - 0.35, 0), (wide - 0.35, long), w=0.12) + [hexagon(BRASS, wide / 2, long - 1.3, 0.85), hexagon(FRAME, wide / 2, long - 1.3, 0.5)]
+        return Box("_", -wide / 2, 0, -0.25, wide, long, 0.5, panel(cloth, front=drawn, back=drawn))
+    tails = m.both("tail", "body", (-2.05, 10, 2.5), [tail(3.5, 11)]) + m.both("flap", "body", (-4.2, 10.2, 0.6), [tail(3, 8)])
+    return [m.Moving("mask", "head", (0, -7.5, -0.3), visor)] + tails + m.both("petals", "arm", (0, -2, 0), petals) + m.both("blade", "arm", (-3.6, 6, 1), blades) + [m.Moving("ring", "head", (0, -4.5, 5), ring)]
 
 
 def publish(name):
@@ -233,7 +283,9 @@ def publish(name):
     base[where(LIGHT)] = shade(LIGHT, 0.3)
     save(base, OUT / f"{name}.png")
     print(name, len(every), "boxes, atlas", g.ATLAS_W, "x", height)
-    return m.shown(m.stood(boxes, more), (25, 0, 90, 205), scale=14)
+    flap = {"right_flap": (0, np.radians(80), 0), "left_flap": (0, np.radians(-80), 0)} if sixfold else {}
+    closed = m.shown(m.stood(boxes, more, flap), (25, 0, 90, 205), scale=14)
+    return closed if not sixfold else np.concatenate([closed, m.shown(m.stood(boxes, more, {**flap, "mask": (np.radians(-82), 0, 0)}), (25, 0, 90, 205), scale=14)])
 
 
 def main():

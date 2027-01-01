@@ -34,7 +34,7 @@ import net.minecraft.world.entity.LivingEntity;
 public final class InfiniteBody<S extends HumanoidRenderState, M extends HumanoidModel<? super S>> extends RenderLayer<S, M> {
 
 	/** In what is told of them: the stones on six bits, the one in use, and whether they are out. */
-	private static final int USED = 6, OUT = 1 << 9;
+	private static final int USED = 6, OUT = 1 << 9, /** On four bits: how far the mask is raised. */ MASK = 10;
 
 	private enum Look {
 		HEXARCH, IVORY, DUSK;
@@ -86,7 +86,7 @@ public final class InfiniteBody<S extends HumanoidRenderState, M extends Humanoi
 	public static int of(LivingEntity one) {
 		if (SyntheticBody.of(one) == SyntheticBody.VISION) return of(SynthezoidRenderer.look(one) < SynthezoidRenderer.LOOKS ? 1 << InfinityStone.MIND.ordinal() : 0);
 		GauntletStones stones = Infinite.stones(one);
-		return stones.set() | stones.selected() << USED | (Infinite.isCut(one) ? OUT : 0);
+		return stones.set() | stones.selected() << USED | (Infinite.isCut(one) ? OUT : 0) | Math.round(Infinite.unmasked(one) * 15) << MASK;
 	}
 
 	/** Of an empty body: nobody uses them. */
@@ -147,7 +147,7 @@ public final class InfiniteBody<S extends HumanoidRenderState, M extends Humanoi
 		static final int PETALS = 3, BLADES = 4;
 
 		private final ModelPart[] petals, blades;
-		private final ModelPart ring;
+		private final ModelPart ring, mask, rightTail, leftTail, rightFlap, leftFlap;
 
 		Body(ModelPart root) {
 			super(root);
@@ -155,6 +155,11 @@ public final class InfiniteBody<S extends HumanoidRenderState, M extends Humanoi
 			petals = six ? new ModelPart[]{rightArm.getChild("right_petals"), leftArm.getChild("left_petals")} : new ModelPart[0];
 			blades = six ? new ModelPart[]{rightArm.getChild("right_blade"), leftArm.getChild("left_blade")} : new ModelPart[0];
 			ring = six ? head.getChild("ring") : null;
+			mask = six ? head.getChild("mask") : null;
+			rightTail = six ? body.getChild("right_tail") : null;
+			leftTail = six ? body.getChild("left_tail") : null;
+			rightFlap = six ? body.getChild("right_flap") : null;
+			leftFlap = six ? body.getChild("left_flap") : null;
 		}
 
 		void dress(int stones) {
@@ -167,7 +172,20 @@ public final class InfiniteBody<S extends HumanoidRenderState, M extends Humanoi
 		public void setupAnim(HumanoidRenderState state) {
 			super.setupAnim(state);
 			dress(count(state.getDataOrDefault(McuRenderData.INFINITE, 0)));
-			if (ring != null) ring.zRot = net.minecraft.util.Mth.sin(state.ageInTicks * 0.05f) * 0.06f;
+			if (ring == null) return;
+			float raised = net.minecraft.util.Mth.smoothstep((state.getDataOrDefault(McuRenderData.INFINITE, 0) >> MASK & 15) / 15f);
+			mask.xRot = -1.43f * raised;
+			mask.y += 2.9f * raised; // down onto the skull
+			mask.z += 3.4f * raised;
+			// The tails follow the legs, and lift when he moves.
+			float pace = Math.min(1f, state.walkAnimationSpeed), sway = net.minecraft.util.Mth.sin(state.ageInTicks * 0.08f) * 0.03f, step = net.minecraft.util.Mth.cos(state.walkAnimationPos * 0.6662f) * pace;
+			rightTail.xRot = 0.08f + pace * 0.55f + sway + step * 0.15f;
+			leftTail.xRot = 0.08f + pace * 0.55f - sway - step * 0.15f;
+			rightFlap.yRot = 1.4f;
+			leftFlap.yRot = -1.4f;
+			rightFlap.xRot = 0.1f + pace * 0.12f + sway;
+			leftFlap.xRot = 0.1f + pace * 0.12f - sway;
+			ring.zRot = net.minecraft.util.Mth.sin(state.ageInTicks * 0.05f) * 0.06f;
 		}
 	}
 }

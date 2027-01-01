@@ -209,7 +209,7 @@ synth:stone                 300   32  finished  mystic   -
 synth:cradle                300   29  finished  mystic   -
 synth:life                  420   49  finished  mystic   -
 synth:bodies                420   36  finished  mystic   -
-synth:infinite              420   41  finished  mystic   -
+synth:infinite              420   43  finished  mystic   -
 synth:infinite_look           -    -  -         local    -  # pictures only, to be looked at
 gauntlet                    300   34  finished  mystic   -
 gauntlet:panels             300   21  finished  mystic   -
