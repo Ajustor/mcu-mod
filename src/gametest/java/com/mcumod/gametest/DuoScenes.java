@@ -7589,7 +7589,7 @@ final class DuoScenes {
 			check("Steve can hurt him too", whiplash() < whole);
 		}
 		meet("struck");
-		if (host) check("his whip tears a piece off", until(900, () -> bare() == 1));
+		if (host) check("he goes for Tony, whoever strikes him, and tears a piece off", until(900, () -> bare() == 1));
 		meet("torn");
 		if (host) server("kill @e[type=mcu:whiplash]");
 		check("gone, for both", until(100, () -> whiplash() == 0));
@@ -7610,7 +7610,7 @@ final class DuoScenes {
 		meet("not_his");
 		if (host) {
 			server("execute at @e[type=minecraft:item,limit=1] run tp Tony ~ ~ ~");
-			check("Tony does", until(100, () -> ctx.computeOnClient(mc -> mc.player.getInventory().getNonEquipmentItems().stream().anyMatch(s -> s.getItem() instanceof com.mcumod.phases.phase1.item.MarkSuitPieceItem)) || bare() == 0));
+			check("Tony does", until(100, () -> ctx.computeOnClient(mc -> mc.player.getInventory().getNonEquipmentItems().stream().anyMatch(s -> s.getItem() instanceof com.mcumod.phases.phase1.item.MarkSuitPieceItem))));
 		}
 		meet("end");
 		if (!host) leave();
