@@ -567,7 +567,7 @@ final class Mark85Scenes extends HydraFights {
 		// Without the left arm no shield, without the right one no blade.
 		rested();
 		server(p -> NanoSuit.toggle(p, SuitPart.LEFT_GLOVE.ordinal()));
-		check("no shield without the whole left arm", until(40, () -> now(SHIELD).isEmpty() && ActionSlot.keys().stream().noneMatch(key -> now(key).equals("forearm_shield"))));
+		check("no shield without the whole left arm", until(40, () -> ActionSlot.keys().stream().noneMatch(key -> now(key).equals("forearm_shield"))));
 		camera(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		shot("07_without_a_gauntlet");
 		ready();

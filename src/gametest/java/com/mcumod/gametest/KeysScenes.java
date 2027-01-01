@@ -35,7 +35,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
-/** Five keys for whatever one can do: what goes there by itself, what is put there, and the saves of those who had eight. */
+/** Six keys for whatever one can do: what goes there by itself, what is put there, and the saves of those who had eight. */
 final class KeysScenes extends HydraFights {
 
 	private static final List<String> SAID = new ArrayList<>();
@@ -108,18 +108,18 @@ final class KeysScenes extends HydraFights {
 
 	private void mappings() {
 		List<String> ours = ctx.computeOnClient(mc -> Stream.of(mc.options.keyMappings).filter(key -> key.getCategory() == McuKeyMappings.CATEGORY).map(KeyMapping::getName).toList());
-		check("no sixth key among " + ours, ours.stream().noneMatch(name -> name.matches("key\\.mcu\\.slot_[678]")) && ours.contains("key.mcu.slot_5"));
-		check("N, H and J are free", ctx.computeOnClient(mc -> Stream.of(mc.options.keyMappings).filter(key -> key.getCategory() == McuKeyMappings.CATEGORY)
-				.noneMatch(key -> Set.of(InputConstants.KEY_N, InputConstants.KEY_H, InputConstants.KEY_J).contains(key.getDefaultKey().getValue()))));
+		check("six keys, no seventh, among " + ours, ours.stream().noneMatch(name -> name.matches("key\\.mcu\\.slot_[78]")) && ours.contains("key.mcu.slot_6"));
+		check("N and J are free", ctx.computeOnClient(mc -> Stream.of(mc.options.keyMappings).filter(key -> key.getCategory() == McuKeyMappings.CATEGORY)
+				.noneMatch(key -> Set.of(InputConstants.KEY_N, InputConstants.KEY_J).contains(key.getDefaultKey().getValue()))));
 		// What the options file of an older version still says.
 		boolean read = ctx.computeOnClient(mc -> {
 			try {
 				Path file = mc.gameDirectory.toPath().resolve("options.txt");
 				mc.options.save();
-				Files.writeString(file, Files.readString(file) + "\nkey_key.mcu.slot_6:key.keyboard.r\nkey_key.mcu.slot_7:key.keyboard.h\nkey_key.mcu.slot_8:key.keyboard.unknown\n");
+				Files.writeString(file, Files.readString(file) + "\nkey_key.mcu.slot_7:key.keyboard.r\nkey_key.mcu.slot_8:key.keyboard.unknown\n");
 				mc.options.load();
 				mc.options.save();
-				return !Files.readString(file).contains("slot_6");
+				return !Files.readString(file).contains("slot_7");
 			} catch (IOException e) {
 				throw new java.io.UncheckedIOException(e);
 			}
@@ -137,11 +137,11 @@ final class KeysScenes extends HydraFights {
 		});
 		view(CameraType.FIRST_PERSON, 180, 5);
 		refill();
-		check("an agent finds stealth on the fifth key", until(40, () -> now(ActionSlot.SLOT_5).equals("stealth")));
+		check("an agent finds stealth on the sixth key", until(40, () -> now(ActionSlot.SLOT_6).equals("stealth")));
 		shot("a_agent");
-		tap(Keys.SLOT_5, 5);
+		tap(Keys.SLOT_6, 5);
 		check("and it works, without opening anything", test(AgentAbilities::isHidden));
-		tap(Keys.SLOT_5, 5);
+		tap(Keys.SLOT_6, 5);
 		server(this::reset);
 	}
 
@@ -156,29 +156,31 @@ final class KeysScenes extends HydraFights {
 		});
 		view(CameraType.FIRST_PERSON, 180, 5);
 		refill();
-		check("the shield of the Mark 85 takes the key that is free", until(40, () -> now(ActionSlot.UTILITY).equals("forearm_shield")));
+		check("the shield of the Mark 85 is on the sixth, its repairs take the key that is free", until(40, () -> now(ActionSlot.SLOT_6).equals("forearm_shield") && now(ActionSlot.UTILITY).equals("nano_repair")));
 		cost();
 		for (String code : new String[]{"fr_fr", "en_us"}) {
 			language(code);
 			size(1920, 1080);
 			shot("b_hud_" + code);
 			screen();
-			check("what has no key is there: " + code, spare("nano_repair") && spare("lightning_collector") && !spare("forearm_shield"));
+			check("what has no key is there: " + code, spare("lightning_collector") && !spare("nano_repair") && !spare("forearm_shield"));
 			hover(s -> s.centre(ActionSlot.UTILITY));
 			shot("b_keys_" + code);
-			hover(s -> s.centreOfSpare("nano_repair"));
+			hover(s -> s.centreOfSpare("lightning_collector"));
 			shot("b_spare_" + code);
 			size(640, 480);
-			hover(s -> s.centreOfSpare("nano_repair"));
+			hover(s -> s.centreOfSpare("lightning_collector"));
 			shot("b_spare_" + code + "_small");
 			closed();
 			shot("b_hud_" + code + "_small");
 		}
 		size(1920, 1080);
 		screen();
+		drag(s -> s.centreOfSpare("lightning_collector"), s -> s.centre(ActionSlot.UTILITY));
+		check("what it takes the place of is told in its turn", until(40, () -> now(ActionSlot.UTILITY).equals("lightning_collector") && spare("nano_repair")));
 		drag(s -> s.centreOfSpare("nano_repair"), s -> s.centre(ActionSlot.UTILITY));
 		check("dragged onto a key, it is there", now(ActionSlot.UTILITY).equals("nano_repair") && !spare("nano_repair"));
-		check("and what was there is told in its turn", spare("forearm_shield"));
+		check("and the other way round", spare("lightning_collector"));
 		hover(s -> s.centreOfSpare("lightning_collector"));
 		tap(Keys.SLOT_5, 4);
 		check("pointed at, a key takes it", now(ActionSlot.SLOT_5).equals("lightning_collector"));
@@ -198,7 +200,7 @@ final class KeysScenes extends HydraFights {
 		check("pressed, it mends the suit", test(p -> p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getDamageValue() < 200));
 
 		server(p -> dress(p, com.mcumod.phases.phase1.item.Phase1Suits.MARK_III));
-		check("in a suit that has none, the key does what that suit offers: " + now(ActionSlot.UTILITY), until(40, () -> now(ActionSlot.UTILITY).equals("flares")));
+		check("in a suit that has none, the key does not pretend: " + now(ActionSlot.UTILITY), until(40, () -> !now(ActionSlot.UTILITY).equals("nano_repair") && now(ActionSlot.SLOT_6).equals("flares")));
 		check("the choice is kept", test(p -> HeroPowers.progress(p).assigned(ActionSlot.UTILITY).equals("mcu:nano_repair")));
 		server(p -> dress(p, Phase3Suits.MARK_85));
 		check("and is there again with the first one", until(40, () -> now(ActionSlot.UTILITY).equals("nano_repair")));
@@ -298,7 +300,7 @@ final class KeysScenes extends HydraFights {
 		joins();
 		check("whoever had chosen nothing hears nothing", told().isEmpty());
 
-		old("mystic", "", "", "", "", "", "mcu:astral_form", "", "");
+		old("mystic", "", "", "", "", "", "", "mcu:astral_form", "");
 		language("fr_fr");
 		joins();
 		check("in French too: " + told(), told().size() == 1);
