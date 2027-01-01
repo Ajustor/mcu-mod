@@ -2,6 +2,7 @@ package com.mcumod.client.render;
 
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.synth.Infinite;
+import com.mcumod.phases.phase2.synth.VisionStone;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.phase2.synth.SynthBodies;
 import com.mcumod.McuMod;
@@ -54,7 +55,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 
 	/** Of a player: see {@link #VISIONS}. */
 	public static int look(net.minecraft.world.entity.LivingEntity one) {
-		return SynthBodies.look(one) + (one.getAttachedOrElse(McuAttachments.STONELESS, false) || Infinite.is(one) && !Infinite.stones(one).has(InfinityStone.MIND.ordinal()) ? CAPES.length : 0);
+		return SynthBodies.look(one) + (one.getAttachedOrElse(McuAttachments.STONELESS, false) || VisionStone.areHidden(one) || Infinite.is(one) && !Infinite.stones(one).has(InfinityStone.MIND.ordinal()) ? CAPES.length : 0);
 	}
 
 	public static Identifier skin(int kind, int look) {
@@ -111,6 +112,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 		super(context, new HumanoidModel<>(context.bakeLayer(BODY)), 0.5f);
 		addLayer(new Cape<>(this, context, state -> state.kind));
 		addLayer(new OutfitBody<>(this, context, state -> state.kind));
+		addLayer(new StonesLayer<>(this));
 		addLayer(new UltronBody<>(this, context, state -> state.kind));
 	}
 
@@ -145,6 +147,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 		super.extractRenderState(synth, state, partialTick);
 		state.kind = synth.kind();
 		state.setData(McuRenderData.SYNTH_LOOK, Mth.clamp(synth.look(), 0, CAPES.length - 1) + ((synth.stones() & 1 << InfinityStone.MIND.ordinal()) == 0 ? CAPES.length : 0));
+		state.setData(McuRenderData.SYNTH_STONES, state.kind == SyntheticBody.VISION ? synth.stones() : 0);
 		state.setData(McuRenderData.GHOST, synth.isPhasing());
 	}
 

@@ -112,7 +112,7 @@ public final class GauntletAbilities {
 				case TIME -> TIME_REWIND;
 				case SOUL -> StoneAbilities.SOUL_SIGHT;
 			};
-			case UTILITY -> NEXT_STONE;
+			case UTILITY -> VisionStone.isInUse(player) && Infinite.uses(player) ? VisionStone.WHEEL : NEXT_STONE; // he may go back to his body
 			case SLOT_5 -> switch (stone) {
 				case SPACE -> StonePanels.PULL;
 				case MIND -> StonePanels.LEGION;
@@ -284,11 +284,8 @@ public final class GauntletAbilities {
 	/** What was chosen on the wheel: one of the stones, which is set first if they only carry it, or what the six do together. The server trusts nothing but the wish. */
 	public static CastResult pick(ServerPlayer player, int wish) {
 		ItemStack worn = InfinityGauntletItem.worn(player);
-		if (worn.isEmpty() && (wish == StonePickPayload.BODY || wish == InfinityStone.MIND.ordinal()) && VisionStone.turns(player) && !Astral.is(player)) {
-			VisionStone.use(player, wish != StonePickPayload.BODY);
-			return CastResult.SUCCESS;
-		}
-		if (worn.isEmpty() || !player.isAlive() || player.isSpectator() || Astral.is(player)) return CastResult.PREREQUISITE_FAILED;
+		boolean vision = VisionStone.turns(player);
+		if (worn.isEmpty() && !vision || !player.isAlive() || player.isSpectator() || Astral.is(player)) return CastResult.PREREQUISITE_FAILED;
 		ServerPlayerCaster caster = new ServerPlayerCaster(player);
 		boolean snapping = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).ability().equals(SNAP.toString());
 		if (wish == StonePickPayload.OPEN_FINGERS) {
@@ -296,6 +293,8 @@ public final class GauntletAbilities {
 			return CastResult.SUCCESS;
 		}
 		if (McuCore.INPUT_ROUTER.isTaken(caster)) return CastResult.PREREQUISITE_FAILED;
+		if (vision && wish != StonePickPayload.SNAP) return VisionStone.pick(player, wish) ? CastResult.SUCCESS : CastResult.PREREQUISITE_FAILED;
+		if (vision && Infinite.stones(player).isComplete()) VisionStone.pick(player, Infinite.stones(player).selected()); // from his body too
 		if (wish == StonePickPayload.SNAP) return McuCore.PIPELINE.cast(SNAP, new AbilityContext(caster, ActionSlot.SLOT_8, AbilitySource.RELIC, 1));
 		GauntletStones stones = InfinityGauntletItem.stones(worn);
 		if (wish >= 0 && wish < GauntletStones.STONES && !stones.has(wish)) {

@@ -100,9 +100,12 @@ public final class SynthPaths {
 		SkillTree.register(SkillNode.passive(ULTRON_MENDS, path, 3, 2, 9, 2, Passive.SPECIAL, 1f, DEBRIS.path()));
 	}
 
+	/** A body made to fly is faster than whoever merely floats. */
+	private static final float BODY_FLIGHT = 1.6f;
+
 	/** How much faster than walking on air. */
 	public static float flight(Player player) {
-		return 1 + 0.2f * HeroPowers.rank(player, GLIDE);
+		return (SyntheticBody.is(player) ? BODY_FLIGHT : 1) * (1 + 0.2f * HeroPowers.rank(player, GLIDE));
 	}
 
 	static String of(int body) {

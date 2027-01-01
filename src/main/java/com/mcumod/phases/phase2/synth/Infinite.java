@@ -69,9 +69,10 @@ public final class Infinite {
 		return SyntheticBody.of(one) == SyntheticBody.INFINITE;
 	}
 
-	/** Those in him, whether he can use them now or not. */
+	/** Those in him, or in Vision, whether they can be used now or not. */
 	public static GauntletStones stones(LivingEntity one) {
-		return is(one) ? one.getAttachedOrElse(McuAttachments.INFINITE_STONES, GauntletStones.EMPTY) : GauntletStones.EMPTY;
+		if (is(one)) return one.getAttachedOrElse(McuAttachments.INFINITE_STONES, GauntletStones.EMPTY);
+		return VisionStone.isVision(one) ? VisionStone.stones(one) : GauntletStones.EMPTY;
 	}
 
 	public static boolean isCut(LivingEntity one) {
@@ -80,12 +81,12 @@ public final class Infinite {
 
 	/** The stones his keys speak of are his own: he holds no gauntlet. */
 	public static boolean uses(Player player) {
-		return is(player) && !player.getMainHandItem().is(Phase2Items.INFINITY_GAUNTLET) && !player.getOffhandItem().is(Phase2Items.INFINITY_GAUNTLET);
+		return (is(player) || VisionStone.isInUse(player)) && !player.getMainHandItem().is(Phase2Items.INFINITY_GAUNTLET) && !player.getOffhandItem().is(Phase2Items.INFINITY_GAUNTLET);
 	}
 
-	/** Him, as something that holds stones: to be read, never changed, see {@link #keep}. Nothing for everybody else, and while he is cut off. */
+	/** Him, or Vision while he uses his stones, as something that holds them: to be read, never changed, see {@link #keep}. Nothing for everybody else, and while he is cut off. */
 	public static ItemStack worn(Player player) {
-		if (!is(player) || isCut(player)) return ItemStack.EMPTY;
+		if (!is(player) && !VisionStone.isInUse(player) || isCut(player)) return ItemStack.EMPTY;
 		ItemStack held = new ItemStack(Phase2Items.INFINITY_GAUNTLET);
 		held.set(Phase2Items.GAUNTLET_STONES, stones(player));
 		return held;
@@ -105,6 +106,7 @@ public final class Infinite {
 		if (!uses(player)) return null;
 		if (slot == ActionSlot.UTILITY) return VisionStone.SOCKET;
 		if (InfinityGauntletItem.selected(player) == null) return null;
+		if (!is(player)) return slot == ActionSlot.SLOT_6 ? NeuralLink.TRANSFER : null;
 		return switch (slot) {
 			case PRIMARY -> SynthAbilities.ULTRON_BEAM;
 			case SECONDARY -> SynthAbilities.MAGNETISM;
@@ -134,6 +136,7 @@ public final class Infinite {
 
 	/** Whatever changes in his chest goes by here. */
 	public static void keep(ServerPlayer player, GauntletStones stones) {
+		if (VisionStone.isVision(player)) VisionStone.keep(player, stones);
 		if (!is(player)) return;
 		boolean awakes = stones.isComplete() && !stones(player).isComplete();
 		player.setAttached(McuAttachments.INFINITE_STONES, stones);

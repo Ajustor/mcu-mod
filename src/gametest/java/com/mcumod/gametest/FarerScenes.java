@@ -158,6 +158,16 @@ final class FarerScenes extends HeroScenes {
 		});
 		ctx.waitTicks(10);
 		lift(560);
+		look(0);
+		ctx.getInput().holdKey(o -> o.keyUp);
+		ctx.getInput().holdKey(o -> o.keySprint);
+		ctx.waitTicks(90); // on purpose: the push builds up
+		Vec3 from = at();
+		ctx.waitTicks(10);
+		double pace = from.distanceTo(at()) / 10;
+		ctx.getInput().releaseKey(o -> o.keySprint);
+		ctx.getInput().releaseKey(o -> o.keyUp);
+		check(String.format(Locale.ROOT, "%s is as fast as the best suits (%.2f blocks a tick)", who, pace), pace > 3.3 && flying());
 		look(-88);
 		ctx.getInput().holdKey(o -> o.keyJump);
 		check(who + " flies up to space", until(600, this::inSpace));

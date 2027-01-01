@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.stone;
 
 import com.mcumod.phases.phase2.synth.Infinite;
+import com.mcumod.phases.phase2.synth.VisionStone;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import java.util.ArrayList;
@@ -53,7 +54,7 @@ public class InfinityGauntletItem extends Item {
 	public static ItemStack worn(Player player) {
 		if (player.getMainHandItem().is(Phase2Items.INFINITY_GAUNTLET)) return player.getMainHandItem();
 		if (player.getOffhandItem().is(Phase2Items.INFINITY_GAUNTLET)) return player.getOffhandItem();
-		return Infinite.is(player) ? Infinite.worn(player) : NanoGauntlet.worn(player);
+		return Infinite.is(player) || VisionStone.isInUse(player) ? Infinite.worn(player) : NanoGauntlet.worn(player);
 	}
 
 	public static boolean wears(Player player, InfinityStone stone) {

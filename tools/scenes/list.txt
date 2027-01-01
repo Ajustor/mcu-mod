@@ -207,6 +207,7 @@ astral                      300   18  finished  mystic   -
 stones                      300   27  finished  mystic   -
 synth                       480   78  finished  mystic   -
 synth:stone                 300   32  finished  mystic   -
+synth:gems                  300   32  finished  mystic   -
 synth:cradle                300   29  finished  mystic   -
 synth:life                  420   49  finished  mystic   -
 synth:bodies                420   36  finished  mystic   -
@@ -317,7 +318,7 @@ nidavellir                  360   19  finished  space    -
 ship                        300   26  finished  space    -
 farer                       420   22  finished  space    -
 farer:others                300    4  finished  space    -
-farer:synth                 300   10  finished  space    -
+farer:synth                 300   12  finished  space    -
 suitwheel                   300   22  finished  iron     -
 planets:vormir              300   13  finished  space    -
 planets:nidavellir          300   13  finished  space    -

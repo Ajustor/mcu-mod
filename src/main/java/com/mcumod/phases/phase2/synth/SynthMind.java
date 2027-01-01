@@ -1,6 +1,5 @@
 package com.mcumod.phases.phase2.synth;
 
-import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.core.attachment.GearContents;
 import com.mcumod.core.attachment.HeroProfile;
@@ -160,7 +159,8 @@ public final class SynthMind {
 		Infinite.leave(player);
 		if (kind == SyntheticBody.INFINITE) Infinite.enter(player, GauntletStones.of(synth.stones()));
 		player.removeAttached(McuAttachments.BODY_DESTROYED);
-		VisionStone.enter(player, kind == SyntheticBody.VISION && synth.isStoneless());
+		if (kind == SyntheticBody.VISION) VisionStone.enter(player, synth.stones());
+		else VisionStone.leave(player);
 		SynthPaths.keep(player);
 		SynthLife.begin(player);
 		Disguise.drop(player);
@@ -185,7 +185,7 @@ public final class SynthMind {
 
 	/** Those in the body they are in, one bit each. */
 	private static int stones(ServerPlayer player) {
-		return Infinite.is(player) ? Infinite.stones(player).set() : VisionStone.has(player) ? 1 << InfinityStone.MIND.ordinal() : 0;
+		return Infinite.stones(player).set();
 	}
 
 	/** The machine they were in stays where it is, as worn as they leave it. */
@@ -294,7 +294,7 @@ public final class SynthMind {
 		player.removeAttached(McuAttachments.SYNTHETIC);
 		Infinite.leave(player);
 		SynthLife.end(player);
-		VisionStone.enter(player, false);
+		VisionStone.leave(player);
 		player.removeAttached(McuAttachments.BODY_LOOK);
 		player.removeAttached(McuAttachments.BODY_DESTROYED);
 		player.removeAttached(McuAttachments.BODY_NAME);

@@ -546,8 +546,8 @@ final class McuTranslations {
 		item("mark50_shares", "Mark L Chestplate Parts", "Parties du plastron Mark L");
 		add("screen.mcu.vision_wheel.pick", "Let go over what you want to use", "Relâcher sur ce que vous voulez utiliser");
 		add("screen.mcu.vision_wheel.body", "His body", "Son corps");
-		add("message.mcu.vision_stoneless", "The Mind Stone is not on your forehead", "La Pierre de l'Esprit n'est pas à votre front");
-		add("message.mcu.vision_no_stone", "You do not carry the Mind Stone", "Vous ne portez pas la Pierre de l'Esprit");
+		add("message.mcu.vision_stones_hidden", "Nobody sees your stones any more", "Plus personne ne voit vos Pierres");
+		add("message.mcu.vision_stones_shown", "Your stones are seen again", "Vos Pierres sont de nouveau visibles");
 		add("message.mcu.vision_stone_out", "You live on without the stone", "Vous vivez toujours, sans la Pierre");
 		add("message.mcu.vision_stone_in", "The stone is back on your forehead", "La Pierre est de nouveau à votre front");
 		add("screen.mcu.stone_wheel.pick", "Let go over a stone: it is the one in use", "Relâcher sur une Pierre : elle devient active");
@@ -1120,9 +1120,9 @@ final class McuTranslations {
 		skill("mind_beam", "Mind Beam", "Rayon de l'Esprit", "Vision's beam, from his forehead", "Le rayon que Vision tire de son front");
 		skill("density", "Density", "Densité", "Hold: light as air, nothing touches you (8 s)", "Maintenir : léger comme l'air, plus rien ne vous touche (8 s)");
 		skill("brow_beam", "Brow Beam", "Rayon du front", "What is left of his beam without the stone: half as strong, half as often", "Ce qui reste de son rayon sans la Pierre : deux fois moins fort, deux fois moins souvent");
-		skill("vision_wheel", "Body or Stone", "Le corps ou la Pierre", "Held: what Vision does by himself, or what the Mind Stone does. Tap: from one to the other. Crouching: take the stone out, or put it back", "Maintenir : ce que Vision fait de lui-même, ou ce que fait la Pierre de l'Esprit. Appui bref : de l'un à l'autre. Accroupi : retirer la Pierre, ou la remettre");
+		skill("vision_wheel", "Body or Stones", "Le corps ou les Pierres", "Held: what Vision does by himself, or one of his stones; one you carry goes into you. Tap: from one to the other. Crouching: put a stone in, or take one out. The helmet key shows or hides them", "Maintenir : ce que Vision fait de lui-même, ou une de ses Pierres ; celle que vous portez entre en vous. Appui bref : de l'un à l'autre. Accroupi : mettre une Pierre, ou en retirer une. La touche du casque les montre ou les cache");
 		skill("mind_transfer", "Transfer", "Transfert", "With the neural link worn, crouching: your mind goes into the synthetic body you look at, or into the one ready in a cradle", "Lien neuronal porté, accroupi : votre esprit entre dans le corps synthétique que vous regardez, ou dans celui qui est prêt au berceau");
-		skill("vision_stone", "The Stone on his Forehead", "La Pierre au front", "Take the Mind Stone out, or put it back. Without it he lives on, with a weaker beam", "Retirer la Pierre de l'Esprit, ou la remettre. Sans elle il vit toujours, avec un rayon plus faible");
+		skill("vision_stone", "The Stones in him", "Les Pierres en lui", "Take in an Infinity Stone you carry, or take one out. Without that of the Mind he lives on, with a weaker beam", "Absorber une Pierre d'Infinité que vous portez, ou en retirer une. Sans celle de l'Esprit il vit toujours, avec un rayon plus faible");
 		skill("phase_walk", "Through the Wall", "Passe-muraille", "Go through the wall you look at", "Traverse le mur visé");
 		skill("disguise", "Appearance", "Apparence", "Take the looks and the name of any player, or your own again", "Prenez l'apparence et le pseudo de n'importe quel joueur, ou retrouvez la vôtre");
 		skill("mind_return", "Back to My Body", "Retour au corps", "Hold: your mind goes home, the synthetic body stays here. With the Mind Stone in use, a tap is its wave", "Maintenir : votre esprit rentre, le corps synthétique reste ici. Avec la Pierre de l'Esprit active, un appui bref lance son onde");

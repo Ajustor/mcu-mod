@@ -60,7 +60,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 	private static final EntityDataAccessor<Boolean> STONELESS = SynchedEntityData.defineId(Synthezoid.class, EntityDataSerializers.BOOLEAN);
 	/** Which of his colours, see {@link SynthBodies}. */
 	private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Synthezoid.class, EntityDataSerializers.INT);
-	/** In the chest of an Infinite body, one bit each. */
+	/** In the body of the Hexarch or of Vision, one bit each; for Vision, {@link #STONELESS} says whether that of the Mind is. */
 	private static final EntityDataAccessor<Integer> STONES = SynchedEntityData.defineId(Synthezoid.class, EntityDataSerializers.INT);
 	private static final byte FIRE = 70;
 	private static final double SIGHT = 20, FAR = 40;
@@ -114,7 +114,8 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 
 	/** All there are in this body, on its forehead and in its chest, one bit each. */
 	public int stones() {
-		return kind() == SyntheticBody.INFINITE ? entityData.get(STONES) : kind() == SyntheticBody.VISION && !isStoneless() ? 1 << InfinityStone.MIND.ordinal() : 0;
+		int mind = 1 << InfinityStone.MIND.ordinal(), all = entityData.get(STONES);
+		return kind() == SyntheticBody.INFINITE ? all : kind() != SyntheticBody.VISION ? 0 : isStoneless() ? all & ~mind : all | mind;
 	}
 
 	Synthezoid stones(int set) {

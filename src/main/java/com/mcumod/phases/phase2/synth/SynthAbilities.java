@@ -70,12 +70,11 @@ public final class SynthAbilities {
 		int body = SyntheticBody.of(player);
 		if (body == SyntheticBody.HUMAN) return null;
 		boolean vision = body == SyntheticBody.VISION;
-		boolean mind = VisionStone.isInUse(player);
 		if (vision) return switch (slot) {
-			case PRIMARY -> mind ? StonePanels.MIND_RAY : VisionStone.has(player) ? MIND_BEAM : BROW_BEAM;
-			case SECONDARY -> mind ? GauntletAbilities.MIND_STORM : DENSITY;
+			case PRIMARY -> VisionStone.has(player) ? MIND_BEAM : BROW_BEAM;
+			case SECONDARY -> DENSITY;
 			case UTILITY -> VisionStone.WHEEL;
-			case SLOT_5 -> mind ? StonePanels.LEGION : Disguise.ID;
+			case SLOT_5 -> Disguise.ID;
 			case SLOT_6 -> PHASE_WALK;
 			case ULTIMATE -> RETURN;
 			default -> null;
@@ -192,8 +191,7 @@ public final class SynthAbilities {
 		@Override
 		public void channelEnd(AbilityContext ctx, int elapsed) {
 			if (elapsed <= TAP) ctx.caster().handle(ServerPlayer.class).ifPresent(player -> {
-				if (Infinite.is(player)) Infinite.tap(player);
-				else if (VisionStone.isInUse(player)) VisionStone.wave(player);
+				if (Infinite.uses(player)) Infinite.tap(player);
 			});
 		}
 

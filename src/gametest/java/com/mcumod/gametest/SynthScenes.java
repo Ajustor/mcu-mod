@@ -4,6 +4,7 @@ import com.mcumod.phases.phase2.gear.GearSlot;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.synth.NeuralLink;
 import com.mcumod.phases.phase2.synth.VisionStone;
+import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
 import com.mcumod.phases.phase2.synth.Disguise;
 import com.mcumod.phases.phase2.stone.StonePanels;
@@ -81,6 +82,11 @@ final class SynthScenes extends HeroScenes {
 		}
 		if ("bodies".equals(Played.part())) {
 			bodies();
+			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
+		if ("gems".equals(Played.part())) {
+			gems();
 			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 			return;
 		}
@@ -837,7 +843,7 @@ final class SynthScenes extends HeroScenes {
 		check("nor does it burn him", ownHealth() > 40);
 		tap(Keys.UTILITY, 4);
 		check("without it, it cannot be in use", test(p -> !VisionStone.isInUse(p)) && does(ActionSlot.PRIMARY, SynthAbilities.BROW_BEAM));
-		server(p -> GauntletAbilities.pick(p, InfinityStone.MIND.ordinal()));
+		server(p -> GauntletAbilities.pick(p, InfinityStone.TIME.ordinal()));
 		check("whatever a client asks for", test(p -> !VisionStone.isInUse(p)));
 		for (int z : new int[] {-6, -10}) command("summon minecraft:iron_golem 60.5 " + y + " " + z + " {NoAI:1b}");
 		ctx.waitTicks(12);
@@ -1414,6 +1420,95 @@ final class SynthScenes extends HeroScenes {
 
 		become(SyntheticBody.VISION);
 		check("from one's own flesh it is Vision, as ever", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION));
+	}
+
+	private static final int MIND = 1 << InfinityStone.MIND.ordinal(), ALL = com.mcumod.phases.phase2.stone.GauntletStones.ALL;
+
+	private int inVision() {
+		return sp.getServer().computeOnServer(s -> com.mcumod.phases.phase2.synth.Infinite.stones(s.getPlayerList().getPlayers().getFirst()).set());
+	}
+
+	private int seenOnHim() {
+		return ctx.computeOnClient(mc -> com.mcumod.client.render.StonesLayer.seen(mc.player));
+	}
+
+	private void wish(int what) {
+		server(p -> GauntletAbilities.pick(p, what));
+		ctx.waitTicks(3);
+	}
+
+	/** Every stone in Vision: taken in, used, out again, seen or not; and never two of one. */
+	private void gems() {
+		command("gamerule send_command_feedback false");
+		command("gamerule natural_health_regeneration false");
+		ctx.getInput().moveCursor(3, 0);
+		become();
+		check("that of the Mind alone to begin with", inVision() == MIND);
+		wish(InfinityStone.POWER.ordinal());
+		check("none he does not carry", inVision() == MIND && test(p -> !VisionStone.isInUse(p)));
+		server(p -> {
+			for (InfinityStone stone : InfinityStone.values()) if (stone != InfinityStone.MIND) p.getInventory().add(new ItemStack(stone.bare()));
+		});
+		wish(InfinityStone.POWER.ordinal());
+		check("the one picked on the wheel goes in, and is in use", inVision() == (MIND | 1 << InfinityStone.POWER.ordinal()) && does(ActionSlot.PRIMARY, StoneAbilities.POWER_BLAST)
+				&& test(p -> p.getInventory().countItem(InfinityStone.POWER.bare()) == 0));
+		crouchWheel();
+		check("crouching, the one in his hand goes in, though another is in use", inVision() == (MIND | 1 << InfinityStone.POWER.ordinal() | 1 << InfinityStone.SPACE.ordinal()) && test(p -> p.getMainHandItem().isEmpty()));
+		tap(Keys.UTILITY, 4);
+		check("a tap: his body again", does(ActionSlot.PRIMARY, SynthAbilities.MIND_BEAM) && does(ActionSlot.SECONDARY, SynthAbilities.DENSITY));
+		for (int i = 0; i < 3; i++) crouchWheel();
+		check("crouching, those he carries, one after the other (" + inVision() + ")", inVision() == ALL);
+		check("no alarm, no sky: he is no Hexarch", test(p -> !p.level().hasAttached(McuAttachments.INFINITE_SKY)));
+		for (InfinityStone stone : InfinityStone.values()) {
+			wish(stone.ordinal());
+			check(stone + " answers", test(p -> com.mcumod.phases.phase2.stone.InfinityGauntletItem.selected(p) == stone) && does(ActionSlot.UTILITY, VisionStone.WHEEL) && does(ActionSlot.ULTIMATE, SynthAbilities.RETURN));
+		}
+		ctx.getInput().holdKey(Keys.UTILITY);
+		ctx.waitTicks(10);
+		shot("v1_wheel");
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		ctx.waitTicks(4);
+
+		check("all of them are seen", seenOnHim() == ALL);
+		wish(com.mcumod.core.network.StonePickPayload.BODY);
+		tap(Keys.HELMET, 3);
+		check("U: nobody sees them", until(40, () -> seenOnHim() == 0) && inVision() == ALL);
+		view(CameraType.THIRD_PERSON_FRONT, 180, 0);
+		shot("v3_hidden");
+		tap(Keys.HELMET, 3);
+		check("U again: they are back", until(40, () -> seenOnHim() == ALL));
+		shot("v3_shown");
+		view(CameraType.FIRST_PERSON, 180, 0);
+
+		// With the body.
+		server(p -> p.level().getEntities(EntityTypes.ITEM, e -> true).forEach(net.minecraft.world.entity.Entity::discard));
+		hold(Keys.ULTIMATE, 40);
+		check("back home, they stay in that body", until(100, () -> test(p -> !SyntheticBody.is(p) && synths(p).size() == 1 && synths(p).getFirst().stones() == ALL)) && inVision() == 0);
+		server(p -> SynthMind.enter(p, synths(p).getFirst()));
+		check("and are there when one comes back", until(40, () -> inVision() == ALL));
+		ctx.waitTicks(12);
+		wish(InfinityStone.SOUL.ordinal());
+		crouchWheel();
+		check("crouching with one in use: that one comes out", inVision() == (ALL & ~(1 << InfinityStone.SOUL.ordinal())) && test(p -> p.getInventory().countItem(InfinityStone.SOUL.bare()) == 1));
+		server(p -> p.getInventory().clearContent());
+		command("damage @p 1000 minecraft:mob_attack");
+		check("destroyed, each of them once on the ground", until(100, () -> test(p -> !SyntheticBody.is(p) && java.util.Arrays.stream(InfinityStone.values())
+				.allMatch(stone -> p.level().getEntities(EntityTypes.ITEM, e -> e.getItem().is(stone.bare())).size() + p.getInventory().countItem(stone.bare()) == (stone == InfinityStone.SOUL ? 0 : 1)))));
+
+		// To be looked at: with all of them, in his three outfits, then hidden.
+		command("kill @e[type=item]");
+		server(p -> p.getInventory().clearContent());
+		command("kill @e[type=!player]");
+		command("gamemode spectator @a");
+		ctx.runOnClient(mc -> {
+			if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+		});
+		for (int look = 0; look < 3; look++) command("summon mcu:synthezoid " + (62.3 - 1.8 * look) + " " + y + " 0.5 {kind:" + SyntheticBody.VISION + ",look:" + look + ",stones:" + ALL + ",NoAI:1b,NoGravity:1b,Rotation:[180f,0f]}");
+		ctx.waitTicks(10);
+		closeUp("v4_front", 60.5, 1.5, -4.2, 60.5, 1, 0.5, 50);
+		closeUp("v5_near", 62.3, 1.5, -2, 62.3, 1.1, 0.5, 55);
+		closeUp("v6_ivory", 60.9, 1.6, -1.8, 60.5, 1.1, 0.5, 55);
+		closeUp("v7_dusk", 59.1, 1.6, -1.8, 58.7, 1.1, 0.5, 55);
 	}
 
 	private void infiniteLooks() {

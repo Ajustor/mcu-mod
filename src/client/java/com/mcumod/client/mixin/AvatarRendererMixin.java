@@ -73,6 +73,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.SYNTHETIC, entity instanceof Player masked && Disguise.of(masked) != null ? SyntheticBody.HUMAN : SyntheticBody.of(entity));
 		state.setData(McuRenderData.SYNTH_LOOK, SynthezoidRenderer.look(entity));
 		boolean astral = entity instanceof Player spirit && Astral.is(spirit);
+		state.setData(McuRenderData.SYNTH_STONES, astral ? 0 : com.mcumod.client.render.StonesLayer.seen(entity));
 		state.setData(McuRenderData.ASTRAL, astral);
 		// One's own body, seen from outside: outlined in gold, through any wall.
 		LocalPlayer self = Minecraft.getInstance().player;
