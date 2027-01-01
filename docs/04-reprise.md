@@ -100,7 +100,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.14.2 : vivre en synthézoïde, arbres de Vision et d'Ultron, corps de rechange, tenues, serveur JARVIS en direct ([plan](plans/2027-01-01-ultron-infini.md)) | `feat/1.14.2` | Publiée |
 | 1.14.3 : l'Hexarque (Ultron dans le corps de Vision, les six Pierres en lui) et la flèche parasite, dessins et noms propres au mod. Joué (`synth:infinite`). L'Hexarque garde l'apparence du corps de Vision : son dessin (`tools/hexarch_body.py`, commit 6f850bf8) ne plaît pas à l'auteur et n'est pas dans le jeu. Tenues Ivoire et Crépuscule sculptées ; les synthézoïdes voient l'affichage des lunettes | `feat/1.14.3` | Publiée |
 | 1.15.0 : vivre dans la Dimension Miroir (lit, vraie mort, portails à l'intérieur, combats entre joueurs) ; les synthézoïdes dans l'espace sont testés (`mirror:living`, `farer:synth`). Vision absorbe les six Pierres, affichées ou masquées (`synth:gems`) ; Vision et Ultron volent vite ; lien neuronal vers tout synthézoïde depuis son vrai corps (`synth:bodies`) ; pseudos retenus (`synth`) | `feat/1.15.0` | Publiée |
-| 1.15.1 : retirer les Pierres oubliées dans une Mark 85 sans la porter, par clic droit sur le plastron ou le boîtier (`mark85:stones`) | `feat/1.15.1` | En cours |
+| 1.15.1 : Gant, Mark 85 et boîtier maniés comme une sacoche dans l'inventaire, même sans pouvoir porter l'armure (`mark85:stones`) | `feat/1.15.1` | En cours |
 | 1.15.x : les Gardiens, Captain Marvel ([propositions](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) | | Accepté |
 | Plus tard : le multivers, la plus grosse mise à jour du mod (fin du même plan) | | À préparer |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |

@@ -132,7 +132,9 @@ final class McuTranslations {
 		add("message.mcu.nano_gauntlet_empty", "No stone is set in the suit", "Aucune pierre n'est sertie dans l'armure");
 		add("message.mcu.nano_gauntlet_arm", "The right arm and gauntlet of the suit are missing", "Il manque le bras et le gant droits de l'armure");
 		add("tooltip.mcu.suit_stones", "Infinity Stones: %s/%s", "Pierres de l'Infini : %s/%s");
-		add("tooltip.mcu.suit_stones_out", "Right click in the inventory: take one out", "Clic droit dans l'inventaire : en retirer une");
+		add("tooltip.mcu.stones_scroll", "Scroll: choose a stone", "Molette : choisir une Pierre");
+		add("tooltip.mcu.stones_out", "Right click: take it out", "Clic droit : la retirer");
+		add("tooltip.mcu.stones_in", "Click with a stone: put it in", "Clic avec une Pierre : la mettre");
 		add("screen.mcu.suit_stones", "Infinity Stones", "Pierres de l'Infini");
 		add("screen.mcu.suit_stones_hint", "Click or 1-6: set a stone, or take it out", "Clic ou 1 à 6 : sertir ou retirer une pierre");
 		add("screen.mcu.suit_stones_key", "%s: make the gauntlet", "%s : former le gant");
@@ -652,7 +654,7 @@ final class McuTranslations {
 		item("power_orb", "The Orb", "L'Orbe");
 		item("space_stone", "Space Stone", "Pierre de l'Espace");
 		item("infinity_gauntlet", "Infinity Gauntlet", "Gant de l'Infini");
-		add("tooltip.mcu.gauntlet", "Crouch and use: set a stone you carry. In the inventory, right click: take out the one in use", "Accroupi, clic droit : y sertir une pierre portée. Dans l'inventaire, clic droit : retirer celle en service");
+		add("tooltip.mcu.gauntlet", "Crouch and use: set a stone you carry", "Accroupi, clic droit : y sertir une pierre portée");
 		add("message.mcu.gauntlet_set", "%s set (%s/6)", "%s sertie (%s/6)");
 		add("message.mcu.gauntlet_none", "You carry no stone it lacks", "Vous ne portez aucune pierre qui lui manque");
 		add("message.mcu.no_blow", "No recent blow to undo", "Aucun coup récent à annuler");

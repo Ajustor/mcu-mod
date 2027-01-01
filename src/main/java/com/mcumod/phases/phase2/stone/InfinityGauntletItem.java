@@ -4,8 +4,11 @@ import com.mcumod.phases.phase2.synth.Infinite;
 import com.mcumod.phases.phase2.synth.VisionStone;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
+import com.mcumod.phases.phase3.ability.StonePouch;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,8 +20,11 @@ import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.Level;
 
@@ -97,20 +103,16 @@ public class InfinityGauntletItem extends Item {
 
 	@Override
 	public boolean overrideOtherStackedOnMe(ItemStack gauntlet, ItemStack carried, Slot slot, ClickAction action, Player player, SlotAccess cursor) {
-		if (action != ClickAction.SECONDARY || !slot.allowModification(player)) return false;
-		GauntletStones stones = stones(gauntlet);
-		if (carried.isEmpty()) {
-			if (stones.isEmpty()) return false;
-			cursor.set(new ItemStack(InfinityStone.values()[stones.selected()].bare()));
-			put(gauntlet, stones.without(stones.selected()));
-			player.playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 0.8f, 0.7f);
-			return true;
-		}
-		InfinityStone stone = stoneOf(carried);
-		if (stone == null || stones.has(stone.ordinal())) return false;
-		carried.shrink(1);
-		put(gauntlet, stones.with(stone.ordinal()));
-		player.playSound(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8f, 1.2f);
-		return true;
+		return StonePouch.click(gauntlet, carried, slot, action, player, cursor);
+	}
+
+	@Override
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+		StonePouch.describe(stack, lines);
+	}
+
+	@Override
+	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+		return StonePouch.image(stack);
 	}
 }

@@ -221,11 +221,28 @@ final class Mark85Scenes extends HydraFights {
 		});
 	}
 
+	private static int slot(ServerPlayer p, int place) {
+		return java.util.stream.IntStream.range(0, p.inventoryMenu.slots.size()).filter(i -> p.inventoryMenu.slots.get(i).container == p.getInventory() && p.inventoryMenu.slots.get(i).getContainerSlot() == place).findFirst().orElseThrow();
+	}
+
+	private static com.mcumod.phases.phase2.stone.GauntletStones held(ServerPlayer p, int place) {
+		return com.mcumod.phases.phase3.ability.StonePouch.stones(p.getInventory().getItem(place));
+	}
+
+	/** The mouse over that place of the first row of the bag. */
+	private void over(int place) {
+		double[] at = ctx.computeOnClient(mc -> {
+			double scale = mc.getWindow().getGuiScale();
+			return new double[] {((mc.gui.screen().width - 176) / 2 + 16 + 18 * (place - 9)) * scale, ((mc.gui.screen().height - 166) / 2 + 92) * scale};
+		});
+		ctx.getInput().setCursorPos(at[0], at[1]);
+		ctx.waitTicks(3);
+	}
+
 	/** What is under the hand after a right click with nothing in it on that place of the bag. */
 	private ItemStack clicked(ServerPlayer p, int place) {
-		int slot = java.util.stream.IntStream.range(0, p.inventoryMenu.slots.size()).filter(i -> p.inventoryMenu.slots.get(i).container == p.getInventory() && p.inventoryMenu.slots.get(i).getContainerSlot() == place).findFirst().orElseThrow();
 		p.inventoryMenu.setCarried(ItemStack.EMPTY);
-		p.inventoryMenu.clicked(slot, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+		p.inventoryMenu.clicked(slot(p, place), 1, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
 		ItemStack out = p.inventoryMenu.getCarried().copy();
 		p.inventoryMenu.setCarried(ItemStack.EMPTY);
 		return out;
@@ -250,6 +267,38 @@ final class Mark85Scenes extends HydraFights {
 			check("no Iron Man: a right click takes one out of " + in, test(p -> clicked(p, place).is(InfinityStone.SPACE.bare()) && UniqueStones.in(p.getInventory().getItem(place)).equals(java.util.Set.of(InfinityStone.REALITY))));
 			check("and then the other", test(p -> clicked(p, place).is(InfinityStone.REALITY.bare()) && UniqueStones.in(p.getInventory().getItem(place)).isEmpty()));
 		}
+		// With the mouse, as in a bundle: the gauntlet, the breastplate, the housing.
+		ItemStack full = com.mcumod.phases.phase2.stone.InfinityGauntletItem.complete();
+		server(p -> {
+			p.getInventory().setItem(11, full.copy());
+			for (InfinityStone stone : List.of(InfinityStone.SPACE, InfinityStone.MIND, InfinityStone.SOUL)) for (int place : new int[] {9, 10}) {
+				p.inventoryMenu.setCarried(new ItemStack(stone.bare()));
+				p.inventoryMenu.clicked(slot(p, place), 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+			}
+			p.inventoryMenu.setCarried(ItemStack.EMPTY);
+		});
+		check("a click with a stone puts it in, in the breastplate as in the housing", test(p -> held(p, 9).set() == 0b100011 && held(p, 10).set() == 0b100011));
+		ctx.waitTicks(5);
+		ctx.runOnClient(mc -> mc.setScreenAndShow(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+		ctx.waitTicks(5);
+		for (int place : new int[] {9, 10, 11}) {
+			over(place);
+			int before = sp.getServer().computeOnServer(s -> held(s.getPlayerList().getPlayers().getFirst(), place).selected());
+			ctx.getInput().scroll(-1);
+			check("the wheel chooses the following one, in " + place, until(40, () -> test(p -> held(p, place).selected() != before)));
+			int chosen = sp.getServer().computeOnServer(s -> held(s.getPlayerList().getPlayers().getFirst(), place).selected());
+			check("and it is shown so", ctx.computeOnClient(mc -> com.mcumod.phases.phase3.ability.StonePouch.stones(mc.player.getInventory().getItem(place)).selected()) == chosen);
+			shot("22_pouch_" + place);
+			ctx.getInput().scroll(1);
+			check("the other way, the one before", until(40, () -> test(p -> held(p, place).selected() == before)));
+			ctx.getInput().scroll(-1);
+			until(40, () -> test(p -> held(p, place).selected() == chosen));
+			ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+			check("a right click takes that one out", until(40, () -> test(p -> p.containerMenu.getCarried().is(InfinityStone.values()[chosen].bare()) && !held(p, place).has(chosen))));
+			ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+			check("a left one puts it back", until(40, () -> test(p -> p.containerMenu.getCarried().isEmpty() && held(p, place).has(chosen))));
+		}
+		close();
 		check("the suit is whole in its housing", test(p -> com.mcumod.phases.phase2.item.SuitCarrierItem.contents(p.getInventory().getItem(10)).size() == SuitPiece.values().length));
 		server(p -> p.getInventory().clearContent());
 	}

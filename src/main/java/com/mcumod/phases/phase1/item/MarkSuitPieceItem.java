@@ -6,11 +6,12 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.hela.HelaItems;
 import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
-import com.mcumod.phases.phase3.ability.NanoGauntlet;
+import com.mcumod.phases.phase3.ability.StonePouch;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.wakanda.item.VibraniumWeave;
 import com.mcumod.phases.stark.SuitCharge;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -56,7 +58,7 @@ public class MarkSuitPieceItem extends Item {
 	/** A space suit or a mask in the inventory: a right click with a bottle plugs it in, one with nothing takes one out. The same for the reactor of a chestplate, and first for its stones. */
 	@Override
 	public boolean overrideOtherStackedOnMe(ItemStack mine, ItemStack held, Slot slot, ClickAction click, Player player, SlotAccess hand) {
-		if (NanoGauntlet.click(mine, held, slot, click, player, hand)) return true;
+		if (StonePouch.click(mine, held, slot, click, player, hand)) return true;
 		if (SuitReactor.click(mine, held, slot, click, player, hand)) return true;
 		if (click != ClickAction.SECONDARY || Oxygen.room(mine) == 0 || !slot.allowModification(player)) return false;
 		if (!Oxygen.click(mine, held, hand)) return false;
@@ -72,6 +74,11 @@ public class MarkSuitPieceItem extends Item {
 	}
 
 	@Override
+	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+		return StonePouch.image(stack);
+	}
+
+	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
 		int woven = VibraniumWeave.of(stack);
 		if (woven > 0) lines.accept(Component.translatable("tooltip.mcu.vibranium_weave", woven, VibraniumWeave.MOST).withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -79,7 +86,7 @@ public class MarkSuitPieceItem extends Item {
 		SuitReactor.describe(stack, lines);
 		GauntletStones stones = InfinityGauntletItem.stones(stack);
 		if (!stones.isEmpty()) lines.accept(Component.translatable("tooltip.mcu.suit_stones", Integer.bitCount(stones.set()), GauntletStones.STONES).withStyle(ChatFormatting.GOLD));
-		if (!stones.isEmpty()) lines.accept(Component.translatable("tooltip.mcu.suit_stones_out").withStyle(ChatFormatting.GRAY));
+		StonePouch.describe(stack, lines);
 		if (stack.is(HelaItems.headdress())) lines.accept(Component.translatable("tooltip.mcu.hela_helmet").withStyle(ChatFormatting.GRAY));
 		if (Oxygen.room(stack) == 0) return;
 		lines.accept(Component.translatable("tooltip.mcu.oxygen_tanks", Oxygen.tanks(stack).size(), Oxygen.room(stack), Oxygen.percent(stack)).withStyle(ChatFormatting.AQUA));

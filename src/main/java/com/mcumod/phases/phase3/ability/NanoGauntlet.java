@@ -13,14 +13,10 @@ import com.mcumod.phases.phase1.ability.IronManAbilities;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.SuitParts;
 import com.mcumod.phases.phase2.item.Phase2Items;
-import com.mcumod.phases.phase2.item.SuitCarrierItem;
-import com.mcumod.phases.stark.ward.Lent;
 import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase3.item.Phase3Suits;
-import java.util.List;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,13 +25,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.SlotAccess;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickAction;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 
 /**
  * The Infinity Stones in the Mark 85. They are kept in its breastplate, where they burn nobody, and go wherever its torso goes; the
@@ -55,6 +46,7 @@ public final class NanoGauntlet {
 
 	static void register(AbilityRegistry registry) {
 		registry.register(new Form());
+		StonePouch.register();
 	}
 
 	/** The breastplate of the Mark 85 they wear, or an empty stack. Both sides. */
@@ -113,31 +105,6 @@ public final class NanoGauntlet {
 
 	private static void sound(ServerPlayer player, boolean in) {
 		player.level().playSound(null, player.blockPosition(), in ? SoundEvents.AMETHYST_BLOCK_RESONATE : SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.2f, in ? 0.8f : 0.7f);
-	}
-
-	/**
-	 * In the inventory, a right click with nothing in hand: one stone comes out of the breastplate, or of the housing it is folded in. For whoever
-	 * can no longer wear the suit, and left some in it.
-	 *
-	 * @return whether the click is used up
-	 */
-	public static boolean click(ItemStack mine, ItemStack held, Slot slot, ClickAction click, Player player, SlotAccess hand) {
-		if (click != ClickAction.SECONDARY || !held.isEmpty()) return false;
-		boolean folded = mine.getItem() instanceof SuitCarrierItem;
-		List<ItemStack> pieces = folded ? SuitCarrierItem.contents(mine) : List.of(mine);
-		ItemStack chest = pieces.stream().filter(piece -> SuitParts.holds(piece, Phase3Suits.MARK_85, SuitPart.TORSO) && !InfinityGauntletItem.stones(piece).isEmpty()).findFirst().orElse(null);
-		if (chest == null || Lent.is(chest)) return false;
-		// The suit they wear cannot be taken off by hand, but its stones can.
-		boolean own = slot.container instanceof Inventory inventory && inventory.player == player && slot.getContainerSlot() == Inventory.INVENTORY_SIZE + EquipmentSlot.CHEST.getIndex();
-		if (!own && !slot.allowModification(player)) return false;
-		GauntletStones stones = InfinityGauntletItem.stones(chest);
-		int out = Integer.numberOfTrailingZeros(stones.set());
-		InfinityGauntletItem.put(chest, stones.without(out));
-		if (folded) mine.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
-		slot.set(mine); // the hero equipment only hands out copies
-		hand.set(new ItemStack(InfinityStone.values()[out].bare()));
-		player.playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 0.8f, 0.7f);
-		return true;
 	}
 
 	/** For a share without the torso. */

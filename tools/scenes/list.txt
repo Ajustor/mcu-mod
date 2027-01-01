@@ -59,7 +59,7 @@ nanites:look                600  390  finished  iron     -
 warmachine                  400    12  finished  iron     -
 mark45                      300    8  finished  iron     -
 mark85                      360   54  finished  iron     -
-mark85:stones               360   43  finished  iron     -
+mark85:stones               360   59  finished  iron     -
 hulkbuster                  360   38  finished  iron     -
 parts                       300   30  finished  iron     -
 stations                    300   10  finished  iron     -

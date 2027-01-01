@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"AbstractClientPlayerMixin",
+		"AbstractContainerScreenMixin",
 		"PlayerInfoMixin",
 		"AvatarRendererMixin",
 		"LokiDoubleMixin",

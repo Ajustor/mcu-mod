@@ -1,8 +1,7 @@
 package com.mcumod.phases.phase2.item;
 
 import com.mcumod.phases.phase2.stone.GauntletStones;
-import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
-import com.mcumod.phases.phase3.ability.NanoGauntlet;
+import com.mcumod.phases.phase3.ability.StonePouch;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.CaseSequence;
@@ -28,6 +27,7 @@ import com.mcumod.phases.stark.ward.Gifts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
@@ -41,6 +41,7 @@ import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -105,16 +106,21 @@ public class SuitCarrierItem extends Item {
 
 	@Override
 	public boolean overrideOtherStackedOnMe(ItemStack mine, ItemStack held, Slot slot, ClickAction click, Player player, SlotAccess hand) {
-		return NanoGauntlet.click(mine, held, slot, click, player, hand);
+		return StonePouch.click(mine, held, slot, click, player, hand);
+	}
+
+	@Override
+	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+		return StonePouch.image(stack);
 	}
 
 	/** What is left in the suit folded in there would be forgotten otherwise. */
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
-		int stones = contents(stack).stream().mapToInt(piece -> Integer.bitCount(InfinityGauntletItem.stones(piece).set())).sum();
-		if (stones == 0) return;
-		lines.accept(Component.translatable("tooltip.mcu.suit_stones", stones, GauntletStones.STONES).withStyle(ChatFormatting.GOLD));
-		lines.accept(Component.translatable("tooltip.mcu.suit_stones_out").withStyle(ChatFormatting.GRAY));
+		GauntletStones inside = StonePouch.stones(stack);
+		if (inside == null) return;
+		lines.accept(Component.translatable("tooltip.mcu.suit_stones", Integer.bitCount(inside.set()), GauntletStones.STONES).withStyle(ChatFormatting.GOLD));
+		StonePouch.describe(stack, lines);
 	}
 
 	@Override
