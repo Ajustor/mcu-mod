@@ -1260,10 +1260,10 @@ final class Phase2Scenes extends HeroScenes {
 			var items = p.level().getEntities(EntityTypes.ITEM, e -> true);
 			return items.size() == 1 && items.getFirst().getItem().is(net.minecraft.world.item.Items.STICK);
 		}));
-		server(p -> p.hurtServer(p.level(), p.level().damageSources().generic(), 1000f));
+		command("execute as @a run mcu return");
 		ctx.waitTicks(20);
 		settle();
-		check("dying in the mirror brings back alive", test(p -> p.isAlive() && !MirrorDimension.isMirror(p.level())));
+		check("the command leads out of the mirror", test(p -> p.isAlive() && !MirrorDimension.isMirror(p.level())));
 		check("back where one left", position().distanceTo(new Vec3(60.5, y, 0.5)) < 2);
 		check("the real block is intact", test(p -> p.level().getBlockState(new BlockPos(60, y, -4)).is(Blocks.DIAMOND_BLOCK)));
 		check("the monster is where it was", test(p -> p.level().getEntities(EntityTypes.ZOMBIE, e -> true).size() == 1));

@@ -202,6 +202,7 @@ villagers                   300   10  -         heroes   -
 
 mystic                      300   41  finished  mystic   -
 mirror                      480   38  finished  mystic   -
+mirror:living               300   27  finished  mystic   -
 astral                      300   18  finished  mystic   -
 stones                      300   27  finished  mystic   -
 synth                       480   78  finished  mystic   -

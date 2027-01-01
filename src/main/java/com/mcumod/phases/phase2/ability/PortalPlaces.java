@@ -109,7 +109,6 @@ public final class PortalPlaces {
 
 	/** Magic has its price; Stormbreaker's bearer only has to look around. */
 	private static Destinations save(ServerPlayer player, Destinations places, String name) {
-		if (MirrorDimension.isMirror(player.level())) return refuse(player, places, "message.mcu.not_here");
 		if (places.places().size() >= Destinations.MAX_PLACES) return refuse(player, places, "message.mcu.too_many_places");
 		if (!rides(player) && !InfinityStone.SPACE.inHand(player) && !pay(player, SAVE_COST)) return refuse(player, places, "message.mcu.cast.not_enough_resource");
 		return places.add(name, new PortalMark(GlobalPos.of(player.level().dimension(), player.blockPosition()), player.getYRot()));
@@ -118,7 +117,7 @@ public final class PortalPlaces {
 	private static Destinations aim(ServerPlayer player, Destinations places, DestinationPayload request) {
 		if (!knowsCoordinates(player)) return places;
 		ServerLevel level = player.level().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, request.dimension()));
-		if (level == null || MirrorDimension.isMirror(level) || !level.getWorldBorder().isWithinBounds(request.pos())
+		if (level == null || !MirrorDimension.joins(player.level(), level) || !level.getWorldBorder().isWithinBounds(request.pos())
 				|| level.isOutsideBuildHeight(request.pos().getY())) {
 			return refuse(player, places, "message.mcu.out_of_world");
 		}

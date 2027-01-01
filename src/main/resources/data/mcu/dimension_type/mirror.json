@@ -2,6 +2,13 @@
  "ambient_light": 0.15,
  "attributes": {
   "minecraft:gameplay/bed_rule": {
+   "can_set_spawn": "always",
+   "can_sleep": "never",
+   "error_message": {
+    "translate": "message.mcu.mirror_bed"
+   }
+  },
+  "minecraft:gameplay/straw_bed_rule": {
    "can_set_spawn": "never",
    "can_sleep": "never",
    "error_message": {

@@ -909,6 +909,8 @@ final class McuTranslations {
 		add("message.mcu.portal_blocked", "The other side is walled up", "L'autre côté est entièrement muré");
 		add("message.mcu.only_a_reflection", "It is only a reflection", "Ce n'est qu'un reflet");
 		add("message.mcu.mirror_guest", "The Mirror Dimension: /mcu return to go back", "Dimension Miroir : /mcu return pour rentrer");
+		add("message.mcu.mirror_bed", "You will come back to life here. There is no night to sleep through", "Vous reviendrez à la vie ici. Il n'y a pas de nuit à passer");
+		add("message.mcu.mirror_apart", "No portal crosses between the Mirror Dimension and the real world", "Aucun portail ne relie la Dimension Miroir au vrai monde");
 		add("message.mcu.mirror_shattered", "The Mirror Dimension throws you out", "La Dimension Miroir vous rejette");
 		add("message.mcu.stone_burns", "The stone is tearing you apart! Seal it away", "La pierre vous consume ! Enfermez-la");
 		add("message.mcu.no_suit", "No suit answers", "Aucune armure ne répond");

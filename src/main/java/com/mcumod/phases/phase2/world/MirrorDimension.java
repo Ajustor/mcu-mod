@@ -8,6 +8,7 @@ import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.dormammu.dark.DarkDimension;
 import com.mcumod.phases.dormammu.entity.DarkRift;
+import com.mcumod.phases.dormammu.entity.Zealot;
 import com.mcumod.phases.outriders.entity.Lieutenant;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.ability.MysticTactics;
@@ -28,6 +29,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -46,7 +49,9 @@ import net.minecraft.world.phys.Vec3;
  *   <li>Nothing can be duplicated: what is still a reflection gives nothing ({@link Reflections}).</li>
  *   <li>Nobody lives there but whom people bring or make ({@link MirrorLife}).</li>
  *   <li>Real players are seen from there, and do not see back ({@link MirrorSight}).</li>
- *   <li>Dying there, or falling out of it, throws the player back to the real world, weakened.</li>
+ *   <li>A bed there is a place to come back to; there is no night to sleep through.</li>
+ *   <li>Dying there is dying, and players may kill each other. Only Kaecilius and his own, and the void, throw the player back to the
+ *       real world instead, weakened: the story is open to those who have no other way back to what they would have dropped.</li>
  * </ul>
  */
 public final class MirrorDimension {
@@ -73,12 +78,24 @@ public final class MirrorDimension {
 					return 1;
 				}))));
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
-			if (!(entity instanceof ServerPlayer player) || !isMirror(player.level())) return true;
+			if (!(entity instanceof ServerPlayer player) || !isMirror(player.level()) || !isThrownOut(player, source)) return true;
 			player.setHealth(HEALTH_AFTER_DEATH);
 			player.clearFire();
 			shatter(player);
 			return false;
 		});
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (entity instanceof ServerPlayer player && player.level() instanceof ServerLevel level && isMirror(level)) release(level, player.position());
+		});
+	}
+
+	private static boolean isThrownOut(ServerPlayer player, DamageSource source) {
+		return source.getEntity() != null && Zealot.isOne(source.getEntity()) || source.is(DamageTypes.FELL_OUT_OF_WORLD) && player.getY() < player.level().getMinY();
+	}
+
+	/** Whether a portal may join them: each world keeps to itself, or anybody could walk into the mirror. */
+	public static boolean joins(Level one, Level other) {
+		return isMirror(one) == isMirror(other);
 	}
 
 	public static boolean isMirror(Level level) {
@@ -142,10 +159,14 @@ public final class MirrorDimension {
 		if (!(entity.level() instanceof ServerLevel mirror) || !isMirror(mirror)) return;
 		Vec3 left = entity.position();
 		cross(entity, mirror.getServer().overworld());
-		if (!(entity instanceof ServerPlayer)) return;
+		if (entity instanceof ServerPlayer) release(mirror, left);
+	}
+
+	/** The enemies somebody brought there go home once nobody is left around them. */
+	private static void release(ServerLevel mirror, Vec3 left) {
 		for (Mob mob : mirror.getEntitiesOfClass(Mob.class, AABB.ofSize(left, 2 * GUEST_RADIUS, 800, 2 * GUEST_RADIUS),
 				m -> m.hasAttached(McuAttachments.MIRROR_GUEST))) {
-			if (mirror.players().stream().anyMatch(p -> p.distanceTo(mob) < GUEST_RADIUS)) continue;
+			if (mirror.players().stream().anyMatch(p -> p.isAlive() && p.distanceTo(mob) < GUEST_RADIUS)) continue;
 			Entity back = cross(mob, mirror.getServer().overworld());
 			if (back != null) back.removeAttached(McuAttachments.MIRROR_GUEST);
 		}

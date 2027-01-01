@@ -209,7 +209,6 @@ public final class MysticAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			if (MirrorDimension.isMirror(level)) return false;
 			PortalPlaces.of(player);
 			ServerPlayNetworking.send(player, new OpenDestinationsPayload());
 			return true;
@@ -271,8 +270,8 @@ public final class MysticAbilities {
 			if (tilt == Tilt.UPRIGHT && !player.isShiftKeyDown() && !PortalPlaces.picked(player)) return true;
 			PortalMark mark = PortalPlaces.of(player).target().orElse(null);
 			ServerLevel there = mark == null ? null : level.getServer().getLevel(mark.place().dimension());
-			if (there == null || MirrorDimension.isMirror(level)) {
-				player.sendOverlayMessage(Component.translatable("message.mcu.no_mark"));
+			if (there == null || !MirrorDimension.joins(level, there)) {
+				player.sendOverlayMessage(Component.translatable(there == null ? "message.mcu.no_mark" : "message.mcu.mirror_apart"));
 				return false;
 			}
 			float far = distanceCost(player, level, mark);
@@ -295,7 +294,7 @@ public final class MysticAbilities {
 				exit = aim(player, level);
 			} else {
 				ServerLevel there = level.getServer().getLevel(mark.place().dimension());
-				if (there == null) return false;
+				if (there == null || !MirrorDimension.joins(level, there)) return false; // they may have changed worlds since
 				if (!PortalPlaces.isLoaded(there, mark.place().pos())) {
 					if (tick % 20 == 1) player.sendOverlayMessage(Component.translatable("message.mcu.portal_reaching"));
 					if (tick < PATIENCE - 1) return true;

@@ -500,6 +500,15 @@ final class DuoScenes {
 		if (!host) ctx.getInput().releaseKey(options -> options.keyShift);
 		pause(10);
 		shot("g_mirror");
+		if (host) {
+			await("steve_waits_for_a_blow");
+			pause(60); // on purpose: nobody is hurt just after they came
+			server("damage Steve 4 minecraft:player_attack by Tony");
+		} else {
+			pendingHealth = health();
+			signal("steve_waits_for_a_blow", "");
+			check("players may hurt each other in the mirror (" + pendingHealth + ")", until(160, () -> health() < pendingHealth));
+		}
 		meet("mirrored");
 		if (host) {
 			check("still seen from the mirror once back in the real world", until(100, () -> players(here()) == 2 && ghosts() == 1));

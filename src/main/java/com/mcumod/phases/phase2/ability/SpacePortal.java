@@ -7,7 +7,6 @@ import com.mcumod.core.abilities.PlayerAbility;
 import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.core.network.OpenDestinationsPayload;
 import com.mcumod.phases.phase2.stone.InfinityStone;
-import com.mcumod.phases.phase2.world.MirrorDimension;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,7 +53,6 @@ public final class SpacePortal extends MysticAbilities.Portal {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			if (MirrorDimension.isMirror(level)) return false;
 			PortalPlaces.of(player);
 			ServerPlayNetworking.send(player, new OpenDestinationsPayload());
 			return true;

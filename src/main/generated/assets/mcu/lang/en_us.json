@@ -2193,6 +2193,8 @@
   "message.mcu.malekith_stopped": "Malekith is gone",
   "message.mcu.malekith_taken": "The Aether is gone: he has nothing to guard",
   "message.mcu.mind_storm": "%s monsters obey you",
+  "message.mcu.mirror_apart": "No portal crosses between the Mirror Dimension and the real world",
+  "message.mcu.mirror_bed": "You will come back to life here. There is no night to sleep through",
   "message.mcu.mirror_guest": "The Mirror Dimension: /mcu return to go back",
   "message.mcu.mirror_shattered": "The Mirror Dimension throws you out",
   "message.mcu.morag_ebb": "The sea is drawing back: the way to the temple opens",

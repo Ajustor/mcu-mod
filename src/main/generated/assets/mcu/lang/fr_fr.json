@@ -2193,6 +2193,8 @@
   "message.mcu.malekith_stopped": "Malekith est parti",
   "message.mcu.malekith_taken": "L'Éther n'est plus là : il n'a rien à garder",
   "message.mcu.mind_storm": "%s monstres vous obéissent",
+  "message.mcu.mirror_apart": "Aucun portail ne relie la Dimension Miroir au vrai monde",
+  "message.mcu.mirror_bed": "Vous reviendrez à la vie ici. Il n'y a pas de nuit à passer",
   "message.mcu.mirror_guest": "Dimension Miroir : /mcu return pour rentrer",
   "message.mcu.mirror_shattered": "La Dimension Miroir vous rejette",
   "message.mcu.morag_ebb": "La mer se retire : le chemin du temple se découvre",

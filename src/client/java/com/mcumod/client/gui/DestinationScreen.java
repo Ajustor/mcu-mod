@@ -108,7 +108,7 @@ public class DestinationScreen extends Screen {
 		}));
 		if (!PortalPlaces.knowsCoordinates(player)) return;
 
-		dimensions = player.connection.levels().stream().filter(key -> !key.equals(MirrorDimension.KEY)).map(key -> key.identifier())
+		dimensions = player.connection.levels().stream().filter(key -> key.equals(MirrorDimension.KEY) == MirrorDimension.isMirror(player.level())).map(key -> key.identifier())
 				.sorted(Comparator.comparing(id -> !id.equals(player.level().dimension().identifier()))).toList();
 		BlockPos start = destinations().coordinates().map(PortalMark::place).map(GlobalPos::pos).orElse(player.blockPosition());
 		int[] values = {start.getX(), start.getY(), start.getZ()};

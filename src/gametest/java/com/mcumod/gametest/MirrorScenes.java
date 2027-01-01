@@ -18,6 +18,7 @@ import com.mcumod.phases.loki.LokiAttachments;
 import com.mcumod.phases.loki.LokiPath;
 import com.mcumod.phases.loki.WalkingDouble;
 import com.mcumod.phases.phase2.ability.MysticTactics;
+import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.entity.StoryEntities;
@@ -61,7 +62,8 @@ final class MirrorScenes extends HydraFights {
 	}
 
 	static void play(ClientGameTestContext ctx) {
-		twice(ctx, MirrorScenes::new, MirrorScenes::first, MirrorScenes::again);
+		if ("living".equals(Played.part(""))) twice(ctx, MirrorScenes::new, MirrorScenes::living, MirrorScenes::stillThere);
+		else twice(ctx, MirrorScenes::new, MirrorScenes::first, MirrorScenes::again);
 	}
 
 	// ------------------------------------------------------------------------------------------------ tools
@@ -315,6 +317,180 @@ final class MirrorScenes extends HydraFights {
 			for (var one : mc.level.players()) if (one != mc.player && FaceView.of(one, 1) != one) return Ghosts.isGhost(one) ? 1 : 0;
 			return -1;
 		});
+	}
+
+	// ------------------------------------------------------------------------------------------------ living there
+
+	private static final int HOME = 60;
+
+	private BlockPos bed() {
+		return new BlockPos(HOME, y, 4);
+	}
+
+	private boolean inMirror() {
+		return test(p -> MirrorDimension.isMirror(p.level()));
+	}
+
+	private void rise() {
+		check("dead, for real", soon(60, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying())));
+		ctx.waitTicks(25); // the screen holds its buttons back for a second
+		ctx.runOnClient(mc -> mc.player.respawn());
+		check("and up again", soon(200, () -> test(p -> p.isAlive() && p.getHealth() == p.getMaxHealth())));
+		settle();
+	}
+
+	private int lying(net.minecraft.world.item.Item item) {
+		return sp.getServer().computeOnServer(s -> s.getLevel(MirrorDimension.KEY).getEntities(EntityTypes.ITEM, one -> one.getItem().is(item)).stream().mapToInt(one -> one.getItem().getCount()).sum());
+	}
+
+	private void enter() {
+		put(HOME + 0.5, y, 0.5);
+		server(MirrorDimension::enter);
+		settle();
+	}
+
+	/** A bed to come back to, a death that counts, blows between players, and portals that stay on their side. */
+	private void living() {
+		command("forceload add 32 -32 95 31");
+		put(HOME + 0.5, y, 0.5);
+		settle();
+		command("gamerule pvp true");
+		command("gamerule natural_health_regeneration false");
+		server(p -> {
+			HeroPowers.grantPath(p, "mystic");
+			HeroPowers.addXp(p, "mystic", 1_000_000);
+			maxOut(p, "mystic");
+		});
+		Vec3 outside = sp.getServer().computeOnServer(s -> Vec3.atBottomCenterOf(s.overworld().getRespawnData().pos()));
+		enter();
+
+		// Without a bed.
+		server(p -> {
+			p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+		});
+		mirrored(level -> plant(level, EntityTypes.HUSK, HOME + 6.5, 0.5).setAttached(McuAttachments.MIRROR_GUEST, true));
+		sp.getServer().runOnServer(Doll::join);
+		command("execute in mcu:mirror_world run tp " + Doll.NAME + " " + (HOME + 0.5) + " " + y + " -1.5 0 0");
+		ctx.waitTicks(65); // on purpose: nobody is hurt just after they came
+		server(p -> Doll.with(p.level().getServer(), doll -> {
+			p.setHealth(20);
+			p.hurtServer(p.level(), p.damageSources().playerAttack(doll), 6);
+		}));
+		check("one player hurts another there", test(p -> p.getHealth() < 20));
+		ctx.waitTicks(25); // on purpose: nobody is hurt twice at once
+		server(p -> Doll.with(p.level().getServer(), doll -> {
+			p.setHealth(1);
+			p.hurtServer(p.level(), p.damageSources().playerAttack(doll), 100);
+		}));
+		check("what they had lies in the mirror", soon(40, () -> lying(net.minecraft.world.item.Items.DIAMOND) == 3));
+		check("the enemies of a prison stay while somebody else is there", mirrored(EntityTypes.HUSK) == 1);
+		// Whoever comes back to life is the last of the list: the scene would look at the other one.
+		sp.getServer().runOnServer(all -> Doll.with(all, all.getPlayerList()::remove));
+		rise();
+		check("without a bed, in the real world, empty-handed", !inMirror() && test(p -> p.position().distanceTo(outside) < 40 && p.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 0));
+		enter();
+		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), Float.MAX_VALUE));
+		rise();
+		check("and go home with the last one, dead or not", soon(40, () -> mirrored(EntityTypes.HUSK) == 0) && count(EntityTypes.HUSK) == 1);
+		server(p -> p.level().getEntities(EntityTypes.HUSK, e -> true).forEach(Entity::discard));
+
+		// With one.
+		enter();
+		command("execute in mcu:mirror_world run setblock " + at(bed()) + " minecraft:red_bed[part=foot,facing=south]");
+		command("execute in mcu:mirror_world run setblock " + at(bed().south()) + " minecraft:red_bed[part=head,facing=south]");
+		there(HOME + 0.5, y, 2.5);
+		face(Vec3.atCenterOf(bed()));
+		use();
+		String said = overlay();
+		check("nobody lies down, the sky never changes (" + said + ")", test(p -> !p.isSleeping()) && said.equals(ctx.computeOnClient(mc -> Component.translatable("message.mcu.mirror_bed").getString())));
+		shot("m06_bed");
+		there(HOME + 20.5, y, 2.5);
+		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), Float.MAX_VALUE));
+		rise();
+		check("with a bed, beside it", inMirror() && test(p -> p.position().distanceTo(Vec3.atBottomCenterOf(bed())) < 4));
+
+		// Portals.
+		there(HOME + 0.5, y, 10.5);
+		server(p -> PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.save("house")));
+		check("a place there is remembered", test(p -> PortalPlaces.of(p).places().size() == 1 && PortalPlaces.of(p).target().orElseThrow().place().dimension().equals(MirrorDimension.KEY)));
+		there(HOME + 20.5, y, -8.5);
+		check("a portal leads to it", opens());
+		ctx.waitTicks(20);
+		shot("m07_portal");
+		check("both ends in the mirror", sp.getServer().computeOnServer(s -> s.getLevel(MirrorDimension.KEY).getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SLING_PORTAL, e -> true).size()) == 2);
+		server(p -> com.mcumod.phases.phase2.entity.SlingPortal.close(p.getUUID()));
+		command("execute as @a run mcu return");
+		settle();
+		check("from outside, none", !opens() && overlay().equals(ctx.computeOnClient(mc -> Component.translatable("message.mcu.mirror_apart").getString())));
+		server(p -> PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.save("real")));
+		enter();
+		check("nor out of it", !opens() && inMirror());
+		server(p -> PortalPlaces.handle(p, com.mcumod.core.network.DestinationPayload.onPlace(com.mcumod.core.network.DestinationPayload.CHOOSE, 0)));
+		check("one that is begun there and ends outside leads nowhere", leavesOnTheWay());
+
+		// Kaecilius, and the void.
+		enter();
+		server(p -> Kaecilius.meet(p.level(), p.position()));
+		ctx.waitTicks(5);
+		server(p -> {
+			p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.EMERALD, 2));
+			p.setHealth(1);
+			p.hurtServer(p.level(), p.damageSources().mobAttack(p.level().getEntities(DormammuEntities.KAECILIUS, Entity::isAlive).getFirst()), 100);
+		});
+		check("Kaecilius only throws them out, with what they carry", soon(40, () -> !inMirror() && test(p -> p.isAlive() && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 2)));
+		mirrored(level -> creatures(level).forEach(Entity::discard));
+		settle();
+		enter();
+		there(HOME + 0.5, -90, 0.5);
+		check("so does the void", soon(100, () -> !inMirror() && test(p -> p.isAlive() && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 2)));
+		settle();
+		enter();
+		mirrored(level -> level.setBlockAndUpdate(bed().west(3), Blocks.GOLD_BLOCK.defaultBlockState()));
+	}
+
+	/** Draws the circle for as long as it takes, looking ahead, towards the chosen place. */
+	private boolean opens() {
+		server(p -> {
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.mcumod.phases.phase2.item.Phase2Items.SLING_RING));
+			p.removeAttached(McuAttachments.COOLDOWNS);
+			fill(p);
+		});
+		command("execute as @a at @s run tp @s ~ ~ ~ 180 0"); // where they are: a plain one would lead to the real world
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(4);
+		ctx.getInput().holdKey(Keys.UTILITY);
+		boolean open = soon(80, () -> sp.getServer().computeOnServer(s -> {
+			for (ServerLevel level : s.getAllLevels()) if (!level.getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SLING_PORTAL, e -> true).isEmpty()) return true;
+			return false;
+		}));
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		return open;
+	}
+
+	/** The command that leads out works while one draws: the place was fine when they began. */
+	private boolean leavesOnTheWay() {
+		server(p -> {
+			p.removeAttached(McuAttachments.COOLDOWNS);
+			fill(p);
+		});
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(4);
+		ctx.getInput().holdKey(Keys.UTILITY);
+		ctx.waitTicks(8);
+		server(MirrorDimension::exit);
+		ctx.waitTicks(40);
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		return !inMirror() && sp.getServer().computeOnServer(s -> s.getLevel(MirrorDimension.KEY).getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SLING_PORTAL, e -> true).isEmpty());
+	}
+
+	private void stillThere() {
+		settle();
+		check("what was built is there when the world opens again", within(200, p -> MirrorDimension.isMirror(p.level()) && p.level().getBlockState(bed().west(3)).is(Blocks.GOLD_BLOCK)));
+		server(p -> p.hurtServer(p.level(), p.damageSources().genericKill(), Float.MAX_VALUE));
+		rise();
+		check("and so is the bed one comes back to", inMirror());
 	}
 
 	// ------------------------------------------------------------------------------------------------ those of before
