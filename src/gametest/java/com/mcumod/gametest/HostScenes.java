@@ -394,7 +394,7 @@ final class HostScenes extends HydraFights {
 		word(StoryEntities.RED_SKULL);
 		check("received by the Red Skull", done("skull"));
 		check("three ingots of vibranium (" + ingots() + ")", ingots() == ingots + 3);
-		check("nothing left to do for them (" + goal() + ")", goal().equals("none"));
+		check("next: the plans of the wings, for Zemo (" + goal() + ")", at("plans#0"));
 		tap(Keys.JOURNAL, 8);
 		shot("o03_journal_done");
 		tap(Keys.JOURNAL, 6);
