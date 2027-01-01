@@ -115,8 +115,8 @@ ring:look                   300    2  finished  stark    -
 line:place                  300   24  finished  stark    -
 octopus:look                420   41  finished  heroes   -
 octopus:path                600  102  finished  heroes   -
-hawkeye:powers              480   29  finished  heroes   -
-hawkeye:outpost             480   31  finished  story    -
+hawkeye:powers              480   27  finished  heroes   -
+hawkeye:outpost             480   29  finished  story    -
 falcon:flight               480   30  finished  heroes   -
 falcon:powers               480   20  finished  heroes   -
 rogers                      600   30  finished  story    -
@@ -134,9 +134,9 @@ line:save                   420   18  finished  stark    -
 line:look                   480    3  finished  stark    -
 jarvisbase                  600   92  finished  stark    -
 basevoice                   600  137  finished  stark    -
-storage:orders              480   30  finished  stark    -
-storage:trouble             480   25  finished  stark    -
-storage:save                420   10  finished  stark    -
+storage:orders              480   41  finished  stark    -
+storage:trouble             480   31  finished  stark    -
+storage:save                420   14  finished  stark    -
 serverscreen                600  146  finished  stark    -
 basecreate                  480   51  finished  stark    create-fly
 basecreate:without          420   10  finished  stark    -
