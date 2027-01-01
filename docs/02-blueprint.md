@@ -542,6 +542,12 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Planer** (`ChaosGlide`) : le client bouge le joueur, le serveur compte le mana et annule la chute. Jamais pour qui peut déjà voler.
 - **Sorcière rouge** : jauge `chaos_rising`, qui monte à chaque sort (`ChaosPath.stir`) et éclate à 100. Elle ne tue jamais celle qui la porte.
 
+**Symbiotes** (`phases/symbiote`, scène `symbiote`)
+- Un compagnon, pas une voie : `SymbioteBond` (faim, repas de trop) est gardé avec le joueur et survit à la mort ; `SymbioteAttachments.COVERS` dit à tous s'il est sorti, `FOOD` à son hôte seul. Les nombres sont dans `SymbioteRules`.
+- `Symbiote.blow` passe par `LivingEntityMixin` pour les deux sens ; les cloches et les blocs musicaux par `LoudBlocksMixin`, les repas par `ConsumableMixin`.
+- `SymbioteLayer` recouvre le corps et la main ; peau et masque viennent de `tools/gen_symbiote.py`.
+- `SymbioteMass` attend dans `BlackMeteoriteFeature` ; `Carnage` est un `StoryBoss` jamais sauvegardé.
+
 **Mark 45** (`Mark45Weapons`)
 - *Fléchettes guidées* (G) : huit, partagées entre les ennemis jusqu'à 26 blocs tout autour, trois au plus pour chacun, sans explosion. Seuls comptent les monstres, les joueurs, et la cible visée.
 - *Rayon convergent* (maintenu) : de plus en plus fort sur la même cible, triplé au bout de deux secondes.
