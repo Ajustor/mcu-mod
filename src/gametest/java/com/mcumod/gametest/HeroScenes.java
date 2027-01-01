@@ -221,7 +221,7 @@ class HeroScenes {
 		click(s -> s.centre(ActionSlot.SLOT_6), InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(4);
-		check("another key falls back on what had none", on(ActionSlot.SLOT_6, "flamethrower") && does(ActionSlot.SLOT_6, "hand_lasers"));
+		check("another key falls back on what had none", on(ActionSlot.SLOT_6, "flamethrower") && does(ActionSlot.UTILITY, "hand_lasers"));
 		server(p -> dress(p, Phase1Suits.MARK_I));
 		ctx.waitTicks(5);
 		check("with a Mark I it works", does(ActionSlot.SLOT_6, "flamethrower"));
