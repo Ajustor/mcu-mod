@@ -1,4 +1,4 @@
-# 1.15 : Ultron Infini (*What If…?*, saison 1, épisodes 8 et 9)
+# 1.15 : les pouvoirs des Pierres, et Ultron Infini (*What If…?*, saison 1, épisodes 8 et 9)
 
 Demandé par l'auteur le 1er janvier 2027 : pouvoir **devenir** cet Ultron-là. Rien n'est codé.
 
@@ -15,7 +15,7 @@ Le berceau et les corps de Vision et d'Ultron (`phase2/synth`), le lien neuronal
 
 Les Pierres sont uniques : il n'y a donc qu'un Ultron Infini par monde, et il y a toujours moyen de les lui reprendre. Le vrai corps dort là où on l'a laissé et reste vulnérable, comme aujourd'hui.
 
-## 2. Ses pouvoirs : un panneau complet par Pierre
+## 2. Un panneau complet par Pierre, pour tous ceux qui s'en servent
 Décidé par l'auteur : **la Pierre active se choisit comme une armure**, et chacune a son panneau complet.
 
 - **V tenu** : la roue des Pierres, la même que celle des armures ; on continue de bouger, et relâcher sur une Pierre la rend active. **V bref** : revenir à la précédente.
@@ -32,9 +32,16 @@ Décidé par l'auteur : **la Pierre active se choisit comme une armure**, et cha
 | **Temps** (vert) | Ralentir une cible | Remonter dix secondes | Arrêter le temps autour de soi | Boucle : le dernier coup reçu n'a pas eu lieu |
 | **Âme** (orange) | Arracher une âme : elle soigne et combat | Voir les vivants à travers les murs | Lien : les dégâts reçus passent à la cible | Moisson : soigne selon les vaincus récents |
 
-Les pouvoirs du Gant et de la Mark 85 servent de base ; ceux-là sont plus forts et ne remplissent aucune surcharge. Chacun a sa recharge, et changer de Pierre ne la remet pas à zéro. Sur un boss : de gros dégâts, jamais la mort d'un coup, ni exil ni métamorphose.
+**Pour tous** (décidé par l'auteur) : le Gant de l'Infini, la Mark 85, Vision (l'Esprit) et Ultron Infini ont la même roue et les mêmes panneaux, qui remplacent les deux pouvoirs d'aujourd'hui. Ce qui change d'un porteur à l'autre :
+- **Le Gant** : chaque pouvoir remplit la jauge de surcharge, comme aujourd'hui ; les plus forts la remplissent plus.
+- **La Mark 85** : pas de brûlure, mais de l'énergie de l'armure.
+- **Vision et Ultron** : ni l'un ni l'autre. Ultron frappe plus fort, et ses effets portent plus loin.
+- **Une Pierre tenue nue**, sans Gant : ses deux premiers pouvoirs seulement, et elle brûle. Chacun a sa recharge, et changer de Pierre ne la remet pas à zéro. Sur un boss : de gros dégâts, jamais la mort d'un coup, ni exil ni métamorphose.
 
 Il vole, ne mange ni ne respire, et va dans l'espace sans vaisseau.
+
+## Vision sans sa Pierre
+Décidé par l'auteur : dans le corps de Vision, **on peut retirer la Pierre de son front sans en mourir**. Le corps pâlit et reste debout, l'esprit dedans. Il garde le vol, la force et le passage à travers les murs ; il perd le rayon du front et le panneau de l'Esprit, jusqu'à ce qu'on la lui rende. La Pierre va dans l'inventaire, et peut donc être donnée, sertie ou volée. Un Vision sans personne dedans s'éteint toujours quand on la lui prend.
 
 ## 3. Sa limite
 - **Rien ne casse de bloc**, et entre joueurs ses dégâts sont réduits de moitié, comme pour tous.
@@ -42,20 +49,20 @@ Il vole, ne mange ni ne respire, et va dans l'espace sans vaisseau.
 - **Vaincu**, il laisse tomber les Pierres et le corps ; l'esprit retourne dans le vrai corps.
 
 ## Étapes
-- **1.15.0** : le devenir, la roue, et les panneaux de l'Esprit, de la Puissance et de l'Espace.
-- **1.15.1** : les panneaux de la Réalité, du Temps et de l'Âme, le claquement, la flèche de Zola.
+- **1.15.0** : la roue et les panneaux de l'Esprit, de la Puissance et de l'Espace, pour tous les porteurs ; Vision sans sa Pierre.
+- **1.15.1** : les panneaux de la Réalité, du Temps et de l'Âme.
+- **1.15.2** : Ultron Infini, et la flèche de Zola.
 
-Une Pierre dont le panneau n'est pas encore là garde en attendant ses deux pouvoirs du Gant.
+Une Pierre dont le panneau n'est pas encore là garde en attendant ses deux pouvoirs d'aujourd'hui.
 
 ## Décidé par l'auteur
-1. Un panneau complet de capacités pour chaque Pierre.
+1. Un panneau complet de capacités pour chaque Pierre, **proposé à toute personne qui s'en sert**.
 2. La Pierre active se choisit comme on choisit son armure.
-3. **Le multivers vient après, dans une mise à jour à part, la plus grosse du mod.** Il n'est pas dans la 1.15.
-
-## Proposé, faute d'avis contraire
-- Le corps est celui de Vision, volé au berceau, comme dans la série.
-- Le géant est vraiment plus grand : trois fois.
-- Entre joueurs : permis, dégâts de moitié, et une règle du jeu pour que le serveur puisse le couper.
+3. Ultron Infini est **dans le corps de Vision**.
+4. Le géant est **vraiment trois fois plus grand**.
+5. Entre joueurs : **si le PvP du serveur est actif**, sinon aucun de ces pouvoirs ne touche un joueur.
+6. Vision peut retirer sa Pierre sans en mourir.
+7. **Le multivers vient après, dans une mise à jour à part, la plus grosse du mod.** Il n'est pas dans la 1.15.
 
 ## Gardé pour la mise à jour du multivers
 Briser le ciel et passer d'un univers à l'autre ; des mondes d'une autre réalité (une planète vidée par les drones, une New York où Thanos a gagné, une Asgard en fête) ; le combat contre le Gardien à travers ces décors ; un Ultron Infini d'un autre univers comme boss à plusieurs.
