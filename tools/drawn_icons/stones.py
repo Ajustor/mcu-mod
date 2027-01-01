@@ -2,6 +2,7 @@
 import math
 
 MIND, POWER, SPACE = ("#FFD23F", "#FFF3B0", "#A8741A"), ("#A64DFF", "#E2C2FF", "#57208F"), ("#3A86FF", "#BFE0FF", "#1B4192")
+REALITY, TIME, SOUL = ("#E0313F", "#FFB3B0", "#7D1220"), ("#35C46A", "#BFF5D0", "#15693A"), ("#FF8A1F", "#FFD9A8", "#99460A")
 
 
 def gem(d, x, y, r, tint):
@@ -100,3 +101,40 @@ def icons(new):
     d.oval(8, 23, 6, 6, "#8D95A6", round_=1.2)
     d.oval(24, 9, 6, 6, "#AEB6C4", round_=1.2)
     arrow(d, (11.6, 19.6), (20.4, 12), MIND[1], 2.6, 6)
+
+    d = new("reality_shards")
+    for x, y, r in ((9, 23, 6.4), (18, 14, 5.4), (26, 6, 4.4)):
+        d.poly([(x + r, y - r), (x + r * .5, y + r * .7), (x - r, y + r), (x - r * .6, y - r * .4)], REALITY[0], round_=.6)
+        d.path([(x - r * .4, y + r * .4), (x + r * .5, y - r * .5)], 1.2, REALITY[1], flat=True, outline=0)
+
+    d = new("reality_wall")
+    for row, y in enumerate((7, 15, 23)):
+        for x in ((6, 16, 26) if row % 2 else (11, 21)):
+            d.poly([(x - 4.4, y - 3.4), (x + 4.4, y - 3.4), (x + 4.4, y + 3.4), (x - 4.4, y + 3.4)], REALITY[row % 2 * 2], round_=.8)
+    gem(d, 16, 15, 5, REALITY)
+
+    d = new("reality_doubles")
+    for x, colour in ((8, REALITY[2]), (24, REALITY[2]), (16, REALITY[0])):
+        d.path([(x, 17), (x, 25)], 6, colour)
+        d.oval(x, 9.6, 4, 4, colour)
+
+    d = new("time_slow")
+    d.poly([(7, 4), (25, 4), (17.4, 16), (25, 28), (7, 28), (14.6, 16)], "#8D95A6", round_=1)
+    d.poly([(10.6, 26), (21.4, 26), (16, 19.6)], TIME[0], flat=True, outline=0)
+    d.poly([(12.4, 9), (19.6, 9), (16, 14.4)], TIME[1], flat=True, outline=0)
+
+    d = new("time_undo")
+    arc(d, 16, 16, 11, -60, 200, TIME[0], 3)
+    d.poly([(3, 9.4), (11.4, 12), (4.4, 18)], TIME[0], round_=.5)
+    gem(d, 16, 16, 5, TIME)
+
+    d = new("soul_bond")
+    d.path([(8, 23), (12, 14), (20, 18), (24, 9)], 2.4, SOUL[1])
+    d.oval(7.6, 23.6, 5, 5, SOUL[0], round_=1.2)
+    d.oval(24.4, 8.4, 5, 5, SOUL[2], round_=1.2)
+
+    d = new("soul_harvest")
+    for a in (200, 270, 340):
+        c, t = math.cos(math.radians(a)), math.sin(math.radians(a))
+        arrow(d, (16 + 15 * c, 20 + 15 * t), (16 + 7 * c, 20 + 7 * t), SOUL[1])
+    gem(d, 16, 22, 7.4, SOUL)

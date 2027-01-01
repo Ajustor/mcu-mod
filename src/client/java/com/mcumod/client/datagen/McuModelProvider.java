@@ -145,6 +145,7 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Block block : List.of(NidavellirBlocks.STAR_HEART, NidavellirBlocks.STAR_CRUST, NidavellirBlocks.IRIS, NidavellirBlocks.HANDLE)) existing(blocks, block);
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(NidavellirBlocks.CRUCIBLE).with(PropertyDispatch.initial(StarCrucibleBlock.FILL)
 				.generate(fill -> BlockModelGenerators.plainVariant(McuMod.id("block/star_crucible" + new String[]{"", "_filled", "_molten"}[fill])))));
+		existing(blocks, com.mcumod.phases.phase2.stone.RealityWallBlock.WALL); // tools/drawn_icons/stones.py
 		// tools/gen_synth.py
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(Phase2Items.CRADLE).with(PropertyDispatch.initial(CradleBlock.PART, CradleBlock.CONTENT)
 				.generate((part, content) -> BlockModelGenerators.plainVariant(McuMod.id("block/regeneration_cradle_" + part.getSerializedName() + "_" + content))))

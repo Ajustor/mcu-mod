@@ -91,12 +91,12 @@ public final class StonePanels {
 		});
 	}
 
-	private interface Deed {
+	interface Deed {
 		/** False: nothing happened, nothing is paid. */
 		boolean done(ServerPlayer player, ServerLevel level);
 	}
 
-	private static final class Once extends PlayerAbility {
+	static final class Once extends PlayerAbility {
 		private final InfinityStone stone;
 		private final float strain;
 		private final Deed deed;
@@ -121,7 +121,7 @@ public final class StonePanels {
 		}
 	}
 
-	private static void hurt(ServerPlayer player, ServerLevel level, LivingEntity target, float damage) {
+	static void hurt(ServerPlayer player, ServerLevel level, LivingEntity target, float damage) {
 		target.hurtServer(level, player.damageSources().indirectMagic(player, player), StoneRules.damage(damage, target instanceof Player));
 	}
 
@@ -131,7 +131,7 @@ public final class StonePanels {
 	}
 
 	/** Too strong to be moved, or to be told what to do. */
-	private static boolean holdsOut(LivingEntity target) {
+	static boolean holdsOut(LivingEntity target) {
 		return target.is(MindControl.STRONG_MINDS) || Blows.isFirm(target);
 	}
 

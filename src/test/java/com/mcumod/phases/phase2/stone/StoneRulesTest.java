@@ -62,4 +62,37 @@ class StoneRulesTest {
 		assertTrue(StoneRules.pull(0.5) <= 0.5);
 		assertFalse(StoneRules.pull(0) > 0);
 	}
+
+	@Test
+	void theWallStandsAcrossTheWay() {
+		var north = StoneRules.wall(0, -1);
+		assertEquals(StoneRules.WALL_WIDE * StoneRules.WALL_HIGH, north.size());
+		assertTrue(north.stream().allMatch(at -> at[2] == -StoneRules.WALL_AWAY && Math.abs(at[0]) <= StoneRules.WALL_WIDE / 2 && at[1] >= 0));
+		assertTrue(StoneRules.wall(1, 0).stream().allMatch(at -> at[0] == StoneRules.WALL_AWAY));
+		assertEquals(north.size(), north.stream().map(java.util.Arrays::toString).distinct().count());
+	}
+
+	@Test
+	void theLinkPassesHalfOnAndKillsNobodyTooStrong() {
+		assertEquals(5f, StoneRules.kept(10f));
+		assertEquals(5f, StoneRules.passed(10f, false, false, 100f));
+		assertEquals(2.5f, StoneRules.passed(10f, true, false, 100f));
+		assertEquals(3f, StoneRules.passed(40f, false, true, 4f));
+		assertEquals(0f, StoneRules.passed(40f, false, true, 0.5f));
+		assertEquals(20f, StoneRules.passed(40f, false, false, 4f));
+	}
+
+	@Test
+	void theHarvestHealsForEachUpToAPoint() {
+		assertEquals(0f, StoneRules.harvest(0));
+		assertTrue(StoneRules.harvest(1) > 0 && StoneRules.harvest(2) > StoneRules.harvest(1));
+		assertEquals(20f, StoneRules.harvest(500));
+	}
+
+	@Test
+	void onlyAFreshBlowIsUndone() {
+		assertTrue(StoneRules.isFresh(1000, 1099));
+		assertTrue(StoneRules.isFresh(1000, 1000));
+		assertFalse(StoneRules.isFresh(1000, 1101));
+	}
 }

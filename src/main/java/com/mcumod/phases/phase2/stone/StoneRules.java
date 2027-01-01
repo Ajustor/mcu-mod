@@ -1,6 +1,9 @@
 package com.mcumod.phases.phase2.stone;
 
-/** The numbers of what the Mind, the Power and the Space do, without the game. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** The numbers of what the stones do, without the game. */
 public final class StoneRules {
 
 	/** How many times larger the Power makes its bearer. */
@@ -10,6 +13,12 @@ public final class StoneRules {
 	public static final int WAYS = 24;
 	private static final double LANCE = 2.5, GROWS = 1.14, PULL = 0.9;
 	private static final float PLAYERS = 0.5f;
+
+	/** The wall of the Reality: blocks across, blocks high, and how far ahead. */
+	static final int WALL_WIDE = 7, WALL_HIGH = 4, WALL_AWAY = 3;
+	/** How long a blow can still be undone, and how long those one beat still count. In ticks. */
+	static final int FRESH = 100, MINUTE = 1200;
+	private static final float EACH = 3, MOST = 20;
 
 	private StoneRules() {
 	}
@@ -42,5 +51,33 @@ public final class StoneRules {
 	/** How fast something that far away comes, in blocks a tick. */
 	static double pull(double away) {
 		return Math.min(PULL, away * 0.3);
+	}
+
+	/** From the feet of whoever looks that way, one of the four: x, y and z of each block. */
+	static List<int[]> wall(int dx, int dz) {
+		List<int[]> all = new ArrayList<>();
+		for (int up = 0; up < WALL_HIGH; up++) for (int side = -WALL_WIDE / 2; side <= WALL_WIDE / 2; side++) {
+			all.add(new int[] {dx * WALL_AWAY - dz * side, up, dz * WALL_AWAY + dx * side});
+		}
+		return all;
+	}
+
+	/** Of a blow, what stays with whoever is bound to somebody else. */
+	static float kept(float damage) {
+		return damage / 2;
+	}
+
+	/** And what the other one takes. Those too strong to be told what to do never die of it. */
+	static float passed(float damage, boolean player, boolean strong, float health) {
+		float passed = damage(damage - kept(damage), player);
+		return strong ? Math.max(0, Math.min(passed, health - 1)) : passed;
+	}
+
+	static float harvest(int beaten) {
+		return Math.min(MOST, beaten * EACH);
+	}
+
+	static boolean isFresh(int blow, int now) {
+		return now - blow <= FRESH;
 	}
 }

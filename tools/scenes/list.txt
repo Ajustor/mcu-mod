@@ -209,6 +209,7 @@ synth:stone                 300   32  finished  mystic   -
 synth:cradle                300   29  finished  mystic   -
 gauntlet                    300   34  finished  mystic   -
 gauntlet:panels             300   21  finished  mystic   -
+gauntlet:latter             300   23  finished  mystic   -
 flat                        300   18  finished  mystic   -
 unique                      300   13  finished  mystic   -
 vormir                      360   15  finished  mystic   -

@@ -653,6 +653,11 @@ final class McuTranslations {
 		add("tooltip.mcu.gauntlet", "Crouch and use: set a stone you carry. In the inventory, right click: take out the one in use", "Accroupi, clic droit : y sertir une pierre portée. Dans l'inventaire, clic droit : retirer celle en service");
 		add("message.mcu.gauntlet_set", "%s set (%s/6)", "%s sertie (%s/6)");
 		add("message.mcu.gauntlet_none", "You carry no stone it lacks", "Vous ne portez aucune pierre qui lui manque");
+		add("message.mcu.no_blow", "No recent blow to undo", "Aucun coup récent à annuler");
+		add("message.mcu.no_souls", "You beat nobody in the last minute", "Vous n'avez vaincu personne depuis une minute");
+		add("message.mcu.not_hurt", "You are not hurt", "Vous n'êtes pas blessé");
+		add("message.mcu.soul_bond", "%s shares your wounds", "%s partage vos blessures");
+		add("block.mcu.reality_wall", "Wall of Matter", "Mur de matière");
 		add("message.mcu.no_exile", "There is nowhere to send %s", "Nulle part où envoyer %s");
 		add("message.mcu.mind_storm", "%s monsters obey you", "%s monstres vous obéissent");
 		add("message.mcu.no_past", "Too early: no past to go back to yet", "Trop tôt : pas encore de passé où revenir");
@@ -1094,6 +1099,13 @@ final class McuTranslations {
 		skill("power_giant", "Giant of Power", "Géant de puissance", "Three times larger for 20 s. There must be room for it", "Trois fois plus grand pendant 20 s. Il faut la place");
 		skill("space_pull", "Gravity Well", "Attraction", "For two seconds, everyone within twelve blocks is drawn to the place you look at", "Pendant deux secondes, tout le monde à douze blocs est attiré vers l'endroit visé");
 		skill("space_exile", "Exile", "Exil", "Sends whoever you look at a hundred blocks away, on safe ground. Nowhere to send them: nothing is spent", "Envoie votre cible à cent blocs, sur un sol sûr. S'il n'y en a pas, rien n'est dépensé");
+		skill("reality_shards", "Shards", "Éclats", "Five shards of matter that turn after whoever you look at, or after those ahead", "Cinq éclats de matière qui suivent la cible visée, ou ceux qui sont devant vous");
+		skill("reality_wall", "Wall of Matter", "Mur de matière", "A wall in front of you, where there is only air. It fades after 15 s", "Un mur devant vous, là où il n'y a que de l'air. Il s'efface après 15 s");
+		skill("reality_doubles", "Doubles", "Doubles", "Three of you walk away for 15 s: monsters go after them", "Trois doubles de vous partent pendant 15 s : les monstres les poursuivent");
+		skill("time_slow", "Slow Down", "Ralentir", "Whoever you look at moves and strikes in slow motion for 8 s", "La cible visée bouge et frappe au ralenti pendant 8 s");
+		skill("time_undo", "Undo", "Annuler", "The last blow you took, less than five seconds ago, never was", "Le dernier coup reçu, il y a moins de cinq secondes, n'a pas eu lieu");
+		skill("soul_bond", "Soul Bond", "Lien des âmes", "For 10 s, whoever you look at takes half of what strikes you", "Pendant 10 s, la cible visée prend la moitié des dégâts que vous recevez");
+		skill("soul_harvest", "Harvest", "Moisson", "Heals you for each enemy you beat in the last minute", "Vous soigne pour chaque ennemi vaincu dans la dernière minute");
 		skill("time_rewind", "Rewind", "Remonter le temps", "Ten seconds back: you and the creatures around", "Dix secondes en arrière : vous et les créatures alentour");
 		skill("soul_tear", "Tear a Soul Out", "Arracher l'âme", "Heals you; the soul fights for you for 30 s", "Vous soigne ; l'âme combat pour vous 30 s");
 		skill("next_stone", "Wheel of the Stones", "Roue des Pierres", "Held: pick the stone in use. Tap: back to the one before", "Maintenir : choisir la Pierre active. Appui bref : revenir à la précédente");

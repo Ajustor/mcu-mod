@@ -69,6 +69,7 @@ public final class GauntletAbilities {
 		registry.register(new MindStorm());
 		registry.register(new RealityShift());
 		StonePanels.register(registry);
+		LatterPanels.register(registry);
 		registry.register(new TimeRewind());
 		registry.register(new SoulTear());
 		registry.register(new NextStone());
@@ -96,10 +97,10 @@ public final class GauntletAbilities {
 			case PRIMARY -> switch (stone) {
 				case SPACE -> TesseractBlink.ID;
 				case MIND -> StonePanels.MIND_RAY;
-				case REALITY -> StoneAbilities.REALITY_WARP;
+				case REALITY -> LatterPanels.SHARDS;
 				case POWER -> StoneAbilities.POWER_BLAST;
-				case TIME -> StoneAbilities.TIME_FREEZE;
-				case SOUL -> StoneAbilities.SOUL_SIGHT;
+				case TIME -> LatterPanels.SLOW;
+				case SOUL -> SOUL_TEAR;
 			};
 			case SECONDARY -> switch (stone) {
 				case SPACE -> SpacePortal.ID;
@@ -107,20 +108,24 @@ public final class GauntletAbilities {
 				case REALITY -> REALITY_SHIFT;
 				case POWER -> StonePanels.LANCE;
 				case TIME -> TIME_REWIND;
-				case SOUL -> SOUL_TEAR;
+				case SOUL -> StoneAbilities.SOUL_SIGHT;
 			};
 			case UTILITY -> NEXT_STONE;
 			case SLOT_5 -> switch (stone) {
 				case SPACE -> StonePanels.PULL;
 				case MIND -> StonePanels.LEGION;
 				case POWER -> StonePanels.IMPACT;
-				default -> null;
+				case REALITY -> LatterPanels.WALL;
+				case TIME -> StoneAbilities.TIME_FREEZE;
+				case SOUL -> LatterPanels.BOND;
 			};
 			case ULTIMATE -> switch (stone) {
 				case SPACE -> StonePanels.EXILE;
 				case MIND -> StonePanels.WAVE;
 				case POWER -> StonePanels.GIANT;
-				default -> null;
+				case REALITY -> LatterPanels.DOUBLES;
+				case TIME -> LatterPanels.UNDO;
+				case SOUL -> LatterPanels.HARVEST;
 			};
 			case SLOT_6 -> InfinityGauntletItem.wears(player, InfinityStone.SPACE) ? SpacePortal.PLACES : null;
 			default -> null;

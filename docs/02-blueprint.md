@@ -396,11 +396,12 @@ Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'étab
 | Espace | saut | portail en fumée | attraction, 12 blocs | exil à cent blocs |
 | Esprit | rayon continu, 5 s au plus | tous les monstres à 18 blocs, 30 s | trois sentinelles, 30 s | onde, 12 blocs, 3 s |
 | Pouvoir | poing | lance qui éclate et revient | impact, 9 blocs | géant, trois fois plus grand, 20 s |
-| Réalité | soulève et affaiblit | monstres en animaux, projectiles en bulles (sauf marteau, bouclier et trident lancés) | | |
-| Temps | arrêt du temps | dix secondes en arrière (`TimeTrail`, seulement tant que le Gant est en main) | | |
-| Âme | vue à travers les murs | l'âme arrachée soigne et combat 30 s | | |
+| Réalité | cinq éclats qui suivent la cible | monstres en animaux, projectiles en bulles (sauf marteau, bouclier et trident lancés) | mur de matière, 15 s | trois doubles, 15 s |
+| Temps | ralentit une cible, 8 s | dix secondes en arrière (`TimeTrail`, seulement tant que le Gant est en main) | arrêt du temps | annule le dernier coup, s'il a moins de 5 s |
+| Âme | l'âme arrachée soigne et combat 30 s | vue à travers les murs | lien : la moitié des dégâts passe à la cible, 10 s | soigne selon les vaincus de la dernière minute |
 
 - `StonePanels` (règles pures et testées : `StoneRules` ; scène `gauntlet:panels`, à deux `duo:stones`) : les mêmes pouvoirs pour le Gant, la Mark 85 et Vision. `StoneBearer.bears` dit qui porte quelle Pierre. Aucun ne casse de bloc. Joueurs : PvP actif seulement, moitié des dégâts. Toute cible passe par `around`, qui écarte ceux qu'un dôme abrite (`EnergyDomes.shelters`). L'exil ne choisit qu'un sol sûr déjà chargé, sinon rien n'est payé.
+- `LatterPanels` (scène `gauntlet:latter`) : la Réalité, le Temps et l'Âme. Le mur (`RealityWallBlock`) est fait de vrais blocs qui s'effacent par un tick programmé, gardé avec le chunk : rien ne reste si le monde est fermé entre-temps. Il ne prend que la place de l'air, hors terrain protégé. Les doubles sont ceux de Loki (`WalkingDouble.scatter`). Le lien retire la moitié du coup dans `hurtServer` (`SoulBondMixin`) ; un coup passé par un lien n'en suit pas un autre, et un esprit fort n'en meurt jamais. Tenues nues, ces Pierres gardent leur ancien pouvoir (`StoneAbilities`).
 - V tenu : la roue (`client/hud/StoneWheel`, sur `Wheel`, comme `SuitWheel` et `VisionWheel`). Une Pierre de l'inventaire s'y sertit ; le claquement est un clic au centre.
 
 - `Snap` : `Mob` et joueurs de tous les niveaux chargés, mélangés, exactement la moitié ; ils tombent en poussière en cinq secondes. Épargnés : tag `mcu:snap_proof` (boss, armures parties seules, corps synthétiques), gardiens des mondes, corps endormis, joueurs en créatif. Un animal apprivoisé laisse ce qu'il portait. Dégâts `mcu:snap`, qu'aucun totem n'arrête. Dix minutes de repos ensuite, seulement si le claquement a eu lieu : `CooldownTracker.start` ne raccourcit jamais un repos en cours, un canal peut donc en fixer un plus long que son coût.

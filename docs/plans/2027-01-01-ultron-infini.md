@@ -32,6 +32,8 @@ Décidé par l'auteur : **la Pierre active se choisit comme une armure**, et cha
 | **Temps** (vert) | Ralentir une cible | Remonter dix secondes | Arrêter le temps autour de soi | Boucle : le dernier coup reçu n'a pas eu lieu |
 | **Âme** (orange) | Arracher une âme : elle soigne et combat | Voir les vivants à travers les murs | Lien : les dégâts reçus passent à la cible | Moisson : soigne selon les vaincus récents |
 
+Les six panneaux sont faits : Esprit, Puissance et Espace en 1.14.0, Réalité, Temps et Âme en 1.14.1 (durées acceptées par l'auteur).
+
 **Pour tous** (décidé par l'auteur) : le Gant de l'Infini, la Mark 85, Vision (l'Esprit) et Ultron Infini ont la même roue et les mêmes panneaux, qui remplacent les deux pouvoirs d'aujourd'hui. Ce qui change d'un porteur à l'autre :
 - **Le Gant** : chaque pouvoir remplit la jauge de surcharge, comme aujourd'hui ; les plus forts la remplissent plus.
 - **La Mark 85** : pas de brûlure, mais de l'énergie de l'armure.

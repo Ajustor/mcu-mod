@@ -39,6 +39,13 @@ final class GauntletScenes extends HeroScenes {
 		command("gamerule send_command_feedback false");
 		command("time set midnight");
 		command("gamemode survival @a");
+		if ("latter".equals(Played.part())) {
+			reality();
+			time();
+			soul();
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
 		if ("panels".equals(Played.part())) {
 			mind();
 			power();
@@ -272,7 +279,7 @@ final class GauntletScenes extends HeroScenes {
 		server(p -> p.setHealth(8f));
 		husk(60.5, -6.5, ",NoAI:1b");
 		ctx.waitTicks(3);
-		tap(Keys.SECONDARY, 3);
+		tap(Keys.PRIMARY, 3);
 		shot("g10_soul");
 		check("Soul: it is torn out and obeys", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> h.entityTags().contains(GauntletAbilities.TORN) && MindControl.masterOf(h) != null).size()) == 1);
 		check("one heals", ownHealth() > 12);
@@ -431,6 +438,132 @@ final class GauntletScenes extends HeroScenes {
 			var warden = s.overworld().getEntities(EntityTypes.WARDEN, w -> true).getFirst();
 			return Math.abs(warden.getZ() + 8.5) < 1 && warden.getHealth() < warden.getMaxHealth();
 		}));
+		sweep();
+	}
+
+	private int matter() {
+		return sp.getServer().computeOnServer(s -> (int) BlockPos.betweenClosedStream(50, y - 1, -12, 72, y + 8, 12).filter(pos -> s.overworld().getBlockState(pos).is(com.mcumod.phases.phase2.stone.RealityWallBlock.WALL)).count());
+	}
+
+	private float hurtBy(EntityType<? extends net.minecraft.world.entity.LivingEntity> type) {
+		return sp.getServer().computeOnServer(s -> (float) s.overworld().getEntities(type, e -> true).stream().mapToDouble(e -> e.getMaxHealth() - e.getHealth()).sum());
+	}
+
+	private void reality() {
+		ready(InfinityStone.REALITY);
+		tap(Keys.PRIMARY, 4);
+		check("Reality, R: nobody there, nothing is paid", strain() == 0);
+		command("summon minecraft:iron_golem 60.5 " + y + " -12.5 {NoAI:1b}");
+		ctx.waitTicks(3);
+		tap(Keys.PRIMARY, 3);
+		command("tp @e[type=iron_golem] 65.5 " + y + " -12.5");
+		ctx.waitTicks(4);
+		shot("q1_shards");
+		check("the shards turn after whom they were meant for", until(60, () -> hurtBy(EntityTypes.IRON_GOLEM) >= 24));
+		ready(InfinityStone.REALITY);
+		command("summon minecraft:iron_golem 60.5 " + y + " -12.5 {NoAI:1b}");
+		ctx.waitTicks(3);
+		tap(Keys.PRIMARY, 1);
+		command("fill 50 " + y + " -8 71 " + (y + 12) + " -8 minecraft:stone");
+		ctx.waitTicks(70);
+		check("a wall stops them", hurtBy(EntityTypes.IRON_GOLEM) == 0);
+		command("fill 50 " + y + " -8 71 " + (y + 12) + " -8 minecraft:air");
+
+		ready(InfinityStone.REALITY);
+		command("setblock 60 " + y + " -3 minecraft:chest");
+		command("summon minecraft:cow 62.5 " + y + " -2.5 {NoAI:1b}");
+		ctx.waitTicks(3);
+		tap(Keys.SLOT_5, 6);
+		shot("q2_wall");
+		int placed = matter();
+		check("B: a wall, but not where something or somebody is (" + placed + ")", placed >= 22 && placed < 28 && sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(60, y, -3)).is(Blocks.CHEST)));
+		check("it fades by itself", !until(250, () -> matter() < placed) && until(80, () -> matter() == 0) && count(EntityTypes.ITEM) == 0);
+		command("setblock 60 " + y + " -3 minecraft:air");
+
+		ready(InfinityStone.REALITY);
+		husk(60.5, -12.5, "");
+		check("one is after them", until(100, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> h.getTarget() != null).size()) == 1));
+		tap(Keys.ULTIMATE, 12);
+		shot("q3_doubles");
+		check("Z: three of them walk away", test(p -> com.mcumod.phases.loki.WalkingDouble.of(p).size() == 3));
+		check("and are hunted instead", until(60, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> h.getTarget() instanceof com.mcumod.phases.loki.WalkingDouble).size()) == 1));
+		command("kill @e[type=husk]");
+		check("fifteen seconds later nobody is left", until(330, () -> test(p -> com.mcumod.phases.loki.WalkingDouble.of(p).isEmpty())));
+	}
+
+	private void time() {
+		ready(InfinityStone.TIME);
+		husk(60.5, -12.5, "");
+		ctx.waitTicks(3);
+		tap(Keys.PRIMARY, 4);
+		shot("q4_slow");
+		check("Time, R: slowed", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> h.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS) && h.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)).size()) == 1);
+		check("for eight seconds", until(180, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> !h.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS)).size()) == 1));
+
+		ready(InfinityStone.TIME);
+		tap(Keys.ULTIMATE, 4);
+		check("Z: no blow, nothing is paid", strain() == 0);
+		command("gamerule natural_health_regeneration false");
+		command("damage @p 6 minecraft:mob_attack");
+		ctx.waitTicks(20);
+		float hurt = ownHealth();
+		tap(Keys.ULTIMATE, 4);
+		check("the last blow never was (" + hurt + ", then " + ownHealth() + ")", hurt < 17 && ownHealth() > 19.5);
+		ready(InfinityStone.TIME);
+		command("effect clear @a");
+		command("damage @p 6 minecraft:mob_attack");
+		ctx.waitTicks(110); // on purpose: too late
+		float late = ownHealth();
+		tap(Keys.ULTIMATE, 4);
+		check("five seconds later it is too late", ownHealth() == late && strain() == 0);
+
+		ready(InfinityStone.TIME);
+		tap(Keys.SLOT_5, 4);
+		check("B: time stands still", strain() > 20);
+		ctx.waitTicks(200);
+	}
+
+	private void soul() {
+		ready(InfinityStone.SOUL);
+		server(p -> p.setHealth(p.getMaxHealth()));
+		command("summon minecraft:iron_golem 60.5 " + y + " -9.5 {NoAI:1b}");
+		ctx.waitTicks(3);
+		tap(Keys.SLOT_5, 6);
+		shot("q5_bond");
+		command("damage @p 10 minecraft:magic");
+		ctx.waitTicks(3);
+		check("Soul, B: half for each (" + ownHealth() + ", " + hurtBy(EntityTypes.IRON_GOLEM) + ")", Math.abs(ownHealth() - 15) < 0.1 && Math.abs(hurtBy(EntityTypes.IRON_GOLEM) - 5) < 0.6);
+		ctx.waitTicks(210);
+		float given = hurtBy(EntityTypes.IRON_GOLEM);
+		command("damage @p 4 minecraft:magic");
+		ctx.waitTicks(3);
+		check("ten seconds later it is over", Math.abs(ownHealth() - 11) < 0.1 && hurtBy(EntityTypes.IRON_GOLEM) == given);
+
+		ready(InfinityStone.SOUL);
+		server(p -> p.setHealth(p.getMaxHealth()));
+		command("summon minecraft:warden 60.5 " + y + " -9.5 {NoAI:1b,Health:3f}");
+		ctx.waitTicks(3);
+		tap(Keys.SLOT_5, 4);
+		command("damage @p 16 minecraft:magic");
+		ctx.waitTicks(5);
+		check("one too strong for it does not die of it", count(EntityTypes.WARDEN) == 1 && hurtBy(EntityTypes.WARDEN) > 0);
+
+		ready(InfinityStone.SOUL);
+		server(p -> p.setHealth(8));
+		tap(Keys.ULTIMATE, 4);
+		check("Z: nobody beaten, nothing is paid", strain() == 0 && ownHealth() == 8);
+		for (int i = 0; i < 2; i++) husk(58.5 + i * 4, -6.5, ",NoAI:1b");
+		ctx.waitTicks(3);
+		server(p -> p.level().getEntities(EntityTypes.HUSK, h -> true).forEach(h -> h.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000)));
+		ctx.waitTicks(3);
+		tap(Keys.ULTIMATE, 5);
+		shot("q6_harvest");
+		check("two beaten: it heals for both (" + ownHealth() + ")", Math.abs(ownHealth() - 14) < 0.1);
+		ready(InfinityStone.SOUL);
+		server(p -> p.setHealth(8));
+		tap(Keys.ULTIMATE, 4);
+		check("and only once", ownHealth() == 8);
+		command("gamerule natural_health_regeneration true");
 		sweep();
 	}
 

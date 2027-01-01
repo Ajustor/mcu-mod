@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mcu:block/reality_wall"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 package com.mcumod.client.anim;
 
+import com.mcumod.phases.phase2.stone.LatterPanels;
 import com.mcumod.phases.phase2.ability.AgentTactics;
 import com.mcumod.phases.chaos.ChaosPath;
 import com.mcumod.phases.loki.LokiPath;
@@ -295,6 +296,11 @@ public enum Gesture {
 		put(POINT, SynthAbilities.ULTRON_BEAM);
 		put(PULLING, SynthAbilities.MAGNETISM);
 		put(RAISE, SynthAbilities.LEGION);
+		put(POINT, LatterPanels.SHARDS, LatterPanels.SLOW, LatterPanels.BOND);
+		put(RAISE, LatterPanels.WALL);
+		put(WIDE, LatterPanels.DOUBLES);
+		put(CROSS, LatterPanels.UNDO);
+		put(PULLING, LatterPanels.HARVEST);
 		put(POINT, StonePanels.MIND_RAY, StonePanels.LANCE, StonePanels.EXILE);
 		put(PULLING, StonePanels.PULL);
 		put(WIDE, StonePanels.WAVE, StonePanels.IMPACT);

@@ -1,5 +1,6 @@
 package com.mcumod.client.fx;
 
+import com.mcumod.phases.phase2.stone.LatterPanels;
 import com.mcumod.core.McuSounds;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.ability.AgentTactics;
@@ -331,6 +332,33 @@ public final class Phase2Fx {
 			BeamRenderer.add(from, end, 0x3A86FF, 0.12f, 8);
 			MysticFx.shock(end, p.getLookAngle(), 0x3A86FF, 1.8, 0.1, 12);
 			DynamicLights.flash(end, 13, 10);
+		});
+		CastFxHandler.add(LatterPanels.SHARDS, (level, p) -> {
+			MysticFx.shock(ChannelFx.hand(p, 0.8), p.getLookAngle(), RED, 0.2, 1.2, 8);
+			CastFxHandler.sound(level, p, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.3f, 0.7f);
+		});
+		CastFxHandler.add(LatterPanels.WALL, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.EVOKER_PREPARE_WOLOLO, 1f, 0.6f));
+		CastFxHandler.add(LatterPanels.DOUBLES, (level, p) -> {
+			MysticFx.wave(p.position().add(0, 0.1, 0), UP, RED, 0.4, 3, 14);
+			CastFxHandler.sound(level, p, SoundEvents.ILLUSIONER_MIRROR_MOVE, 1.2f, 0.7f);
+		});
+		CastFxHandler.add(LatterPanels.SLOW, (level, p) -> {
+			Vec3 from = ChannelFx.hand(p, 0.7), end = aimed(p, StoneAbilities.SWAY_RANGE);
+			BeamRenderer.add(from, end, MysticFx.TIME, 0.08f, 10);
+			MysticFx.shock(end, p.getLookAngle(), MysticFx.TIME, 1.6, 0.3, 16);
+			CastFxHandler.sound(level, p, SoundEvents.BELL_RESONATE, 1f, 0.6f);
+		});
+		CastFxHandler.add(LatterPanels.UNDO, (level, p) -> {
+			for (int i = 0; i < 3; i++) MysticFx.shock(p.position().add(0, 0.3 + i * 0.6, 0), UP, MysticFx.TIME, 2 - i * 0.4, 0.3, 10 + i * 3);
+			CastFxHandler.sound(level, p, SoundEvents.BELL_RESONATE, 1f, 1.9f);
+		});
+		CastFxHandler.add(LatterPanels.BOND, (level, p) -> {
+			BeamRenderer.add(ChannelFx.hand(p, 0.7), aimed(p, StoneAbilities.SWAY_RANGE), 0xFF8A1F, 0.1f, 12);
+			CastFxHandler.sound(level, p, SoundEvents.SOUL_ESCAPE.value(), 1.6f, 0.9f);
+		});
+		CastFxHandler.add(LatterPanels.HARVEST, (level, p) -> {
+			for (int i = 0; i < 3; i++) MysticFx.shock(p.position().add(0, 0.2 + i * 0.5, 0), UP, 0xFF8A1F, 5 - i, 0.3, 14 + i * 4);
+			CastFxHandler.sound(level, p, SoundEvents.SOUL_ESCAPE.value(), 2f, 0.5f);
 		});
 		ChannelFx.add(GauntletAbilities.SNAP, (level, p, tick) -> {
 			Vec3 hand = ChannelFx.hand(p, 0.5).add(0, 0.45, 0);

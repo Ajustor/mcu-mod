@@ -107,6 +107,21 @@ public final class WalkingDouble extends Mannequin implements OwnableEntity {
 		return one;
 	}
 
+	/** That many at once, each its own way. False: none could leave. */
+	public static boolean scatter(ServerLevel level, ServerPlayer owner, int lasts, int many) {
+		boolean any = false;
+		for (int i = 0; i < many; i++) {
+			WalkingDouble one = send(level, owner, lasts, many);
+			if (one == null) continue;
+			float yaw = owner.getYRot() + (i - (many - 1) / 2f) * 60;
+			one.setYRot(yaw);
+			one.setYHeadRot(yaw);
+			one.setYBodyRot(yaw);
+			any = true;
+		}
+		return any;
+	}
+
 	/** Those one can still be taken for, wherever they are in the same world. */
 	public static List<WalkingDouble> of(Player owner) {
 		return OUT.getOrDefault(owner.getUUID(), List.of()).stream().filter(e -> !e.isRemoved() && e.leaving == 0 && e.level() == owner.level()).toList();
