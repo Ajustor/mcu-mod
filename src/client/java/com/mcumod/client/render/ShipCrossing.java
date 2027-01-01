@@ -173,17 +173,18 @@ public final class ShipCrossing {
 	static Vec3 shift(ClientLevel from, Vec3 at, Vec3 drawn, Vec3 told, boolean landing) {
 		Planet there = landing ? Space.near(at) : Space.planet(from);
 		if (there != null && !there.hasAir()) {
-			SpaceView.arrived(null, false);
+			SpaceView.arrived(null, false, Orbit.EDGE);
 			return told; // the same place on both sides
 		}
 		if (landing) {
 			Orbit.Point here = Space.from(there, drawn);
 			double far = here.length();
-			SpaceView.arrived(new Orbit.Point(here.x() / far, here.y() / far, here.z() / far), true);
-			return new Vec3(told.x, Orbit.altitude(far - Orbit.RADIUS) - drawn.y, told.z);
+			double high = Orbit.altitude(far - Orbit.RADIUS);
+			SpaceView.arrived(new Orbit.Point(here.x() / far, here.y() / far, here.z() / far), true, high);
+			return new Vec3(told.x, high - drawn.y, told.z);
 		}
 		Vec3 shift = SpaceView.from(from, at).add(0, Orbit.MIDDLE_Y, 0).subtract(at);
-		SpaceView.arrived(null, false);
+		SpaceView.arrived(null, false, Orbit.EDGE);
 		return shift;
 	}
 

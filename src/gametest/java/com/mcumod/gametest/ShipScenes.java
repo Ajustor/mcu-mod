@@ -333,6 +333,19 @@ final class ShipScenes extends HeroScenes {
 		Watch.on = false;
 	}
 
+	/** While true, the land of the other world is never quite there, as when the server is slow: nobody changes worlds yet. */
+	private static volatile boolean unready;
+	private static boolean delaying;
+
+	private static void delayReady() {
+		if (delaying) return;
+		delaying = true;
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
+			if (unready) server.getPlayerList().getPlayers().forEach(com.mcumod.core.portal.PortalWorlds::missesOne);
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> unready = false);
+	}
+
 	/** While true, the server keeps the land that it has yet to send, as one that is far away or slow does. */
 	private static volatile boolean withheld;
 	private static boolean holding, tracing;
@@ -728,6 +741,7 @@ final class ShipScenes extends HeroScenes {
 		int shot = 0;
 		double[] down = {690, 640, 560, 480, 430, 390, 350, 300, 240, 180};
 		double height = 0;
+		delayReady();
 		for (int t = 0; t < 1400; t++) {
 			Vec3 v = mine();
 			boolean out = inSpace();
@@ -744,6 +758,8 @@ final class ShipScenes extends HeroScenes {
 					mc.player.setXRot(net.minecraft.util.Mth.approach(mc.player.getXRot(), pitch, 0.9f));
 				});
 				if (t % 50 == 0) shot("b1_in_" + t);
+				// A slow server: the ship goes on well below the edge before the worlds change, and nothing may leap then.
+				if (!open) unready = goal.from(v.x, v.y, v.z).length() > com.mcumod.phases.phase3.space.Orbit.RADIUS + com.mcumod.phases.phase3.space.Orbit.HEIGHT - 16;
 			} else if (open) {
 				double far = Math.hypot(v.x, v.z);
 				if (shot < 8 && far < 285 - shot * 18) shot("b2_open_" + (int) far + "_" + shot++);

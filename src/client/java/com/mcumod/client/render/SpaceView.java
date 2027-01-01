@@ -55,6 +55,8 @@ public final class SpaceView {
 	/** Which way out from the middle of the planet one came in; its top, once the ground has shown. */
 	private static final Orbit.Point TOP = new Orbit.Point(0, 1, 0);
 	private static Orbit.Point side = TOP;
+	/** How high they were as they came in. */
+	private static double entered = Orbit.EDGE;
 	/** Between space and the first sight of the ground. */
 	private static boolean landing;
 	private static long since;
@@ -115,9 +117,10 @@ public final class SpaceView {
 		});
 	}
 
-	/** They have just changed world. @param from which way out from the middle of the planet, or null for its top */
-	static void arrived(Orbit.Point from, boolean home) {
+	/** They have just changed world. @param from which way out from the middle of the planet, or null for its top; @param y how high they come in */
+	static void arrived(Orbit.Point from, boolean home, double y) {
 		side = from == null ? TOP : from;
+		entered = y;
 		since = Util.getMillis();
 		waiting = landing = home;
 	}
@@ -180,7 +183,7 @@ public final class SpaceView {
 		if (!here.hasAir()) return camera.add(here.x, -Planet.OPEN_DOWN - Orbit.MIDDLE_Y, here.z);
 		Vec3 ship = anchor(level, camera);
 		double far = Orbit.RADIUS + Orbit.height(ship.y);
-		Orbit.Point over = Orbit.over(side, ship.y);
+		Orbit.Point over = Orbit.over(side, ship.y, entered);
 		return new Vec3(here.x + over.x() * far, over.y() * far, here.z + over.z() * far).add(camera.subtract(ship));
 	}
 

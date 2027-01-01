@@ -54,8 +54,18 @@ public final class Orbit {
 	 * @return the same at that altitude
 	 */
 	public static Point over(Point side, double y) {
+		return over(side, y, EDGE);
+	}
+
+	/** @param in the altitude one came in at: below the edge when the server was slow to change their world, and nothing has turned yet there */
+	public static Point over(Point side, double y, double in) {
+		double all = turns(in);
+		return towardsTop(side, all <= 0 ? 0 : Math.min(1, turns(y) / all));
+	}
+
+	private static double turns(double y) {
 		double t = Math.clamp((y - HIDDEN) / (EDGE - HIDDEN), 0, 1);
-		return towardsTop(side, t * t * (3 - 2 * t));
+		return t * t * (3 - 2 * t);
 	}
 
 	/** @param left share of the way to the top that is still to go */

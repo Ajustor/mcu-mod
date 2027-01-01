@@ -77,6 +77,11 @@ public final class PortalWorlds {
 		return sight != null && !sight.wanted.isEmpty() && sight.sent.size() == sight.wanted.size();
 	}
 
+	/** Test scenes: as if a piece of that land had yet to be sent, each time this is called. */
+	public static void missesOne(ServerPlayer player) {
+		for (Sight sight : SIGHTS.getOrDefault(player.getUUID(), Map.of()).values()) if (!sight.sent.isEmpty()) sight.sent.remove(sight.sent.iterator().nextLong());
+	}
+
 	/**
 	 * Right before a player's game is told to go to another world. If it was seen from this one, that game keeps both, with everyone in them, and
 	 * whatever disappears before it is told about them anew would stay there for good: they are followed all along. The game itself tells about

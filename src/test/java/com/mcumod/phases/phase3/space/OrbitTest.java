@@ -80,6 +80,19 @@ class OrbitTest {
 		}
 	}
 
+	/** A slow server lets them go on below the edge before it changes their world: the picture starts from there, and not as if it had been turning already. */
+	@Test
+	void thePlanetOnlyBeginsToTurnWhereOneCameIn() {
+		Orbit.Point side = new Orbit.Point(0.48, -0.6, 0.64);
+		for (double in : new double[]{Orbit.EDGE, 679, 620, 560}) {
+			assertEquals(0, apart(side, Orbit.over(side, in, in)), 1e-9);
+			assertEquals(0, apart(side, Orbit.over(side, in + 10, in)), 1e-9);
+			assertEquals(0, apart(new Orbit.Point(0, 1, 0), Orbit.over(side, Orbit.HIDDEN, in)), 1e-6);
+			for (double y = in; y > Orbit.HIDDEN; y--) assertTrue(Orbit.over(side, y - 1, in).y() >= Orbit.over(side, y, in).y() - 1e-9);
+		}
+		assertEquals(0, apart(Orbit.over(side, 600), Orbit.over(side, 600, Orbit.EDGE)), 1e-9);
+	}
+
 	private static double apart(Orbit.Point a, Orbit.Point b) {
 		return new Orbit.Point(a.x() - b.x(), a.y() - b.y(), a.z() - b.z()).length();
 	}
