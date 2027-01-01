@@ -2,6 +2,7 @@ package com.mcumod.phases.symbiote;
 
 import com.mcumod.core.combat.Combat;
 import com.mcumod.phases.contract.entity.Captive;
+import com.mcumod.phases.phase2.entity.SuitSentry;
 import com.mcumod.phases.story.entity.StoryBoss;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,9 +36,14 @@ final class Lash {
 		HOLDS.clear();
 	}
 
-	/** Whoever must not be seized: pets, comrades, and those a contract sets free. Of players, those one may not fight are already out of reach, see {@link Combat#canHit}. */
+	/** Whoever must not be seized: pets, comrades, their own suits, and those a contract sets free. Of players, those one may not fight are already out of reach, see {@link Combat#canHit}. */
 	static boolean spares(ServerPlayer player, LivingEntity one) {
-		return !(one instanceof Player) && Combat.isFriend(player, one) || one instanceof Captive;
+		return !(one instanceof Player) && Combat.isFriend(player, one) || one instanceof Captive || isTheirSuit(player, one);
+	}
+
+	/** An armour of theirs that stands by itself. */
+	static boolean isTheirSuit(ServerPlayer player, LivingEntity one) {
+		return one instanceof SuitSentry suit && player.getUUID().equals(suit.owner());
 	}
 
 	static boolean isGreat(LivingEntity one) {

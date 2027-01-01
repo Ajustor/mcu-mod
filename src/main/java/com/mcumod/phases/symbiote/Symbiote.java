@@ -138,7 +138,7 @@ public final class Symbiote {
 		mood(player).shown = player.level().getGameTime() + SymbioteRules.SHOWS; // it is seen over them at once
 		show(player);
 		say(player, "joins");
-		player.sendSystemMessage(Component.translatable("message.mcu.symbiote.key", Component.keybind("key.mcu.helmet")));
+		player.sendSystemMessage(isArmoured(player) ? Component.translatable("message.mcu.symbiote.armour") : Component.translatable("message.mcu.symbiote.key", Component.keybind("key.mcu.helmet")));
 		honour(player, "symbiote");
 		return true;
 	}
@@ -261,7 +261,7 @@ public final class Symbiote {
 				say(player, "hungry");
 			}
 			mood.quiet++;
-			if (SymbioteRules.decides(food, mood.quiet) && hunts(player)) mood.quiet = 0;
+			if (SymbioteRules.decides(food, mood.quiet) && !isArmoured(player) && hunts(player)) mood.quiet = 0;
 		}
 		show(player);
 	}
@@ -332,6 +332,7 @@ public final class Symbiote {
 			if (isOut(host) && !Combat.isBurning() && host.getMainHandItem().isEmpty()) damage += SymbioteRules.claws(bond.food()) * (victim instanceof Player ? 0.5f : 1);
 		}
 		if (!(victim instanceof ServerPlayer host) || !(player(host) instanceof SymbioteBond bond) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return damage;
+		if (SymbiotePowers.stops(host, source)) return damage; // it is about to come to nothing
 		boolean fire = source.is(DamageTypeTags.IS_FIRE), sound = source.is(DamageTypes.SONIC_BOOM);
 		Mood mood = mood(host);
 		long now = host.level().getGameTime();
@@ -341,7 +342,7 @@ public final class Symbiote {
 			return damage * SymbioteRules.weakness(fire, sound);
 		}
 		boolean out = isOut(host);
-		if (source.getEntity() != null && !out && now - mood.called > SymbioteRules.DECIDES * 20L && SymbioteRules.mayComeOut(bond.food(), now, mood.stunned)) {
+		if (source.getEntity() != null && !out && !isArmoured(host) && now - mood.called > SymbioteRules.DECIDES * 20L && SymbioteRules.mayComeOut(bond.food(), now, mood.stunned)) {
 			mood.called = now;
 			say(host, "calls");
 		}

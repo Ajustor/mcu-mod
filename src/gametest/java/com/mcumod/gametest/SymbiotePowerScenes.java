@@ -42,6 +42,7 @@ final class SymbiotePowerScenes extends HydraFights {
 		shield();
 		lash();
 		devour();
+		spares();
 		starving();
 		dies();
 	}
@@ -150,6 +151,13 @@ final class SymbiotePowerScenes extends HydraFights {
 		ctx.waitTicks(10); // on purpose: it has gone by, or not
 		check("no arrow goes through", of(p -> p.getHealth()) == 20);
 		server(p -> {
+			var ball = new net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball(p.level(), one(p, "front"), new net.minecraft.world.phys.Vec3(0, 0, 1));
+			ball.setPos(p.getX(), p.getEyeY(), p.getZ() - 1);
+			p.hurtServer(p.level(), p.damageSources().fireball(ball, one(p, "front")), 5);
+		});
+		ctx.waitTicks(5); // on purpose: it would have gone in by then
+		check("nor the fire of a blaze, which does not send it in", of(p -> p.getHealth()) == 20 && channelling() && test(Symbiote::isOut));
+		server(p -> {
 			BlockPos at = p.blockPosition().offset(3, 0, 0);
 			p.level().setBlockAndUpdate(at, Blocks.BELL.defaultBlockState());
 			((BellBlock) Blocks.BELL).attemptToRing(p, p.level(), at, Direction.NORTH);
@@ -241,6 +249,40 @@ final class SymbiotePowerScenes extends HydraFights {
 		tap(key(ActionSlot.SLOT_5), 0);
 		check("one too many, and Carnage is born of it", soon(20, () -> test(p -> !p.level().getEntitiesOfClass(Carnage.class, new AABB(p.blockPosition()).inflate(30), Entity::isAlive).isEmpty())));
 		command("kill @e[type=!player]");
+	}
+
+	/** A suit of their own that stands near, and somebody of HYDRA's cells. */
+	private void spares() {
+		for (boolean suit : new boolean[] {true, false}) {
+			again(80);
+			String who = suit ? "their own suit" : "a prisoner";
+			server(p -> {
+				var at = new net.minecraft.world.phys.Vec3(60.5, y, -1.5);
+				if (suit) com.mcumod.phases.phase2.entity.SuitSentry.stand(p.level(), p.getUUID(), armour(p), at, 0, com.mcumod.core.suit.SuitTask.guard(at));
+				else {
+					var one = new com.mcumod.phases.story.entity.Prisoner(com.mcumod.phases.story.entity.StoryEntities.PRISONER, p.level());
+					one.snapTo(at, 0, 0);
+					one.setNoAi(true);
+					p.level().addFreshEntity(one);
+				}
+			});
+			check("there stands " + who, soon(20, () -> test(p -> spared(p) != null)));
+			server(p -> spared(p).setHealth(5));
+			tap(key(ActionSlot.ULTIMATE), 3);
+			tap(key(ActionSlot.SECONDARY), 3);
+			tap(key(ActionSlot.SLOT_5), 5);
+			double left = of(p -> spared(p) instanceof LivingEntity one ? one.getHealth() : 0);
+			check("neither spikes, tendril nor teeth for " + who + " (" + left + ")", left >= 5);
+		}
+		command("kill @e[type=!player]");
+	}
+
+	private static LivingEntity spared(ServerPlayer p) {
+		return p.level().getEntitiesOfClass(LivingEntity.class, new AABB(p.blockPosition()).inflate(20), e -> e.isAlive() && (e instanceof com.mcumod.phases.phase2.entity.SuitSentry || e instanceof com.mcumod.phases.story.entity.Prisoner)).stream().findFirst().orElse(null);
+	}
+
+	private static java.util.List<net.minecraft.world.item.ItemStack> armour(ServerPlayer p) {
+		return java.util.Arrays.stream(com.mcumod.core.suit.SuitPiece.values()).map(piece -> StationScenes.marked(p.level(), com.mcumod.phases.phase1.item.Phase1Suits.MARK_III, piece, 180_000)).toList();
 	}
 
 	private void starving() {

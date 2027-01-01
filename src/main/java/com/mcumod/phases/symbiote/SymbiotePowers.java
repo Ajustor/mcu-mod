@@ -46,7 +46,7 @@ public final class SymbiotePowers {
 		McuCore.ABILITIES.register(new Shield());
 		McuCore.ABILITIES.register(new Spikes());
 		McuCore.ABILITIES.register(new Devour());
-		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !(victim instanceof ServerPlayer host) || !(source.getDirectEntity() instanceof Projectile) || !guards(host, source));
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !(victim instanceof ServerPlayer host) || !stops(host, source));
 	}
 
 	/** Known of anybody, on both sides. */
@@ -60,6 +60,11 @@ public final class SymbiotePowers {
 		if (from == null || !shields(host) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 		Vec3 look = Vec3.directionFromRotation(0, host.getYRot()), to = from.subtract(host.position());
 		return SymbioteRules.isInFront(look.x, look.z, to.x, to.z);
+	}
+
+	/** No shot goes through it, and none of what it carries: fire does not reach what it does not touch. */
+	static boolean stops(ServerPlayer host, DamageSource source) {
+		return source.getDirectEntity() instanceof Projectile && guards(host, source);
 	}
 
 	/** One walks slowly behind it, and never longer than it is there. */
@@ -141,6 +146,7 @@ public final class SymbiotePowers {
 			SymbioteFx.show(level, SymbioteFx.Kind.SPIKES, player, null, middle, middle.add(SymbioteRules.SPIKES_REACH, 0, 0), 14);
 			level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 1.2f, 0.5f);
 			for (LivingEntity one : Combat.inRadius(player, middle, SymbioteRules.SPIKES_REACH)) {
+				if (Lash.isTheirSuit(player, one)) continue;
 				strike(player, level, one, SymbioteRules.SPIKE);
 				Combat.knock(one, one.position().subtract(player.position()), 1, 0.3);
 			}

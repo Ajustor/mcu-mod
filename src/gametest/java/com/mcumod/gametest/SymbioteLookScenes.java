@@ -153,6 +153,7 @@ final class SymbioteLookScenes extends HydraFights {
 		ctx.waitTicks(40); // on purpose: a suit may take its time
 		tap(Keys.HELMET, 4);
 		check("it does not come out over " + suit.id(), !test(p -> Symbiote.form(p).isSeen()));
+		if (suit == Phase1Suits.MARK_III) quietly();
 		check("the key opens the helmet, without crouching", test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false)));
 		server(p -> p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY));
 		ctx.waitTicks(3);
@@ -166,6 +167,31 @@ final class SymbioteLookScenes extends HydraFights {
 		check("and it goes in when that armour comes over them", soon(10, () -> !test(p -> Symbiote.form(p).isSeen())));
 		shot("l06_never_over_" + suit.id());
 		bare();
+	}
+
+	private static final java.util.List<String> HEARD = new java.util.ArrayList<>();
+	private static boolean listens;
+
+	/** In there it cannot help: it neither asks to be let out nor helps itself. */
+	private void quietly() {
+		if (!listens) net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> HEARD.add(message.toString()));
+		listens = true;
+		HEARD.clear();
+		command("summon minecraft:cow 62.5 " + y + " 0.5 {NoAI:1b}");
+		ctx.waitTicks(5);
+		server(p -> {
+			Symbiote.setFood(p, 60, 0);
+			p.hurtServer(p.level(), p.damageSources().mobAttack(near(p)), 1);
+			Symbiote.setFood(p, 1, 0);
+		});
+		ctx.waitTicks(SymbioteRules.DECIDES * 20 + 60); // on purpose: it would have lost patience
+		check("under an armour it asks for nothing and takes nothing", HEARD.stream().noneMatch(s -> s.contains("symbiote.mcu.calls") || s.contains("symbiote.mcu.decides")) && test(p -> near(p).getHealth() == near(p).getMaxHealth()));
+		command("kill @e[type=cow]");
+		server(p -> Symbiote.setFood(p, 100, 0));
+	}
+
+	private static net.minecraft.world.entity.animal.cow.Cow near(net.minecraft.server.level.ServerPlayer p) {
+		return p.level().getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, p.getBoundingBox().inflate(10)).getFirst();
 	}
 
 	private void bare() {
