@@ -280,9 +280,6 @@ public final class McuAttachments {
 	/** Until which time of the game they do not hear him. Synced to everyone: they go out. */
 	public static final AttachmentType<Long> STONES_CUT = AttachmentRegistry.create(McuMod.id("stones_cut"),
 			b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
-	/** His mask: when it was last raised, or minus when it was last lowered. Synced to everyone. */
-	public static final AttachmentType<Long> UNMASKED = AttachmentRegistry.create(McuMod.id("unmasked"),
-			b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
 	/** On a level: when the six were last in him. Synced to everyone there, for their sky. */
 	public static final AttachmentType<Long> INFINITE_SKY = AttachmentRegistry.create(McuMod.id("infinite_sky"),
 			b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));

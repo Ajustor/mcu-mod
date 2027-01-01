@@ -137,7 +137,7 @@ public final class McuNetworking {
 			if (calls && !Symbiote.isArmoured(player)) Symbiote.toggle(player); // in an armour it cannot come out: the key is that of the helmet again
 			else if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
 			else if (calls) Symbiote.toggle(player); // says why
-			else if (!com.mcumod.phases.phase2.synth.Infinite.toggleMask(player) && !com.mcumod.phases.skull.RedFace.toggle(player)) player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
+			else if (!com.mcumod.phases.skull.RedFace.toggle(player)) player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ThrowWeaponPayload.TYPE, (payload, context) -> {
 			if (!Astral.is(context.player())) ThrowableWeapon.launch(context.player());

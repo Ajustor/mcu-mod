@@ -125,34 +125,6 @@ def dusk(part, face, i, j, x, y):
     return copper() if j == 8 else shade(rgba("#7C222B"), 0.9) if j > 8 else cloth(0.92)
 
 
-PEARL, INDIGO, BRASS = "#C9CCDA", "#2A2448", "#8F7B52"
-
-
-def hexarch(part, face, i, j, x, y):
-    """What is under a piece of armour, where the sculpted body (hexarch_body.py) has no room: pearl plates over indigo, a mask without a face, one line of light across it."""
-    def plate(k=1.0):
-        return shade(rgba(PEARL), k * (0.92 + 0.08 * noise(x, y, 13)))
-
-    def under(k=1.0):
-        return shade(rgba(INDIGO), k * (0.88 + 0.16 * noise(x, y, 7)))
-
-    def brass():
-        return shade(rgba(BRASS), 1.1)
-    if part == "head":
-        if face == "front":
-            if j == 4:
-                return rgba("#8CF5DC") if 0 < i < 7 else under()
-            return under() if j == 3 or i in (3, 4) and j < 3 else plate(0.86 if j > 5 else 1)
-        return under() if face in ("left", "right") and j == 4 else plate(0.95)
-    if part == "body":
-        if face == "front":
-            return under() if abs(i - 3.5) + 0.8 * abs(j - 4) < 3.2 or j == 9 else brass() if j == 8 else plate()
-        return under() if j == 9 or face == "back" and i in (3, 4) else plate(0.95)
-    if part == "arm":
-        return under() if j in (4, 5, 9) else brass() if j == 6 else plate()
-    return under() if j in (0, 1, 6) else brass() if j == 7 else plate()
-
-
 def bare(paint):
     """The same without the stone: an empty setting."""
     def other(part, face, i, j, x, y):
@@ -293,7 +265,6 @@ if __name__ == "__main__":
         write_png(TEX / "entity" / "synth" / f"{file}.png", 64, 64, skin(paint))
     write_png(TEX / "entity" / "synth" / "cape.png", 32, 32, cape)
     write_png(TEX / "entity" / "synth" / "cape_ivory.png", 32, 32, other_cape("#F2F1EC", "#D9C38A", lambda i, j: i in (0, 11) or j == 19))
-    write_png(TEX / "entity" / "synth" / "infinite.png", 64, 64, skin(hexarch))
     write_png(TEX / "entity" / "synth" / "cape_dusk.png", 32, 32, other_cape("#B5652F", "#E0A04C", lambda i, j: (j + abs(i % 6 - 3)) % 6 == 0))
     cradle()
     print("synthetic bodies written to", ASSETS)

@@ -1335,16 +1335,6 @@ final class SynthScenes extends HeroScenes {
 		check("nor does any of them burn him", ownHealth() > 40);
 
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
-		server(p -> p.getInventory().clearContent());
-		ctx.runOnClient(mc -> mc.options.fov().set(45));
-		ctx.waitTicks(5);
-		shot("i1b_masked");
-		ctx.getInput().pressKey(InputConstants.KEY_U);
-		check("the key of the helmet raises his mask", until(40, () -> ctx.computeOnClient(mc -> Infinite.unmasked(mc.player) == 1)));
-		shot("i1c_unmasked");
-		ctx.getInput().pressKey(InputConstants.KEY_U);
-		check("and lowers it", until(40, () -> ctx.computeOnClient(mc -> Infinite.unmasked(mc.player) == 0)));
-		ctx.runOnClient(mc -> mc.options.fov().set(70));
 		view(CameraType.FIRST_PERSON, 180, 0);
 		pick(InfinityStone.POWER);
 		check("the one chosen is in use", does(ActionSlot.PRIMARY, com.mcumod.phases.phase2.ability.StoneAbilities.POWER_BLAST));
@@ -1379,8 +1369,18 @@ final class SynthScenes extends HeroScenes {
 		check("whatever a client asks for", test(p -> Infinite.stones(p).selected() == InfinityStone.POWER.ordinal()));
 		crouchWheel();
 		check("nor can one be taken out meanwhile", inChest() == 6);
+		server(p -> {
+			SynthMind.enter(p, Synthezoid.create(p.level(), SyntheticBody.ULTRON, p.position(), 180, p));
+			SynthMind.enter(p, synths(p).stream().filter(one -> one.kind() == SyntheticBody.INFINITE).findFirst().orElseThrow());
+		});
+		ctx.waitTicks(12);
+		check("out of that body and back: still cut, still the six", test(p -> Infinite.is(p) && Infinite.isCut(p)) && inChest() == 6);
+		command("kill @e[type=mcu:synthezoid]");
+		ctx.waitTicks(25);
+		command("kill @e[type=item]");
 		server(p -> p.setAttached(McuAttachments.STONES_CUT, p.level().getGameTime() + 5));
 		ctx.waitTicks(8);
+		pick(InfinityStone.POWER);
 		check("then they hear him again", test(p -> !Infinite.isCut(p)) && does(ActionSlot.PRIMARY, com.mcumod.phases.phase2.ability.StoneAbilities.POWER_BLAST));
 		sp.getServer().runOnServer(s -> s.getPlayerList().getPlayerByName(ARCHER).connection.disconnect(net.minecraft.network.chat.Component.literal("out")));
 		ctx.waitTicks(5);

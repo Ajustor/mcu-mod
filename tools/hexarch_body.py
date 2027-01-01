@@ -289,7 +289,7 @@ def publish(name):
 
 
 def main():
-    m.sheet(Path("build") / "hexarch.png", *[publish(name) for name in LOOKS])
+    m.sheet(Path("build") / "hexarch.png", *[publish(name) for name in LOOKS if name != "hexarch"])        # not in the game for now: that form keeps the body it is in
 
 
 if __name__ == "__main__":
