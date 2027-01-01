@@ -25,6 +25,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -139,7 +140,13 @@ public final class SuitParts {
 		double share = share(stack);
 		ItemAttributeModifiers whole = stack.getPrototype().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
 		stack.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(whole.modifiers().stream().map(e -> new ItemAttributeModifiers.Entry(e.attribute(),
-				new AttributeModifier(e.modifier().id(), e.modifier().amount() * share, e.modifier().operation()), e.slot(), e.display())).toList()));
+				new AttributeModifier(e.modifier().id(), protection(e, share), e.modifier().operation()), e.slot(), e.display())).toList()));
+	}
+
+	/** In proportion, but never so little that it is rounded down to no armour at all: a gauntlet alone still stops something. */
+	private static double protection(ItemAttributeModifiers.Entry whole, double share) {
+		double part = whole.modifier().amount() * share;
+		return whole.attribute().is(Attributes.ARMOR) ? Math.max(1, part) : part;
 	}
 
 	/** How much of the piece is there, 0 to 1. The torso counts as much as both arms and gauntlets together. */
