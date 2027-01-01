@@ -904,6 +904,48 @@ public final class DuoServer implements DedicatedServerModInitializer {
 							+ (steve == null ? 0 : com.mcumod.phases.stark.SuitCharge.get(com.mcumod.phases.stark.ward.Lent.battery(steve))) + " " + (gained ? 1 : 0) + " " + (own ? 1 : 0));
 				}
 			}
+			case "gift" -> {
+				// gift put: Tony's station with a Mark 46, and he can call; gift nano: a Mark 85 with a stone, in its housing, on him; gift <signal>: what Steve wears, has and may do, and what Tony has left
+				ServerPlayer tony = server.getPlayerList().getPlayerByName("Tony"), steve = server.getPlayerList().getPlayerByName("Steve");
+				if (words[1].equals("put") || words[1].equals("nano")) {
+					for (ServerPlayer one : List.of(tony, steve)) {
+						kit(one, "none");
+						one.getInventory().clearContent();
+						for (SuitPiece piece : SuitPiece.values()) one.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), ItemStack.EMPTY);
+					}
+					for (var suit : home.getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY, s -> true)) suit.discard();
+					if (words[1].equals("put")) {
+						act(server, "guard put");
+						com.mcumod.phases.phase2.gear.Gear.set(tony, com.mcumod.phases.phase2.gear.GearSlot.FACE, ItemStack.EMPTY);
+						steve.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, ItemStack.EMPTY);
+					} else {
+						var suit = com.mcumod.phases.phase3.item.Phase3Suits.MARK_85;
+						List<ItemStack> pieces = new ArrayList<>();
+						for (SuitPiece piece : SuitPiece.values()) pieces.add(new ItemStack(Phase1Items.piece(suit, piece)));
+						for (ItemStack piece : pieces) if (com.mcumod.phases.phase1.item.SuitParts.holds(piece, suit, com.mcumod.core.suit.SuitPart.TORSO))
+							com.mcumod.phases.phase2.stone.InfinityGauntletItem.put(piece, com.mcumod.phases.phase2.stone.GauntletStones.EMPTY.with(0));
+						ItemStack housing = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().filter(i -> i instanceof com.mcumod.phases.phase2.item.SuitCarrierItem c && c.suit() == suit).findFirst().orElseThrow());
+						com.mcumod.phases.phase2.item.SuitCarrierItem.setContents(tony, housing, pieces);
+						tony.getInventory().setItem(3, housing);
+					}
+					HeroPowers.grantPath(tony, "iron_man");
+					HeroScenes.maxOut(tony, "iron_man");
+				} else {
+					int worn = 0, mine = 0, carriers = 0;
+					for (SuitPiece piece : SuitPiece.values()) {
+						ItemStack on = steve.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
+						if (on.getItem() instanceof com.mcumod.phases.phase1.item.MarkSuitPieceItem) worn++;
+						if (com.mcumod.phases.stark.ward.Gifts.isFor(on, steve)) mine++;
+					}
+					for (ServerPlayer one : List.of(tony, steve)) for (int i = 0; i < one.getInventory().getContainerSize(); i++) if (one.getInventory().getItem(i).getItem() instanceof com.mcumod.phases.phase2.item.SuitCarrierItem) carriers += one == tony ? 1 : 100;
+					int his = home.getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY, s -> s.belongsTo(steve)).size(), tonys = home.getEntities(com.mcumod.phases.phase2.entity.Phase2Entities.SUIT_SENTRY, s -> s.belongsTo(tony)).size();
+					boolean racked = home.getBlockEntity(STATION) instanceof com.mcumod.phases.stark.station.SuitStationBlockEntity station && station.isWhole();
+					int stones = 0;
+					for (int i = 0; i < tony.getInventory().getContainerSize(); i++) if (tony.getInventory().getItem(i).is(com.mcumod.phases.phase2.stone.InfinityStone.values()[0].bare())) stones += tony.getInventory().getItem(i).getCount();
+					DuoScenes.signal(words[1], worn + " " + mine + " " + his + " " + tonys + " " + (racked ? 1 : 0) + " " + (HeroPowers.has(steve, "iron_man") ? 1 : 0) + " " + HeroPowers.progress(steve).xp("iron_man") + " "
+							+ (HeroPowers.profile(steve).ironMan() ? 1 : 0) + " " + carriers + " " + stones + " " + com.mcumod.phases.stark.SuitCharge.get(steve.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)));
+				}
+			}
 			case "reactor" -> {
 				// reactor tony|lend <which>: in the suit he wears, with none in his chest any more, or in the one of his station; reactor charge <n>: of the suit lent to Steve
 				String[] w = words[1].split(" ");

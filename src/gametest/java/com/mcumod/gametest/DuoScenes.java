@@ -171,6 +171,7 @@ final class DuoScenes {
 		else if ("hydrabase".equals(System.getenv("MCU_DUO_STORY"))) hydraBase();
 		else if ("guard".equals(System.getenv("MCU_DUO_STORY"))) guard();
 		else if ("legion".equals(System.getenv("MCU_DUO_STORY"))) legion();
+		else if ("gift".equals(System.getenv("MCU_DUO_STORY"))) gift();
 		else if ("branches".equals(System.getenv("MCU_DUO_STORY"))) branches();
 		else if ("reactor".equals(System.getenv("MCU_DUO_STORY"))) reactor();
 		else if ("rivals".equals(System.getenv("MCU_DUO_STORY"))) rivals();
@@ -7533,6 +7534,133 @@ final class DuoScenes {
 	}
 
 	/** Tony sends a suit that closes on Steve, who uses it, leaves it, and cannot keep it. */
+	/** What the server says of a suit that is given: worn, given to him, standing his, standing Tony's, in the station, path, experience, path for good, housings, stones, charge. */
+	private int[] given(String name) {
+		name = (host ? "tony_" : "steve_") + "gift_" + name;
+		server("gift " + name);
+		await(name);
+		return java.util.Arrays.stream(read(name).trim().split(" ")).mapToInt(Integer::parseInt).toArray();
+	}
+
+	/** Tony, looking at Steve, holds the key and clicks on that suit. */
+	private void offers(String suit) {
+		ctx.getInput().holdKey(Keys.SLOT_5);
+		java.util.function.IntSupplier at = () -> ctx.computeOnClient(mc -> {
+			var view = com.mcumod.client.hud.SuitWheel.view();
+			if (view != null) for (int i = 0; i < view.suits().size(); i++) if (view.suits().get(i).suit().equals(suit)) return i;
+			return -1;
+		});
+		check("the wheel shows the " + suit, until(60, () -> at.getAsInt() >= 0 && ctx.computeOnClient(mc -> com.mcumod.client.hud.Wheel.isOpen())));
+		int count = ctx.computeOnClient(mc -> com.mcumod.client.hud.SuitWheel.view() == null ? 1 : com.mcumod.client.hud.SuitWheel.view().suits().size());
+		double turn = at.getAsInt() * 2 * Math.PI / count, far = 50 * ctx.computeOnClient(mc -> (double) mc.getWindow().getGuiScale());
+		for (int i = 0; i < 3 && ctx.computeOnClient(mc -> com.mcumod.client.hud.Wheel.pointed()) != at.getAsInt(); i++) { // the first move of a game is not heard
+			ctx.getInput().moveCursor(Math.sin(turn) * far, -Math.cos(turn) * far);
+			pause(3);
+		}
+		check("it points at the " + suit, ctx.computeOnClient(mc -> com.mcumod.client.hud.Wheel.pointed()) == at.getAsInt());
+		shot("gift_wheel_" + suit);
+		ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+		pause(2);
+		release(Keys.SLOT_5);
+		pause(10);
+	}
+
+	private void answers(boolean yes) {
+		ctx.runOnClient(mc -> mc.getConnection().sendCommand("mcu gift " + (yes ? "accept" : "refuse")));
+		pause(15);
+	}
+
+	private void faceToFace() {
+		if (!host) return;
+		place(TONY, "minecraft:overworld", "63.5 -60 2.5 180 8"); // beside the station, not in front of it
+		place(STEVE, "minecraft:overworld", "63.5 -60 -1 0 8");
+	}
+
+	/** Tony gives a suit to Steve, who has no path at all. */
+	private void gift() {
+		quiet();
+		round("gift", null, null);
+		if (host) server("gift put");
+		faceToFace();
+		pause(30);
+		meet("put");
+		int[] now = given("before");
+		check("to begin with he has nothing, and the suit is in the station: " + java.util.Arrays.toString(now), now[0] == 0 && now[5] == 0 && now[4] == 1);
+		if (host) offers("mark46");
+		meet("asked_once");
+		if (!host) {
+			pause(10);
+			shot("gift_asked");
+			answers(false);
+		}
+		meet("refused");
+		now = given("refused");
+		check("refused, nothing has moved: " + java.util.Arrays.toString(now), now[4] == 1 && now[2] + now[3] == 0);
+		if (host) offers("mark46");
+		meet("asked_twice");
+		if (!host) answers(true);
+		meet("accepted");
+		now = given("accepted");
+		check("accepted, it is his and no longer Tony's: " + java.util.Arrays.toString(now), now[4] == 0 && now[2] == 1 && now[3] == 0);
+		check("without a path, for now", now[5] == 0);
+		pause(100); // it comes up to him
+		if (host) server("execute as Steve at @s anchored eyes facing entity @e[type=mcu:suit_sentry,limit=1,sort=nearest] eyes run tp @s ~ ~ ~ ~ ~");
+		pause(15);
+		meet("faces_it");
+		if (!host) tap(Keys.USE);
+		pause(80);
+		meet("in_it");
+		now = given("in");
+		check("he is in it, and it is given to him: " + java.util.Arrays.toString(now), now[0] == 4 && now[1] == 4 && now[2] == 0);
+		check("it works without the path being his", now[5] == 1 && now[7] == 0);
+		shot("gift_in_it");
+		if (!host) {
+			float full = ctx.computeOnClient(mc -> com.mcumod.core.abilities.PlayerCaster.resources(mc.player).get(com.mcumod.core.abilities.ResourceType.ARC_ENERGY));
+			tap(Keys.PRIMARY);
+			check("it fires (" + full + ")", until(20, () -> ctx.computeOnClient(mc -> com.mcumod.core.abilities.PlayerCaster.resources(mc.player).get(com.mcumod.core.abilities.ResourceType.ARC_ENERGY)) < full));
+			check("he may fly", until(40, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().mayfly)));
+			check("there is no tree for it", ctx.computeOnClient(mc -> com.mcumod.core.progression.HeroPowers.isGiven(mc.player)));
+			pause(60);
+			tap(Keys.SLOT_5);
+			pause(80);
+		}
+		meet("out_of_it");
+		now = given("out");
+		check("out of it, it stands there, still his: " + java.util.Arrays.toString(now), now[0] == 0 && now[2] == 1 && now[3] == 0);
+		check("and he has neither path nor experience", now[5] == 0 && now[6] == 0);
+
+		// One of nanites, with a stone in it, that goes in its housing.
+		if (host) server("gift nano");
+		faceToFace();
+		pause(30);
+		meet("nano");
+		if (host) offers("mark85");
+		meet("nano_asked");
+		if (!host) answers(true);
+		meet("nano_accepted");
+		now = given("nano");
+		check("the housing is his, the stone is not: " + java.util.Arrays.toString(now), now[8] == 100 && now[9] == 1);
+		if (!host) {
+			int slot = ctx.computeOnClient(mc -> {
+				for (int i = 0; i < 9; i++) if (mc.player.getInventory().getItem(i).getItem() instanceof com.mcumod.phases.phase2.item.SuitCarrierItem) return i;
+				return -1;
+			});
+			check("in his bar", slot >= 0);
+			if (slot >= 0) tap(Keys.bar(slot + 1));
+			if (host) return;
+			server("execute as Steve at @s run tp @s ~ ~ ~ 90 -40"); // at nobody
+			pause(10);
+			tap(Keys.USE);
+			pause(80);
+		}
+		meet("nano_on");
+		now = given("nano_on");
+		check("it forms on him, without a reactor in his chest: " + java.util.Arrays.toString(now), now[0] == 4 && now[5] == 1 && now[7] == 0);
+		shot("gift_nano");
+		meet("end");
+		if (!host) leave();
+	}
+
 	private void guard() {
 		quiet();
 		round("guard", null, "none");
@@ -7586,6 +7714,8 @@ final class DuoScenes {
 			check("he cannot take it off by hand: " + java.util.Arrays.toString(after = lent("kept")), after[5] == 8 && lentTo() == 4);
 			String said = ask("send the mark 46 back to its station");
 			check("nor send it anywhere: " + said, lent("still")[5] == 8);
+			place(STEVE, "minecraft:overworld", "61.5 -50 1.5 180 0"); // high enough to be hurt, and live
+			pause(10);
 			tap(Keys.SLOT_5);
 			check("out of it", until(40, () -> lentTo() == 0));
 			shot("g_out");
@@ -7603,7 +7733,11 @@ final class DuoScenes {
 			shot("g_home");
 		}
 		meet("left");
-		if (!host) check("down again without a scratch, " + bar()[0], until(700, () -> ctx.computeOnClient(mc -> mc.player.onGround())) && bar()[0] == bar()[1]);
+		if (!host) {
+			boolean down = until(200, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
+			check("down again, and with nothing to protect him the ground hurt, " + bar()[0], down && until(20, () -> bar()[0] < bar()[1]) && bar()[0] > 0);
+			server("heal");
+		}
 		int[] now = lent("end1" + (host ? "t" : "s"));
 		check("in its station, nothing on Steve but his own: " + java.util.Arrays.toString(now), now[0] == 8 && now[2] == 0 && now[5] == 0 && now[7] == 0 && now[8] == 1);
 

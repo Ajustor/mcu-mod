@@ -149,6 +149,11 @@ public final class SuitCall extends PlayerAbility {
 			player.sendOverlayMessage(Component.translatable("message.mcu.no_carrier"));
 			return false;
 		}
+		if (apart != null && HeroPowers.isGiven(player)) { // they have no call to bring its parts back with
+			if (MirrorDimension.isMirror(level) || !canStepOut(player)) return false;
+			SuitSentry.stepOut(level, player);
+			return true;
+		}
 		if (apart != null) {
 			Stations.Reply rest = ModularSuit.call(player, apart, SuitPart.ALL, true);
 			if (rest.comes()) return tell(player, rest); // the rest of it first

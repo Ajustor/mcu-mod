@@ -115,7 +115,7 @@ public class PlayerCaster implements AbilityCaster {
 	@Override
 	public boolean isUnlocked(AbilityId ability) {
 		SkillNode node = SkillTree.forAbility(ability);
-		return node == null || HeroPowers.rank(player, node.id()) > 0 || HeroProfile.IRON_MAN.equals(node.path()) && node.branch() == null && lent.is(player); // whatever that suit can do, not what its owner chose to become
+		return node == null || HeroPowers.rank(player, node.id()) > 0 || HeroProfile.IRON_MAN.equals(node.path()) && node.branch() == null && (lent.is(player) || HeroPowers.isGiven(player)); // whatever that suit can do, not what its owner chose to become
 	}
 
 	@Override

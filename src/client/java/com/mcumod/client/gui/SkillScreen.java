@@ -1,5 +1,6 @@
 package com.mcumod.client.gui;
 
+import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.client.hud.HeroHud;
 import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.client.input.ShortKey;
@@ -100,7 +101,7 @@ public class SkillScreen extends Screen {
 	/** Tabs of the screen, in order. */
 	public List<HeroPath> paths() {
 		LocalPlayer player = minecraft.player;
-		return player == null ? List.of() : HeroPath.all().stream().filter(p -> HeroPowers.has(player, p.id())).toList();
+		return player == null ? List.of() : HeroPath.all().stream().filter(p -> HeroPowers.has(player, p.id()) && !(HeroProfile.IRON_MAN.equals(p.id()) && HeroPowers.isGiven(player))).toList();
 	}
 
 	/** Which of two trees a super-soldier has. */

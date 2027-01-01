@@ -11,6 +11,7 @@ import com.mcumod.phases.phase2.gear.SuitReport;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase3.space.Benatar;
 import com.mcumod.phases.stark.station.Stations;
+import com.mcumod.phases.stark.ward.Gifts;
 import com.mcumod.phases.stark.ward.Lent;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -49,7 +50,9 @@ public record SuitChoice(String suit, boolean orFirst) {
 		/** What there is to choose from. */
 		LOOK, CALL,
 		/** That one from now on, or none if it was. */
-		FAVOURITE, OR_FIRST;
+		FAVOURITE, OR_FIRST,
+		/** That one, to whoever they look at. */
+		GIVE;
 
 		private static final Act[] ALL = values();
 	}
@@ -123,6 +126,11 @@ public record SuitChoice(String suit, boolean orFirst) {
 				SuitDefinition suit = Suits.byId(wish.suit);
 				if (suit == null || !answersCalls(suit)) return;
 				player.setAttached(McuAttachments.SUIT_CHOICE, new SuitChoice(now.suit.equals(suit.id()) ? "" : suit.id(), now.orFirst));
+			}
+			case GIVE -> {
+				SuitDefinition suit = Suits.byId(wish.suit);
+				if (suit != null && answersCalls(suit)) Gifts.offer(player, suit);
+				return;
 			}
 			case OR_FIRST -> player.setAttached(McuAttachments.SUIT_CHOICE, new SuitChoice(now.suit, !now.orFirst));
 		}

@@ -7,6 +7,7 @@ import com.mcumod.phases.phase1.ability.ThorAbilities;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -47,7 +48,15 @@ public final class HeroPowers {
 
 	/** The only place that says so: the reactor of their own suit stands for the one in the chest as long as they wear it, there or not. */
 	public static boolean isReopened(Player player) {
-		return !PlayerCaster.lent.is(player) && opens(player, ArcReactor.inSuit(player));
+		return !PlayerCaster.lent.is(player) && (opens(player, ArcReactor.inSuit(player)) || isGiven(player));
+	}
+
+	/** Whether the suit they wear was given to them. The suits say. */
+	public static Predicate<Player> given = player -> false;
+
+	/** They only have that path through a suit they were given: it does what it can, and teaches nothing. */
+	public static boolean isGiven(Player player) {
+		return !profile(player).ironMan() && !PlayerCaster.lent.is(player) && !SyntheticBody.is(player) && given.test(player) && !opens(player, ArcReactor.inSuit(player));
 	}
 
 	/** Whether a suit of theirs with that reactor, or null, is enough for the path of Iron Man once they are in it. */
@@ -165,7 +174,7 @@ public final class HeroPowers {
 	}
 
 	public static void addXp(ServerPlayer player, String path, int amount) {
-		if (path == null || amount <= 0 || !has(player, path) || HeroProfile.IRON_MAN.equals(path) && PlayerCaster.lent.is(player)) return;
+		if (path == null || amount <= 0 || !has(player, path) || HeroProfile.IRON_MAN.equals(path) && (PlayerCaster.lent.is(player) || isGiven(player))) return;
 		HeroProgress before = progress(player);
 		HeroProgress after = before.addXp(path, amount);
 		if (after.xp(path) == before.xp(path)) return;

@@ -469,7 +469,7 @@ public class SuitStationBlockEntity extends BlockEntity {
 	}
 
 	/** All there is, for a machine of its base. */
-	List<ItemStack> takeAll() {
+	public List<ItemStack> takeAll() {
 		List<ItemStack> pieces = List.copyOf(rack);
 		clear();
 		changed();

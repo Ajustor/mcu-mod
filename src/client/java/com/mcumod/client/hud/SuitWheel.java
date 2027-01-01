@@ -1,5 +1,7 @@
 package com.mcumod.client.hud;
 
+import net.minecraft.client.Minecraft;
+import com.mcumod.phases.stark.ward.Gifts;
 import com.mcumod.assistant.Suits;
 import com.mcumod.client.gui.Sheet;
 import com.mcumod.core.abilities.ActionSlot;
@@ -68,9 +70,14 @@ public final class SuitWheel implements Wheel.Content {
 		ClientPlayNetworking.send(new SuitChoice.Wish(Act.CALL, view.suits().get(at).suit()));
 	}
 
-	/** The right button makes the one pointed at the favourite; in the middle, it says what happens when that one cannot come. */
+	/** The left button offers the one pointed at to whoever one looks at. The right button makes the one pointed at the favourite; in the middle, it says what happens when that one cannot come. */
 	@Override
 	public void click(int button, int at) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && view != null && at >= 0 && Gifts.facing(Minecraft.getInstance().player) != null) {
+			ClientPlayNetworking.send(new SuitChoice.Wish(Act.GIVE, view.suits().get(at).suit()));
+			Wheel.dismiss();
+			return;
+		}
 		if (button != InputConstants.MOUSE_BUTTON_RIGHT || view == null) return;
 		ClientPlayNetworking.send(at >= 0 ? new SuitChoice.Wish(Act.FAVOURITE, view.suits().get(at).suit()) : new SuitChoice.Wish(Act.OR_FIRST, ""));
 	}
@@ -97,6 +104,7 @@ public final class SuitWheel implements Wheel.Content {
 				g.centeredText(font, entry.charge() + " %", cx, cy - 4, entry.comes() ? Wheel.GOLD : Sheet.REFUSED);
 			}
 			if (!entry.comes()) Wheel.above(g, font, entry.why(), cx, cy, Sheet.REFUSED);
+			else if (Gifts.facing(player) instanceof Player to) Wheel.above(g, font, Component.translatable("screen.mcu.suit_wheel.give", to.getDisplayName()), cx, cy, Wheel.GOLD);
 			else Wheel.above(g, font, Component.translatable("screen.mcu.suit_wheel.favourite"), cx, cy, Sheet.INK);
 		} else {
 			boolean chosen = !view.favourite().isEmpty();

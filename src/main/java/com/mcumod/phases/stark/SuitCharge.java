@@ -114,6 +114,11 @@ public final class SuitCharge {
 		if (chest.getItem() instanceof MarkSuitPieceItem item && item.piece() == SuitPiece.CHEST && (isIn(chest) || !item.suit().isAutonomous())) chest.set(HOME, station);
 	}
 
+	/** It changed hands: where it was charged is none of the business of its new owner. */
+	public static void leaveHome(ItemStack piece) {
+		piece.remove(HOME);
+	}
+
 	/** For a share without the battery. */
 	public static void forget(ItemStack share) {
 		share.remove(CHARGE);

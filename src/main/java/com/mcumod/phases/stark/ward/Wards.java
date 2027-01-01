@@ -97,6 +97,7 @@ public final class Wards {
 
 	public static void register() {
 		Lent.register();
+		Gifts.register();
 		ServerTickEvents.END_SERVER_TICK.register(Wards::tick);
 		// Before they are saved, and on the thread of the server: the end of a connection is told from any other.
 		ServerPlayerEvents.LEAVE.register(player -> {
