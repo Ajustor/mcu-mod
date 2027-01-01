@@ -181,7 +181,7 @@ final class SymbioteScenes extends HydraFights {
 		String before = keys();
 		check("they have powers of their own (" + before + ")", before.contains("chaos_grasp"));
 		call(true);
-		check("out, it has all five keys (" + keys() + ")", out() && keys().equals("symbiote_claws symbiote_lash symbiote_shield symbiote_spikes symbiote_devour "));
+		check("out, it has all the keys, and nothing else has one (" + keys() + ")", out() && keys().strip().equals("symbiote_claws symbiote_lash symbiote_shield symbiote_spikes symbiote_devour"));
 		ctx.getInput().holdKey(Keys.SNEAK);
 		ctx.waitTicks(3); // on purpose: they would have changed by then
 		check("crouching as well", !keys().contains("chaos") && keys().contains("symbiote_claws"));
