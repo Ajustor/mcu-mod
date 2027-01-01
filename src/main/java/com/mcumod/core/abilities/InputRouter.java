@@ -60,6 +60,7 @@ public final class InputRouter {
 
 	private final AbilityRegistry registry;
 	private final List<Entry> providers = new ArrayList<>(), crouched = new ArrayList<>();
+	private final List<AbilityProvider> takers = new ArrayList<>();
 	private final List<BiPredicate<AbilityCaster, ActionSlot>> claims = new ArrayList<>();
 	/** First of those that take turns, by each of them. */
 	private final Map<AbilityId, AbilityId> turns = new HashMap<>();
@@ -83,6 +84,14 @@ public final class InputRouter {
 	private static void add(List<Entry> to, int priority, AbilityProvider provider) {
 		to.add(new Entry(priority, provider));
 		to.sort(Comparator.comparingInt(Entry::priority).reversed());
+	}
+
+	/**
+	 * Something that has all the keys it wants for a while, before what the player chose and whether they crouch or not. Only {@link #resolve}
+	 * knows of it: what the player wears and chose is as it was underneath, may still be changed there, and is back as soon as it lets go.
+	 */
+	public void takeOver(AbilityProvider taker) {
+		takers.add(taker);
 	}
 
 	/** Keys that something of theirs comes back to from one moment to the next, a thrown weapon, a tool put in hand: nothing in reserve goes there meanwhile. */
@@ -134,6 +143,10 @@ public final class InputRouter {
 	/** What a press of that key does now. Nothing for a place that is no key. */
 	public Optional<AbilityProvider.Grant> resolve(AbilityCaster caster, ActionSlot slot) {
 		if (!slot.isKey()) return Optional.empty();
+		for (AbilityProvider taker : takers) {
+			Optional<AbilityProvider.Grant> taken = taker.provide(caster, slot);
+			if (taken.isPresent()) return taken;
+		}
 		Layout layout = layout(caster);
 		Optional<AbilityProvider.Grant> standing = Optional.ofNullable(layout.keys.get(slot));
 		return caster.isCrouching() ? crouched(caster, layout, slot).or(() -> standing) : standing;
