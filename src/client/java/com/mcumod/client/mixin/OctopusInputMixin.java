@@ -20,6 +20,7 @@ public abstract class OctopusInputMixin extends ClientInput {
 	@Inject(method = "tick", at = @At("TAIL"))
 	private void mcu$carried(CallbackInfo ci) {
 		ArmsWalk.jumps(Minecraft.getInstance().player, keyPresses.jump());
+		com.mcumod.client.render.chaos.ChaosClient.jumps(Minecraft.getInstance().player, keyPresses.jump());
 		if (!ArmsWalk.steers(Minecraft.getInstance().player) || !keyPresses.jump() && !keyPresses.shift()) return;
 		keyPresses = new Input(keyPresses.forward(), keyPresses.backward(), keyPresses.left(), keyPresses.right(), false, false, keyPresses.sprint());
 	}

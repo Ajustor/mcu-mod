@@ -393,6 +393,8 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('R', red).define('B', blue).define('M', Phase1Items.GOLD_TITANIUM_INGOT).define('V', Phase1Items.VIBRANIUM_INGOT).define('P', strong).define('#', StarkItems.STARK_CIRCUIT));
 					piece(Phase3Suits.BLACK_PANTHER, pieces[i], Phase1Items.VIBRANIUM_INGOT, b -> b.pattern("KVK").pattern("#PT").pattern("K K")
 							.define('#', StarkItems.ADVANCED_CIRCUIT).define('V', Phase1Items.VIBRANIUM_INGOT).define('K', black).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
+					piece(Costumes.SCARLET_WITCH, pieces[i], Items.AMETHYST_SHARD, b -> b.pattern(" A ").pattern("RPR").pattern("KRK")
+							.define('A', Items.AMETHYST_SHARD).define('R', red).define('K', black).define('P', base));
 					if (i == 0) continue; // bare-headed
 					piece(Costumes.MYSTIC_ROBES, pieces[i], Phase2Items.SLING_RING, b -> b.pattern(" A ").pattern("BPB").pattern(" G ")
 							.define('A', Items.AMETHYST_SHARD).define('B', blue).define('P', base).define('G', Items.GOLD_INGOT));

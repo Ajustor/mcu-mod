@@ -150,6 +150,7 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		AdvancementHolder scepter = add("loki_scepter", badge, Phase2Items.LOKI_SCEPTER, AdvancementType.GOAL, has(Phase2Items.LOKI_SCEPTER));
 		add("fury_pager", badge, StoryItems.FURY_PAGER, AdvancementType.TASK, has(StoryItems.FURY_PAGER));
 		add("red_skull", scepter, StoryItems.SKULL_PISTOL, AdvancementType.CHALLENGE, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance())); // see Stories.honour
+		add("scarlet_witch", scepter, Phase1Items.piece(Costumes.SCARLET_WITCH, SuitPiece.HELMET), AdvancementType.CHALLENGE, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance())); // see Awakening
 		add("leviathan", scepter, InvasionItems.LEVIATHAN_TROPHY, AdvancementType.CHALLENGE, has(InvasionItems.LEVIATHAN_TROPHY));
 		add("ultron", vibranium, com.mcumod.phases.ultron.UltronItems.ULTRON_CORE, AdvancementType.CHALLENGE, has(com.mcumod.phases.ultron.UltronItems.ULTRON_CORE));
 		add("hela", mjolnir, HelaItems.headdress(), AdvancementType.CHALLENGE, has(HelaItems.headdress()));

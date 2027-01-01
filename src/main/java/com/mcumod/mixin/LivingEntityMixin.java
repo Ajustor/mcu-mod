@@ -46,7 +46,7 @@ public abstract class LivingEntityMixin {
 	/** The Mind Stone decides whom they hate. */
 	@Inject(method = "canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
 	private void mcu$sway(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
-		if (!MindControl.mayAttack((LivingEntity) (Object) this, target)) cir.setReturnValue(false);
+		if (!MindControl.mayAttack((LivingEntity) (Object) this, target) || com.mcumod.phases.chaos.Dread.isAfraid((LivingEntity) (Object) this)) cir.setReturnValue(false);
 	}
 
 	/** Worn out: what was in it is not. */

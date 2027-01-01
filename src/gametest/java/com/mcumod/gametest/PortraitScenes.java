@@ -97,7 +97,7 @@ class PortraitScenes extends HeroScenes {
 
 	/** The costumes of the others alone: turned around, then the hand of whoever wears them, crouching, and the cloak over nothing. */
 	private void costumes() {
-		List<SuitDefinition> all = List.of(Costumes.CAPTAIN_AMERICA, Costumes.ASGARDIAN, Costumes.MYSTIC_ROBES, Costumes.SHIELD_SUIT,
+		List<SuitDefinition> all = List.of(Costumes.CAPTAIN_AMERICA, Costumes.ASGARDIAN, Costumes.MYSTIC_ROBES, Costumes.SHIELD_SUIT, Costumes.SCARLET_WITCH,
 				com.mcumod.phases.phase3.item.Phase3Suits.BLACK_PANTHER, com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN,
 				com.mcumod.phases.phase3.item.Phase3Suits.ANT_MAN, com.mcumod.phases.phase3.item.Phase3Suits.IRON_SPIDER, com.mcumod.phases.phase3.item.Phase3Suits.WASP, Phase2Suits.CLOAK);
 		for (SuitDefinition suit : all) portrait(suit.id(), HeroProfile.NONE, suit, null, null);

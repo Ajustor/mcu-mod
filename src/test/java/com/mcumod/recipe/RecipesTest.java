@@ -117,7 +117,7 @@ class RecipesTest {
 
 	/** Magic, forged, simple, or made in a cave with scraps. */
 	private static Set<String> without() {
-		return all(pieces("mark1", "asgardian", "captain_america"), List.of("arc_reactor", "stark_cable", "oxygen_tank", "vibranium_shield", "wakandan_spear"),
+		return all(pieces("mark1", "asgardian", "captain_america", "scarlet_witch"), List.of("arc_reactor", "stark_cable", "oxygen_tank", "vibranium_shield", "wakandan_spear"),
 				List.of("super_soldier_serum", "gamma_serum", "heart_shaped_elixir", "spider_jar", "pym_particles"),
 				List.of("mystic_robes_chestplate", "mystic_robes_leggings", "mystic_robes_boots", "sling_ring", "sanctum_seal", "mystic_lectern", "wakandan_stall"));
 	}

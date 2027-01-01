@@ -9,6 +9,7 @@ import com.mcumod.phases.phase3.ability.NanoMatter;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.ReactorTaps;
 import com.mcumod.phases.phase3.ability.WallCrawl;
+import com.mcumod.phases.chaos.ChaosGlide;
 import com.mcumod.phases.phase3.ability.WebWings;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.client.fx.SuitUpFx;
@@ -439,6 +440,8 @@ public final class BodyAnim {
 			target = Gesture.CRAWL.at(moves ? time : 0);
 		} else if (WebWings.glides(player)) {
 			target = Gesture.GLIDE.at(0);
+		} else if (ChaosGlide.glides(player)) {
+			target = Gesture.HOVER.at(0);
 		} else if (time >= formed && time - formed < NanoSuit.FORM || folds) {
 			target = Gesture.FLOW.at(0);
 		} else if (SuitStep.isStepping(player)) {
@@ -507,7 +510,7 @@ public final class BodyAnim {
 		glide(AIM, target.aim, GLIDE);
 		glide(LEAN, lean, air ? SLOW_GLIDE : GLIDE * 0.7f);
 		glide(ROLL, now[ROLL] + Mth.wrapDegrees(roll - now[ROLL]), web != null ? 0.35f : SLOW_GLIDE); // the short way round
-		glide(AIR, air || web != null || WebWings.glides(player) ? 1f : 0f, SLOW_GLIDE);
+		glide(AIR, air || web != null || WebWings.glides(player) || ChaosGlide.glides(player) ? 1f : 0f, SLOW_GLIDE);
 		glide(LEGS, target.legs, GLIDE);
 		glide(KICK, target.kick, GLIDE);
 		glide(RAISED, raised ? 1f : 0f, GLIDE);

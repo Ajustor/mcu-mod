@@ -20,7 +20,8 @@ public final class Costumes {
 	public static final SuitDefinition ASGARDIAN = costume("asgardian", EnumSet.allOf(SuitPiece.class));
 	public static final SuitDefinition MYSTIC_ROBES = costume("mystic_robes", NO_HELMET);
 	public static final SuitDefinition SHIELD_SUIT = costume("shield_suit", NO_HELMET);
-	public static final List<SuitDefinition> ALL = List.of(CAPTAIN_AMERICA, ASGARDIAN, MYSTIC_ROBES, SHIELD_SUIT);
+	public static final SuitDefinition SCARLET_WITCH = costume("scarlet_witch", EnumSet.allOf(SuitPiece.class));
+	public static final List<SuitDefinition> ALL = List.of(CAPTAIN_AMERICA, ASGARDIAN, MYSTIC_ROBES, SHIELD_SUIT, SCARLET_WITCH);
 
 	private Costumes() {
 	}
@@ -34,6 +35,7 @@ public final class Costumes {
 		Phase1Items.suit(ASGARDIAN, Phase1Items.material("asgardian", 40, new int[]{3, 6, 8, 3}, 2.5f, 0.1f, SoundEvents.ARMOR_EQUIP_CHAIN), Rarity.EPIC);
 		Phase1Items.suit(MYSTIC_ROBES, Phase1Items.material("mystic_robes", 25, new int[]{1, 3, 4, 0}, 0f, 0f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.RARE);
 		Phase1Items.suit(SHIELD_SUIT, Phase1Items.material("shield_suit", 28, new int[]{2, 4, 5, 0}, 0.5f, 0f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.UNCOMMON);
+		Phase1Items.suit(SCARLET_WITCH, Phase1Items.material("scarlet_witch", 28, new int[]{2, 4, 5, 2}, 1f, 0f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.RARE);
 	}
 
 	/** Extra health of a whole costume; Thor's own bonus is better than what his armour lends to anybody. */
@@ -42,5 +44,6 @@ public final class Costumes {
 		HeroHealth.add("asgardian", 8);
 		HeroHealth.add("mystic_robes", 4);
 		HeroHealth.add("shield_suit", 4);
+		HeroHealth.add("scarlet_witch", 4);
 	}
 }

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "K": "minecraft:black_dye",
+    "P": "minecraft:leather_helmet",
+    "R": "minecraft:red_dye"
+  },
+  "pattern": [
+    " A ",
+    "RPR",
+    "KRK"
+  ],
+  "result": {
+    "id": "mcu:scarlet_witch_helmet"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "mcu:loki_scepter",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.scarlet_witch.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:scarlet_witch_helmet"
+    },
+    "title": {
+      "translate": "advancements.mcu.scarlet_witch.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

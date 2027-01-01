@@ -1896,6 +1896,66 @@ def smart_glasses():
                      Box("head", -4.4, -4.9, -4.6, 1, 0.5, 0.5, arm), Box("head", 3.4, -4.9, -4.6, 1, 0.5, 0.5, arm)]}
 
 
+def scarlet_witch():
+    """Wanda since 2016: a long crimson coat open on a dark bodice laced in front, its tails down to the calves, fingerless gloves, high
+    boots; and the tiara, two points over the brow and one between the eyes."""
+    coat, lining, suit, leather, edge = colours("scarlet_witch", "coat", "lining", "suit", "leather", "edge")
+    c, k, l, inner = cloth(coat, 131, 0.07), cloth(suit, 132, 0.05), cloth(leather, 133, 0.05), cloth(lining, 134, 0.05)
+    dc, dk, dl, buckle = seam(coat), shade(suit, 1.7), seam(leather), hexc("#8D8790")
+
+    @fine
+    def tiara(face, x, y, w, h):
+        a, b = x / (PX * SCALE), y / (PX * SCALE)
+        wide = w / (PX * SCALE)
+        m = abs(a - wide / 2)
+        if face == "front":
+            low = 3.1 - 0.9 * m if m < 1.5 else 1.4 + 0.24 * m              # a point between the eyes, then down to the temples
+            high = 1.5 - 0.42 * m if m < 1 else 0.9
+            if m > 3.3:
+                return edge if b < 6.4 and m < 3.55 else coat if b < 6.4 else CLEAR
+            if b < high - 0.35 or b > low:
+                return CLEAR
+            return edge if b > low - 0.28 or b < high - 0.05 else coat
+        if face in ("right", "left"):
+            front = wide - a if face == "right" else a
+            return CLEAR if front > 2.4 - 0.25 * b or b > 6.4 - 1.2 * front else edge if front > 2.1 - 0.25 * b else coat
+        return CLEAR
+    tiara.metal = True
+    spike = panel(coat, front=[("line", edge, 0.5, 0, 0.5, 4, 0.16)], sides=[("line", edge, 0.5, 0, 0.5, 4, 0.14)])
+    head = [Box("head", -4, -8, -4, 8, 8, 8, tiara, grow=0.5), Box("head", -0.5, -6.6, -4.9, 1, 1.5, 0.5, panel(edge)),
+            *pair("head", -3.9, -10.2, -4.5, 1, 3.5, 1, spike, rot=(-12, 0, -16)), *pair("head", -4.5, -11.7, -4.05, 0.5, 2, 0.5, panel(edge), rot=(-20, 0, -24))]
+
+    lacing = [("line", buckle, 2.6, y, 5.4, y + 0.9, 0.12) for y in (4, 5.4, 6.8, 8.2)] + [("line", buckle, 5.4, y, 2.6, y + 0.9, 0.12) for y in (4, 5.4, 6.8, 8.2)]
+    drawn = sewn(k, front=[("line", dk, 2.6, 2.6, 2.6, 12, 0.12), ("line", dk, 5.4, 2.6, 5.4, 12, 0.12), *lacing])
+
+    @fine
+    def torso(face, x, y, w, h):
+        if face == "front" and y < 11 and abs(x + 0.5 - w / 2) < 9 - 0.45 * y:
+            return None                                                     # the neck
+        return run(drawn if face == "front" else c, face, x, y, w, h)
+    front = sewn(c, front=[("line", edge, 1.8, 0, 1.3, 11, 0.16), ("line", dc, 0.5, 0, 0.7, 11, 0.1)])
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.34),
+             *pair("body", -4.35, 0, -2.85, 2, 11.5, 0.5, front, rot=(0, 0, -3)), *pair("body", -3.1, -0.3, -3.05, 1.5, 5.5, 0.5, sewn(c, front=[("line", edge, 1.3, 0, 1.3, 5.5, 0.16)]), rot=(0, 0, -14)),
+             *pair("body", -4.3, -0.7, -2.4, 3, 1, 5, c, rot=(0, 0, -7)), Box("body", -3, -1.5, 1.7, 6, 2, 1, sewn(c, back=[("line", edge, 0, 0.3, 6, 0.3, 0.16)])), *pair("body", -3.5, -1.3, -0.9, 0.5, 1.5, 3, c, rot=(0, 0, 8)),
+             Box("body", -4, 0.5, 2, 8, 11, 0.5, sewn(c, back=[("line", dc, 4, 0, 4, 11, 0.14), ("line", dc, 1.4, 0, 2.4, 11, 0.1), ("line", dc, 6.6, 0, 5.6, 11, 0.1)])),
+             Box("body", -4.5, 9, -2.5, 9, 1, 5, sewn(l, around=[("line", dl, 0, 0.15, 9, 0.15, 0.1), ("line", dl, 0, 0.85, 9, 0.85, 0.1)]), grow=0.05), Box("body", -0.9, 8.75, -3.2, 2, 1.5, 0.5, panel(buckle, front=[rect(dl, 0.5, 0.45, 1.5, 1.05)]))]
+    sleeve = sewn(c, around=[("line", dc, 0, 4.6, 4, 4.9, 0.1), ("line", edge, 0, 8, 4, 8, 0.18), rect(leather, 0, 8.2, 4, 11), ("line", dl, 0, 9.4, 4, 9.4, 0.1)])
+
+    @fine
+    def arm(face, x, y, w, h):                                              # the fingers are bare
+        return None if face == "bottom" or face != "top" and y >= 11 * PX * SCALE else run(sleeve, face, x, y, w, h)
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, arm, grow=0.33), Box("arm", -3.5, 5.6, -2.5, 5, 1, 5, sewn(c, around=[("line", edge, 0, 0.8, 5, 0.8, 0.14)]), grow=0.05)]
+
+    def tail(w, h):
+        return sewn(c, around=[("line", edge, 0, h - 0.3, w, h - 0.3, 0.18), ("line", dc, w / 2, 0.5, w / 2 - 0.3, h - 1, 0.1)], front=[("line", edge, 0.15, 0, 0.15, h, 0.14)])
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(k, 9), grow=0.3), Box("leg", -2, 0, -2, 4, 12, 4, sewn(k, around=[("line", dk, 2, 0, 2, 12, 0.08)]), grow=0.28),
+            Box("leg", -2.6, 0, 2.35, 4.5, 10, 0.5, tail(4.5, 10), rot=(6, 0, 0)), Box("leg", -2.95, 0, -2.3, 0.5, 9.5, 5, tail(5, 9.5), rot=(0, 0, 5)), Box("leg", -2.9, 0, -2.85, 1.5, 9, 0.5, tail(1.5, 9), rot=(-3, 0, 5))]
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(sewn(l, around=[("line", dl, 0, y, 4, y, 0.1) for y in (6.4, 8.4, 10.4)]), 5, shade(leather, 0.45)), grow=(0.4, 0.02, 0.4)),
+             Box("leg", -2.5, 4.7, -2.5, 5, 1, 5, sewn(l, around=[("line", edge, 0, 0.3, 5, 0.3, 0.14)]), grow=0.06), *(Box("leg", -2.5, y, -2.5, 5, 0.5, 5, l, grow=0.06) for y in (7.2, 9.2)),
+             *(Box("leg", -2.95, y - 0.2, -0.5, 0.5, 1, 1, panel(buckle)) for y in (7.2, 9.2)), Box("leg", -2, 10.5, -3.1, 4, 1.5, 1.5, l, grow=(0.28, 0, 0))]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
 def loki():
     """His helmet alone: a band of gold that leaves the face open, comes down over the cheeks, and the two horns."""
     gold, dark, lining = (hexc(PAL["loki"][c]) for c in ("gold", "dark", "lining"))
@@ -2510,7 +2570,7 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "mark42": mark42, "mark43": mark43, "mark46": mark46, "mark47": mark47, "mark50": mark50, "mark44": mark44, "cloak_of_levitation": cloak,
          "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
          "black_panther": black_panther, "spider_man": spider_man, "ant_man": ant_man,
-         "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask, "smart_glasses": smart_glasses, "loki": loki,
+         "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask, "smart_glasses": smart_glasses, "loki": loki, "scarlet_witch": scarlet_witch,
          "hulk": hulk}
 TOOLS = {**nano_tools(), **nano_thrusters("mark50"), **nano_thrusters("mark85")}
 SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})

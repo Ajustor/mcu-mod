@@ -1,6 +1,7 @@
 package com.mcumod.client.anim;
 
 import com.mcumod.phases.phase2.ability.AgentTactics;
+import com.mcumod.phases.chaos.ChaosPath;
 import com.mcumod.phases.loki.LokiPath;
 import com.mcumod.phases.skull.SkullPath;
 import com.mcumod.phases.winter.WinterPath;
@@ -147,6 +148,10 @@ public enum Gesture {
 	FOUR_LEGS(11, (a, p) -> p.right(-0.45f, 0f, 0.55f).left(-0.45f, 0f, -0.55f).legs(0.16f).lean(9f)),
 	/** Both palms on one point, held. */
 	CONVERGE(1, (a, p) -> p.right(-1.57f, -0.3f, 0f).left(-1.57f, 0.3f, 0f).legs(0.1f).aim()),
+	/** Hands low and open on both sides, in the middle of a bubble. */
+	WARDING(1, (a, p) -> p.right(-0.75f, 0.1f, 0.6f).left(-0.75f, -0.1f, -0.6f).legs(0.12f)),
+	/** Carried by what comes out of her hands: palms down, wide of the hips, lying a little forward. */
+	HOVER(1, (a, p) -> p.right(0.15f, 0f, 0.7f).left(0.15f, 0f, -0.7f).legs(0.1f).lean(14f)),
 	/** Gliding on the web wings: arms wide, the cloth stretched. */
 	GLIDE(1, (a, p) -> p.right(-0.1f, 0f, 1.25f).left(-0.1f, 0f, -1.25f).legs(0.22f));
 
@@ -241,6 +246,12 @@ public enum Gesture {
 		put(CROSS, LokiPath.VANISH);
 		put(RELEASE, LokiPath.EXCHANGE);
 		put(RAISE, LokiPath.BLADES);
+		put(POINT, ChaosPath.BOLT);
+		put(CONVERGE, ChaosPath.GRASP);
+		put(WARDING, ChaosPath.SHIELD);
+		put(BOTH, ChaosPath.DREAD);
+		put(RAISE, ChaosPath.STORM);
+		put(WIDE, ChaosPath.AEGIS);
 		put(POINT, SkullPath.VOLLEY, SkullPath.BEAM);
 		put(RAISE, SkullPath.MARKS);
 		put(CALL, SkullPath.ORDER);

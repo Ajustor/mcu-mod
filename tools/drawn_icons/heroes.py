@@ -8,6 +8,7 @@ import numpy as np
 import falcon
 import hawkeye
 import octopus
+import wanda
 from PIL import Image, ImageDraw, ImageFilter
 
 K = 8                       # canvas pixels per unit
@@ -660,6 +661,7 @@ def draw():
     branches_of_the_reactor(new)
     octopus.arms(new)
     falcon.icons(new)
+    wanda.icons(new)
     hawkeye.icons(new)
     green_magic(new)
     branches_of_the_panther(new)

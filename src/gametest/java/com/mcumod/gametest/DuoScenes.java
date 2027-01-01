@@ -144,6 +144,7 @@ final class DuoScenes {
 		else if ("invasion".equals(System.getenv("MCU_DUO_STORY"))) invasion();
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
 		else if ("lokipath".equals(System.getenv("MCU_DUO_STORY"))) lokiPath();
+		else if ("chaos".equals(System.getenv("MCU_DUO_STORY"))) chaos();
 		else if ("skull".equals(System.getenv("MCU_DUO_STORY"))) skull();
 		else if ("rivalry".equals(System.getenv("MCU_DUO_STORY"))) rivalry();
 		else if ("winter".equals(System.getenv("MCU_DUO_STORY"))) winter();
@@ -1888,6 +1889,75 @@ final class DuoScenes {
 	}
 
 	/** The tricks of Tony, for the one who watches. */
+	/** What Wanda does to another player: half of the harm, held for a moment only, and a sight that blurs. */
+	private void chaos() {
+		if (host) {
+			server("gamerule spawn_mobs false");
+			server("kill @e[type=minecraft:slime]");
+		}
+		round("chaos_bolt", "chaos", "none");
+		if (host) tap(Keys.PRIMARY);
+		if (!host) {
+			check("a bolt hurts another player (" + pendingHealth + ", " + health() + ")", until(60, () -> health() < pendingHealth));
+			check("half as much as anybody else", pendingHealth - health() < 6.5f && pendingHealth - health() > 2);
+		}
+		meet("bolted");
+
+		round("chaos_dread", "chaos", "none");
+		if (host) tap(Keys.ULTIMATE);
+		if (!host) {
+			check("afraid, one sees red", until(60, () -> com.mcumod.client.render.chaos.ChaosClient.fear() > 0.5f));
+			pause(12);
+			shot("a_dread");
+			check("and badly", ctx.computeOnClient(mc -> mc.player.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA)));
+			check("without harm", health() == pendingHealth);
+			Vec3 from = ctx.computeOnClient(mc -> mc.player.position());
+			ctx.getInput().holdKey(options -> options.keyRight);
+			pause(15);
+			ctx.getInput().releaseKey(options -> options.keyRight);
+			check("but one goes where one likes", ctx.computeOnClient(mc -> mc.player.position()).distanceTo(from) > 1);
+			check("it passes", until(160, () -> com.mcumod.client.render.chaos.ChaosClient.fear() == 0));
+		}
+		meet("afraid");
+
+		round("chaos_grasp", "chaos", "none");
+		double ground = ctx.computeOnClient(mc -> other(mc).getY());
+		if (host) {
+			ctx.getInput().holdKey(Keys.SECONDARY);
+			pause(8);
+			aim(-25);
+		}
+		check("lifted, for both", until(40, () -> ctx.computeOnClient(mc -> (host ? other(mc) : mc.player).getY()) > ground + 0.8));
+		shot("b_lifted");
+		if (host) {
+			check("put down by itself before long", until(60, () -> ctx.computeOnClient(mc -> other(mc).getY()) < ground + 0.3));
+			ctx.getInput().releaseKey(Keys.SECONDARY);
+		}
+		meet("lifted");
+
+		round("chaos_shield", "chaos", "chaos");
+		if (host) ctx.getInput().holdKey(Keys.UTILITY);
+		pause(10);
+		if (!host) {
+			check("the other one sees the shield", ctx.computeOnClient(mc -> com.mcumod.phases.chaos.Ward.holds(other(mc))));
+			shot("c_shield");
+			tap(Keys.PRIMARY);
+		}
+		pause(15);
+		if (host) {
+			check("and their bolt stops on it", health() == pendingHealth);
+			ctx.getInput().releaseKey(Keys.UTILITY);
+		}
+		meet("done");
+		if (!host) leave();
+	}
+
+	/** Looks up or down, without turning. */
+	private void aim(float pitch) {
+		ctx.runOnClient(mc -> mc.player.setXRot(pitch));
+		pause(2);
+	}
+
 	private void lokiPath() {
 		if (host) {
 			server("gamerule spawn_mobs false");
