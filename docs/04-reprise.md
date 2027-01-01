@@ -95,7 +95,8 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.13.4 : les symbiotes ([plan](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) | `feat/1.13.4` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.4.md`](notes/1.13.4.md) |
 | 1.13.5 : le corps et les pouvoirs des symbiotes ([conception](plans/2027-01-01-symbiotes-corps-et-pouvoirs.md), [plan](plans/2027-01-01-symbiotes-realisation.md)) | `feat/1.13.5` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.5.md`](notes/1.13.5.md) |
 | 1.13.6 : sixième touche, armures moins solides, pierres de la Mark 85 | `feat/1.13.6` | Codée. Notes : [`notes/1.13.6.md`](notes/1.13.6.md) |
-| 1.15 : un panneau de pouvoirs par Pierre, pour tous, puis Ultron Infini ([plan](plans/2027-01-01-ultron-infini.md)) | | Plan accepté |
+| 1.14 : un panneau de pouvoirs par Pierre, pour tous, puis Ultron Infini ([plan](plans/2027-01-01-ultron-infini.md)) | | Plan accepté ; la prochaine version |
+| 1.15 : la Dimension Miroir durable, les Gardiens, Captain Marvel ([propositions](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) | | Accepté |
 | Plus tard : le multivers, la plus grosse mise à jour du mod (fin du même plan) | | À préparer |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |
 

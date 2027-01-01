@@ -25,7 +25,7 @@ Règles déjà connues : cinq emplacements de capacités, aucune nouvelle touche
 - **Faiblesses** : le feu et le son (cloches, blocs musicaux, Warden).
 - **Un boss** : Carnage, né quand on le nourrit trop.
 
-## 1.14 : quatre chantiers, dans l'ordre proposé
+## 1.15 : quatre chantiers, dans l'ordre proposé
 1. **La Dimension Miroir durable** : une base à soi derrière un miroir, que l'on ouvre de n'importe où ; on voit dehors sans être vu.
 2. **Les Gardiens** : Star-Lord, Gamora, Drax, Rocket et Groot comme équipage du Benatar, chacun avec une mission. Knowhere comme nouvelle planète et marché.
 3. **Captain Marvel** : une voie gagnée tard, avec un moteur à vitesse lumière ; voler dans l'espace sans vaisseau, absorber l'énergie des autres.
@@ -41,4 +41,4 @@ Règles déjà connues : cinq emplacements de capacités, aucune nouvelle touche
 2. Hawkeye est un équipement de la voie `agent`.
 3. Le symbiote est un compagnon, par-dessus le héros que l'on est.
 4. La peur de Wanda ne fait que troubler la vue d'un joueur.
-5. La 1.14 : la Dimension Miroir durable, puis les Gardiens, puis Captain Marvel.
+5. La 1.15 (d'abord prévue en 1.14, passée après Ultron Infini) : la Dimension Miroir durable, puis les Gardiens, puis Captain Marvel.

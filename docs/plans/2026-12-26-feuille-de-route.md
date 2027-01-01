@@ -34,7 +34,8 @@ Décidée avec l'auteur le 26 décembre 2026. Une version mineure est publiée �
 | 1.12.1 | Rivaux et missions personnelles (même plan) |
 | 1.13.0 | War Machine ([notes](2026-12-28-war-machine-faucon.md)) |
 | 1.13.1 et après | Hawkeye, Wanda, les symbiotes ([propositions](2027-01-01-wanda-hawkeye-symbiotes.md), accepté) |
-| 1.14 | La Dimension Miroir durable (bases, voyages, cachettes, vue à sens unique), de nouvelles planètes, Captain Marvel, les Gardiens de la Galaxie |
+| 1.14 | Un panneau de pouvoirs par Pierre, puis devenir Ultron Infini ([plan](2027-01-01-ultron-infini.md)), passé devant à la demande de l'auteur ; l'affichage à pleine vitesse |
+| 1.15 | La Dimension Miroir durable (bases, voyages, cachettes, vue à sens unique), de nouvelles planètes, Captain Marvel, les Gardiens de la Galaxie |
 | Ensuite | Autres événements |
 
 ## Règles

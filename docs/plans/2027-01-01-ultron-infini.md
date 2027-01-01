@@ -1,4 +1,4 @@
-# 1.15 : les pouvoirs des Pierres, et Ultron Infini (*What If…?*, saison 1, épisodes 8 et 9)
+# 1.14 : les pouvoirs des Pierres, et Ultron Infini (*What If…?*, saison 1, épisodes 8 et 9)
 
 Demandé par l'auteur le 1er janvier 2027 : pouvoir **devenir** cet Ultron-là. Rien n'est codé.
 
@@ -40,6 +40,16 @@ Décidé par l'auteur : **la Pierre active se choisit comme une armure**, et cha
 
 Il vole, ne mange ni ne respire, et va dans l'espace sans vaisseau.
 
+## Les arbres d'Ultron et de Vision
+Décidé par l'auteur : **chacun a le sien, et il n'apparaît que dans le bon corps** ; de retour dans le sien, on ne voit plus ni l'arbre ni ses pouvoirs, mais rien n'est perdu.
+
+Demandé par l'auteur le 1er janvier 2027. Aujourd'hui ni Ultron ni Vision n'ont d'arbre : trois pouvoirs fixes (`SynthAbilities` : rayon, magnétisme, légion) et le retour. Proposition, à montrer avant de coder :
+- **Deux voies, `ultron` et `vision`**, chacune avec son niveau et son expérience, gagnés seulement dans ce corps.
+- **Les trois pouvoirs d'aujourd'hui restent offerts d'entrée** : personne ne perd ce qu'il a déjà.
+- **Ultron, trois branches** : *Arsenal* (rayon continu, double rayon, coups au corps à corps), *Essaim* (plus de sentinelles, ordres, explosion, passer d'un drone à l'autre à la mort du corps), *Métal* (attirer, jeter et broyer, bouclier de débris, réparation par le fer).
+- **Au bout de l'arbre, l'Éveil** : la compétence qui permet de prendre le corps de Vision, donc de devenir Ultron Infini. Les Pierres ajoutent alors leurs panneaux par-dessus.
+- **Vision, trois branches** : *Pierre de l'Esprit* (rayon continu, apaiser, lire les intentions ; éteinte tant que la Pierre n'est pas à son front), *Densité* (traverser plus loin, devenir très lourd pour frapper, passer la main à travers un ennemi), *Synthèse* (vol plus rapide, réparation, apparence humaine plus parfaite).
+
 ## Vision sans sa Pierre
 Décidé par l'auteur : dans le corps de Vision, **on peut retirer la Pierre de son front sans en mourir**. Le corps pâlit et reste debout, l'esprit dedans. Il garde le vol, la force et le passage à travers les murs ; il perd le rayon du front et le panneau de l'Esprit, jusqu'à ce qu'on la lui rende. La Pierre va dans l'inventaire, et peut donc être donnée, sertie ou volée. Un Vision sans personne dedans s'éteint toujours quand on la lui prend.
 
@@ -49,9 +59,9 @@ Décidé par l'auteur : dans le corps de Vision, **on peut retirer la Pierre de 
 - **Vaincu**, il laisse tomber les Pierres et le corps ; l'esprit retourne dans le vrai corps.
 
 ## Étapes
-- **1.15.0** : la roue et les panneaux de l'Esprit, de la Puissance et de l'Espace, pour tous les porteurs ; Vision sans sa Pierre.
-- **1.15.1** : les panneaux de la Réalité, du Temps et de l'Âme.
-- **1.15.2** : Ultron Infini, et la flèche de Zola.
+- **1.14.0** : la roue et les panneaux de l'Esprit, de la Puissance et de l'Espace, pour tous les porteurs ; Vision sans sa Pierre.
+- **1.14.1** : les panneaux de la Réalité, du Temps et de l'Âme.
+- **1.14.2** : les arbres d'Ultron et de Vision, Ultron Infini, et la flèche de Zola.
 
 Une Pierre dont le panneau n'est pas encore là garde en attendant ses deux pouvoirs d'aujourd'hui.
 
@@ -62,7 +72,7 @@ Une Pierre dont le panneau n'est pas encore là garde en attendant ses deux pouv
 4. Le géant est **vraiment trois fois plus grand**.
 5. Entre joueurs : **si le PvP du serveur est actif**, sinon aucun de ces pouvoirs ne touche un joueur.
 6. Vision peut retirer sa Pierre sans en mourir.
-7. **Le multivers vient après, dans une mise à jour à part, la plus grosse du mod.** Il n'est pas dans la 1.15.
+7. **Le multivers vient après, dans une mise à jour à part, la plus grosse du mod.** Il n'est pas dans la 1.14.
 
 ## Gardé pour la mise à jour du multivers
 Briser le ciel et passer d'un univers à l'autre ; des mondes d'une autre réalité (une planète vidée par les drones, une New York où Thanos a gagné, une Asgard en fête) ; le combat contre le Gardien à travers ces décors ; un Ultron Infini d'un autre univers comme boss à plusieurs.
