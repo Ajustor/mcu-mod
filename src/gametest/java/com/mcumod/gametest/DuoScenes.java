@@ -1906,7 +1906,7 @@ final class DuoScenes {
 		round("chaos_dread", "chaos", "none");
 		if (host) tap(Keys.ULTIMATE);
 		if (!host) {
-			check("afraid, one sees red", until(60, () -> com.mcumod.client.render.chaos.ChaosClient.fear() > 0.5f));
+			check("afraid, one sees red", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.client.render.chaos.ChaosClient.fear()) > 0.5f));
 			pause(12);
 			shot("a_dread");
 			check("and badly", ctx.computeOnClient(mc -> mc.player.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA)));
@@ -1916,7 +1916,7 @@ final class DuoScenes {
 			pause(15);
 			ctx.getInput().releaseKey(options -> options.keyRight);
 			check("but one goes where one likes", ctx.computeOnClient(mc -> mc.player.position()).distanceTo(from) > 1);
-			check("it passes", until(160, () -> com.mcumod.client.render.chaos.ChaosClient.fear() == 0));
+			check("it passes", until(160, () -> ctx.computeOnClient(mc -> com.mcumod.client.render.chaos.ChaosClient.fear()) == 0));
 		}
 		meet("afraid");
 
