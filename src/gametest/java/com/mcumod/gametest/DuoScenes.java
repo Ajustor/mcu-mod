@@ -146,6 +146,7 @@ final class DuoScenes {
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
 		else if ("lokipath".equals(System.getenv("MCU_DUO_STORY"))) lokiPath();
 		else if ("chaos".equals(System.getenv("MCU_DUO_STORY"))) chaos();
+		else if ("cosmic".equals(System.getenv("MCU_DUO_STORY"))) cosmic();
 		else if ("symbiote".equals(System.getenv("MCU_DUO_STORY"))) symbiote();
 		else if ("skull".equals(System.getenv("MCU_DUO_STORY"))) skull();
 		else if ("rivalry".equals(System.getenv("MCU_DUO_STORY"))) rivalry();
@@ -2011,6 +2012,64 @@ final class DuoScenes {
 			check("and their bolt stops on it", health() == pendingHealth);
 			ctx.getInput().releaseKey(Keys.UTILITY);
 		}
+		meet("done");
+		if (!host) leave();
+	}
+
+	private float starlight() {
+		return ctx.computeOnClient(mc -> mc.player.getAttachedOrCreate(McuAttachments.RESOURCES).get(com.mcumod.phases.cosmic.CosmicPath.ENERGY));
+	}
+
+	/** Tony has a star in the body: what it does to Steve, what he takes from him, and what Steve sees. */
+	private void cosmic() {
+		if (host) {
+			server("gamerule spawn_mobs false");
+			server("kill @e[type=minecraft:slime]");
+		}
+		round("photon_blast", "cosmic", "none");
+		if (host) tap(Keys.PRIMARY);
+		else {
+			check("a ray hurts another player (" + pendingHealth + ", " + health() + ")", until(60, () -> health() < pendingHealth));
+			check("half as much as anybody else (" + (pendingHealth - health()) + ")", Math.abs(pendingHealth - health() - 7.5f * 1.595f / 2) < 0.3f); // 1.595: the last level, and all of the tree
+		}
+		meet("struck");
+
+		round("cosmic_absorb", "cosmic", "chaos");
+		float before = 0;
+		if (host) {
+			aim(-80); // at nobody: only to have room for more
+			for (int i = 0; i < 5; i++) {
+				tap(Keys.PRIMARY);
+				pause(12);
+			}
+			aim(0);
+			pause(3);
+			before = starlight();
+			ctx.getInput().holdKey(Keys.SECONDARY);
+		}
+		meet("absorbing");
+		if (!host) {
+			check("the other one sees it", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.cosmic.CosmicPath.absorbs(other(mc)))));
+			shot("a_absorbs");
+			float mana = ctx.computeOnClient(mc -> mc.player.getAttachedOrCreate(McuAttachments.RESOURCES).get(com.mcumod.core.abilities.ResourceType.MYSTIC_MANA));
+			tap(Keys.PRIMARY);
+			check("their magic goes with it (" + mana + ")", until(60, () -> ctx.computeOnClient(mc -> mc.player.getAttachedOrCreate(McuAttachments.RESOURCES).get(com.mcumod.core.abilities.ResourceType.MYSTIC_MANA)) < mana - 3));
+			pause(20);
+		}
+		meet("fired");
+		if (host) {
+			float had = before;
+			check("a bolt of chaos does not hurt (" + pendingHealth + ", " + health() + ")", health() >= pendingHealth);
+			check("it is energy (" + had + ", " + starlight() + ")", until(40, () -> starlight() > had + 15));
+			ctx.getInput().releaseKey(Keys.SECONDARY);
+		}
+		meet("absorbed");
+
+		round("inner_star", "cosmic", "none");
+		if (host) tap(Keys.ULTIMATE);
+		check("both see the star", until(60, () -> ctx.computeOnClient(mc -> com.mcumod.phases.cosmic.CosmicPath.burns(host ? mc.player : other(mc)))));
+		pause(15);
+		shot("b_star");
 		meet("done");
 		if (!host) leave();
 	}

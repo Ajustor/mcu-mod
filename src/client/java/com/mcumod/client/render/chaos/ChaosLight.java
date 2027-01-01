@@ -26,7 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** The light of her chaos: threads of red that never hold still. Everybody around is told of the same thing at the same place. */
-final class ChaosLight {
+public final class ChaosLight {
 
 	private static final int RED = ChaosPath.SCARLET_RED, PALE = ChaosPath.PALE, DEEP = ChaosPath.DEEP;
 	private static final RenderType RING = RenderTypes.eyes(McuMod.id("textures/entity/shock_ring.png"));
@@ -52,22 +52,23 @@ final class ChaosLight {
 		LIGHTS.clear();
 	}
 
-	record Pen(SubmitNodeCollector out, PoseStack pose, Vec3 camera, float partial, double now) {
+	/** What draws with light; that of a star too. */
+	public record Pen(SubmitNodeCollector out, PoseStack pose, Vec3 camera, float partial, double now) {
 
-		void ring(Vec3 at, Vec3 normal, double size, int rgb, float alpha) {
+		public void ring(Vec3 at, Vec3 normal, double size, int rgb, float alpha) {
 			RuneDisc.submit(out, pose, RING, at.subtract(camera), normal, size, 0, RuneDisc.argb(rgb, alpha));
 		}
 
-		void glow(Vec3 at, double size, int rgb, float alpha) {
+		public void glow(Vec3 at, double size, int rgb, float alpha) {
 			Vec3 seen = at.subtract(camera);
 			if (seen.lengthSqr() > 0.01) RuneDisc.submit(out, pose, HALO, seen, seen.scale(-1).normalize(), size, 0, RuneDisc.argb(rgb, alpha));
 		}
 
-		void floor(Vec3 at, double size, int rgb, float alpha) {
+		public void floor(Vec3 at, double size, int rgb, float alpha) {
 			RuneDisc.submit(out, pose, HALO, at.add(0, 0.05, 0).subtract(camera), UP, size, 0, RuneDisc.argb(rgb, alpha));
 		}
 
-		void beam(Vec3 from, Vec3 to, int rgb, float width, float alpha) {
+		public void beam(Vec3 from, Vec3 to, int rgb, float width, float alpha) {
 			BeamRenderer.beam(pose, out, from.subtract(camera), to.subtract(camera), rgb, width, Math.clamp(alpha, 0f, 1f));
 		}
 
@@ -151,13 +152,13 @@ final class ChaosLight {
 	}
 
 	/** The one who looks, out of their own eyes. */
-	private static boolean own(Entity one) {
+	public static boolean own(Entity one) {
 		Minecraft mc = Minecraft.getInstance();
 		return one == mc.player && mc.options.getCameraType() == CameraType.FIRST_PERSON;
 	}
 
 	/** In front of one shoulder or the other, as the arms are when they cast. */
-	private static Vec3 hand(Entity caster, float partial, boolean left) {
+	public static Vec3 hand(Entity caster, float partial, boolean left) {
 		Vec3 look = caster.getViewVector(partial), right = new Vec3(-look.z, 0, look.x);
 		right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
 		return caster.getEyePosition(partial).add(look.scale(0.75)).add(right.scale(left ? -0.38 : 0.38)).add(0, -0.34, 0);

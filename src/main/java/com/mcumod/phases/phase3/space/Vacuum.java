@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.cosmic.CosmicPath;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.core.suit.SuitDefinition;
@@ -35,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Out in space: no air, and next to no weight. Only space itself is like that; one breathes on every world of the mod.
  * <p>
- * Who holds out: the Mark 50, the Mark 85, the Mark 39 and the Iron Spider, airtight; the machines Vision and Ultron; whoever has oxygen in a space suit or
+ * Who holds out: the Mark 50, the Mark 85, the Mark 39 and the Iron Spider, airtight; the machines Vision and Ultron; whoever has a star in the body; whoever has oxygen in a space suit or
  * a mask. The other suits of Iron Man are not airtight. An Asgardian just holds their breath far longer.
  */
 public final class Vacuum {
@@ -76,12 +77,12 @@ public final class Vacuum {
 
 	/** Needs no bottle where they are. */
 	private static boolean safe(Player player) {
-		return player.hasInfiniteMaterials() || player.isSpectator() || Benatar.carries(player) || SyntheticBody.is(player) || airtight(player);
+		return player.hasInfiniteMaterials() || player.isSpectator() || Benatar.carries(player) || SyntheticBody.is(player) || CosmicPath.isReady(player) || airtight(player);
 	}
 
 	/** Would hold out outside, at least for a while. */
 	public static boolean canGoOut(Player player) {
-		return player.hasInfiniteMaterials() || SyntheticBody.is(player) || airtight(player) || Oxygen.left(Oxygen.source(player)) > 0;
+		return player.hasInfiniteMaterials() || SyntheticBody.is(player) || CosmicPath.isReady(player) || airtight(player) || Oxygen.left(Oxygen.source(player)) > 0;
 	}
 
 	/** Suffocating right now: breath does not come back. */

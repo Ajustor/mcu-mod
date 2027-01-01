@@ -22,7 +22,7 @@ from sheets import SHEETS  # noqa: E402
 TEX = HERE.parent / "src/main/resources/assets/mcu/textures"
 PATHS = {"iron": "#430E13", "soldier": "#1B2C4C", "thor": "#2A3444", "hulk": "#22331A", "mystic": "#38230F",
          "agent": "#222932", "panther": "#231B3A", "ant": "#35161A", "spider": "#1A2244", "stone": "#241C2E", "vision": "#34141E", "ultron": "#262A30",
-         "loki": "#1C3324", "octopus": "#333A1C", "falcon": "#3A181C", "wanda": "#2C0A1C", "symbiote": "#4A1018"}
+         "loki": "#1C3324", "octopus": "#333A1C", "falcon": "#3A181C", "wanda": "#2C0A1C", "cosmic": "#1B1640", "symbiote": "#4A1018"}
 SIZE, ROOM = 32, 30
 # Icons with several candidates: the one to keep, counted from 0 in sheet order. The first one by default.
 PICK = {("gui/ability", "crimson_bands"): 1, ("gui/ability", "nano_switch"): 1,
@@ -54,6 +54,8 @@ HEROES = {"ground_smash": "hulk", "hulk_leap": "hulk", "hulk_might": "hulk", "hu
           **{name: "symbiote" for name in ("symbiote_claws", "symbiote_lash", "symbiote_shield", "symbiote_spikes", "symbiote_devour")},
           **{name: "wanda" for name in ("chaos_bolt", "chaos_grasp", "scarlet_glide", "chaos_shield", "scarlet_power", "heavy_mind", "chaos_dread", "quiet_mind", "scarlet_witch",
                                         "hex_storm", "deeper_chaos", "unbound_chaos", "scarlet_guardian", "scarlet_aegis", "wide_aegis", "shared_shield")},
+          **{name: "cosmic" for name in ("photon_blast", "cosmic_absorb", "cosmic_flight", "light_dash", "starlight", "deeper_well", "inner_star", "steady_light", "burning_star", "nova", "white_heat", "long_burn",
+                                         "star_of_dawn", "daybreak", "far_light", "given_light")},
           **{name: "loki" for name in ("green_bolt", "twin_daggers", "emerald_power", "walking_double", "lasting_lies", "second_self", "vanish", "easy_tricks",
                                        "trickster", "trade_places", "dazzling_doubles", "borrowed_face", "conqueror", "throne_blades", "sharpened_blades", "bent_will")},
           **{name: "panther" for name in ("protector_king", "royal_guard", "royal_weave", "sheltering_burst",

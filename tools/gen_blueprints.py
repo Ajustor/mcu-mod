@@ -191,6 +191,15 @@ def chaos(p):  # her tiara, from the front, and the threads around it
     p.mirrored((24, 52), (28, 60), (26, 68), (32, 76)), p.mirrored((34, 54), (36, 62), (34, 70), (38, 78))
 
 
+def cosmic(p):  # the engine as it bursts
+    for r in (6, 9, 15):
+        p.arc(48, 40, r)
+    p.polygon(48, 40, 33, 8, inner=17)
+    for k in range(16):
+        p.ray(48, 40, 24 if k % 2 else 35, 29 if k % 2 else 39, k * 22.5 + 11.25)
+    p.arc(48, 40, 21, 20, 160), p.arc(48, 40, 21, 200, 340)
+
+
 def winter_soldier(p):  # the arm, from the side, and its star
     p.line((6, 20), (14, 12), (28, 12), (34, 20), (32, 34), (10, 34), (6, 20)), p.polygon(20, 23, 8, 5, inner=3.4)
     p.line((32, 16), (52, 22), (52, 38), (32, 34))
@@ -231,7 +240,7 @@ def human(p):  # nothing yet: a figure and its measures
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, octopus, loki, falcon, chaos, winter_soldier, vision, ultron, human):
+    for draw in (iron_man, soldier, thor, hulk, mystic, agent, panther, spider, ant_man, octopus, loki, falcon, chaos, cosmic, winter_soldier, vision, ultron, human):
         plan = Plan()
         draw(plan)
         plan.im.save(OUT / f"{draw.__name__}.png", optimize=True)

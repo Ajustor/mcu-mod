@@ -60,20 +60,21 @@ public final class SpaceHud {
 		if (player == null || player.isSpectator()) return;
 		boolean diving = player.isEyeInFluid(FluidTags.WATER) && Oxygen.suited(player);
 		if (!Space.isSpace(player.level()) && !diving) return;
-		if (player.getVehicle() instanceof Benatar ship) planet(g, mc.font, player, ship);
+		if (player.getVehicle() instanceof Benatar ship) {
+			if (ship.jumping() <= 0) planet(g, mc.font, ship.position(), player.getLookAngle(), ship.getControllingPassenger() == player);
+		} else if (com.mcumod.phases.cosmic.CosmicPath.isReady(player) && player.getAbilities().flying) planet(g, mc.font, player.position(), player.getLookAngle(), true);
 		ItemStack from = Oxygen.source(player);
 		if (Oxygen.room(from) > 0) oxygen(g, mc.font, from);
 	}
 
-	/** Under the crosshair, out of the way of messages. */
-	private static void planet(GuiGraphicsExtractor g, Font font, LocalPlayer player, Benatar ship) {
-		Vec3 at = ship.position(), look = player.getLookAngle();
+	/** Under the crosshair, out of the way of messages. @param jumps whether they may jump there */
+	private static void planet(GuiGraphicsExtractor g, Font font, Vec3 at, Vec3 look, boolean jumps) {
 		Planet goal = Space.aimed(at, look);
-		if (goal == null || ship.jumping() > 0) return;
+		if (goal == null) return;
 		int x = g.guiWidth() / 2, y = g.guiHeight() / 2 + 16;
 		long away = Math.round((Space.from(goal, at).length() - Planet.ENTERED) / 10) * 10;
 		centred(g, font, Component.translatable("hud.mcu.planet", Component.translatable("planet.mcu." + goal.name().toLowerCase(Locale.ROOT)), Math.max(0, away)), x, y, Sheet.WHITE);
-		if (Space.ahead(at, look) != null && ship.getControllingPassenger() == player) {
+		if (jumps && Space.ahead(at, look) != null) {
 			centred(g, font, Component.translatable("hud.mcu.jump", Minecraft.getInstance().options.keySprint.getTranslatedKeyMessage()), x, y + 11, BLUE);
 		}
 	}

@@ -40,6 +40,7 @@ final class RenounceTexts {
 		power("falcon", "wear the wings on your back again.", "portez de nouveau les ailes dans le dos.",
 				"Your items stay yours: the wings go to your inventory.", "Vos objets restent à vous : les ailes vont dans votre inventaire.");
 		power("chaos", "hold on to Loki's scepter again in a HYDRA laboratory, its stone in it.", "tenez de nouveau le sceptre de Loki, sa pierre dedans, dans un laboratoire d'HYDRA.");
+		power("cosmic", "build another light-speed engine, and live through its burst.", "fabriquez un autre moteur à vitesse lumière, et survivez à son explosion.");
 		power("loki", "beat Loki again at the top of a glass tower, and read what he leaves.", "battez de nouveau Loki en haut d'une tour de verre, et lisez ce qu'il laisse.");
 
 		not("fighting", "Not while fighting: wait ten seconds after the last blow", "Pas en plein combat : attendez dix secondes après le dernier coup");

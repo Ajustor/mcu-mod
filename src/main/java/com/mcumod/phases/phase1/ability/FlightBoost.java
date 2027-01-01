@@ -24,7 +24,7 @@ public final class FlightBoost {
 
 	/** Ticks to the full push, and back. */
 	static final int BUILDS = 60, FADES = 15;
-	/** How many times as fast as a sprint at the most: thrusters, those of a synthetic body too, and everything else. */
+	/** How many times as fast as a sprint at the most: thrusters, those of a synthetic body and a star too, and everything else. */
 	static final float SUIT = 2.5f, OTHERS = 1.8f, NANITES = 3f;
 	/** Blocks a tick no suit goes beyond, and what the quickest ones keep of their lead: the land has to follow. */
 	private static final double LIMIT = 3.2, LEAD = 0.4;
@@ -102,7 +102,7 @@ public final class FlightBoost {
 
 	private static float factor(Player player, float push) {
 		boolean suit = HoverFlight.isSuit(player);
-		return factor(push, player.getAbilities().getFlyingSpeed(), suit || SyntheticBody.is(player), suit && NanoSuit.reshapes(player));
+		return factor(push, player.getAbilities().getFlyingSpeed(), suit || SyntheticBody.is(player) || com.mcumod.phases.cosmic.CosmicPath.isReady(player), suit && NanoSuit.reshapes(player));
 	}
 
 	static float next(float push, boolean held) {

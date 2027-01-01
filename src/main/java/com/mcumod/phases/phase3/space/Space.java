@@ -126,7 +126,7 @@ public final class Space {
 	}
 
 	/** Before that planet, on the side one comes from. */
-	static Vec3 comesOut(Planet goal, Vec3 from) {
+	public static Vec3 comesOut(Planet goal, Vec3 from) {
 		Vec3 way = new Vec3(from.x - goal.x, 0, from.z - goal.z).normalize().scale(COMES_OUT);
 		return new Vec3(goal.x + way.x, Math.clamp(from.y, 60, 160), goal.z + way.z);
 	}

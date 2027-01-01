@@ -28,7 +28,8 @@ PX = 2                      # painted texels per unit, doubled by suit_finish; b
 ATLAS_W = 128               # units
 METAL = ("mark", "prototype", "nano")     # suits of metal all over: sheen on every box
 EYE_RED = hexc("#FF4A32")     # lenses of the mask of the Guardians
-GLOWING = {EYE, ARC, CYAN, EYE_RED}  # exact colours copied to the emissive texture
+EYE_STAR = hexc("#FFC766")    # the light of the star
+GLOWING = {EYE, ARC, CYAN, EYE_RED, EYE_STAR}  # exact colours copied to the emissive texture
 VEIN = hexc(PAL["black_panther"]["vein"])
 REACTOR_OFF = shade(CYAN, 0.35)     # the light itself is ArcReactorLayer; icons show it lit
 GLOWS_AS = {VEIN: hexc(PAL["black_panther"]["glow"])}   # dull by day, another colour once charged
@@ -1956,6 +1957,72 @@ def scarlet_witch():
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
+def cosmic():
+    """The star in the body: indigo cloth, darker flanks, and a burst of amber light that starts on the left shoulder and runs over the whole chest
+    and back; a light cuff at each wrist; and a diadem open on the hair, with a fin swept back on each side."""
+    indigo, night, ivory, metal_, amber = colours("cosmic", "indigo", "night", "ivory", "metal", "amber")
+    glow = EYE_STAR
+    c, n, v = cloth(indigo, 141, 0.05), cloth(night, 142, 0.05), cloth(ivory, 143, 0.04)
+    dc, dn = shade(indigo, 0.6), shade(night, 1.9)
+
+    @fine
+    def band(face, x, y, w, h):
+        a, b = x / (PX * SCALE), y / (PX * SCALE)
+        wide = w / (PX * SCALE)
+        if face == "front":
+            m = abs(a - wide / 2)
+            low, high = 2.3 + 0.2 * m - (0.5 if m < 0.5 else 0), 1.1 - 0.35 * max(0, 1.4 - m)
+            if b < high or b > low + 0.5:
+                return CLEAR
+            return metal_ if b < high + 0.25 or b > low + 0.25 else glow if m < 0.55 else indigo
+        if face in ("right", "left"):
+            front = wide - a if face == "right" else a
+            top, low = 1.1 - 0.06 * front, 3.3 + 0.1 * front
+            if front > 5.4 or b < top or b > low:
+                return CLEAR
+            return metal_ if b < top + 0.25 or b > low - 0.25 or front > 5.1 else indigo
+        return CLEAR
+    band.metal = True
+    fin = panel(metal_, sides=[("line", glow, 0.4, 0.5, 3.6, 0.5, 0.14)])
+    tip = panel(metal_, sides=[("line", glow, 0, 0.5, 2.5, 0.5, 0.12)])
+    head = [Box("head", -4, -8, -4, 8, 8, 8, band, grow=0.5), Box("head", -0.5, -7.3, -4.95, 1, 1.5, 0.5, panel(metal_, front=[("disc", glow, 0.5, 0.75, 0.34)])),
+            *pair("head", -4.95, -6.6, -2.6, 0.5, 1, 4, fin, rot=(14, 0, 0)), *pair("head", -5.05, -7.5, 0.9, 0.5, 1, 2.5, tip, rot=(24, 0, 0))]
+
+    # Rays from the left shoulder of the wearer, on the right of the picture in front and on the left behind.
+    def rays(x, side):
+        out = []
+        for i, (turn, far) in enumerate(((8, 9.5), (24, 6.2), (40, 10.4), (57, 6.6), (74, 11.5), (90, 7.0))):
+            a = math.radians(turn)
+            out.append(("line", glow if i % 2 == 0 else amber, x + side * 1.5 * math.cos(a), 1.3 + 1.5 * math.sin(a), x + side * far * math.cos(a), 1.3 + far * math.sin(a), 0.17 if i % 2 == 0 else 0.11))
+        return out
+    flanks = [("poly", night, [(0, 2.5), (1.6, 4.5), (1.2, 8.5), (1.9, 12), (0, 12)])]
+    seams = [("line", metal_, 1.6, 4.5, 1.2, 8.5, 0.09), ("line", metal_, 1.2, 8.5, 1.9, 12, 0.09)]
+    drawn = sewn(c, front_m=flanks + seams, back_m=flanks + seams, sides=[rect(night, 0, 3, 4, 12)], front=rays(6.4, -1), back=rays(1.6, 1))
+
+    @fine
+    def torso(face, x, y, w, h):
+        if face == "front" and y < 4 and abs(x + 0.5 - w / 2) < 6 - y:
+            return None                                                     # the neck
+        return run(drawn, face, x, y, w, h)
+    star = panel(metal_, front=[("disc", glow, 1, 1, 0.62)], back=[("disc", glow, 1, 1, 0.62)])
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.3), Box("body", 1.9, 0.3, -2.95, 2, 2, 0.5, star, rot=(0, 0, 45)), Box("body", 1.9, 0.3, 2.45, 2, 2, 0.5, star, rot=(0, 0, 45)),
+             *pair("body", -3.6, -0.75, -2.35, 1.5, 1, 4.5, sewn(c, around=[("line", metal_, 0, 0.2, 5, 0.2, 0.12)]), rot=(0, 0, -6)), Box("body", -2.5, -0.9, 1.8, 5, 1, 0.5, sewn(c, back=[("line", metal_, 0, 0.2, 5, 0.2, 0.12)])),
+             Box("body", -4.5, 9.3, -2.5, 9, 1, 5, panel(night, around=[("line", metal_, 0, 0.12, 9, 0.12, 0.1), ("line", metal_, 0, 0.88, 9, 0.88, 0.1)]), grow=0.04),
+             Box("body", -0.75, 9.05, -3.15, 1.5, 1.5, 0.5, panel(metal_, front=[("poly", glow, [(0.75, 0.2), (1.3, 0.75), (0.75, 1.3), (0.2, 0.75)])]))]
+    sleeve = sewn(c, around=[rect(night, 0, 0, 4, 1.4), ("line", metal_, 0, 1.5, 4, 1.5, 0.1), ("line", dc, 2, 1.7, 2, 7.4, 0.08), rect(night, 0, 8.4, 4, 12)], sides=[("poly", amber, [(1.1, 4), (2, 2.2), (2.9, 4), (2, 7)])])
+    cuff = panel(metal_, around=[("line", glow, 0, 0.75, 5, 0.75, 0.2)])
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sleeve, grow=0.3), Box("arm", -3.5, 6, -2.5, 5, 1.5, 5, cuff, grow=0.02),
+            Box("arm", -3.9, -2.6, -2.5, 3.5, 1.5, 5, panel(metal_, around=[("line", amber, 0, 1.1, 5, 1.1, 0.1)], top=[("line", amber, 0.4, 2.5, 3.5, 2.5, 0.12)]), rot=(0, 0, -9))]
+    thigh = sewn(c, sides=[("poly", night, [(1, 0), (3, 0), (2.6, 7), (1.4, 7)]), ("line", metal_, 1, 0, 1.4, 7, 0.08), ("line", metal_, 3, 0, 2.6, 7, 0.08)], front=[("line", dc, 2, 0, 2, 6, 0.08)])
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(c, 9), grow=0.27), Box("leg", -2, 0, -2, 4, 12, 4, thigh, grow=0.25),
+            Box("leg", -1.5, 4.2, -2.7, 3, 2, 0.5, sewn(n, front=[("line", dn, 0.2, 0.3, 2.8, 0.3, 0.1), ("line", dn, 0.2, 1.7, 2.8, 1.7, 0.1)]))]
+    shaft = sewn(n, front=[("poly", amber, [(2, 6.1), (2.9, 7.6), (2, 11), (1.1, 7.6)])], around=[("line", dn, 0, 9.6, 4, 9.6, 0.08)])
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(shaft, 5.6, shade(night, 0.5)), grow=(0.4, 0.02, 0.4)),
+             Box("leg", -2.5, 5, -2.5, 5, 1, 5, panel(metal_, around=[("line", glow, 0, 0.5, 5, 0.5, 0.14)]), grow=0.05),
+             Box("leg", -2, 10.5, -3, 4, 1.5, 1.5, n, grow=(0.28, 0, 0))]
+    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+
+
 def loki():
     """His helmet alone: a band of gold that leaves the face open, comes down over the cheeks, and the two horns."""
     gold, dark, lining = (hexc(PAL["loki"][c]) for c in ("gold", "dark", "lining"))
@@ -2570,7 +2637,7 @@ SUITS = {"prototype_rig": prototype_rig, "mark1": mark1, "mark2": mark2, "mark3"
          "mark42": mark42, "mark43": mark43, "mark46": mark46, "mark47": mark47, "mark50": mark50, "mark44": mark44, "cloak_of_levitation": cloak,
          "captain_america": captain_america, "asgardian": asgardian, "mystic_robes": mystic_robes, "shield_suit": shield_suit,
          "black_panther": black_panther, "spider_man": spider_man, "ant_man": ant_man,
-         "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask, "smart_glasses": smart_glasses, "loki": loki, "scarlet_witch": scarlet_witch,
+         "mark39": mark39, "space_suit": space_suit, "space_mask": space_mask, "smart_glasses": smart_glasses, "loki": loki, "scarlet_witch": scarlet_witch, "cosmic": cosmic,
          "hulk": hulk}
 TOOLS = {**nano_tools(), **nano_thrusters("mark50"), **nano_thrusters("mark85")}
 SUITS.update({name: (lambda boxes=boxes: {"chest": boxes}) for name, boxes in TOOLS.items()})

@@ -38,7 +38,7 @@ class RecipesTest {
 	private static final Set<String> ORES = Set.of("mcu:palladium_ore", "mcu:deepslate_palladium_ore", "mcu:asteroid_palladium_ore",
 			"mcu:titanium_ore", "mcu:deepslate_titanium_ore", "mcu:vibranium_ore", "mcu:uru_ore");
 	/** Out of the Tesseract, and on Vormir: the code gives them, not a table. */
-	private static final Set<String> WON = Set.of("mcu:space_stone", "mcu:soul_stone");
+	private static final Set<String> WON = Set.of("mcu:ship_engine", "mcu:space_stone", "mcu:soul_stone");
 	/** What a machine makes, out of what it takes and of itself. */
 	private static final Map<String, Set<String>> MACHINES = Map.of(
 			"mcu:new_element", Set.of("mcu:particle_accelerator", "mcu:arc_generator", "mcu:arc_reactor", "mcu:vibranium_ingot", "minecraft:diamond"),
@@ -111,7 +111,7 @@ class RecipesTest {
 				ADVANCED, all(List.of("particle_accelerator", "regeneration_cradle", "shuri_bench", "jarvis_server", "suit_ring", "pod_station", "production_line"),
 						pieces("mark6", "mark7", "mark8", "mark9", "mark10", "mark39", "mark42", "mark43", "mark44", "spider_man", "ant_man", "wasp", "black_panther"),
 						List.of("mark7_bracelets", "veronica_beacon", "reactor_store", "reactor_coil", "reactor_trickle", "arc_reactor_new_element", "arm_harness", "falcon_wings")),
-				STARK, all(List.of("portal_device"), pieces("war_machine", "mark45", "mark46", "mark47", "mark50", "mark85", "iron_spider"),
+				STARK, all(List.of("portal_device", "light_engine"), pieces("war_machine", "mark45", "mark46", "mark47", "mark50", "mark85", "iron_spider"),
 						List.of("nano_housing", "mark85_housing", "neural_link", "ultron_body", "arc_reactor_nanotech")));
 	}
 

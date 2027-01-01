@@ -1,0 +1,26 @@
+{
+  "parent": "mcu:loki_scepter",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.mcu.cosmic.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "mcu:light_engine"
+    },
+    "title": {
+      "translate": "advancements.mcu.cosmic.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

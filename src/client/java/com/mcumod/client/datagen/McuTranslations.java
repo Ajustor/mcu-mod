@@ -89,6 +89,7 @@ final class McuTranslations {
 		HawkeyeTexts.write();
 		LokiPathTexts.write();
 		ChaosTexts.write();
+		CosmicTexts.write();
 		SynthTexts.write();
 		SymbioteTexts.write();
 		RenounceTexts.write();

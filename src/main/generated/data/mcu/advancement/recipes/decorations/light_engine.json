@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ship_engine": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mcu:ship_engine"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "mcu:light_engine"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ship_engine"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mcu:light_engine"
+    ]
+  }
+}

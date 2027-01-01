@@ -292,6 +292,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			}
 			return;
 		}
+		if ("cosmic".equals(Played.scene())) {
+			CosmicScenes.play(ctx);
+			return;
+		}
 		if ("chaos".equals(Played.scene())) {
 			ChaosScenes.play(ctx);
 			return;

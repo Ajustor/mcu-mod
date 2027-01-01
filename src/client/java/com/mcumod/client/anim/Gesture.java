@@ -255,6 +255,10 @@ public enum Gesture {
 		put(BOTH, ChaosPath.DREAD);
 		put(RAISE, ChaosPath.STORM);
 		put(WIDE, ChaosPath.AEGIS);
+		put(POINT, com.mcumod.phases.cosmic.CosmicPath.BLAST);
+		put(CONVERGE, com.mcumod.phases.cosmic.CosmicPath.ABSORB);
+		put(RAISE, com.mcumod.phases.cosmic.CosmicPath.KINDLE, com.mcumod.phases.cosmic.CosmicPath.NOVA);
+		put(WIDE, com.mcumod.phases.cosmic.CosmicPath.DAYBREAK);
 		put(POINT, SkullPath.VOLLEY, SkullPath.BEAM);
 		put(RAISE, SkullPath.MARKS);
 		put(CALL, SkullPath.ORDER);

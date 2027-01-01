@@ -148,6 +148,9 @@ public class McuModelProvider extends FabricModelProvider {
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(KnowhereBlocks.BOARD, BlockModelGenerators.plainVariant(McuMod.id("block/bounty_board"))));
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(KnowhereBlocks.SAPLING).with(PropertyDispatch.initial(DancingSaplingBlock.STEP)
 				.generate(step -> BlockModelGenerators.plainVariant(McuMod.id("block/dancing_sapling_" + step)))));
+		// tools/gen_cosmic.py
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(com.mcumod.phases.cosmic.LightEngineBlock.ENGINE).with(PropertyDispatch.initial(com.mcumod.phases.cosmic.LightEngineBlock.HEAT)
+				.generate(heat -> BlockModelGenerators.plainVariant(McuMod.id("block/light_engine_" + (heat + 2) / 3)))));
 		// tools/gen_nidavellir.py
 		NidavellirBlocks.all().forEach(block -> existing(blocks, block));
 		for (Block block : List.of(NidavellirBlocks.STAR_HEART, NidavellirBlocks.STAR_CRUST, NidavellirBlocks.IRIS, NidavellirBlocks.HANDLE)) existing(blocks, block);
@@ -355,6 +358,7 @@ public class McuModelProvider extends FabricModelProvider {
 		items.generateFlatItem(com.mcumod.phases.winter.WinterModule.SERUM, ModelTemplates.FLAT_ITEM);
 		for (Item flat : Phase3Items.all()) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		for (Item disc : new Item[]{Phase3Items.BLUE_DISC, Phase3Items.RED_DISC}) items.generateFlatItem(disc, ModelTemplates.FLAT_ITEM);
+		items.itemModelOutput.accept(com.mcumod.phases.cosmic.LightEngineBlock.ENGINE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/light_engine_0")));
 		items.itemModelOutput.accept(SpaceBlocks.COMPRESSOR.asItem(), ItemModelUtils.plainModel(McuMod.id("block/oxygen_compressor_2")));
 		items.itemModelOutput.accept(StarkBlocks.GENERATOR.asItem(), ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(McuMod.id("block/arc_generator_0")),
 				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(McuMod.id("block/arc_generator_item"))))); // tools/gen_arc_motor.py

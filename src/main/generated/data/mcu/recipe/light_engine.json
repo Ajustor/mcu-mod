@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "mcu:stark_circuit",
+    "C": "mcu:tesseract_cell",
+    "E": "mcu:ship_engine",
+    "U": "mcu:uru_ingot"
+  },
+  "pattern": [
+    "UCU",
+    "CEC",
+    "U#U"
+  ],
+  "result": {
+    "id": "mcu:light_engine"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "heat=0": {
+      "model": "mcu:block/light_engine_0"
+    },
+    "heat=1": {
+      "model": "mcu:block/light_engine_1"
+    },
+    "heat=2": {
+      "model": "mcu:block/light_engine_1"
+    },
+    "heat=3": {
+      "model": "mcu:block/light_engine_1"
+    },
+    "heat=4": {
+      "model": "mcu:block/light_engine_2"
+    },
+    "heat=5": {
+      "model": "mcu:block/light_engine_2"
+    },
+    "heat=6": {
+      "model": "mcu:block/light_engine_2"
+    }
+  }
+}

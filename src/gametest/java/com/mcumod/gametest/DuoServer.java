@@ -299,6 +299,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			}
 			case "thor" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Phase1Items.MJOLNIR));
 			case "hulk", "spider", "chaos" -> { }
+			case "cosmic" -> HeroScenes.dress(p, com.mcumod.phases.phase1.item.Costumes.COSMIC);
 			case "octopus" -> com.mcumod.phases.phase2.gear.Gear.set(p, com.mcumod.phases.phase2.gear.GearSlot.BACK, new ItemStack(com.mcumod.phases.octopus.OctopusItems.ARMS));
 			case "loki" -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER));
 			case "ant_man" -> {

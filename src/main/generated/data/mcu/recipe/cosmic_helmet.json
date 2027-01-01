@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:gold_ingot",
+    "B": "minecraft:blue_dye",
+    "G": "minecraft:glowstone_dust",
+    "K": "minecraft:black_dye",
+    "P": "minecraft:leather_helmet"
+  },
+  "pattern": [
+    " G ",
+    "BPB",
+    "KAK"
+  ],
+  "result": {
+    "id": "mcu:cosmic_helmet"
+  }
+}

@@ -396,6 +396,8 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('#', StarkItems.ADVANCED_CIRCUIT).define('V', Phase1Items.VIBRANIUM_INGOT).define('K', black).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
 					piece(Costumes.SCARLET_WITCH, pieces[i], Items.AMETHYST_SHARD, b -> b.pattern(" A ").pattern("RPR").pattern("KRK")
 							.define('A', Items.AMETHYST_SHARD).define('R', red).define('K', black).define('P', base));
+					piece(Costumes.COSMIC, pieces[i], Phase3Items.URU_INGOT, b -> b.pattern(" G ").pattern("BPB").pattern("KAK")
+							.define('G', Items.GLOWSTONE_DUST).define('B', blue).define('K', black).define('A', Items.GOLD_INGOT).define('P', base));
 					if (i == 0) continue; // bare-headed
 					piece(Costumes.MYSTIC_ROBES, pieces[i], Phase2Items.SLING_RING, b -> b.pattern(" A ").pattern("BPB").pattern(" G ")
 							.define('A', Items.AMETHYST_SHARD).define('B', blue).define('P', base).define('G', Items.GOLD_INGOT));
@@ -406,6 +408,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				save(shaped(RecipeCategory.TOOLS, Phase3Items.OXYGEN_TANK)
 						.pattern(" C ").pattern("IGI").pattern(" I ").define('C', Items.COPPER_INGOT).define('I', Items.IRON_INGOT).define('G', Items.GLASS_BOTTLE)
 						.unlockedBy("has_iron", has(Items.IRON_INGOT)), "oxygen_tank");
+				save(shaped(RecipeCategory.DECORATIONS, com.mcumod.phases.cosmic.LightEngineBlock.ENGINE)
+						.pattern("UCU").pattern("CEC").pattern("U#U").define('U', Phase3Items.URU_INGOT).define('C', com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL)
+						.define('#', StarkItems.STARK_CIRCUIT).define('E', com.mcumod.phases.phase3.knowhere.KnowhereItems.SHIP_ENGINE)
+						.unlockedBy("has_ship_engine", has(com.mcumod.phases.phase3.knowhere.KnowhereItems.SHIP_ENGINE)), "light_engine");
 				save(shaped(RecipeCategory.DECORATIONS, SpaceBlocks.COMPRESSOR)
 						.pattern("IPI").pattern("CBC").pattern("I#I").define('I', Items.IRON_INGOT).define('P', Items.PISTON).define('C', Items.COPPER_INGOT)
 						.define('B', Phase3Items.OXYGEN_TANK).define('#', StarkItems.CIRCUIT)

@@ -44,6 +44,7 @@ public class McuBlockLootProvider extends FabricBlockLootSubProvider {
 		NidavellirBlocks.all().forEach(this::dropSelf);
 		KnowhereBlocks.all().forEach(this::dropSelf);
 		dropSelf(KnowhereBlocks.SAPLING);
+		dropSelf(com.mcumod.phases.cosmic.LightEngineBlock.ENGINE);
 		VormirBlocks.all().forEach(this::dropSelf);
 		WakandaBlocks.all().forEach(this::dropSelf);
 		dropSelf(BaseDomes.GENERATOR);

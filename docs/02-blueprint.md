@@ -557,6 +557,12 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Planer** (`ChaosGlide`) : le client bouge le joueur, le serveur compte le mana et annule la chute. Jamais pour qui peut déjà voler.
 - **Sorcière rouge** : jauge `chaos_rising`, qui monte à chaque sort (`ChaosPath.stir`) et éclate à 100. Elle ne tue jamais celle qui la porte.
 
+**Captain Marvel** (voie `cosmic`, `phases/cosmic`, scènes `cosmic`, `cosmic:space`, duo `cosmic`)
+- **Moteur** (`LightEngineBlock`) : l'état `heat` compte les secondes ; à la fin il disparaît et `burst` blesse sans casser de bloc. Seul un joueur à moins de `CosmicRules.CLOSE` encore en vie reçoit la voie.
+- **Énergie** : jauge `cosmic_energy`, remplie chaque seconde par `CosmicPath.update` (trois fois plus vite dans l'espace). `CosmicPath.takes`, sur `ALLOW_DAMAGE`, change en énergie ce que `isEnergy` reconnaît, tant que la jauge n'est pas pleine.
+- **Vol** : une `HoverFlight.Source` ; la poussée du sprint vaut celle d'une armure (`FlightBoost`). `Vacuum` ne demande pas d'air. `LightJump` mène à une planète comme le saut du Benatar (`Space.ahead`, `Space.comesOut`) ; `SpaceHud` montre laquelle.
+- **Costume et icônes** : dessin original (`cosmic()` dans `gen_suit_models.py`, `drawn_icons/cosmic.py`, `gen_cosmic.py` pour le moteur). La lumière (`CosmicLight`) emprunte le `Pen` de `ChaosLight`.
+
 **Symbiotes** (`phases/symbiote`, scènes `symbiote`, `symbiote:powers`, `symbiote:look`, `duo:symbiote`)
 - Un compagnon, pas une voie : `SymbioteBond` (faim, repas de trop, souche) est gardé avec le joueur et survit à la mort. `SymbioteAttachments.FORM` (`SymbioteForm` : caché, se montre, sorti) et `STRAIN` sont connus de tous, `FOOD` de son hôte seul. Les nombres sont dans `SymbioteRules`.
 - **Sorti**, il prend toutes les touches par `InputRouter.takeOver`, même celle dont il ne fait rien : ce que l'on a choisi dans le menu n'est pas touché et revient quand il rentre. `Strain` dit ce que fait chaque touche ; une souche de plus n'est qu'une ligne et un corps.

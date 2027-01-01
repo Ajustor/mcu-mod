@@ -156,6 +156,7 @@ public final class StartingPower {
 			case com.mcumod.phases.falcon.Falcon.PATH -> List.of(new ItemStack(com.mcumod.phases.falcon.FalconItems.WINGS));
 			case com.mcumod.phases.loki.LokiPath.PATH -> with(Phase3Suits.LOKI, new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER), new ItemStack(com.mcumod.phases.story.item.StoryItems.LOKI_DAGGER));
 			case com.mcumod.phases.chaos.ChaosPath.PATH -> with(Costumes.SCARLET_WITCH);
+			case com.mcumod.phases.cosmic.CosmicPath.PATH -> with(Costumes.COSMIC);
 			default -> List.of();
 		};
 	}

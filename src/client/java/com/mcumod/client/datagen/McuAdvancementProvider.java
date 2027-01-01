@@ -151,6 +151,7 @@ public class McuAdvancementProvider extends FabricAdvancementProvider {
 		add("fury_pager", badge, StoryItems.FURY_PAGER, AdvancementType.TASK, has(StoryItems.FURY_PAGER));
 		add("red_skull", scepter, StoryItems.SKULL_PISTOL, AdvancementType.CHALLENGE, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance())); // see Stories.honour
 		add("scarlet_witch", scepter, Phase1Items.piece(Costumes.SCARLET_WITCH, SuitPiece.HELMET), AdvancementType.CHALLENGE, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance())); // see Awakening
+		add("cosmic", scepter, com.mcumod.phases.cosmic.LightEngineBlock.ENGINE.asItem(), AdvancementType.CHALLENGE, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance())); // see LightEngineBlock
 		AdvancementHolder symbiote = add("symbiote", badge, Items.INK_SAC, AdvancementType.GOAL, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance())); // see Symbiote.join
 		add("carnage", symbiote, Items.REDSTONE, AdvancementType.CHALLENGE, CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance())); // see Carnage.die
 		add("leviathan", scepter, InvasionItems.LEVIATHAN_TROPHY, AdvancementType.CHALLENGE, has(InvasionItems.LEVIATHAN_TROPHY));

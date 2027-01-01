@@ -5,6 +5,7 @@ Same look as the sheets: shaded shapes with a dark outline, on black. Coordinate
 import math
 
 import numpy as np
+import cosmic
 import falcon
 import hawkeye
 import octopus
@@ -665,6 +666,7 @@ def draw():
     octopus.arms(new)
     falcon.icons(new)
     wanda.icons(new)
+    cosmic.icons(new)
     symbiote.icons(new)
     stones.icons(new)
     synth.icons(new)
