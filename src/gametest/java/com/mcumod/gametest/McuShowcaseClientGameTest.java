@@ -139,6 +139,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			BaseVoiceScenes.play(ctx);
 			return;
 		}
+		if ("storage".equals(Played.scene())) {
+			StorageScenes.play(ctx, Played.part("orders"));
+			return;
+		}
 		if ("serverscreen".equals(Played.scene())) {
 			ServerScreenScenes.play(ctx);
 			return;

@@ -7,7 +7,7 @@
 
 # One or two scenes of every part of the mod, for what everything stands on. The night plays the rest.
 @wide       arsenal:weapons arsenal:flight arsenal:late guard:attack guard:wear guard:save autonomous:flight station:calls branches:iron branches:legion_help suitreactor:standing suitreactor:lent
-@wide       carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis firstperson:hands voices energy reactors basedome:use repair jarvisbase basevoice heroes: conflicts oldworld leaving fastmoves flightboost branches:thor branches:hulk skills:map skills:keys gear gear2 hammer controls:* rebound hammerspin:throws thorflight:both spider ant panther start assign renounce
+@wide       storage:orders carriers:case nano:parts mark85 hulkbuster walkin helmet jarvis firstperson:hands voices energy reactors basedome:use repair jarvisbase basevoice heroes: conflicts oldworld leaving fastmoves flightboost branches:thor branches:hulk skills:map skills:keys gear gear2 hammer controls:* rebound hammerspin:throws thorflight:both spider ant panther start assign renounce
 @wide       mystic: stones synth gauntlet vormir portal nether story: story:rest hydra:kinds loki:boss invasion ultron:boss hela:boss dormammu:loop outriders:lieutenants thanos:fight wakanda:ritual
 @wide       asgard ship space: planets:titan vacuum bifrost worldgen duo:portals duo:heroes duo:fight duo:arsenal duo:suits duo:guard duo:space duo:story duo:phase3 duo:reactor duo:boost
 # Two players in suits.
@@ -109,6 +109,7 @@ src/client/java/com/mcumod/client/render/winter/*           winter:powers duo:wi
 src/client/java/com/mcumod/client/render/loki/*             loki:path branches:loki duo:lokipath
 src/client/java/com/mcumod/client/render/SuitPlatform*      platform:* duo:platform
 src/client/java/com/mcumod/client/render/Line*              line:look duo:line
+src/client/java/com/mcumod/client/render/Workshop*          storage:orders
 src/client/java/com/mcumod/client/render/ProductionLine*    line:look duo:line
 src/client/java/com/mcumod/client/render/ArmorGantry*       platform:gantry
 src/client/java/com/mcumod/client/render/contract/*         contracts:retrieve contracts:extraction contracts:defence contracts:rival
@@ -184,6 +185,7 @@ src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal
 src/main/java/com/mcumod/phases/story/*                     story hydra:* hydrabase:rules hydrabase:sides sides loki loki:* start duo:story duo:hydrabase duo:loki contracts:bunker mirror
 src/main/java/com/mcumod/phases/combo/*                     combos combos:powers duo:combos
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
+src/main/java/com/mcumod/phases/stark/craft/*               storage:* jarvisbase basevoice line:chests
 src/main/java/com/mcumod/phases/stark/platform/SuitRing*    ring:* duo:ring
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* ring:* jarvisbase duo:platform duo:ring
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line

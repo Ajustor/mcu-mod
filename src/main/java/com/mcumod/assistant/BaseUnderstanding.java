@@ -139,13 +139,13 @@ public final class BaseUnderstanding {
 	// ------------------------------------------------------------------------------------------------ one word at a time
 
 	/** Small letters, accents kept, one word at a time, without what is only there for the ear: "n'ouvre" makes two, "l'atelier" one. */
-	private static List<String> cut(String sentence) {
+	static List<String> cut(String sentence) {
 		String s = sentence.toLowerCase(Locale.ROOT).replace('’', '\'').replace("[unk]", " " + NOISE + " ").replace("%", " " + PERCENT + " ").replace("don't", "dont").replace("n't", " not").replace("what's", "what is");
 		s = s.replaceAll("(?<!\\p{L})n'\\s*", "ne ").replaceAll("(?<!\\p{L})qu'\\s*", "que ").replaceAll("(?<!\\p{L})[sldjmtc]'\\s*", "").replaceAll("'(s|re|ll|ve|d|m)(?!\\p{L})", "");
 		return Arrays.stream(s.split("[^\\p{L}\\p{N}]+|(?<=\\p{N})(?=\\p{L})|(?<=\\p{L})(?=\\p{N})")).filter(word -> !word.isEmpty()).toList();
 	}
 
-	private static List<String> plainWords(String sentence) {
+	static List<String> plainWords(String sentence) {
 		return cut(sentence).stream().map(Sound::plain).toList();
 	}
 
@@ -189,6 +189,11 @@ public final class BaseUnderstanding {
 			String order = verb + " " + said;
 			return Understanding.read(order, french) instanceof Understanding.Request request && Understanding.words(order).stream().allMatch(word -> FILLERS.contains(word) || Understanding.explains(request, word, french));
 		});
+	}
+
+	/** Whether an assistant in somebody's ear understands all of it. */
+	static boolean isOrder(String sentence, boolean french) {
+		return Understanding.read(sentence, french) instanceof Understanding.Request order && new Sentence(sentence, french).isAll(order, NEUTRAL);
 	}
 
 	// ------------------------------------------------------------------------------------------------ a sentence

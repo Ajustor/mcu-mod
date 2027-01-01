@@ -24,6 +24,8 @@ public record BaseRequest(Kind kind, List<String> names, boolean all, int level,
 		ROUTINE,
 		/** Its production line: a suit is to be made, how far it is, no more of it. */
 		MAKE_SUIT, MAKING, STOP_MAKING,
+		/** Things to be made in its workshop, as many as the level says, {@code all} once that was agreed to; how many are left. The names are their ids. */
+		CRAFT, STOCK,
 		/** One of the first suits is to wait in a platform or a ring: the one of that name, or of that kind, see {@link #PLATFORM}. */
 		PREPARE,
 		/** Something was to be done to a thing that nobody knows here. */

@@ -13,11 +13,12 @@ import net.minecraft.network.codec.StreamCodec;
  * @param speaker   the nearest one, or the server itself: where the voice comes from
  * @param assistant see {@link JarvisRules#ASSISTANTS}
  * @param suits     whether the suits of that player listen too
+ * @param crafts    whether it has a workshop: things may be named as well
  * @param names     of the relays and sensors
  */
-public record Hearing(BlockPos server, BlockPos speaker, String assistant, boolean suits, List<String> names) {
+public record Hearing(BlockPos server, BlockPos speaker, String assistant, boolean suits, boolean crafts, List<String> names) {
 
 	public static final StreamCodec<ByteBuf, Hearing> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Hearing::server, BlockPos.STREAM_CODEC, Hearing::speaker,
-			ByteBufCodecs.stringUtf8(16), Hearing::assistant, ByteBufCodecs.BOOL, Hearing::suits,
+			ByteBufCodecs.stringUtf8(16), Hearing::assistant, ByteBufCodecs.BOOL, Hearing::suits, ByteBufCodecs.BOOL, Hearing::crafts,
 			ByteBufCodecs.stringUtf8(DeviceNames.LENGTH).apply(ByteBufCodecs.list(JarvisRules.DEVICES)), Hearing::names, Hearing::new);
 }

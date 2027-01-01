@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "mcu:circuit",
+    "C": "minecraft:crafting_table",
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "W": "mcu:stark_cable"
+  },
+  "pattern": [
+    "P#P",
+    "ICI",
+    "IWI"
+  ],
+  "result": {
+    "id": "mcu:jarvis_workshop"
+  }
+}

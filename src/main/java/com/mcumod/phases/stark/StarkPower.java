@@ -62,6 +62,14 @@ public final class StarkPower {
 		return stored >= (running ? LINE_RATE : LINE_RATE * 40);
 	}
 
+	/** The workshop of a base, each tick it works. */
+	public static final long WORKSHOP_RATE = 20;
+	public static final long WORKSHOP_CAPACITY = 8000;
+
+	public static boolean workshopRuns(boolean running, long stored) {
+		return stored >= (running ? WORKSHOP_RATE : WORKSHOP_RATE * 20);
+	}
+
 	public static final long COMPRESSOR_CAPACITY = 4000;
 	/** Each tick, while it fills a bottle. */
 	public static final long COMPRESSOR_RATE = 20;

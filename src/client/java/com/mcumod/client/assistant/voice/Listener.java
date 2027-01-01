@@ -3,7 +3,9 @@ package com.mcumod.client.assistant.voice;
 import com.mcumod.assistant.BaseUnderstanding;
 import com.mcumod.assistant.Someone;
 import com.mcumod.assistant.SpokenName;
+import com.mcumod.assistant.ThingUnderstanding;
 import com.mcumod.assistant.Understanding;
+import com.mcumod.client.assistant.ThingNames;
 import com.mcumod.assistant.travel.Travel;
 import com.mcumod.client.assistant.Assistant;
 import com.mcumod.client.assistant.AssistantClient;
@@ -199,6 +201,10 @@ public final class Listener {
 		if (near != null) {
 			BaseUnderstanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
 			for (String name : Stream.concat(near.names().stream(), near.routines().stream()).toList()) SpokenName.words(name, french, words::knows).stream().filter(words::knows).forEach(expected::add);
+		}
+		if (near != null && near.crafts()) {
+			ThingUnderstanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
+			for (String name : ThingNames.names()) ThingUnderstanding.spoken(name).stream().filter(words::knows).forEach(expected::add);
 		}
 		Understanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
 		Travel.vocabulary(french).stream().filter(words::knows).forEach(expected::add);

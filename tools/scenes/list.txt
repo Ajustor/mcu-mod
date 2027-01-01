@@ -134,6 +134,9 @@ line:save                   420   18  finished  stark    -
 line:look                   480    3  finished  stark    -
 jarvisbase                  600   92  finished  stark    -
 basevoice                   600  137  finished  stark    -
+storage:orders              480   30  finished  stark    -
+storage:trouble             480   25  finished  stark    -
+storage:save                420   10  finished  stark    -
 serverscreen                600  146  finished  stark    -
 basecreate                  480   51  finished  stark    create-fly
 basecreate:without          420   10  finished  stark    -
@@ -462,6 +465,8 @@ platform:film                 -    -  -         local    -  # makes films
 farer:film                    -    -  -         local    -  # makes films
 ring:film                     -    -  -         local    -  # makes films
 octopus:film                  -    -  -         local    -  # makes films
+storage:toms                  -    -  -         local    -  # with Tom's Simple Storage
+storage:film                  -    -  -         local    -  # makes films
 hawkeye:film                  -    -  -         local    -  # makes films
 falcon:film                   -    -  -         local    -  # makes films
 line:film                     -    -  -         local    -  # makes films

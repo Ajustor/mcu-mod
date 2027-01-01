@@ -96,6 +96,10 @@ public final class StarkBlocks {
 	public static final Block JARVIS_SENSOR = block("jarvis_sensor", JarvisSensorBlock::new, device(), "jarvis_sensor");
 	public static final BlockEntityType<JarvisSensorBlockEntity> JARVIS_SENSOR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			McuMod.id("jarvis_sensor"), FabricBlockEntityTypeBuilder.create(JarvisSensorBlockEntity::new, JARVIS_SENSOR).build());
+	public static final Block WORKSHOP = block("jarvis_workshop", com.mcumod.phases.stark.craft.WorkshopBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+			.strength(3.5f, 8f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(s -> s.getValue(com.mcumod.phases.stark.craft.WorkshopBlock.WORKING) ? 9 : 0), "jarvis_workshop");
+	public static final BlockEntityType<com.mcumod.phases.stark.craft.WorkshopBlockEntity> WORKSHOP_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			McuMod.id("jarvis_workshop"), FabricBlockEntityTypeBuilder.create(com.mcumod.phases.stark.craft.WorkshopBlockEntity::new, WORKSHOP).build());
 
 	private StarkBlocks() {
 	}
@@ -106,7 +110,7 @@ public final class StarkBlocks {
 	}
 
 	public static List<Block> all() {
-		return List.of(GENERATOR, CABLE, ACCELERATOR, STATION, PLATFORM, RING, POD_STATION, LINE, JARVIS_SERVER, JARVIS_SPEAKER, JARVIS_RELAY, JARVIS_SENSOR);
+		return List.of(GENERATOR, CABLE, ACCELERATOR, STATION, PLATFORM, RING, POD_STATION, LINE, JARVIS_SERVER, JARVIS_SPEAKER, JARVIS_RELAY, JARVIS_SENSOR, WORKSHOP);
 	}
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {

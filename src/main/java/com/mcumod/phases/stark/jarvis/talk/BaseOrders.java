@@ -51,7 +51,7 @@ public final class BaseOrders {
 	private static final Map<JarvisServerBlockEntity, Echoes> ECHOES = new WeakHashMap<>();
 
 	/** An answer, and what has to be known before anything is done. */
-	private record Reply(List<Line.Said> said, Ask ask, List<String> choices) {
+	record Reply(List<Line.Said> said, Ask ask, List<String> choices) {
 		static Reply of(Line.Said... said) {
 			return of(List.of(said));
 		}
@@ -142,8 +142,10 @@ public final class BaseOrders {
 			case SUITS -> Reply.of(BaseReport.suits(player, base, request.about()));
 			case ROUTINE -> routine(player, base, request);
 			case MAKE_SUIT -> Reply.of(BaseLines.make(player, base, request.about()));
-			case MAKING -> Reply.of(BaseLines.making(base));
-			case STOP_MAKING -> Reply.of(BaseLines.stop(player, base));
+			case MAKING -> Reply.of(BaseCrafts.making(base));
+			case STOP_MAKING -> Reply.of(BaseCrafts.stop(player, base));
+			case CRAFT -> BaseCrafts.craft(player, base, request);
+			case STOCK -> Reply.of(BaseCrafts.stock(base, request.names()));
 			case PREPARE -> prepare(player, base, request);
 			case NOWHERE -> Reply.of(Line.BASE_NOWHERE.with());
 			case UNKNOWN -> Reply.of(Line.UNKNOWN.with());

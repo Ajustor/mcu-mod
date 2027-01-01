@@ -51,6 +51,7 @@
     "mcu:jarvis_speaker",
     "mcu:jarvis_relay",
     "mcu:jarvis_sensor",
+    "mcu:jarvis_workshop",
     "mcu:portal_device",
     "mcu:drone_shell",
     "mcu:wakandan_clay",

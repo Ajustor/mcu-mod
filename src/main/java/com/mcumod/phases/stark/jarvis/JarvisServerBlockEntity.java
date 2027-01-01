@@ -10,6 +10,7 @@ import com.mcumod.phases.stark.jarvis.Roster.Found;
 import com.mcumod.phases.stark.jarvis.talk.AlertBook;
 import com.mcumod.phases.stark.jarvis.talk.Departures;
 import com.mcumod.phases.stark.jarvis.talk.Routines;
+import com.mcumod.phases.stark.craft.WorkshopBlockEntity;
 import com.mcumod.phases.stark.line.ProductionLineBlock;
 import com.mcumod.phases.stark.line.ProductionLineBlockEntity;
 import com.mcumod.phases.stark.platform.SuitPlatformBlock;
@@ -303,6 +304,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				else if (SuitRingBlock.of(here, machine) instanceof SuitRingBlockEntity ring) found.put(ring.getBlockPos(), new Found(DeviceKind.RING, machine, ring.name(), 0));
 				else if (PodStationBlock.of(here, machine) instanceof PodStationBlockEntity ramp) found.put(ramp.getBlockPos(), new Found(DeviceKind.POD_STATION, machine, "", 0));
 				else if (ProductionLineBlock.of(here, machine) instanceof ProductionLineBlockEntity line) found.put(line.getBlockPos(), new Found(DeviceKind.LINE, machine, "", 0));
+				else if (there instanceof WorkshopBlockEntity) found.put(machine, new Found(DeviceKind.WORKSHOP, machine, "", 0));
 				else if (there instanceof SuitStationBlockEntity) found.put(machine, new Found(DeviceKind.STATION, machine, "", 0));
 				else if (there instanceof JarvisServerBlockEntity server) {
 					servers.add(machine);
@@ -366,6 +368,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 				case PLATFORM -> there instanceof SuitPlatformBlockEntity;
 				case RING -> there instanceof SuitRingBlockEntity;
 				case LINE -> there instanceof ProductionLineBlockEntity;
+				case WORKSHOP -> there instanceof WorkshopBlockEntity;
 				case SERVER -> there instanceof JarvisServerBlockEntity;
 				case SPEAKER, RELAY, SENSOR -> false;
 			}) return false;
@@ -418,7 +421,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 	}
 
 	Hearing hearing(Player player, BlockPos speaker) {
-		return new Hearing(worldPosition, speaker, assistant, commandsSuits(player), roster.entries().stream().map(Entry::name).filter(name -> !name.isEmpty()).limit(JarvisRules.DEVICES).toList());
+		return new Hearing(worldPosition, speaker, assistant, commandsSuits(player), roster.entries().stream().anyMatch(entry -> entry.kind() == DeviceKind.WORKSHOP), roster.entries().stream().map(Entry::name).filter(name -> !name.isEmpty()).limit(JarvisRules.DEVICES).toList());
 	}
 
 	// ------------------------------------------------------------------------------------------------ reading
@@ -433,7 +436,7 @@ public class JarvisServerBlockEntity extends BlockEntity implements MachineBuffe
 
 	private Reading read(Entry entry) {
 		if (!entry.here() || !CableNetworks.isThere(level, entry.pos())) return Reading.UNKNOWN;
-		if (entry.kind().holdsSuit()) return Probes.read(here(), entry.pos(), null);
+		if (entry.kind().holdsSuit() || entry.kind() == DeviceKind.WORKSHOP) return Probes.read(here(), entry.pos(), null);
 		return there(entry.pos()) instanceof JarvisSensorBlockEntity sensor ? sensor.read(here()) : Reading.UNKNOWN;
 	}
 

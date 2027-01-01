@@ -90,8 +90,7 @@ final class LineRecipes {
 
 	/** Whether a table would let them: the game's own rule, and nothing of ours. */
 	static boolean isOpen(ServerPlayer player, Way way) {
-		if (way.id().identifier().equals(com.mcumod.McuMod.id("falcon_wings")) && !com.mcumod.phases.falcon.FalconPlans.knows(player)) return false;
-		return way.recipe.isSpecial() || !player.level().getGameRules().get(GameRules.LIMITED_CRAFTING) || player.getRecipeBook().contains(way.id());
+		return com.mcumod.phases.stark.craft.CraftMethods.isOpen(player.level(), player, way.holder);
 	}
 
 	private static Map<Item, List<Way>> ways(ServerLevel level) {

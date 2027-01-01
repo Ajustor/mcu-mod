@@ -10,6 +10,7 @@ import com.mcumod.phases.stark.ReactorBay;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.SuitCharge;
+import com.mcumod.phases.stark.craft.WorkshopBlockEntity;
 import com.mcumod.phases.stark.line.ProductionLineBlockEntity;
 import com.mcumod.phases.stark.platform.DresserBlockEntity;
 import com.mcumod.phases.stark.platform.SuitRingBlockEntity;
@@ -42,18 +43,20 @@ import team.reborn.energy.api.EnergyStorage;
 public final class Probes {
 
 	/** Kinds of machine known here. */
-	public static final Identifier ARC_GENERATOR = McuMod.id("arc_generator"), SUIT_STATION = McuMod.id("suit_station"), SUIT_PLATFORM = McuMod.id("suit_platform"), SUIT_RING = McuMod.id("suit_ring"), POD_STATION = McuMod.id("pod_station"), PRODUCTION_LINE = McuMod.id("production_line"), STORAGE = McuMod.id("energy_storage"),
+	public static final Identifier ARC_GENERATOR = McuMod.id("arc_generator"), SUIT_STATION = McuMod.id("suit_station"), SUIT_PLATFORM = McuMod.id("suit_platform"), SUIT_RING = McuMod.id("suit_ring"), POD_STATION = McuMod.id("pod_station"), PRODUCTION_LINE = McuMod.id("production_line"), WORKSHOP = McuMod.id("jarvis_workshop"), STORAGE = McuMod.id("energy_storage"),
 			CONTAINER = McuMod.id("container"), COMPARATOR = McuMod.id("comparator");
 	/** Measures: whether there is a reactor, whether it runs, FE a tick, minutes of palladium. */
 	public static final Identifier REACTOR = McuMod.id("reactor"), RUNNING = McuMod.id("running"), OUTPUT = McuMod.id("output"), PALLADIUM = McuMod.id("palladium");
 	/** Measure: what the pod of a pod station is doing. */
 	public static final Identifier POD = McuMod.id("pod");
+	/** Measure: what a workshop is making. */
+	public static final Identifier WORK = McuMod.id("work");
 	/** Measure: how much of a suit is made. */
 	public static final Identifier MAKING = McuMod.id("making");
 	/** Measures: the suit that is there, its charge, what its most worn piece has left; then FE in store, items in a container, strength of a comparator. */
 	public static final Identifier SUIT = McuMod.id("suit"), CHARGE = McuMod.id("charge"), CONDITION = McuMod.id("condition"), ENERGY = McuMod.id("energy"), ITEMS = McuMod.id("items"), SIGNAL = McuMod.id("signal");
 
-	private static final List<Probe> ALL = new ArrayList<>(List.of(Probes::generator, Probes::pod, Probes::station, Probes::platform, Probes::line));
+	private static final List<Probe> ALL = new ArrayList<>(List.of(Probes::generator, Probes::pod, Probes::station, Probes::platform, Probes::line, Probes::workshop));
 
 	private Probes() {
 	}
@@ -146,6 +149,12 @@ public final class Probes {
 		if (making) measures.add(Measure.amount(MAKING, Math.round(100 * line.sequence().progress()), 100));
 		measures.add(Measure.amount(ENERGY, line.power().getAmount(), line.power().getCapacity()));
 		return Reading.of(PRODUCTION_LINE, measures, making && line.held() == ProductionLineBlockEntity.Held.PARTS ? List.of(JarvisAlert.LINE_LACKS) : List.of());
+	}
+
+	private static Reading workshop(ServerLevel level, BlockPos pos, BlockState state, BlockEntity entity, Direction side) {
+		if (!(entity instanceof WorkshopBlockEntity shop)) return null;
+		Component work = shop.isBusy() ? Component.translatable("measure.mcu.work.making", new ItemStack(shop.wanted()).getHoverName(), shop.made(), shop.total()) : Component.translatable("measure.mcu.work.none");
+		return Reading.of(WORKSHOP, List.of(Measure.text(WORK, work), Measure.amount(ENERGY, shop.power().getAmount(), shop.power().getCapacity())), List.of());
 	}
 
 	// ------------------------------------------------------------------------------------------------ whatever else

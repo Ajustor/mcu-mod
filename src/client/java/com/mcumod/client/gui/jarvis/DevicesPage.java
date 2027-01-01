@@ -186,6 +186,7 @@ final class DevicesPage extends JarvisPage {
 			case RING -> StarkBlocks.RING;
 			case POD_STATION -> StarkBlocks.POD_STATION;
 			case LINE -> StarkBlocks.LINE;
+			case WORKSHOP -> StarkBlocks.WORKSHOP;
 			case SERVER -> StarkBlocks.JARVIS_SERVER;
 		};
 		return Component.translatable(block.getDescriptionId());

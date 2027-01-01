@@ -202,6 +202,7 @@ fbbff74532698a9d00f99ad36f5cc7a273988b57 data/mcu/advancement/recipes/misc/vibra
 137ff056bc4dd4c684ee8f1c269d351efb1b6107 data/mcu/advancement/recipes/redstone/jarvis_sensor.json
 739f8191f625eca19c29c289693525fee1c648c6 data/mcu/advancement/recipes/redstone/jarvis_server.json
 274096db0a9ec9d3384095b43d753bd692189ded data/mcu/advancement/recipes/redstone/jarvis_speaker.json
+5f148346b25f0a791330b79c39fdae7fa9bd7a68 data/mcu/advancement/recipes/redstone/jarvis_workshop.json
 e7cb5aa1825d9dcbc50fc6881833426aab4129aa data/mcu/advancement/recipes/redstone/particle_accelerator.json
 a856d32b5cde3d5aef89f41e9497b14252b02362 data/mcu/advancement/recipes/redstone/pod_station.json
 366a0f403f889fe7968e75e7364ec1e371c286f6 data/mcu/advancement/recipes/redstone/production_line.json
@@ -262,6 +263,7 @@ cd4f5ddc05aded1ccc858fdad7f7742806ebb71e data/mcu/recipe/jarvis_relay.json
 486955e7296385aa817945cf22d1c8ca23f8010a data/mcu/recipe/jarvis_sensor.json
 125ada2a5a28dffacf34f773a6bcbe8565718e5f data/mcu/recipe/jarvis_server.json
 b8faef3bac79714ef4e12179bb62336d482986b0 data/mcu/recipe/jarvis_speaker.json
+15f9f7bd0b76b7094ca0d926b437972549223527 data/mcu/recipe/jarvis_workshop.json
 325fcd5bb9fe7d6f803c4dad0ca118a07ac10aef data/mcu/recipe/mark10_boots.json
 1868a51e3fcf10dcfc05c32a08daec33f57fa3ee data/mcu/recipe/mark10_chestplate.json
 aab561e4665c081e4a1fdd186672bf09c33b3d43 data/mcu/recipe/mark10_helmet.json

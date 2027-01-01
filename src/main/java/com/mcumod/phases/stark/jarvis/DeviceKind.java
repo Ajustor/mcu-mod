@@ -21,7 +21,9 @@ public enum DeviceKind implements StringRepresentable {
 	/** The ramp of the pod of the Mark VII, likewise. */
 	POD_STATION,
 	/** A production line of suits, likewise. */
-	LINE;
+	LINE,
+	/** Where things are made for the base, likewise. */
+	WORKSHOP;
 
 	public static final com.mojang.serialization.Codec<DeviceKind> CODEC = StringRepresentable.fromEnum(DeviceKind::values);
 	public static final StreamCodec<ByteBuf, DeviceKind> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(i -> values()[Math.clamp(i, 0, values().length - 1)], DeviceKind::ordinal);
@@ -43,7 +45,7 @@ public enum DeviceKind implements StringRepresentable {
 
 	/** It has something to say when it is asked. */
 	public boolean isRead() {
-		return this == SENSOR || holdsSuit();
+		return this == SENSOR || this == WORKSHOP || holdsSuit();
 	}
 
 	/** A suit can be in there. */

@@ -1,4 +1,4 @@
-"""JARVIS in the base, four blocks: the server, the speaker, the relay and the sensor. Same metals and sockets as the Arc Generator and the cables.
+"""JARVIS in the base, five blocks: the server, the speaker, the relay, the sensor and the workshop. Same metals and sockets as the Arc Generator and the cables.
 Their block states and items are not written here: they come from McuModelProvider.
 
 Usage: python tools/gen_jarvis_blocks.py     (to see them without the game: tools/preview_blocks.py)
@@ -312,6 +312,46 @@ def sensor(state):
     return s
 
 
+def workshop(on):
+    """A bench with two arms over its plate. What is made floats between them: that part is drawn by the game."""
+    s, glow, light = Shape(), "ring_on" if on else "ring_off", 15 if on else 0
+    s.box((0.9, 0, 0.9), (15.1, 1, 15.1), "black").box((0, 1, 0), (16, 2.6, 16), "brushed", up="graphite")
+    for x in (0, 14.4):                             # posts
+        for z in (0, 14.4):
+            s.box((x, 2.6, z), (x + 1.6, 9.4, z + 1.6), "brushed", ("up", "down"))
+    s.box((0.8, 2.6, 0.8), (15.2, 9.4, 15.2), "graphite", ("up", "down"))
+    s.box((0, 9.4, 0), (16, 11, 16), "brushed", up="graphite")
+    for side in ("north", "west", "east"):
+        gen_arc_motor.socket(s, side)
+    # Drawers in front, a light under the edge.
+    for x in (2.2, 8.3):
+        for y in (3.1, 5.7):
+            s.box((x, y, 15.2), (x + 5.5, y + 2.2, 15.7), "blade", ("north",)).box((x + 1.9, y + 0.9, 15.7), (x + 3.6, y + 1.35, 16), "screw", ("north",))
+    s.box((1.8, 8.5, 15.2), (14.2, 8.95, 15.6), glow, ("north",), light=light)
+    # The plate: three rings of steel and light lying on it, squares to the eye from above.
+    s.box((3, 11, 3), (13, 11.35, 13), "black", ("down",))
+    for inset, material, lift in ((3.4, "iron", 0.15), (4.3, glow, 0.25), (5.4, "iron", 0.15)):
+        a, b = inset, 16 - inset
+        for low, high in (((a, a), (b, a + 0.5)), ((a, b - 0.5), (b, b)), ((a, a + 0.5), (a + 0.5, b - 0.5)), ((b - 0.5, a + 0.5), (b, b - 0.5))):
+            s.box((low[0], 11.35, low[1]), (high[0], 11.35 + lift, high[1]), material, ("down",), light=light if material == glow else 0)
+    # An arm on each side: a foot, two bones that bend over the plate, a claw.
+    for left in (True, False):
+        def side(x0, x1):
+            return (x0, x1) if left else (16 - x1, 16 - x0)
+        turn = 1 if left else -1
+        x0, x1 = side(0.5, 2.9)
+        s.box((x0, 11, 6.6), (x1, 12.2, 9.4), "steel", ("down",))
+        x0, x1 = side(1.1, 2.3)
+        s.box((x0, 12, 7.3), (x1, 17, 8.7), "iron", ("down",), 14 * turn, 0, (*((1.7 if left else 14.3), 12), 8))
+        elbow = (0.5 if left else 15.5, 16.9)
+        s.box((elbow[0] - 0.9, elbow[1] - 0.9, 7), (elbow[0] + 0.9, elbow[1] + 0.9, 9), "copper")
+        s.box((elbow[0] - 0.5, elbow[1], 7.5), (elbow[0] + 0.5, elbow[1] + 4.6, 8.5), "iron", ("down",), -72 * turn, 0, (*elbow, 8))
+        hand = (elbow[0] + 4.5 * turn, elbow[1] + 1.45)
+        s.box((hand[0] - 0.6, hand[1] - 0.7, 7.2), (hand[0] + 0.6, hand[1] + 0.7, 8.8), "steel")
+        s.box((hand[0] - 0.35, hand[1] - 1.5, 7.6), (hand[0] + 0.35, hand[1] - 0.7, 8.4), glow, ("up",), light=light)
+    return s
+
+
 MATERIALS["contact"] = bevelled("#E08A4A", 0.1, 19, 1.3, 0.62)
 
 
@@ -365,10 +405,12 @@ def main():
         write("jarvis_relay" + "_on" * powered, relay(powered))
     for state in ("off", "ok", "warning"):
         write(f"jarvis_sensor_{state}", sensor(state))
+    for on in (False, True):
+        write("jarvis_workshop" + "_on" * on, workshop(on))
     flush()
     dump(ASSETS / "models" / "block" / "jarvis_server_upper.json", {"textures": {"particle": "mcu:block/reactor_steel"}, "elements": []})
     for block, shown, turn, size, hand in (("server", "server_on", (18, 215, 0), 0.47, 0.26), ("speaker", "speaker_on", (14, 205, 0), 1.3, 0.6),
-                                           ("relay", "relay_on", (18, 212, 0), 1.62, 0.8), ("sensor", "sensor_ok", (24, 232, 0), 1.6, 0.8)):
+                                           ("relay", "relay_on", (18, 212, 0), 1.62, 0.8), ("sensor", "sensor_ok", (24, 232, 0), 1.6, 0.8), ("workshop", "workshop_on", (28, 215, 0), 0.62, 0.36)):
         dump(ASSETS / "models" / "block" / f"jarvis_{block}_item.json", {"parent": f"mcu:block/jarvis_{shown}", "display": poses(LATER[f"jarvis_{shown}"].elements, turn, size, hand)})
     for state, colour in STATES.items():
         film(f"jarvis_server_lens_{state}", 32, [lens(colour, b) for b in ((0, 0.6, 1, 0.6) if colour else (0,))], 16)

@@ -4,6 +4,8 @@ import com.mcumod.assistant.BaseRequest;
 import com.mcumod.assistant.BaseRequest.Kind;
 import com.mcumod.assistant.BaseUnderstanding;
 import com.mcumod.assistant.Line;
+import com.mcumod.assistant.ThingUnderstanding;
+import com.mcumod.assistant.ThingUnderstanding.Asked;
 import com.mcumod.assistant.Understanding;
 import com.mcumod.client.assistant.mind.Mind;
 import com.mcumod.client.assistant.voice.Place;
@@ -32,7 +34,7 @@ public final class BaseTalking {
 	static final int PATIENCE = 20 * 20;
 
 	/** What may be named there. */
-	public record Near(Assistant who, List<String> names, List<String> routines) {
+	public record Near(Assistant who, List<String> names, List<String> routines, boolean crafts) {
 	}
 
 	private static Near near;
@@ -67,7 +69,7 @@ public final class BaseTalking {
 		Hearing hearing = JarvisBase.hearing();
 		if (hearing != null) {
 			lingers = LINGER;
-			near = new Near(Assistant.byId(hearing.assistant()), hearing.names(), routines());
+			near = new Near(Assistant.byId(hearing.assistant()), hearing.names(), routines(), hearing.crafts());
 		} else if (near != null && --lingers <= 0) near = null;
 		if (ask != Ask.NOTHING && !Speaker.busy() && --patience <= 0) forget();
 	}
@@ -112,17 +114,30 @@ public final class BaseTalking {
 	static boolean takes(String sentence, boolean meant, boolean strict) {
 		if (!(JarvisBase.hearing() instanceof Hearing hearing)) return false;
 		boolean french = ModLanguage.french();
+		if (ask == Ask.CONFIRM && asked != null && Boolean.FALSE.equals(ThingUnderstanding.agrees(sentence, french))) {
+			forget();
+			AssistantClient.say(who(), from(), List.of(Line.CRAFT_LEFT.with()));
+			return true;
+		}
 		BaseRequest request = completed(sentence, french);
-		if (request == null) request = BaseUnderstanding.read(sentence, french, hearing.names(), routines(), !meant);
+		if (request == null) request = read(sentence, french, hearing, !meant);
 		if (request == null || request.kind() == Kind.UNKNOWN && Mind.isOn() || strict && (request.kind() == Kind.UNKNOWN || request.kind() == Kind.NOWHERE)) return false;
 		return send(request);
+	}
+
+	/** What its owner gave a name to comes first, then the things of the game. */
+	private static BaseRequest read(String sentence, boolean french, Hearing hearing, boolean equipped) {
+		BaseRequest request = BaseUnderstanding.read(sentence, french, hearing.names(), routines(), equipped);
+		if (request != null && request.kind() != Kind.NOWHERE && request.kind() != Kind.UNKNOWN || !(ThingUnderstanding.read(sentence, french, ThingNames.all()) instanceof Asked things)) return request;
+		if (things.ids().isEmpty()) return request != null || !things.make() ? request : new BaseRequest(Kind.NOWHERE, List.of(), false, BaseRequest.NONE, things.said());
+		return new BaseRequest(things.make() ? Kind.CRAFT : Kind.STOCK, things.ids().subList(0, Math.min(ThingNames.MOST, things.ids().size())), false, things.count(), "");
 	}
 
 	/** Whether the base that listens would do something of it, as it is. */
 	static boolean knows(String sentence) {
 		if (!(JarvisBase.hearing() instanceof Hearing hearing)) return false;
 		BaseRequest request = completed(sentence, ModLanguage.french());
-		if (request == null) request = BaseUnderstanding.read(sentence, ModLanguage.french(), hearing.names(), routines(), true);
+		if (request == null) request = read(sentence, ModLanguage.french(), hearing, true);
 		return request != null && request.kind() != Kind.UNKNOWN && request.kind() != Kind.NOWHERE;
 	}
 
@@ -132,9 +147,14 @@ public final class BaseTalking {
 		return switch (ask) {
 			case NOTHING -> null;
 			case WHICH -> {
+				if (asked.kind() == Kind.CRAFT) {
+					List<String> names = choices.stream().map(ThingNames::name).toList(), chosen = BaseUnderstanding.choose(sentence, french, names);
+					yield chosen.size() != 1 ? null : new BaseRequest(Kind.CRAFT, List.of(choices.get(names.indexOf(chosen.getFirst()))), false, asked.level(), "");
+				}
 				List<String> chosen = BaseUnderstanding.choose(sentence, french, choices);
 				yield chosen.isEmpty() ? null : asked.with(chosen);
 			}
+			case CONFIRM -> Boolean.TRUE.equals(ThingUnderstanding.agrees(sentence, french)) ? asked.with(asked.names()) : null;
 			case LEVEL -> {
 				int much = BaseUnderstanding.level(sentence, french);
 				yield much == BaseRequest.NONE ? null : asked.with(much);

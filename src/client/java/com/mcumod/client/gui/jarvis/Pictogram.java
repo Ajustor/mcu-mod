@@ -61,6 +61,20 @@ enum Pictogram {
 			"....##....#.",
 			".....#...#..",
 			"............"),
+	/** A hammer over a table. */
+	WORKSHOP(
+			"...#####....",
+			"..######....",
+			"...#####....",
+			".....##.....",
+			".....##.....",
+			".....##.....",
+			"............",
+			".##########.",
+			".##########.",
+			"..##....##..",
+			"..##....##..",
+			"..##....##.."),
 	PENCIL(
 			".......##.",
 			"......####",
@@ -116,6 +130,7 @@ enum Pictogram {
 			case RELAY -> RELAY;
 			case SENSOR -> SENSOR;
 			case STATION, PLATFORM, RING, POD_STATION, LINE -> STATION;
+			case WORKSHOP -> WORKSHOP;
 			case SPEAKER, SERVER -> SPEAKER;
 		};
 	}

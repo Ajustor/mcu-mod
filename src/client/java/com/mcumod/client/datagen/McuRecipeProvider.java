@@ -198,6 +198,9 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.JARVIS_SENSOR)
 						.pattern("IOI").pattern("C#C").define('I', Items.IRON_INGOT).define('O', Items.OBSERVER).define('C', Items.COPPER_INGOT).define('#', StarkItems.CIRCUIT)
 						.unlockedBy("has_server", has(StarkBlocks.JARVIS_SERVER)), "jarvis_sensor");
+				save(shaped(RecipeCategory.REDSTONE, StarkBlocks.WORKSHOP)
+						.pattern("P#P").pattern("ICI").pattern("IWI").define('P', Items.PISTON).define('#', StarkItems.CIRCUIT).define('I', Items.IRON_INGOT).define('C', Items.CRAFTING_TABLE).define('W', StarkBlocks.CABLE)
+						.unlockedBy("has_server", has(StarkBlocks.JARVIS_SERVER)), "jarvis_workshop");
 
 				// Prototype rig: leather straps, a first circuit, bare emitters
 				save(shaped(RecipeCategory.COMBAT, protoChest)

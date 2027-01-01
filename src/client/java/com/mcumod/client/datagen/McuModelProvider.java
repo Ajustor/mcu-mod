@@ -249,6 +249,8 @@ public class McuModelProvider extends FabricModelProvider {
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.JARVIS_SERVER).with(PropertyDispatch.initial(JarvisServerBlock.HALF, JarvisServerBlock.STATE)
 				.generate((half, state) -> BlockModelGenerators.plainVariant(McuMod.id("block/jarvis_server_" + (half == DoubleBlockHalf.UPPER ? "upper" : state.getSerializedName())))))
 				.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.WORKSHOP).with(PropertyDispatch.initial(com.mcumod.phases.stark.craft.WorkshopBlock.WORKING)
+				.generate(on -> BlockModelGenerators.plainVariant(McuMod.id("block/jarvis_workshop" + (on ? "_on" : ""))))).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.JARVIS_SPEAKER).with(PropertyDispatch.initial(JarvisSpeakerBlock.STATE)
 				.generate(state -> BlockModelGenerators.plainVariant(McuMod.id("block/jarvis_speaker_" + state.getSerializedName())))).with(BlockModelGenerators.ROTATION_FACING));
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(StarkBlocks.JARVIS_RELAY).with(PropertyDispatch.initial(JarvisRelayBlock.POWERED)
@@ -357,7 +359,7 @@ public class McuModelProvider extends FabricModelProvider {
 		items.itemModelOutput.accept(StarkBlocks.POD_STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/podstation/item"))); // tools/gen_podstation.py
 		items.itemModelOutput.accept(StarkBlocks.LINE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/line/item"))); // tools/gen_line.py
 		items.itemModelOutput.accept(StarkBlocks.STATION.asItem(), ItemModelUtils.plainModel(McuMod.id("block/suit_station_item")));
-		for (Block block : List.of(StarkBlocks.JARVIS_SERVER, StarkBlocks.JARVIS_SPEAKER, StarkBlocks.JARVIS_RELAY, StarkBlocks.JARVIS_SENSOR)) {
+		for (Block block : List.of(StarkBlocks.JARVIS_SERVER, StarkBlocks.JARVIS_SPEAKER, StarkBlocks.JARVIS_RELAY, StarkBlocks.JARVIS_SENSOR, StarkBlocks.WORKSHOP)) {
 			items.itemModelOutput.accept(block.asItem(), ItemModelUtils.plainModel(McuMod.id("block/" + BuiltInRegistries.BLOCK.getKey(block).getPath() + "_item")));
 		}
 		items.itemModelOutput.accept(AsgardBlocks.BRIDGE.asItem(), ItemModelUtils.plainModel(McuMod.id("block/rainbow_bridge_4")));

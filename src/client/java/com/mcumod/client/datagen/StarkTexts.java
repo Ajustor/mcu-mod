@@ -171,6 +171,14 @@ final class StarkTexts {
 		McuTranslations.block("jarvis_speaker", "Wall Speaker", "Enceinte murale");
 		McuTranslations.block("jarvis_relay", "Relay", "Relais");
 		McuTranslations.block("jarvis_sensor", "Sensor", "Capteur");
+		McuTranslations.block("jarvis_workshop", "JARVIS Workshop", "Atelier JARVIS");
+		add("tooltip.mcu.jarvis_workshop", "On the cables of a base, against chests or a storage network: ask its assistant to craft, or what is left. Furnaces that touch it cook for it", "Sur les câbles d'une base, contre des coffres ou un réseau de stockage : demandez à son assistant de fabriquer, ou ce qu'il reste. Les fours qui le touchent cuisent pour lui");
+		add("message.mcu.workshop.making", "%s: %s of %s", "%s : %s sur %s");
+		add("message.mcu.workshop.held_current", "It waits for current", "Il attend du courant");
+		add("message.mcu.workshop.held_full", "No room left in the chests", "Plus de place dans les coffres");
+		add("message.mcu.workshop.held_fuel", "A furnace has nothing to burn", "Un four n'a plus rien à brûler");
+		add("message.mcu.workshop.no_chest", "Put it against a chest or a storage network", "Collez-le contre un coffre ou un réseau de stockage");
+		add("message.mcu.workshop.ready", "Ready. Machines around it: %s. Ask the assistant of the base", "Prêt. Machines autour : %s. Demandez à l'assistant de la base");
 		add("tooltip.mcu.jarvis_server", "The assistant of a base: it knows whatever is on its Power Cables, and needs current itself", "L'assistant d'une base : il connaît tout ce qui est sur ses câbles électriques, et il lui faut du courant");
 		add("tooltip.mcu.jarvis_speaker", "Hears and speaks for a JARVIS server, 12 blocks around. Joined by the block it is fixed to", "Écoute et parle pour un serveur JARVIS, 12 blocs autour. Branchée par le bloc sur lequel elle est fixée");
 		add("tooltip.mcu.jarvis_relay", "Gives a redstone signal when a JARVIS server is told to. Joined by the block it is fixed to", "Émet un signal de redstone à la demande d'un serveur JARVIS. Branché par le bloc sur lequel il est fixé");
@@ -179,6 +187,7 @@ final class StarkTexts {
 		add("jarvis.mcu.unnamed.speaker", "Speaker at %s %s %s", "Enceinte en %s %s %s");
 		add("jarvis.mcu.unnamed.relay", "Relay at %s %s %s", "Relais en %s %s %s");
 		add("jarvis.mcu.unnamed.sensor", "Sensor at %s %s %s", "Capteur en %s %s %s");
+		add("jarvis.mcu.unnamed.workshop", "Workshop at %s %s %s", "Atelier en %s %s %s");
 		add("jarvis.mcu.unnamed.station", "Suit station at %s %s %s", "Station de charge en %s %s %s");
 		add("jarvis.mcu.unnamed.pod_station", "Pod station at %s %s %s", "Station de pod en %s %s %s");
 		add("jarvis.mcu.unnamed.line", "Production line at %s %s %s", "Chaîne de production en %s %s %s");
@@ -219,6 +228,9 @@ final class StarkTexts {
 		measure("pod.out", "Pod in the air", "Pod en vol");
 		measure("pod.waits", "The ramp waits for its suit", "La rampe attend son armure");
 		measure("pod.lacks", "Missing: %s", "Il manque %s");
+		measure("work", "%4$s", "%4$s");
+		measure("work.none", "Idle", "Au repos");
+		measure("work.making", "%s: %s of %s", "%s : %s sur %s");
 		measure("making", "Made: %3$s %%", "Fabriquée à %3$s %%");
 		measure("charge", "Charge: %3$s %%", "Charge : %3$s %%");
 		measure("condition", "State: %3$s %%", "État : %3$s %%");

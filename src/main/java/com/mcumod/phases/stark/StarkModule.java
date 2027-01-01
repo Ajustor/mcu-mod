@@ -39,6 +39,7 @@ public final class StarkModule {
 		ProductionLineBlock.register();
 		LinePayloads.register();
 		MachineBuffer.register(StarkBlocks.ACCELERATOR_ENTITY);
+		MachineBuffer.register(StarkBlocks.WORKSHOP_ENTITY);
 		MachineBuffer.register(SpaceBlocks.COMPRESSOR_ENTITY);
 		SuitCharge.register();
 		SuitReactor.register();

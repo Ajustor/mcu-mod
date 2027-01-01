@@ -29,10 +29,12 @@ public final class BaseTalk {
 		BaseOrders.register();
 		BaseAlerts.register();
 		BaseDepartures.register();
+		BaseCrafts.register();
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (level.getGameTime() % PERIOD == 0) for (ServerPlayer player : level.players()) update(player);
 			BaseOrders.tick(level);
 			BaseAlerts.tick(level);
+			BaseCrafts.tick(level);
 		});
 	}
 
