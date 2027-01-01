@@ -69,24 +69,35 @@ final class SymbioteScenes extends HydraFights {
 		command("tp @a 200.5 " + (y + 12) + " 14.5 180 35");
 		ctx.waitTicks(60); // on purpose: the land there has to be loaded
 		command("place feature mcu:black_meteorite 200 " + y + " 0");
+		command("tp @a 200.5 " + (y + 9) + " 17.5 180 40");
 		check("something waits in the black rock", soon(60, () -> test(p -> near(p, SymbioteMass.class).size() == 1)));
 		shot("s01_rock");
 		check("it leaves alone who cannot be hurt", !lives());
-		double[] at = new double[3];
+		double[] at = new double[5];
 		server(p -> {
-			Vec3 mass = near(p, SymbioteMass.class).getFirst().position();
-			at[0] = mass.x;
-			at[1] = mass.y;
-			at[2] = mass.z;
+			SymbioteMass mass = near(p, SymbioteMass.class).getFirst();
+			at[0] = mass.getX();
+			at[1] = mass.getY();
+			at[2] = mass.getZ();
+			// The rock lies any way round: where it is open.
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				boolean open = true;
+				for (int i = 1; i <= 5; i++) open &= p.level().getBlockState(mass.blockPosition().relative(side, i).above()).isAir();
+				if (!open) continue;
+				at[3] = side.getStepX();
+				at[4] = side.getStepZ();
+			}
 		});
+		check("one may walk into it", at[3] != 0 || at[4] != 0);
+		double yaw = Math.toDegrees(Math.atan2(at[3], -at[4]));
 		command("tp @a 200.5 " + (y + 7) + " 15.5 180 35");
 		shot("s01b_from_the_edge");
-		command("tp @a " + at[0] + " " + at[1] + " " + (at[2] + 6) + " 180 10");
+		command("tp @a " + (at[0] + 6 * at[3]) + " " + at[1] + " " + (at[2] + 6 * at[4]) + " " + yaw + " 5");
 		shot("s02_egg");
 		command("gamemode survival @a");
-		FixedCamera.place(ctx, new Vec3(at[0] + 2.5, at[1] + 2.6, at[2] + 8), new Vec3(at[0], at[1] + 0.8, at[2] + 2), 75);
+		FixedCamera.place(ctx, new Vec3(at[0] + 8 * at[3] + 2.5 * at[4], at[1] + 2.6, at[2] + 8 * at[4] - 2.5 * at[3]), new Vec3(at[0] + 2 * at[3], at[1] + 0.8, at[2] + 2 * at[4]), 75);
 		Film film = Film.start(ctx, "joins");
-		command("tp @a " + at[0] + " " + at[1] + " " + (at[2] + 4) + " 180 10");
+		command("tp @a " + (at[0] + 4 * at[3]) + " " + at[1] + " " + (at[2] + 4 * at[4]) + " " + yaw + " 10");
 		film.roll(60).stop();
 		FixedCamera.leave(ctx);
 		check("it jumps on who comes near", soon(100, this::lives));
@@ -121,6 +132,7 @@ final class SymbioteScenes extends HydraFights {
 		shot("s05_own_hand");
 		float[] taken = new float[2];
 		server(p -> taken[0] = hurt(p));
+		ctx.waitTicks(25); // on purpose: a blow right after another counts for less
 		server(p -> {
 			Symbiote.setFood(p, 5, 0);
 			taken[1] = hurt(p);
@@ -131,7 +143,7 @@ final class SymbioteScenes extends HydraFights {
 	}
 
 	private static float strike(ServerPlayer p) {
-		LivingEntity one = p.level().getEntitiesOfClass(LivingEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.entityTags().contains("mark")).getFirst();
+		LivingEntity one = p.level().getEntitiesOfClass(LivingEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.isAlive() && e.entityTags().contains("mark")).getFirst();
 		one.setHealth(one.getMaxHealth());
 		one.setInvulnerableTime(0);
 		one.hurtServer(p.level(), p.damageSources().playerAttack(p), 2);
@@ -161,7 +173,7 @@ final class SymbioteScenes extends HydraFights {
 		float before = food();
 		command("summon minecraft:husk 60.5 " + y + " -2.5 {NoAI:1b,Tags:[\"mark\"]}");
 		server(p -> {
-			LivingEntity one = p.level().getEntitiesOfClass(LivingEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.entityTags().contains("mark")).getFirst();
+			LivingEntity one = p.level().getEntitiesOfClass(LivingEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.isAlive() && e.entityTags().contains("mark")).getFirst();
 			one.setInvulnerableTime(0);
 			one.hurtServer(p.level(), p.damageSources().playerAttack(p), 500);
 		});
