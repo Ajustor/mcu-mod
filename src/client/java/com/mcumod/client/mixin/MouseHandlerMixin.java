@@ -1,6 +1,6 @@
 package com.mcumod.client.mixin;
 
-import com.mcumod.client.hud.SuitWheel;
+import com.mcumod.client.hud.Wheel;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,16 +20,16 @@ public class MouseHandlerMixin {
 
 	@Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
 	private void mcu$picks(double time, CallbackInfo ci) {
-		if (!SuitWheel.isOpen()) return;
-		SuitWheel.move(accumulatedDX, accumulatedDY);
+		if (!Wheel.isOpen()) return;
+		Wheel.move(accumulatedDX, accumulatedDY);
 		ci.cancel();
 	}
 
 	/** Only when it goes down: what was held before has to be let go of. */
 	@Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
 	private void mcu$chooses(long window, MouseButtonInfo button, int action, CallbackInfo ci) {
-		if (action != 1 || !SuitWheel.isOpen()) return;
-		SuitWheel.click(button.button());
+		if (action != 1 || !Wheel.isOpen()) return;
+		Wheel.click(button.button());
 		ci.cancel();
 	}
 }

@@ -4,9 +4,17 @@ import com.mcumod.core.abilities.AbilityContext;
 import com.mcumod.core.abilities.AbilityCost;
 import com.mcumod.core.abilities.AbilityId;
 import com.mcumod.core.abilities.AbilityRegistry;
+import com.mcumod.core.abilities.AbilitySource;
 import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.abilities.CastResult;
 import com.mcumod.core.abilities.PlayerAbility;
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.ServerPlayerCaster;
+import com.mcumod.core.attachment.ChannelState;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.network.StonePickPayload;
+import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase1.ability.TesseractBlink;
 import com.mcumod.phases.phase2.ability.SpacePortal;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
@@ -49,7 +57,7 @@ public final class GauntletAbilities {
 	/** A soul that lent its shape to fight: gone when it is freed. */
 	public static final String TORN = "mcu.torn_soul";
 	public static final double BEAM_RANGE = 40, STORM_RADIUS = 18;
-	/** Three seconds, fingers closed: nobody does it by accident. */
+	/** Three seconds, fingers closed: there is still time to open them. */
 	public static final int SNAP_CHARGE = 60;
 	/** Ten minutes. */
 	private static final int SNAP_REST = 12000;
@@ -104,7 +112,6 @@ public final class GauntletAbilities {
 				case SOUL -> SOUL_TEAR;
 			};
 			case UTILITY -> NEXT_STONE;
-			case ULTIMATE -> InfinityGauntletItem.stones(InfinityGauntletItem.worn(player)).isComplete() ? SNAP : null;
 			case SLOT_6 -> InfinityGauntletItem.wears(player, InfinityStone.SPACE) ? SpacePortal.PLACES : null;
 			default -> null;
 		};
@@ -276,6 +283,32 @@ public final class GauntletAbilities {
 		}
 	}
 
+	private static void use(ServerPlayer player, ItemStack worn, GauntletStones stones) {
+		InfinityGauntletItem.put(worn, stones);
+		player.sendOverlayMessage(InfinityStone.values()[stones.selected()].title());
+	}
+
+	/** What was chosen on the wheel: one of the stones, or what the six do together. The server trusts nothing but the wish. */
+	public static CastResult pick(ServerPlayer player, int wish) {
+		ItemStack worn = InfinityGauntletItem.worn(player);
+		if (worn.isEmpty() || !player.isAlive() || player.isSpectator() || Astral.is(player)) return CastResult.PREREQUISITE_FAILED;
+		ServerPlayerCaster caster = new ServerPlayerCaster(player);
+		boolean snapping = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).ability().equals(SNAP.toString());
+		if (wish == StonePickPayload.OPEN_FINGERS) {
+			if (snapping) McuCore.PIPELINE.channels().end(caster);
+			return CastResult.SUCCESS;
+		}
+		if (McuCore.INPUT_ROUTER.isTaken(caster)) return CastResult.PREREQUISITE_FAILED;
+		if (wish == StonePickPayload.SNAP) return McuCore.PIPELINE.cast(SNAP, new AbilityContext(caster, ActionSlot.SLOT_8, AbilitySource.RELIC, 1));
+		GauntletStones stones = InfinityGauntletItem.stones(worn);
+		if (stones.select(wish) != stones) {
+			use(player, worn, stones.select(wish));
+			caster.emitCastEvent(NEXT_STONE, ActionSlot.UTILITY);
+		}
+		return CastResult.SUCCESS;
+	}
+
+	/** To the one in use before: a tap of the key that opens the wheel. */
 	private static final class NextStone extends PlayerAbility {
 		NextStone() {
 			super(NEXT_STONE, null, AbilityCost.free(3));
@@ -289,9 +322,7 @@ public final class GauntletAbilities {
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
 			ItemStack worn = InfinityGauntletItem.worn(player);
-			GauntletStones stones = InfinityGauntletItem.stones(worn).next();
-			InfinityGauntletItem.put(worn, stones);
-			player.sendOverlayMessage(InfinityStone.values()[stones.selected()].title());
+			use(player, worn, InfinityGauntletItem.stones(worn).back());
 			return true;
 		}
 	}
@@ -302,10 +333,15 @@ public final class GauntletAbilities {
 				|| shot instanceof net.minecraft.world.entity.projectile.arrow.ThrownTrident && shot.getOwner() instanceof Player;
 	}
 
-	/** All six, fingers pressed for three seconds. */
+	/** All six, fingers pressed for three seconds, by themselves: see {@link #pick}. */
 	private static final class FingerSnap extends PlayerAbility.Channeled {
 		FingerSnap() {
 			super(SNAP, null, AbilityCost.free(20), AbilityCost.FREE, SNAP_CHARGE, SNAP_CHARGE + 1);
+		}
+
+		@Override
+		public boolean untilReleased() {
+			return false;
 		}
 
 		@Override

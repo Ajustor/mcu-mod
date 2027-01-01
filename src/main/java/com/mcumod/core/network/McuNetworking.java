@@ -30,6 +30,7 @@ import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.symbiote.Symbiote;
+import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.WallCrawl;
@@ -58,6 +59,7 @@ public final class McuNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(PortalWorldLeftPayload.TYPE, PortalWorldLeftPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitPartPayload.TYPE, SuitPartPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SuitStonePayload.TYPE, SuitStonePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(StonePickPayload.TYPE, StonePickPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OpenGearPayload.TYPE, OpenGearPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ArmsLiftPayload.TYPE, ArmsLiftPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(FlightBoostPayload.TYPE, FlightBoostPayload.CODEC);
@@ -120,6 +122,7 @@ public final class McuNetworking {
 			else ModularSuit.toggle(context.player(), payload.part());
 		});
 		ServerPlayNetworking.registerGlobalReceiver(SuitStonePayload.TYPE, (payload, context) -> NanoGauntlet.toggle(context.player(), payload.stone()));
+		ServerPlayNetworking.registerGlobalReceiver(StonePickPayload.TYPE, (payload, context) -> explain(context.player(), GauntletAbilities.pick(context.player(), payload.stone())));
 		ServerPlayNetworking.registerGlobalReceiver(ChooseStartPayload.TYPE, (payload, context) -> StartingPower.choose(context.player(), payload.path()));
 		ServerPlayNetworking.registerGlobalReceiver(OpenGearPayload.TYPE, (payload, context) -> Gear.open(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(FlightBoostPayload.TYPE, (payload, context) -> FlightBoost.hold(context.player(), payload.held()));

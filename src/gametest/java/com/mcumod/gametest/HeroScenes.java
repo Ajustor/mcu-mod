@@ -280,6 +280,32 @@ class HeroScenes {
 		return now(slot).equals(ability);
 	}
 
+	/** Opens the wheel of the stones by its real key, which stays down. */
+	void openStones() {
+		ctx.getInput().holdKey(Keys.UTILITY);
+		check("held, the wheel of the stones opens", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.client.hud.Wheel.isOpen())));
+	}
+
+	/** From the middle of the wheel to that stone. */
+	void pointAt(int stone) {
+		double turn = stone * 2 * Math.PI / 6, far = 50 * ctx.computeOnClient(mc -> (double) mc.getWindow().getGuiScale());
+		ctx.getInput().moveCursor(Math.sin(turn) * far, -Math.cos(turn) * far);
+		ctx.waitTicks(2);
+		check("it points at stone " + stone, ctx.computeOnClient(mc -> com.mcumod.client.hud.Wheel.pointed()) == stone);
+	}
+
+	/** A click in the middle of the wheel, and the key let go of. */
+	void clickSnap() {
+		openStones();
+		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(2);
+		ctx.getInput().releaseKey(Keys.UTILITY);
+	}
+
+	boolean snapping() {
+		return test(p -> p.getAttachedOrElse(McuAttachments.CHANNEL, com.mcumod.core.attachment.ChannelState.NONE).ability().equals(com.mcumod.phases.phase2.stone.GauntletAbilities.SNAP.toString()));
+	}
+
 	private void drag(ActionSlot from, ActionSlot to) {
 		hover(s -> s.centre(from));
 		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);

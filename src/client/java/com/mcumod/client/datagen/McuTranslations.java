@@ -542,6 +542,9 @@ final class McuTranslations {
 		item("mark50_right_glove", "Mark L Right gauntlet", "Gant droit Mark L");
 		item("mark50_left_glove", "Mark L Left gauntlet", "Gant gauche Mark L");
 		item("mark50_shares", "Mark L Chestplate Parts", "Parties du plastron Mark L");
+		add("screen.mcu.stone_wheel.pick", "Let go over a stone: it is the one in use", "Relâcher sur une Pierre : elle devient active");
+		add("screen.mcu.stone_wheel.missing", "%s: not set", "%s : pas sertie");
+		add("screen.mcu.stone_wheel.snap", "Click: snap", "Clic : claquer");
 		add("screen.mcu.suit_wheel.none", "No suit answers", "Aucune armure ne répond");
 		add("screen.mcu.suit_wheel.favourite", "Let go: call it. Right click: favourite", "Relâcher : l'appeler. Clic droit : préférée");
 		add("screen.mcu.suit_wheel.pick", "Right click on a suit: the one a tap calls", "Clic droit sur une armure : celle qu'un appui bref appelle");
@@ -1059,8 +1062,8 @@ final class McuTranslations {
 		skill("power_beam", "Power Beam", "Rayon du Pouvoir", "Hold: a beam that destroys blocks too", "Maintenir : un rayon qui détruit aussi les blocs");
 		skill("time_rewind", "Rewind", "Remonter le temps", "Ten seconds back: you and the creatures around", "Dix secondes en arrière : vous et les créatures alentour");
 		skill("soul_tear", "Tear a Soul Out", "Arracher l'âme", "Heals you; the soul fights for you for 30 s", "Vous soigne ; l'âme combat pour vous 30 s");
-		skill("next_stone", "Next Stone", "Pierre suivante", "The two powers of another stone of the gauntlet", "Les deux pouvoirs d'une autre pierre du gant");
-		skill("infinity_snap", "Snap", "Claquement de doigts", "Hold 3 s: half of all living beings vanish, everywhere", "Maintenir 3 s : la moitié des êtres vivants disparaît, partout");
+		skill("next_stone", "Wheel of the Stones", "Roue des Pierres", "Held: pick the stone in use. Tap: back to the one before", "Maintenir : choisir la Pierre active. Appui bref : revenir à la précédente");
+		skill("infinity_snap", "Snap", "Claquement de doigts", "Click in the middle of the wheel: three seconds later, half of all living beings vanish, everywhere", "Cliquer au centre de la roue : trois secondes après, la moitié des êtres vivants disparaît, partout");
 		skill("soul_sight", "Soul Sight", "Vue des âmes", "Living beings show through walls for 10 s", "Les êtres vivants se voient à travers les murs, 10 s");
 		skill("mind_sway", "Mind Control", "Contrôle de l'esprit", "The monster you look at fights for you for a minute", "Le monstre visé combat pour vous pendant une minute");
 		skill("scepter_bolt", "Scepter Bolt", "Tir du sceptre", "A bolt of blue energy", "Un trait d'énergie bleue");

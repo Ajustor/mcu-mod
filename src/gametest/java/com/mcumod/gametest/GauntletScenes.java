@@ -40,6 +40,7 @@ final class GauntletScenes extends HeroScenes {
 		command("time set midnight");
 		command("gamemode survival @a");
 		setting();
+		wheel();
 		powers();
 		snap();
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
@@ -136,11 +137,61 @@ final class GauntletScenes extends HeroScenes {
 		command("kill @e[type=item]");
 	}
 
+	private boolean uses(InfinityStone stone) {
+		return test(p -> InfinityGauntletItem.selected(p) == stone);
+	}
+
+	private void wheel() {
+		ctx.getInput().moveCursor(3, 0); // the game takes no notice of the first one
+		wear(InfinityStone.SPACE);
+		view(CameraType.FIRST_PERSON, 180, 0);
+		openStones();
+		ctx.waitTicks(3);
+		shot("g5b_wheel");
+		pointAt(InfinityStone.POWER.ordinal());
+		shot("g5c_wheel_power");
+		check("nothing changes while one only points", uses(InfinityStone.SPACE));
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		check("let go of over the Power: it is in use", until(20, () -> uses(InfinityStone.POWER)));
+		tap(Keys.UTILITY, 4);
+		check("a tap goes back to the Space", uses(InfinityStone.SPACE));
+		tap(Keys.UTILITY, 4);
+		check("and forth", uses(InfinityStone.POWER));
+
+		openStones();
+		ctx.waitTicks(70); // on purpose: longer than the snap takes
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		ctx.waitTicks(5);
+		check("staying in the middle and letting go: no snap, the same stone", !snapping() && uses(InfinityStone.POWER)
+				&& test(p -> p.getAttachedOrCreate(McuAttachments.COOLDOWNS).isReady(GauntletAbilities.SNAP.toString(), p.level().getGameTime())));
+
+		server(p -> InfinityGauntletItem.put(p.getMainHandItem(), GauntletStones.EMPTY.with(0).with(3)));
+		ctx.waitTicks(4);
+		openStones();
+		pointAt(InfinityStone.SOUL.ordinal());
+		shot("g5d_wheel_missing");
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		ctx.waitTicks(4);
+		check("a stone that is not there is not picked", uses(InfinityStone.POWER));
+		clickSnap();
+		ctx.waitTicks(5);
+		check("without the six, a click does nothing", !snapping());
+		// Whatever a client asks for.
+		server(p -> {
+			GauntletAbilities.pick(p, InfinityStone.SOUL.ordinal());
+			GauntletAbilities.pick(p, com.mcumod.core.network.StonePickPayload.SNAP);
+			GauntletAbilities.pick(p, -5);
+			GauntletAbilities.pick(p, 99);
+		});
+		ctx.waitTicks(2);
+		check("nor does the server believe a client", !snapping() && uses(InfinityStone.POWER));
+	}
+
 	private void powers() {
 		wear(InfinityStone.SPACE);
 		view(CameraType.FIRST_PERSON, 180, 0);
 		tap(Keys.UTILITY, 4);
-		check("utility: the next stone", test(p -> InfinityGauntletItem.selected(p) == InfinityStone.MIND));
+		check("a tap with no stone before it: the next one", test(p -> InfinityGauntletItem.selected(p) == InfinityStone.MIND));
 
 		// Mind
 		for (int i = 0; i < 4; i++) husk(56.5 + i * 2.5, -7.5, "");
@@ -238,19 +289,19 @@ final class GauntletScenes extends HeroScenes {
 		});
 		check("a crowd in two worlds (" + cows + ", " + husks + ", " + piglins + ", " + living + " in all)", cows == 20 && husks == 20 && piglins == 10);
 		calm();
-		ctx.getInput().holdKey(Keys.ULTIMATE);
-		ctx.waitTicks(30);
-		ctx.getInput().releaseKey(Keys.ULTIMATE);
+		clickSnap();
+		check("a click in the middle: the fingers close", until(10, this::snapping));
+		ctx.waitTicks(20);
+		tap(Keys.UTILITY, 4);
+		check("the same key opens them", !snapping());
+		ctx.waitTicks(60);
+		check("and nothing happened", count(EntityTypes.COW) == 20);
+		clickSnap();
 		ctx.waitTicks(40);
-		check("let go too early, nothing", count(EntityTypes.COW) == 20);
-		ctx.getInput().holdKey(Keys.ULTIMATE);
-		ctx.waitTicks(45);
 		shot("g11_fingers_pressed");
 		ctx.waitTicks(17);
 		shot("g12_snap");
-		ctx.waitTicks(10);
-		ctx.getInput().releaseKey(Keys.ULTIMATE);
-		ctx.waitTicks(35);
+		ctx.waitTicks(45);
 		shot("g13_dust");
 		ctx.waitTicks(100);
 		int left = sp.getServer().computeOnServer(s -> {

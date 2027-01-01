@@ -5,7 +5,10 @@ import com.mcumod.core.network.ToggleHelmetPayload;
 import com.mcumod.client.gui.GearScreen;
 import com.mcumod.client.gui.JournalScreen;
 import com.mcumod.client.gui.SuitPartsScreen;
+import com.mcumod.client.hud.StoneWheel;
 import com.mcumod.client.hud.SuitWheel;
+import com.mcumod.client.hud.Wheel;
+import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.core.McuCore;
 import com.mcumod.core.abilities.AbilityProvider;
 import com.mcumod.core.abilities.PlayerCaster;
@@ -66,7 +69,7 @@ public final class McuKeyMappings {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.player == null) {
 				HELD.clear();
-				SuitWheel.close();
+				Wheel.close();
 				return;
 			}
 			KEYS.forEach((slot, key) -> {
@@ -83,10 +86,15 @@ public final class McuKeyMappings {
 						SuitWheel.press(slot);
 						continue;
 					}
+					if (offers(client.player, slot, GauntletAbilities.NEXT_STONE)) {
+						if (StoneWheel.isSnapping(client.player)) StoneWheel.stopSnapping();
+						else StoneWheel.press(slot);
+						continue;
+					}
 					ClientPlayNetworking.send(new ActivateSlotPayload(slot));
 					HELD.add(slot);
 				}
-				SuitWheel.tick(client, slot, key.isDown());
+				Wheel.tick(client, slot, key.isDown());
 				if (!key.isDown() && HELD.remove(slot)) {
 					ClientPlayNetworking.send(new ReleaseSlotPayload(slot));
 					if (offers(client.player, slot, SpiderAbilities.SWING)) SpiderMotion.letGo(client.player);

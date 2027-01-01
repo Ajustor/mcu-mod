@@ -3,6 +3,7 @@ package com.mcumod.gametest;
 import com.mcumod.McuMod;
 import com.mcumod.assistant.Suits;
 import com.mcumod.client.hud.SuitWheel;
+import com.mcumod.client.hud.Wheel;
 import com.mcumod.client.input.McuKeyMappings;
 import com.mcumod.core.abilities.ActionSlot;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -82,7 +83,7 @@ final class WheelScenes extends HeroScenes {
 	}
 
 	private boolean open() {
-		return ctx.computeOnClient(mc -> SuitWheel.isOpen() && SuitWheel.view() != null);
+		return ctx.computeOnClient(mc -> Wheel.isOpen() && SuitWheel.view() != null);
 	}
 
 	private int place(SuitDefinition suit) {
@@ -99,7 +100,7 @@ final class WheelScenes extends HeroScenes {
 	}
 
 	private boolean pointsAt(SuitDefinition suit) {
-		return ctx.computeOnClient(mc -> SuitWheel.pointed()) == place(suit);
+		return ctx.computeOnClient(mc -> Wheel.pointed()) == place(suit);
 	}
 
 	private boolean on(SuitDefinition suit) {

@@ -39,4 +39,36 @@ class GauntletStonesTest {
 		for (int i = 0; i < GauntletStones.STONES; i++) stones = stones.with(i);
 		assertTrue(stones.isComplete());
 	}
+
+	@Test
+	void onePicksAStoneAndGoesBackToTheOneBefore() {
+		GauntletStones stones = GauntletStones.EMPTY.with(0).with(1).with(3).select(0);
+		assertEquals(0, stones.selected());
+		assertEquals(3, stones.back().selected());
+		assertEquals(0, stones.back().back().selected(), "and forth");
+	}
+
+	@Test
+	void aStoneThatIsNotThereIsNotPicked() {
+		GauntletStones stones = GauntletStones.EMPTY.with(1);
+		assertSame(stones, stones.select(4));
+		assertSame(stones, stones.select(-1));
+		assertSame(stones, stones.select(GauntletStones.STONES));
+		assertSame(stones, stones.back(), "nowhere to go back to");
+	}
+
+	@Test
+	void theOneBeforeMayHaveBeenTakenOut() {
+		GauntletStones stones = GauntletStones.EMPTY.with(1).with(2).with(4).without(2);
+		assertEquals(1, stones.back().selected(), "then it is the next one that is there");
+	}
+
+	@Test
+	void aGauntletOfAnOlderVersionIsReadAsItWas() {
+		var old = com.google.gson.JsonParser.parseString("{\"set\": 18, \"selected\": 4}");
+		GauntletStones stones = GauntletStones.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, old).getOrThrow();
+		assertEquals(18, stones.set());
+		assertEquals(4, stones.selected());
+		assertEquals(1, stones.back().selected());
+	}
 }

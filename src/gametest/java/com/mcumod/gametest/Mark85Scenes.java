@@ -299,7 +299,11 @@ final class Mark85Scenes extends HydraFights {
 		check("and makes it again", until(100, () -> test(p -> !NanoGauntlet.worn(p).isEmpty())));
 
 		// A power: half of the strain for the body, the rest for the suit.
-		for (int i = 0; i < 8 && !test(p -> InfinityGauntletItem.selected(p) == InfinityStone.POWER); i++) tap(Keys.UTILITY, 6);
+		ctx.getInput().moveCursor(3, 0); // the game takes no notice of the first one
+		openStones();
+		pointAt(InfinityStone.POWER.ordinal());
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		until(20, () -> test(p -> InfinityGauntletItem.selected(p) == InfinityStone.POWER));
 		check("the Power in use", test(p -> InfinityGauntletItem.selected(p) == InfinityStone.POWER) && now(ActionSlot.PRIMARY).equals("power_blast"));
 		calm();
 		target(-5);
@@ -341,14 +345,15 @@ final class Mark85Scenes extends HydraFights {
 		});
 		make();
 		calm();
-		check("complete: the snap", set() == GauntletStones.ALL && now(ActionSlot.ULTIMATE).equals(GauntletAbilities.SNAP.path()));
+		check("complete: the snap", set() == GauntletStones.ALL && now(ActionSlot.UTILITY).equals("next_stone"));
 		camera(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		ctx.waitTicks(10);
 		shot("24_six");
-		hold(Keys.ULTIMATE, 45);
+		ctx.getInput().moveCursor(3, 0);
+		clickSnap();
+		ctx.waitTicks(40);
 		shot("24_fingers");
-		ctx.waitTicks(30);
-		release(Keys.ULTIMATE);
+		ctx.waitTicks(35);
 		check("the bearer keeps three hearts at most (" + ownHealth() + ")", test(p -> p.isAlive() && p.getHealth() <= 8 && p.getHealth() > 2));
 		check("the suit is nearly gone", worn(SuitPiece.CHEST) > 1000 && worn(SuitPiece.HELMET) > 500 && suited());
 
@@ -377,8 +382,8 @@ final class Mark85Scenes extends HydraFights {
 		ctx.waitTicks(5);
 		tap(Keys.SECONDARY, 4);
 		check("nor the powers to Vision", strain() == 0);
-		hold(Keys.ULTIMATE, 75);
-		release(Keys.ULTIMATE);
+		clickSnap();
+		ctx.waitTicks(75);
 		check("nor the snap (" + ownHealth() + ")", test(p -> !p.getAttachedOrCreate(McuAttachments.COOLDOWNS).isReady(GauntletAbilities.SNAP.toString(), p.level().getGameTime() + 6000) && p.getHealth() >= p.getMaxHealth()));
 
 		// For the game opened again.
