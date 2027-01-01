@@ -262,9 +262,9 @@ final class Mark85Scenes extends HydraFights {
 
 		crouched(Keys.SLOT_6);
 		check("with stones in it, the panel opens again", shows(SuitStonesScreen.class) && test(p -> NanoGauntlet.worn(p).isEmpty()));
-		press(2);
+		press(1);
 		check("to take one out", set() == 0b11101);
-		press(2);
+		press(1);
 		check("or put it back", set() == 0b11111);
 		shot("21b_panel_again");
 		tap(Keys.SLOT_6, 3);
@@ -293,7 +293,7 @@ final class Mark85Scenes extends HydraFights {
 		shot("23_eyes");
 
 		crouched(Keys.SLOT_6);
-		check("the same key gives the suit its weapons back", until(100, () -> test(p -> NanoGauntlet.worn(p).isEmpty())) && now(ActionSlot.UTILITY).equals("forearm_shield"));
+		check("the same key gives the suit its weapons back", until(100, () -> test(p -> NanoGauntlet.worn(p).isEmpty())) && now(ActionSlot.SLOT_6).equals("forearm_shield"));
 		ctx.waitTicks(15);
 		make();
 		check("and makes it again", until(100, () -> test(p -> !NanoGauntlet.worn(p).isEmpty())));
