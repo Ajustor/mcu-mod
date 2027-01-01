@@ -15,10 +15,12 @@ public final class Orbit {
 	/** From here up the ground is hidden little by little by the planet as seen from above. */
 	public static final double HAZE = 340, HIDDEN = 440;
 	private static final double LOWEST = 0.5, POWER = (EDGE - LEAVING) / (HEIGHT - LOWEST);
-	/** Coming back is only possible over this share of the planet, the ship is led there. */
-	private static final double ENTRY = RADIUS + 20;
-	/** From here up nobody is led anywhere; below, whoever comes in from the side is kept that far. */
-	private static final double LED = ENTRY + 8, KEPT = RADIUS + HEIGHT + 6;
+	/** Whoever only falls is kept that far, and nobody gets nearer than {@link #NEAREST} while the land below is not ready. */
+	private static final double KEPT = RADIUS + HEIGHT + 6, NEAREST = RADIUS + 20;
+	/** Slower than that towards it, one is only passing by. */
+	private static final double COMING = 0.1;
+	/** What one goes down at, in blocks a tick, when one flies on where there is nothing but the planet to see. */
+	private static final double SINKS = -2.4;
 	/** How far up and down one may fly in space. */
 	private static final double TOP = 230, BOTTOM = -170;
 
@@ -42,9 +44,23 @@ public final class Orbit {
 		return LEAVING + (EDGE - LEAVING) * Math.pow(Math.max(0, height - LOWEST) / (HEIGHT - LOWEST), 1 / POWER);
 	}
 
-	/** Coming in beside the pole, one is brought above it on the way down: how much is left of the way to the side. */
-	public static double aside(double height) {
-		return Math.clamp(height / HEIGHT, 0, 1);
+	/**
+	 * The ground is flat, and its picture in space is the top of the planet. So whoever comes in from somewhere else is brought above the top on the way
+	 * down: the planet turns under them, and has done so before the ground shows.
+	 *
+	 * @param side which way out from its middle one came in, of length 1
+	 * @return the same at that altitude
+	 */
+	public static Point over(Point side, double y) {
+		double t = Math.clamp((y - HIDDEN) / (EDGE - HIDDEN), 0, 1);
+		return towardsTop(side, t * t * (3 - 2 * t));
+	}
+
+	/** @param left share of the way to the top that is still to go */
+	public static Point towardsTop(Point side, double left) {
+		double flat = Math.hypot(side.x, side.z), angle = Math.atan2(flat, side.y) * left;
+		if (flat < 1e-9) return side.y > 0 ? new Point(0, 1, 0) : new Point(Math.sin(angle), Math.cos(angle), 0); // from the very bottom any way is good
+		return new Point(side.x / flat * Math.sin(angle), Math.cos(angle), side.z / flat * Math.sin(angle));
 	}
 
 	/** How much of the ground is hidden, 0 to 1. */
@@ -53,9 +69,25 @@ public final class Orbit {
 		return t * t * (3 - 2 * t);
 	}
 
-	/** On its way down over the top of the planet, or over its shoulder, where one is kept a little further. The place is counted from its middle. */
-	public static boolean enters(Point at, double up) {
-		return up < 0 && at.y > ENTRY && at.length() < (at.y > LED ? RADIUS + HEIGHT : KEPT + 2);
+	/** Near enough, and flying at it, from whatever side. The place is counted from its middle. */
+	public static boolean enters(Point at, ShipFlight.Motion moved) {
+		return at.length() < RADIUS + HEIGHT && nearing(at, moved) > COMING;
+	}
+
+	private static double nearing(Point at, ShipFlight.Motion now) {
+		return -(now.x() * at.x + now.y() * at.y + now.z() * at.z) / at.length();
+	}
+
+	/** Over there the planet is below: the speed towards it becomes a speed down, and what goes along the ground goes on. */
+	public static ShipFlight.Motion down(Point at, ShipFlight.Motion now) {
+		double in = nearing(at, now), far = at.length();
+		return new ShipFlight.Motion(now.x() + at.x / far * in, -in, now.z() + at.z / far * in);
+	}
+
+	/** For whoever flies on without climbing: where the planet hides the ground, level flight would lead nowhere. */
+	public static ShipFlight.Motion sink(double y, ShipFlight.Motion now) {
+		if (y <= HIDDEN || y > EDGE || now.y() <= SINKS) return now;
+		return new ShipFlight.Motion(now.x(), now.y() + (SINKS - now.y()) * 0.2, now.z());
 	}
 
 	/** There is a top and a bottom to space. */
@@ -75,26 +107,12 @@ public final class Orbit {
 		return level(at, new ShipFlight.Motion(now.x() + ox * out, now.y() + oy * out, now.z() + oz * out));
 	}
 
-	/** Nobody flies into the planet: from the side or from below, the ship is led around, to where one can go down. */
+	/** Nobody flies into the planet: slower and slower, until the land over there is ready. */
 	public static ShipFlight.Motion steer(Point at, ShipFlight.Motion now) {
-		double x = now.x(), y = now.y(), z = now.z(), far = at.length();
-		if (far < RADIUS + HEIGHT + 12 && at.y <= LED || far < RADIUS + 15) {
-			double ox = at.x / far, oy = at.y / far, oz = at.z / far, in = x * ox + y * oy + z * oz;
-			// Never closer, and out again if it is too close.
-			double out = Math.max(in, (KEPT - far) * 0.05) - in;
-			x += ox * out;
-			y += oy * out;
-			z += oz * out;
-			double flat = Math.hypot(at.x, at.z), pull = 1.2;
-			// Along the ground towards the pole; right under the planet any way is good.
-			double tx = flat < 1e-3 ? 1 : -at.x / flat * oy, ty = flat / far, tz = flat < 1e-3 ? 0 : -at.z / flat * oy;
-			double along = x * tx + y * ty + z * tz;
-			if (along < pull) {
-				x += tx * (pull - along) * 0.2;
-				y += ty * (pull - along) * 0.2;
-				z += tz * (pull - along) * 0.2;
-			}
-		}
-		return level(at, new ShipFlight.Motion(x, y, z));
+		double far = at.length();
+		if (far >= RADIUS + HEIGHT + 12) return level(at, now);
+		double in = nearing(at, now), over = in - (far - NEAREST) * 0.05;
+		if (over <= 0) return level(at, now);
+		return level(at, new ShipFlight.Motion(now.x() + at.x / far * over, now.y() + at.y / far * over, now.z() + at.z / far * over));
 	}
 }

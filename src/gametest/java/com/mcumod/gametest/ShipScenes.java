@@ -182,6 +182,8 @@ final class ShipScenes extends HeroScenes {
 						heading = STEPS.stream().reduce(Vec3.ZERO, Vec3::add).normalize();
 						// Above a planet with air, the view from space only follows the height of the ship: where it goes over the ground is not to be seen from there.
 						upright = com.mcumod.phases.phase3.space.Space.hasAir(level) || com.mcumod.phases.phase3.space.Space.hasAir(mc.level);
+						// Coming in it is the other way round: one goes on towards the planet, from wherever that was.
+						upright &= com.mcumod.phases.phase3.space.Space.isSpace(mc.level);
 						if (upright) heading = new Vec3(0, Math.signum(heading.y), 0);
 						covered = during = 0;
 					}
@@ -711,11 +713,12 @@ final class ShipScenes extends HeroScenes {
 		check("jumped (" + before + ", " + mine() + ")", mine().distanceTo(before) > 1500 && aboard());
 		ctx.waitTicks(20);
 		shot("a5_near");
-		// The way in: nose at the planet, then over it and down.
+		// The way in: straight at the planet from the side, and on.
 		Watch.start();
 		boolean open = !goal.hasAir();
 		int shot = 0;
 		double[] down = {690, 640, 560, 480, 430, 390, 350, 300, 240, 180};
+		double height = 0;
 		for (int t = 0; t < 1400; t++) {
 			Vec3 v = mine();
 			boolean out = inSpace();
@@ -725,7 +728,8 @@ final class ShipScenes extends HeroScenes {
 			}
 			double dx = goal.x - v.x, dz = goal.z - v.z;
 			if (out) {
-				float yaw = yawTo(dx, dz), pitch = open ? (float) Math.clamp((v.y - goal.y - 25) * 0.4, -30, 30) : Math.hypot(dx, dz) > 60 ? 5 : 70;
+				float yaw = yawTo(dx, dz), pitch = open ? (float) Math.clamp((v.y - goal.y - 25) * 0.4, -30, 30) : (float) Math.toDegrees(Math.atan2(v.y - goal.y, Math.hypot(dx, dz)));
+				if (!open) height = (v.y - goal.y) / goal.from(v.x, v.y, v.z).length();
 				ctx.runOnClient(mc -> {
 					mc.player.setYRot(net.minecraft.util.Mth.approachDegrees(mc.player.getYRot(), yaw, 0.9f));
 					mc.player.setXRot(net.minecraft.util.Mth.approach(mc.player.getXRot(), pitch, 0.9f));
@@ -736,7 +740,8 @@ final class ShipScenes extends HeroScenes {
 				if (shot < 8 && far < 285 - shot * 18) shot("b2_open_" + (int) far + "_" + shot++);
 				if (far < 165) break;
 			} else {
-				ctx.runOnClient(mc -> mc.player.setXRot(net.minecraft.util.Mth.approach(mc.player.getXRot(), 40, 0.9f)));
+				// Nobody looks down before there is a ground to see.
+				if (v.y < com.mcumod.phases.phase3.space.Orbit.HIDDEN) ctx.runOnClient(mc -> mc.player.setXRot(net.minecraft.util.Mth.approach(mc.player.getXRot(), 40, 0.9f)));
 				if (shot < down.length && v.y < down[shot]) shot("b2_down_" + (int) down[shot++]);
 				if (v.y < 170) break;
 			}
@@ -744,6 +749,7 @@ final class ShipScenes extends HeroScenes {
 		}
 		ctx.getInput().releaseKey(options -> options.keyUp);
 		check("there (" + world() + " " + mine() + ")", world().toString().equals(goal.world));
+		if (!open) check("from the side, not from above (" + height + ")", height < 0.75);
 		seam("in");
 		ctx.waitTicks(40);
 		shot("b3_there");

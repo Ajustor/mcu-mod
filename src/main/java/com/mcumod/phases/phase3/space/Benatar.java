@@ -263,7 +263,7 @@ public class Benatar extends Entity {
 				setYRot(ShipFlight.turn(getYRot(), pilot.getYRot()));
 				setXRot(ShipFlight.pitch(getXRot(), pilot.getXRot(), Math.hypot(v.x, v.z)));
 				next = ShipFlight.fly(now, getYRot(), pilot.getXRot(), pilot.zza, pilot.xxa, pilot.isJumping(), onGround(), Space.isSpace(level()));
-				next = Space.steer(level(), position(), next);
+				next = Space.steer(level(), position(), next, pilot.zza > 0 && !pilot.isJumping() && pilot.getXRot() > -10);
 				if (level().isClientSide()) next = wary(next);
 			} else {
 				setXRot(getXRot() * 0.85f);

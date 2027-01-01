@@ -7,6 +7,7 @@ import com.mcumod.phases.phase3.space.Orbit;
 import com.mcumod.phases.phase3.space.Planet;
 import com.mcumod.phases.phase3.space.ShipCrossingPayload;
 import com.mcumod.phases.phase3.space.ShipDeparture;
+import com.mcumod.phases.phase3.space.ShipFlight;
 import com.mcumod.phases.phase3.space.Space;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -135,6 +136,7 @@ public final class ShipCrossing {
 			shift = shift((ClientLevel) ship.level(), ship.position(), drawn, crossing.shift(), !Space.isSpace(level));
 			Vec3 then = DEPARTURE.take(crossing.ship());
 			if (then != null && !ship.isLocalInstanceAuthoritative()) speed = then;
+			speed = speed((ClientLevel) ship.level(), ship.position(), speed, !Space.isSpace(level));
 		}
 		if (now == null) {
 			// The real one may be there before those in it.
@@ -171,19 +173,25 @@ public final class ShipCrossing {
 	static Vec3 shift(ClientLevel from, Vec3 at, Vec3 drawn, Vec3 told, boolean landing) {
 		Planet there = landing ? Space.near(at) : Space.planet(from);
 		if (there != null && !there.hasAir()) {
-			SpaceView.arrived(Vec3.ZERO, false);
+			SpaceView.arrived(null, false);
 			return told; // the same place on both sides
 		}
 		if (landing) {
-			double height = Space.from(there, at).y() - Orbit.RADIUS;
 			Orbit.Point here = Space.from(there, drawn);
-			double left = Orbit.aside(here.y() - Orbit.RADIUS);
-			SpaceView.arrived(new Vec3(here.x() / left, 0, here.z() / left), true);
-			return new Vec3(told.x, Orbit.altitude(height) - at.y, told.z);
+			double far = here.length();
+			SpaceView.arrived(new Orbit.Point(here.x() / far, here.y() / far, here.z() / far), true);
+			return new Vec3(told.x, Orbit.altitude(far - Orbit.RADIUS) - drawn.y, told.z);
 		}
 		Vec3 shift = SpaceView.from(from, at).add(0, Orbit.MIDDLE_Y, 0).subtract(at);
-		SpaceView.arrived(Vec3.ZERO, false);
+		SpaceView.arrived(null, false);
 		return shift;
+	}
+
+	/** What was a speed towards a planet is a speed down, over its ground. */
+	static Vec3 speed(ClientLevel from, Vec3 at, Vec3 speed, boolean landing) {
+		if (!landing || !Space.near(at).hasAir()) return speed;
+		ShipFlight.Motion down = Orbit.down(Space.from(Space.near(at), at), new ShipFlight.Motion(speed.x, speed.y, speed.z));
+		return new Vec3(down.x(), down.y(), down.z());
 	}
 
 	/** The game makes a new player, who would turn their head from the south for one tick. */

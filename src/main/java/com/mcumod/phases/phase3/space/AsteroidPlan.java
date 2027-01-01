@@ -140,7 +140,7 @@ public final class AsteroidPlan {
 	}
 
 	/** 0 to 1, always the same for the same place. */
-	static double hash(int x, int y, int z, int salt) {
+	public static double hash(int x, int y, int z, int salt) {
 		long h = x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL ^ y * 0xD6E8FEB86659FD93L ^ salt * 0x165667B19E3779F9L;
 		h = (h ^ h >>> 31) * 0xBF58476D1CE4E5B9L;
 		h = (h ^ h >>> 29) * 0x94D049BB133111EBL;
@@ -148,7 +148,7 @@ public final class AsteroidPlan {
 	}
 
 	/** Smooth, 0 to 1. */
-	static double noise(double x, double y, double z, int salt) {
+	public static double noise(double x, double y, double z, int salt) {
 		int ix = (int) Math.floor(x), iy = (int) Math.floor(y), iz = (int) Math.floor(z);
 		double fx = smooth(x - ix), fy = smooth(y - iy), fz = smooth(z - iz), sum = 0;
 		for (int i = 0; i < 8; i++) {

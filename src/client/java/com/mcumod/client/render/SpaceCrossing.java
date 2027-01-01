@@ -78,7 +78,7 @@ public final class SpaceCrossing {
 		}
 		if (shift == null) shift = ShipCrossing.shift((ClientLevel) before.level(), before.position(), drawn, told, landing);
 		ShipCrossing.goOnAs(player, before, ShipCrossing.trail(before), shift);
-		player.setDeltaMovement(before.getDeltaMovement());
+		player.setDeltaMovement(ShipCrossing.speed((ClientLevel) before.level(), before.position(), before.getDeltaMovement(), landing));
 		player.setSprinting(before.isSprinting());
 		player.getAbilities().apply(before.getAbilities().pack());
 	}

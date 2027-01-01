@@ -52,7 +52,11 @@ public final class SpaceView {
 	private static final long PATIENCE = 12000;
 
 	private static GpuBuffer cube;
-	private static Vec3 aside = Vec3.ZERO;
+	/** Which way out from the middle of the planet one came in; its top, once the ground has shown. */
+	private static final Orbit.Point TOP = new Orbit.Point(0, 1, 0);
+	private static Orbit.Point side = TOP;
+	/** Between space and the first sight of the ground. */
+	private static boolean landing;
 	private static long since;
 	/** Coming back: hides the ground until it is there. */
 	private static float veil;
@@ -111,11 +115,17 @@ public final class SpaceView {
 		});
 	}
 
-	/** The ship has just changed world. */
-	static void arrived(Vec3 fromPole, boolean home) {
-		aside = fromPole;
+	/** They have just changed world. @param from which way out from the middle of the planet, or null for its top */
+	static void arrived(Orbit.Point from, boolean home) {
+		side = from == null ? TOP : from;
 		since = Util.getMillis();
-		waiting = home;
+		waiting = landing = home;
+	}
+
+	/** On the way down from space, with nothing but the planet to see yet. */
+	public static boolean comesDown(Level level, double y) {
+		landing &= Space.hasAir(level) && y > Orbit.HIDDEN && y <= Orbit.EDGE;
+		return landing;
 	}
 
 	/** How much of the picture the tunnel of the jump covers, 0 to 1. */
@@ -145,8 +155,8 @@ public final class SpaceView {
 		float wanted = (float) Orbit.hidden(anchor(mc.level, camera).y);
 		if (waiting) wanted = 1;
 		// All the ground shows: one will leave from right above it, where the server puts the ship, not from where one came in.
-		if (wanted == 0 && veil == 0) aside = Vec3.ZERO;
-		else if (climbs(mc)) aside = aside.scale(Math.exp(-passed)); // up again without having been down: little by little
+		if (wanted == 0 && veil == 0) side = TOP;
+		else if (climbs(mc)) side = Orbit.towardsTop(side, Math.exp(-passed)); // up again without having been down: little by little
 		// Only the return may lag behind the altitude, and then it clears within two seconds.
 		veil = wanted >= veil ? wanted : Math.max(wanted, now - since < PATIENCE + 2000 ? veil - passed / 2 : wanted);
 		return veil;
@@ -169,8 +179,9 @@ public final class SpaceView {
 		if (here == null) return camera.subtract(0, Orbit.MIDDLE_Y, 0);
 		if (!here.hasAir()) return camera.add(here.x, -Planet.OPEN_DOWN - Orbit.MIDDLE_Y, here.z);
 		Vec3 ship = anchor(level, camera);
-		double height = Orbit.height(ship.y), left = Orbit.aside(height);
-		return new Vec3(here.x + aside.x * left, Orbit.RADIUS + height, here.z + aside.z * left).add(camera.subtract(ship));
+		double far = Orbit.RADIUS + Orbit.height(ship.y);
+		Orbit.Point over = Orbit.over(side, ship.y);
+		return new Vec3(here.x + over.x() * far, over.y() * far, here.z + over.z() * far).add(camera.subtract(ship));
 	}
 
 	/** The panes of the ship would show the ground behind them: they are gone before the ground is, and come back in space. */

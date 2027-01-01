@@ -1,6 +1,9 @@
 package com.mcumod.client.hud;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase3.space.ShipFlight;
+import com.mcumod.phases.phase3.space.Orbit;
+import com.mcumod.client.render.SpaceView;
 import com.mcumod.client.gui.Sheet;
 import com.mcumod.phases.phase1.ability.HoverFlight;
 import com.mcumod.phases.phase3.space.Benatar;
@@ -34,7 +37,12 @@ public final class SpaceHud {
 		HudElementRegistry.addLast(McuMod.id("space_hud"), SpaceHud::extract);
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
 			LocalPlayer player = mc.player;
-			if (player == null || mc.isPaused() || !Space.isSpace(player.level()) || player.isPassenger() || player.isSpectator() || !player.isAlive()) return;
+			if (player == null || mc.isPaused()) return;
+			if (SpaceView.comesDown(player.level(), player.getY()) && !player.isPassenger() && player.input.hasForwardImpulse() && !player.input.keyPresses.jump()) {
+				Vec3 v = player.getDeltaMovement(); // a suit flies level, wherever one looks: it would stay up there
+				player.setDeltaMovement(v.x, Orbit.sink(player.getY(), new ShipFlight.Motion(v.x, v.y, v.z)).y(), v.z);
+			}
+			if (!Space.isSpace(player.level()) || player.isPassenger() || player.isSpectator() || !player.isAlive()) return;
 			jets(mc, player);
 			player.setDeltaMovement(Space.around(player.level(), player.position(), player.getDeltaMovement(), SpaceFarer.canComeDown(player)));
 		});

@@ -230,7 +230,7 @@ final class FarerScenes extends HeroScenes {
 		});
 	}
 
-	/** Straight at the planet: led above it, then down. */
+	/** Straight at the planet, and on: in from the side, and down with nothing else held. */
 	private void fromTheSide() {
 		suit(Phase3Suits.MARK_85, 0.5);
 		toSpace(new Vec3(-330, Orbit.MIDDLE_Y + 20, 0));
@@ -240,17 +240,12 @@ final class FarerScenes extends HeroScenes {
 		double near = 999;
 		for (int i = 0; i < 700 && inSpace(); i++) {
 			near = Math.min(near, Planet.EARTH.from(at().x, at().y, at().z).length());
-			// Once above it, down by the key: a suit flies level, wherever one looks.
-			if (at().y > Orbit.MIDDLE_Y + Orbit.RADIUS + 24 && Math.abs(at().x) < 60) {
-				ctx.getInput().releaseKey(o -> o.keyUp);
-				ctx.getInput().holdKey(o -> o.keyShift);
-			}
 			ctx.waitTick();
 		}
-		ctx.getInput().releaseKey(o -> o.keyUp);
-		ctx.getInput().releaseKey(o -> o.keyShift);
 		check(String.format(Locale.ROOT, "never inside the planet (%.0f from its middle)", near), near > Orbit.RADIUS + 5);
-		check("led to where one goes down (" + at() + ")", !inSpace());
+		check("in from the side (" + at() + ")", !inSpace());
+		check("and down to where the ground shows, flying on", until(400, () -> at().y < Orbit.HIDDEN));
+		ctx.getInput().releaseKey(o -> o.keyUp);
 	}
 
 	/** Not airtight: it goes there all the same, and does not stay for long. */

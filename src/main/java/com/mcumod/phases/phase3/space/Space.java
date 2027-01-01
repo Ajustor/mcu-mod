@@ -82,15 +82,16 @@ public final class Space {
 		return new Vec3(open.x, -Planet.OPEN_DOWN, open.z);
 	}
 
-	/** Nobody flies into a planet, nor out of the top or the bottom of the world. */
-	static ShipFlight.Motion steer(Level level, Vec3 at, ShipFlight.Motion now) {
+	/** Nobody flies into a planet, nor out of the top or the bottom of the world. @param onward whether the pilot flies on, and not up */
+	static ShipFlight.Motion steer(Level level, Vec3 at, ShipFlight.Motion now, boolean onward) {
 		if (isSpace(level)) {
 			Planet near = near(at);
 			Orbit.Point here = from(near, at);
 			now = brake(at, now);
 			return near.hasAir() ? Orbit.steer(here, now) : now;
 		}
-		if (planet(level) != Planet.NIDAVELLIR) return now;
+		if (hasAir(level)) return onward ? Orbit.sink(at.y, now) : now;
+		if (planet(level) == null) return now;
 		double y = at.y < 20 ? Math.max(now.y(), (20 - at.y) * 0.05) : at.y > 300 ? Math.min(now.y(), (300 - at.y) * 0.05) : now.y();
 		return new ShipFlight.Motion(now.x(), y, now.z());
 	}
@@ -177,7 +178,7 @@ public final class Space {
 		Planet near = near(at);
 		if (!near.hasAir()) return at.subtract(shift(near));
 		Vec3 land = near == Planet.EARTH ? home : new Vec3(near.landX + 0.5, 0, near.landZ + 0.5);
-		double height = Math.clamp(from(near, at).y() - Orbit.RADIUS, 10, Orbit.HEIGHT);
+		double height = Math.clamp(from(near, at).length() - Orbit.RADIUS, 10, Orbit.HEIGHT);
 		return new Vec3(land.x, Orbit.altitude(height), land.z);
 	}
 
@@ -194,7 +195,7 @@ public final class Space {
 		if (!isSpace(level)) return planet(level).hasAir() ? moved.y > 0 && at.y >= Orbit.EDGE : fromStar(at) > Planet.LEFT;
 		Planet near = near(at);
 		Orbit.Point here = from(near, at);
-		return near.hasAir() ? Orbit.enters(here, moved.y) : here.length() < Planet.ENTERED;
+		return near.hasAir() ? Orbit.enters(here, new ShipFlight.Motion(moved.x, moved.y, moved.z)) : here.length() < Planet.ENTERED;
 	}
 
 	/** Everyone aboard already has the land over there: only then can one go without waiting. */

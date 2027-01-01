@@ -755,6 +755,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 
 **Planètes et saut** (scène `planets`, `MCU_PART=vormir|nidavellir|titan|morag`)
 - **Plan** : `Planet` (pur) dit où est chacune. Même rayon pour toutes, donc mêmes règles d'`Orbit`. Vormir, Titan et Morag se rejoignent à travers l'air, comme la Terre ; Nidavellir n'a pas d'air, on passe de l'espace à son monde sans changer de place.
+- **Arriver de n'importe quel côté** : le sol d'un monde est plat et son image dans l'espace est le sommet de la planète. On entre donc d'où l'on vient (`Orbit.enters`), la vitesse vers la planète devient une vitesse vers le bas (`Orbit.down`), et la planète tourne sous le vaisseau entre y 700 et 440, tant qu'elle cache le sol (`Orbit.over`, dessiné par `SpaceView`). Voler droit dans cette tranche fait descendre (`Orbit.sink`), sauf si l'on monte.
 - **Saut** : pilote, touche de sprint maintenue vers une planète à plus de 1100 blocs ; on ressort à 560 blocs d'elle, dans le même monde.
 - **Astéroïdes** : `AsteroidPlan` (pur, testé), un champ au milieu des quatre mondes ; `SpaceGenerator` en fait des blocs, `AsteroidSky` dessine dans le ciel ceux qui sont trop loin. Autour de Nidavellir, ce sont les rochers de son propre monde, aux mêmes places. Un sur six a un filon de vibranium. Le vaisseau freine seul devant un rocher.
 
