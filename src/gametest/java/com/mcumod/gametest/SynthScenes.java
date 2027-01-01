@@ -173,6 +173,13 @@ final class SynthScenes extends HeroScenes {
 		hand(Phase2Items.MIND_STONE);
 		use(false);
 		hand(null);
+		boolean[] guarded = {true};
+		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) ->
+				guarded[0] && level.getBlockState(hit.getBlockPos()).getBlock() instanceof CradleBlock ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
+		sneakTransfer();
+		check("not where somebody guards the land", content() == 2 && test(p -> !SyntheticBody.is(p) && synths(p).isEmpty()));
+		guarded[0] = false;
+		ctx.waitTicks(25); // on purpose: the ability rests
 		sneakTransfer();
 		check("from the cradle too, with nothing in hand", until(40, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.VISION)) && content() == 0);
 		server(p -> {

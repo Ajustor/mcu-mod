@@ -2024,6 +2024,7 @@
   "message.mcu.cradle_1": "The body needs the Mind Stone",
   "message.mcu.cradle_2": "A neural link: your mind goes in. Or lightning nearby, and he wakes up by himself",
   "message.mcu.cradle_3": "This body needs an arc reactor",
+  "message.mcu.cradle_guarded": "This cradle is on guarded land",
   "message.mcu.dark_exit": "Rift: walk in and stay to leave the Dark Dimension",
   "message.mcu.dark_still": "You are still in the Dark Dimension. The rift to the south, or /mcu return, takes you home",
   "message.mcu.disguise_bad_name": "No player can have that name",

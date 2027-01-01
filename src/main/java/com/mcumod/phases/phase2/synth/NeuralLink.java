@@ -10,6 +10,7 @@ import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import java.util.Comparator;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.UUIDUtil;
@@ -18,9 +19,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** What sends a mind into a synthetic body. The first journey tunes it to whoever made it: from then on it is theirs alone, and may be worn. */
@@ -94,8 +98,14 @@ public final class NeuralLink {
 			Synthezoid body = lookedAt(player, level, end);
 			if (body != null) return SynthMind.enter(player, body);
 			// A little further: the end lies on the face of the block.
-			BlockPos foot = CradleBlock.ready(level, BlockPos.containing(end.add(player.getLookAngle().scale(0.05))));
-			if (foot != null) return CradleBlock.inhabit(level, foot, player);
+			BlockPos at = BlockPos.containing(end.add(player.getLookAngle().scale(0.05))), foot = CradleBlock.ready(level, at);
+			if (foot != null) {
+				// No click came before this one: whoever guards that land is asked all the same.
+				BlockHitResult hit = new BlockHitResult(end, player.getDirection().getOpposite(), at, false);
+				if (UseBlockCallback.EVENT.invoker().interact(player, level, InteractionHand.MAIN_HAND, hit) == InteractionResult.PASS) return CradleBlock.inhabit(level, foot, player);
+				player.sendOverlayMessage(Component.translatable("message.mcu.cradle_guarded"));
+				return false;
+			}
 			player.sendOverlayMessage(Component.translatable("message.mcu.link_nobody"));
 			return false;
 		}

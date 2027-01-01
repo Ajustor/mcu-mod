@@ -96,6 +96,10 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 	/** Their mind goes straight into the one who lies there. If it cannot, he lies there still. */
 	static boolean inhabit(ServerLevel level, BlockPos foot, ServerPlayer player) {
 		BlockState state = level.getBlockState(foot);
+		if (!level.mayInteract(player, foot) || !level.mayInteract(player, foot.relative(towardsOther(state)))) {
+			player.sendOverlayMessage(Component.translatable("message.mcu.cradle_guarded"));
+			return false;
+		}
 		Synthezoid synth = Synthezoid.create(level, SyntheticBody.VISION, above(foot, state), state.getValue(FACING).getOpposite().toYRot(), player);
 		boolean in = SynthMind.enter(player, synth);
 		if (in) fill(level, foot, state, EMPTY);

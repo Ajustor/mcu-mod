@@ -2024,6 +2024,7 @@
   "message.mcu.cradle_1": "Il manque à ce corps la pierre de l'Esprit",
   "message.mcu.cradle_2": "Un lien neuronal : votre esprit y entre. Ou la foudre tout près : il s'éveille seul",
   "message.mcu.cradle_3": "Il manque à ce corps un réacteur ARK",
+  "message.mcu.cradle_guarded": "Ce berceau est sur un terrain protégé",
   "message.mcu.dark_exit": "Faille : entrez-y et restez-y pour quitter la Dimension Noire",
   "message.mcu.dark_still": "Vous êtes toujours dans la Dimension Noire. La faille au sud, ou /mcu return, vous ramène chez vous",
   "message.mcu.disguise_bad_name": "Aucun joueur ne peut porter ce pseudo",

@@ -731,6 +731,7 @@ final class McuTranslations {
 		add("entity.mcu.synthezoid.3", "Ultron Drone", "Drone d'Ultron");
 		add("message.mcu.link_tuned", "The neural link knows your mind: it is yours alone now, and can be worn (hero equipment). Worn, crouch and use its key while looking at a body", "Le lien neuronal est synchronisé : il n'obéit plus qu'à vous et peut se porter (équipement de héros). Porté : accroupi et sa touche en regardant un corps");
 		add("message.mcu.link_not_yours", "This link is tuned to somebody else's mind", "Ce lien est synchronisé avec quelqu'un d'autre");
+		add("message.mcu.cradle_guarded", "This cradle is on guarded land", "Ce berceau est sur un terrain protégé");
 		add("message.mcu.link_nobody", "No synthetic body of yours there", "Aucun corps synthétique à vous par ici");
 		add("message.mcu.cradle_0", "Empty: lay a vibranium body or an Ultron body in it", "Vide : couchez-y un corps de vibranium ou un corps d'Ultron");
 		add("message.mcu.cradle_1", "The body needs the Mind Stone", "Il manque à ce corps la pierre de l'Esprit");
