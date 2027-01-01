@@ -451,10 +451,12 @@ En traversant, ce monde devient celui du joueur, sans écran de chargement, et l
 permet n'importe quelles coordonnées. Surcoût en mana : 1 par 40 blocs (160 au plus), 100 pour une autre dimension, payé à l'ouverture.
 L'autre bout se pose sur le meilleur sol libre alentour (48 blocs près en hauteur), sinon dans le creux le plus proche, à la surface de l'eau ou en l'air, sinon dans la roche même : un portail n'est jamais refusé faute de place. On en sort au premier endroit où l'on tient, à 5 blocs au plus ; si tout est muré, on reste de son côté (`portal_blocked`). Visée à moins de 4 blocs : il s'ouvre au-delà de l'obstacle (`beyond`, 24 blocs).
 
-**Dimension Miroir.** Les 9×9 chunks autour du lanceur sont recopiés (blocs et lumière) ; coffres vides, aucun butin, aucune créature. On y emmène les joueurs accroupis
-à moins de 4 blocs ; avec *Prison miroir* seulement, aussi les ennemis à moins de 16 blocs et certains boss, jamais ceux d'un contrat. Un coup reçu interrompt l'incantation (portail aussi). Sortie : réappuyer sur la touche (gratuit), 3 min, plus de 64 blocs du centre, chute dans le vide, mort (retour vivant),
-ou `/mcu return` (tout le monde). Ce qui y est posé y reste et sera effacé à la prochaine copie. Ni butin, ni expérience, ni seau vide ; de petits gains hors tables de butin
-(vider un pot de fleurs, par exemple) restent possibles.
+**Dimension Miroir.** Une copie de la Surface aux mêmes coordonnées (`MirrorGenerator`) : chaque chunk est recopié la première fois qu'on s'en approche, puis enregistré, et vit sa vie. Seuls les mystiques l'ouvrent ; ils emmènent les joueurs accroupis à moins de 4 blocs et, avec *Prison miroir*, les ennemis à moins de 16 blocs.
+- Un bloc copié ne donne rien (`Reflections`) ; ce qu'on y apporte, pose ou fait pousser est réel. Personne n'y naît tout seul (`MirrorLife`).
+- **Lit** : point de réapparition, sans dormir (le miroir n'a pas de nuit, et son horloge est celle de la Surface).
+- **Mort** : une vraie mort, les joueurs peuvent s'y battre. Exceptions, où l'on est rejeté vivant dans le vrai monde : Kaecilius et les siens (on y vient par sa faille sans savoir y revenir), et la chute dans le vide. Les ennemis d'une prison rentrent quand plus personne de vivant n'est près d'eux.
+- **Portails** : ses lieux mémorisés mènent à l'intérieur du miroir ; aucun portail ne relie les deux mondes (`MirrorDimension.joins`, revérifié à l'ouverture).
+- Sortie : la touche (gratuit) ou `/mcu return` (tout le monde).
 
 **Réseau** : `mcu:ghosts` (S2C) dit quels joueurs ne sont vus que depuis le miroir ; `mcu:zones` (S2C) envoie les zones de temps arrêté ; attachments `stealth` (synchro à tous), `mirror_guest` et `own_blocks` (serveur) et `destinations` (synchro au joueur seul). `mcu:portal_step` et `mcu:destination` (C2S, revérifiés par le serveur), `mcu:open_destinations` (S2C).
 

@@ -83,6 +83,12 @@ final class FarerScenes extends HeroScenes {
 				McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 				return;
 			}
+			if ("synth".equals(Played.part(""))) {
+				scenes.synthetic("Vision", com.mcumod.core.progression.SyntheticBody.VISION);
+				scenes.synthetic("Ultron", com.mcumod.core.progression.SyntheticBody.ULTRON);
+				McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+				return;
+			}
 			if ("film".equals(Played.part(""))) {
 				scenes.film();
 				return;
@@ -141,6 +147,29 @@ final class FarerScenes extends HeroScenes {
 		shot("a3_home");
 		ctx.getInput().releaseKey(o -> o.keyShift);
 		check("still flying", flying());
+	}
+
+	/** A machine needs neither air nor ship. */
+	private void synthetic(String who, int kind) {
+		server(p -> {
+			reset(p);
+			p.setAttached(McuAttachments.SYNTHETIC, kind);
+			fill(p);
+		});
+		ctx.waitTicks(10);
+		lift(560);
+		look(-88);
+		ctx.getInput().holdKey(o -> o.keyJump);
+		check(who + " flies up to space", until(600, this::inSpace));
+		ctx.getInput().releaseKey(o -> o.keyJump);
+		float life = ownHealth();
+		ctx.waitTicks(300); // on purpose: longer than a breath lasts
+		check(who + " needs no air there (" + ownHealth() + ", " + air() + ")", inSpace() && ownHealth() >= life && air() >= 300);
+		shot("e_" + who.toLowerCase(Locale.ROOT));
+		ctx.getInput().holdKey(o -> o.keyShift);
+		check(who + " comes home, still flying", until(700, () -> !inSpace()) && flying());
+		ctx.getInput().releaseKey(o -> o.keyShift);
+		server(p -> p.removeAttached(McuAttachments.SYNTHETIC));
 	}
 
 	/** For the README and the release: from the sky to space without a break. */
