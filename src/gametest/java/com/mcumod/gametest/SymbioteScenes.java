@@ -79,10 +79,12 @@ final class SymbioteScenes extends HydraFights {
 			at[1] = mass.y;
 			at[2] = mass.z;
 		});
+		command("tp @a 200.5 " + (y + 7) + " 15.5 180 35");
+		shot("s01b_from_the_edge");
 		command("tp @a " + at[0] + " " + at[1] + " " + (at[2] + 6) + " 180 10");
 		shot("s02_egg");
 		command("gamemode survival @a");
-		FixedCamera.place(ctx, new Vec3(at[0] + 3, at[1] + 4, at[2] + 9), new Vec3(at[0], at[1] + 1, at[2] + 3), 75);
+		FixedCamera.place(ctx, new Vec3(at[0] + 2.5, at[1] + 2.6, at[2] + 8), new Vec3(at[0], at[1] + 0.8, at[2] + 2), 75);
 		Film film = Film.start(ctx, "joins");
 		command("tp @a " + at[0] + " " + at[1] + " " + (at[2] + 4) + " 180 10");
 		film.roll(60).stop();
@@ -90,6 +92,7 @@ final class SymbioteScenes extends HydraFights {
 		check("it jumps on who comes near", soon(100, this::lives));
 		check("and is nowhere else any more", test(p -> near(p, SymbioteMass.class).isEmpty()));
 		check("it covers them at once", covers());
+		if (!lives()) server(Symbiote::join); // the rest has something to say all the same
 	}
 
 	private void fights() {
