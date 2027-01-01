@@ -20,19 +20,19 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * What a suit or a power offers besides the five keys, as a player gets to it: on the key where it went by itself, or else put on one with the
+ * What a suit or a power offers besides the six keys, as a player gets to it: on the key where it went by itself, or else put on one with the
  * request the skill screen sends. The server answers it like any other. {@code skills} does it with the mouse.
  */
 final class Reserve {
 
-	private static final List<ActionSlot> FREE = List.of(ActionSlot.SLOT_5, ActionSlot.UTILITY, ActionSlot.ULTIMATE, ActionSlot.SECONDARY, ActionSlot.PRIMARY);
+	private static final List<ActionSlot> FREE = List.of(ActionSlot.SLOT_5, ActionSlot.SLOT_6, ActionSlot.UTILITY, ActionSlot.ULTIMATE, ActionSlot.SECONDARY, ActionSlot.PRIMARY);
 	/** Where each place was last found, to let go of the same key. */
 	private static final Map<ActionSlot, ActionSlot> LAST = new EnumMap<>(ActionSlot.class);
 
 	private Reserve() {
 	}
 
-	/** The key that does what is offered there now. One that did nothing, or something in reserve too, is taken first; then the last of the five. */
+	/** The key that does what is offered there now. One that did nothing, or something in reserve too, is taken first; then the fifth. */
 	static KeyMapping key(ClientGameTestContext ctx, ActionSlot place) {
 		AbilityId[] wanted = new AbilityId[1];
 		for (int i = 0; i < 40 && wanted[0] == null; i++) {

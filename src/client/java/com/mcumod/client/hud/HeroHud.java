@@ -116,7 +116,8 @@ public final class HeroHud {
 		PlayerCaster caster = new PlayerCaster(player);
 		Map<ActionSlot, AbilityId> all = new EnumMap<>(ActionSlot.class);
 		for (ActionSlot slot : ActionSlot.keys()) {
-			McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability).or(() -> McuCore.INPUT_ROUTER.chosen(caster, slot))
+			McuCore.INPUT_ROUTER.resolve(caster, slot).map(AbilityProvider.Grant::ability)
+					.or(() -> McuCore.INPUT_ROUTER.isTaken(caster) ? java.util.Optional.empty() : McuCore.INPUT_ROUTER.chosen(caster, slot))
 					.filter(ability -> McuCore.ABILITIES.get(ability).isPresent()).ifPresent(ability -> all.put(slot, ability));
 		}
 		return all;

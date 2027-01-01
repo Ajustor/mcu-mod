@@ -33,8 +33,8 @@ class SymbioteBondTest {
 	}
 
 	@Test
-	void venomHasSomethingOnEveryKey() {
-		for (ActionSlot key : ActionSlot.keys()) assertNotNull(Strain.VENOM.powers().get(key));
+	void venomHasSomethingOnAllKeysButTheSixth() {
+		for (ActionSlot key : ActionSlot.keys().subList(0, 5)) assertNotNull(Strain.VENOM.powers().get(key));
 		assertTrue(Strain.CARNAGE.powers().isEmpty());
 	}
 }

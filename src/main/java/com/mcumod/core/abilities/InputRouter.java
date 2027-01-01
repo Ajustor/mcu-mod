@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 /**
  * Resolves "player pressed slot X" into a concrete ability. Worn and held equipment offers one ability per place
@@ -25,7 +26,7 @@ import java.util.function.BiPredicate;
 public final class InputRouter {
 
 	/** Free keys, the least contested first: hardly anything one holds or wears uses SLOT_5 or UTILITY, nearly everything uses PRIMARY. */
-	private static final List<ActionSlot> FREE = List.of(ActionSlot.SLOT_5, ActionSlot.UTILITY, ActionSlot.ULTIMATE, ActionSlot.SECONDARY, ActionSlot.PRIMARY);
+	private static final List<ActionSlot> FREE = List.of(ActionSlot.SLOT_5, ActionSlot.SLOT_6, ActionSlot.UTILITY, ActionSlot.ULTIMATE, ActionSlot.SECONDARY, ActionSlot.PRIMARY);
 
 	private record Entry(int priority, AbilityProvider provider) {
 	}
@@ -60,7 +61,10 @@ public final class InputRouter {
 
 	private final AbilityRegistry registry;
 	private final List<Entry> providers = new ArrayList<>(), crouched = new ArrayList<>();
-	private final List<AbilityProvider> takers = new ArrayList<>();
+	private record Taker(Predicate<AbilityCaster> now, AbilityProvider provider) {
+	}
+
+	private final List<Taker> takers = new ArrayList<>();
 	private final List<BiPredicate<AbilityCaster, ActionSlot>> claims = new ArrayList<>();
 	/** First of those that take turns, by each of them. */
 	private final Map<AbilityId, AbilityId> turns = new HashMap<>();
@@ -87,11 +91,16 @@ public final class InputRouter {
 	}
 
 	/**
-	 * Something that has all the keys it wants for a while, before what the player chose and whether they crouch or not. Only {@link #resolve}
+	 * Something that has all the keys for a while, also those it has no use for, before what the player chose and whether they crouch or not. Only {@link #resolve}
 	 * knows of it: what the player wears and chose is as it was underneath, may still be changed there, and is back as soon as it lets go.
 	 */
-	public void takeOver(AbilityProvider taker) {
-		takers.add(taker);
+	public void takeOver(Predicate<AbilityCaster> now, AbilityProvider taker) {
+		takers.add(new Taker(now, taker));
+	}
+
+	/** Whether something has all of their keys at this moment. */
+	public boolean isTaken(AbilityCaster caster) {
+		return takers.stream().anyMatch(taker -> taker.now.test(caster));
 	}
 
 	/** Keys that something of theirs comes back to from one moment to the next, a thrown weapon, a tool put in hand: nothing in reserve goes there meanwhile. */
@@ -143,10 +152,7 @@ public final class InputRouter {
 	/** What a press of that key does now. Nothing for a place that is no key. */
 	public Optional<AbilityProvider.Grant> resolve(AbilityCaster caster, ActionSlot slot) {
 		if (!slot.isKey()) return Optional.empty();
-		for (AbilityProvider taker : takers) {
-			Optional<AbilityProvider.Grant> taken = taker.provide(caster, slot);
-			if (taken.isPresent()) return taken;
-		}
+		for (Taker taker : takers) if (taker.now.test(caster)) return taker.provider.provide(caster, slot);
 		Layout layout = layout(caster);
 		Optional<AbilityProvider.Grant> standing = Optional.ofNullable(layout.keys.get(slot));
 		return caster.isCrouching() ? crouched(caster, layout, slot).or(() -> standing) : standing;

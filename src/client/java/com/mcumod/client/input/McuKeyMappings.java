@@ -12,7 +12,6 @@ import com.mcumod.core.abilities.PlayerCaster;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.SuitCall;
-import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.SpiderAbilities;
 import com.mcumod.phases.stark.ward.Lent;
@@ -58,6 +57,7 @@ public final class McuKeyMappings {
 		bind(ActionSlot.UTILITY, InputConstants.KEY_V);
 		bind(ActionSlot.ULTIMATE, InputConstants.KEY_Z);
 		bind(ActionSlot.SLOT_5, InputConstants.KEY_B);
+		bind(ActionSlot.SLOT_6, InputConstants.KEY_H);
 		skills = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.skills", InputConstants.KEY_K, CATEGORY));
 		gear = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.gear", InputConstants.KEY_I, CATEGORY));
 		helmet = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mcu.helmet", InputConstants.KEY_U, CATEGORY));
@@ -110,9 +110,9 @@ public final class McuKeyMappings {
 		return SuitWheel.isFor(player) && HeroPowers.rank(player, SuitCall.ID.path()) > 0 && offers(player, slot, SuitCall.ID);
 	}
 
-	/** There is nothing to make a gauntlet of yet: one is shown where the stones go. */
+	/** The stones first, whether there are any or not: the gauntlet is made from there. Once made, the key unmakes it. */
 	private static boolean opensStones(Player player, ActionSlot slot) {
-		return offers(player, slot, NanoGauntlet.ID) && InfinityGauntletItem.stones(NanoGauntlet.chest(player)).isEmpty();
+		return offers(player, slot, NanoGauntlet.ID) && !NanoGauntlet.chest(player).isEmpty() && NanoGauntlet.worn(player).isEmpty();
 	}
 
 	private static boolean offers(Player player, ActionSlot slot, AbilityId ability) {

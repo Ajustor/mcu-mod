@@ -48,7 +48,7 @@ class InputRouterTest {
 		router = new InputRouter(registry);
 		router.register(0, (c, slot) -> grant(slot == ActionSlot.SECONDARY ? SUIT : null));
 		router.registerCrouched(10, (c, slot) -> grant(slot == ActionSlot.SECONDARY ? SECOND : null));
-		router.takeOver((c, slot) -> grant(taken ? TAKEN : null));
+		router.takeOver(c -> taken, (c, slot) -> grant(slot == ActionSlot.SLOT_6 ? null : TAKEN));
 		progress = HeroProgress.NEW.assign(ActionSlot.PRIMARY, HERO.toString());
 	}
 
@@ -60,10 +60,17 @@ class InputRouterTest {
 		return ActionSlot.keys().stream().map(slot -> router.resolve(caster, slot).map(AbilityProvider.Grant::ability)).toList();
 	}
 
+	/** The sixth key as well, though nothing is done with it: what the player has there does not come through. */
+	private void onlyTaken() {
+		progress = progress.assign(ActionSlot.SLOT_6, SUIT.toString());
+		Optional<AbilityId> it = Optional.of(TAKEN);
+		assertEquals(List.of(it, it, it, it, it, Optional.empty()), pressed());
+	}
+
 	@Test
 	void takingOverGoesBeforeWhatThePlayerChoseAndWears() {
 		taken = true;
-		for (Optional<AbilityId> key : pressed()) assertEquals(Optional.of(TAKEN), key);
+		onlyTaken();
 	}
 
 	@Test
@@ -71,7 +78,7 @@ class InputRouterTest {
 		crouches = true;
 		assertEquals(Optional.of(SECOND), pressed().get(1));
 		taken = true;
-		for (Optional<AbilityId> key : pressed()) assertEquals(Optional.of(TAKEN), key);
+		onlyTaken();
 	}
 
 	@Test

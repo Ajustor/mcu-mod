@@ -33,7 +33,7 @@ public final class SymbioteModule {
 			if (source.getEntity() instanceof ServerPlayer player && player != victim) Symbiote.killed(player, victim);
 		});
 		Leaving.listen(Symbiote::left);
-		McuCore.INPUT_ROUTER.takeOver((caster, slot) -> caster.handle(Player.class).filter(Symbiote::isOut).map(player -> Symbiote.strain(player).powers().get(slot))
+		McuCore.INPUT_ROUTER.takeOver(caster -> caster.handle(Player.class).filter(Symbiote::isOut).isPresent(), (caster, slot) -> caster.handle(Player.class).map(player -> Symbiote.strain(player).powers().get(slot))
 				.map(id -> new AbilityProvider.Grant(id, AbilitySource.INNATE, 1)));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Symbiote.clear();

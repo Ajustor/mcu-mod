@@ -78,8 +78,12 @@ public final class NanoGauntlet {
 		return ItemStack.EMPTY;
 	}
 
-	/** One was picked on the panel: the server trusts nothing but the wish. */
+	/** What the panel asks for besides the stones: the gauntlet itself. */
+	public static final int FORM = GauntletStones.STONES;
+
+	/** One was picked on the panel, or the gauntlet: the server trusts nothing but the wish. */
 	public static void toggle(ServerPlayer player, int index) {
+		if (index == FORM && player.isAlive() && !player.isSpectator() && !chest(player).isEmpty() && worn(player).isEmpty()) make(player, player.level());
 		if (index < 0 || index >= GauntletStones.STONES || !player.isAlive() || player.isSpectator()) return;
 		ItemStack chest = chest(player);
 		if (chest.isEmpty()) return;
@@ -165,20 +169,25 @@ public final class NanoGauntlet {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			GauntletStones stones = InfinityGauntletItem.stones(chest(player));
-			boolean on = worn(player).isEmpty();
-			if (on && (stones.isEmpty() || !hasArm(player))) {
-				player.sendOverlayMessage(Component.translatable(stones.isEmpty() ? "message.mcu.nano_gauntlet_empty" : "message.mcu.nano_gauntlet_arm"));
-				return false;
-			}
-			player.setAttached(McuAttachments.NANO_GAUNTLET, on);
-			if (on) {
-				player.setAttached(McuAttachments.ENERGY_BLADE, 0L); // the same forearm
-				player.sendOverlayMessage(InfinityStone.values()[stones.selected()].title());
-			}
-			level.playSound(null, player.blockPosition(), on ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.7f, 1.8f);
-			if (on) level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.2f, 0.7f);
-			return true;
+			return make(player, level);
 		}
+	}
+
+	/** Makes it, or unmakes it. */
+	private static boolean make(ServerPlayer player, ServerLevel level) {
+		GauntletStones stones = InfinityGauntletItem.stones(chest(player));
+		boolean on = worn(player).isEmpty();
+		if (on && (stones.isEmpty() || !hasArm(player))) {
+			player.sendOverlayMessage(Component.translatable(stones.isEmpty() ? "message.mcu.nano_gauntlet_empty" : "message.mcu.nano_gauntlet_arm"));
+			return false;
+		}
+		player.setAttached(McuAttachments.NANO_GAUNTLET, on);
+		if (on) {
+			player.setAttached(McuAttachments.ENERGY_BLADE, 0L); // the same forearm
+			player.sendOverlayMessage(InfinityStone.values()[stones.selected()].title());
+		}
+		level.playSound(null, player.blockPosition(), on ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.7f, 1.8f);
+		if (on) level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.2f, 0.7f);
+		return true;
 	}
 }

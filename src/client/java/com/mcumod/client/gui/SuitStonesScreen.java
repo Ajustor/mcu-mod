@@ -66,9 +66,23 @@ public class SuitStonesScreen extends Screen {
 			Component state = Component.translatable("screen.mcu.stone_" + (set ? "set" : carried ? "carried" : "missing"));
 			g.text(font, state, x + WIDTH - 10 - font.width(state), line + 7, set ? GOLD : carried ? Sheet.WHITE : Sheet.SOFT);
 		}
-		g.centeredText(font, Component.translatable("screen.mcu.suit_stones_hint"), width / 2, y + HEIGHT - 28, Sheet.SOFT);
-		McuKeyMappings.crouching(player, NanoGauntlet.ID).ifPresent(key -> g.centeredText(font,
-				Component.translatable("screen.mcu.suit_stones_key", key.getTranslatedKeyMessage()), width / 2, y + HEIGHT - 16, Sheet.SOFT));
+		g.centeredText(font, Component.translatable("screen.mcu.suit_stones_hint"), width / 2, y + HEIGHT - 30, Sheet.SOFT);
+		if (canForm()) McuKeyMappings.crouching(player, NanoGauntlet.ID).ifPresent(key -> Sheet.key(g, font,
+				Component.translatable("screen.mcu.suit_stones_key", key.getTranslatedKeyMessage()), x + 40, y + HEIGHT - 18, WIDTH - 80, 14, GOLD, isOnForm(mouseX, mouseY)));
+	}
+
+	/** There is something to make a gauntlet of. */
+	private boolean canForm() {
+		return minecraft.player != null && NanoGauntlet.worn(minecraft.player).isEmpty() && !InfinityGauntletItem.stones(NanoGauntlet.chest(minecraft.player)).isEmpty();
+	}
+
+	private boolean isOnForm(double x, double y) {
+		return canForm() && x >= left() + 40 && x < left() + WIDTH - 40 && y >= top() + HEIGHT - 18 && y < top() + HEIGHT - 4;
+	}
+
+	private void form() {
+		if (canForm()) toggle(NanoGauntlet.FORM);
+		onClose();
 	}
 
 	private static void toggle(int stone) {
@@ -77,6 +91,10 @@ public class SuitStonesScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+		if (isOnForm(event.x(), event.y())) {
+			form();
+			return true;
+		}
 		int row = rowAt(event.x(), event.y());
 		if (row < 0) return super.mouseClicked(event, doubled);
 		toggle(row);
@@ -85,7 +103,11 @@ public class SuitStonesScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (McuKeyMappings.crouching(minecraft.player, NanoGauntlet.ID).filter(key -> key.matches(event)).isPresent() || McuKeyMappings.key(ActionSlot.SLOT_5).matches(event)) {
+		if (McuKeyMappings.crouching(minecraft.player, NanoGauntlet.ID).filter(key -> key.matches(event)).isPresent()) {
+			form();
+			return true;
+		}
+		if (McuKeyMappings.key(ActionSlot.SLOT_5).matches(event)) {
 			onClose();
 			return true;
 		}

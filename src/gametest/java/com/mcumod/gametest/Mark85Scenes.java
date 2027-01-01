@@ -199,6 +199,12 @@ final class Mark85Scenes extends HydraFights {
 		ctx.waitTicks(3);
 	}
 
+	/** From the panel, by the same key. */
+	private void make() {
+		crouched(Keys.SLOT_6);
+		tap(Keys.SLOT_6, 3);
+	}
+
 	private boolean shows(Class<?> screen) {
 		return ctx.computeOnClient(mc -> screen.isInstance(mc.gui.screen()));
 	}
@@ -223,7 +229,7 @@ final class Mark85Scenes extends HydraFights {
 		tap(Keys.SLOT_5, 4);
 		check("the suit is on", until(100, () -> suited()));
 
-		crouched(Keys.UTILITY);
+		crouched(Keys.SLOT_6);
 		check("no stone yet: the panel opens", shows(SuitStonesScreen.class) && test(p -> NanoGauntlet.worn(p).isEmpty()));
 		server(p -> {
 			for (InfinityStone stone : InfinityStone.values()) if (stone != InfinityStone.SOUL) p.getInventory().setItem(10 + stone.ordinal(), new ItemStack(stone.bare()));
@@ -254,7 +260,15 @@ final class Mark85Scenes extends HydraFights {
 		shot("21_parts");
 		close();
 
-		crouched(Keys.UTILITY);
+		crouched(Keys.SLOT_6);
+		check("with stones in it, the panel opens again", shows(SuitStonesScreen.class) && test(p -> NanoGauntlet.worn(p).isEmpty()));
+		press(2);
+		check("to take one out", set() == 0b11101);
+		press(2);
+		check("or put it back", set() == 0b11111);
+		shot("21b_panel_again");
+		tap(Keys.SLOT_6, 3);
+		check("and the same key closes it", !shows(SuitStonesScreen.class));
 		check("the gauntlet is made, on both sides", until(100, () -> test(p -> !NanoGauntlet.worn(p).isEmpty()) && ctx.computeOnClient(mc -> !NanoGauntlet.worn(mc.player).isEmpty())));
 		check("its keys (" + now(ActionSlot.PRIMARY) + ", " + now(ActionSlot.SECONDARY) + ")", now(ActionSlot.UTILITY).equals("next_stone") && now(ActionSlot.SLOT_8).equals("lightning_collector") && now(ActionSlot.ULTIMATE).equals("unibeam"));
 		ctx.waitTicks(15); // the stones are down for the pictures
@@ -278,10 +292,10 @@ final class Mark85Scenes extends HydraFights {
 		ctx.waitTicks(5);
 		shot("23_eyes");
 
-		crouched(Keys.UTILITY);
+		crouched(Keys.SLOT_6);
 		check("the same key gives the suit its weapons back", until(100, () -> test(p -> NanoGauntlet.worn(p).isEmpty())) && now(ActionSlot.UTILITY).equals("forearm_shield"));
 		ctx.waitTicks(15);
-		crouched(Keys.UTILITY);
+		make();
 		check("and makes it again", until(100, () -> test(p -> !NanoGauntlet.worn(p).isEmpty())));
 
 		// A power: half of the strain for the body, the rest for the suit.
@@ -325,7 +339,7 @@ final class Mark85Scenes extends HydraFights {
 			p.setHealth(p.getMaxHealth());
 			for (SuitPiece piece : SuitPiece.values()) p.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece)).setDamageValue(0);
 		});
-		crouched(Keys.UTILITY);
+		make();
 		calm();
 		check("complete: the snap", set() == GauntletStones.ALL && now(ActionSlot.ULTIMATE).equals(GauntletAbilities.SNAP.path()));
 		camera(CameraType.THIRD_PERSON_FRONT, 180, 5);
@@ -435,7 +449,7 @@ final class Mark85Scenes extends HydraFights {
 		ctx.waitTicks(20);
 		shot("03_front");
 		check("it came out of its housing", suited() && test(p -> !SuitCarrierItem.isLoaded(p.getInventory().getItem(5))));
-		check("lends health", test(p -> p.getMaxHealth() == 50));
+		check("lends health", test(p -> p.getMaxHealth() == 34));
 		camera(CameraType.THIRD_PERSON_BACK, 180, 5);
 		shot("03_back");
 		camera(CameraType.THIRD_PERSON_BACK, 180, 40);

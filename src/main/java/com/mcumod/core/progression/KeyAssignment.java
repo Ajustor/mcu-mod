@@ -14,7 +14,7 @@ import java.util.function.Predicate;
 public final class KeyAssignment {
 
 	/** Free keys, in the order an ability of an old save tries them: see {@link #moveFromReserve}. */
-	private static final List<ActionSlot> FREE = List.of(ActionSlot.SLOT_5, ActionSlot.UTILITY, ActionSlot.ULTIMATE, ActionSlot.SECONDARY, ActionSlot.PRIMARY);
+	private static final List<ActionSlot> FREE = List.of(ActionSlot.SLOT_5, ActionSlot.SLOT_6, ActionSlot.UTILITY, ActionSlot.ULTIMATE, ActionSlot.SECONDARY, ActionSlot.PRIMARY);
 
 	/** @param left what found no key */
 	public record Moved(HeroProgress progress, List<AbilityId> left) {
