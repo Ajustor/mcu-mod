@@ -27,6 +27,8 @@ class MindTest {
 	private final List<String> asked = Collections.synchronizedList(new ArrayList<>()), keys = Collections.synchronizedList(new ArrayList<>());
 	private volatile int status = 200;
 	private volatile String answer = "{}";
+	/** What this one will not hear of, in the order it complains. */
+	private volatile List<String> refuses = List.of();
 
 	@BeforeEach
 	void open() throws Exception {
@@ -35,8 +37,9 @@ class MindTest {
 			asked.add(exchange.getRequestMethod() + " " + exchange.getRequestURI() + " " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
 			keys.add(String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")));
 			if (status == 302) exchange.getResponseHeaders().add("Location", "/elsewhere");
-			byte[] body = answer.getBytes(StandardCharsets.UTF_8);
-			exchange.sendResponseHeaders(status, body.length);
+			String whole = asked.getLast(), no = refuses.stream().filter(one -> whole.contains("\"" + one + "\"")).findFirst().orElse(null);
+			byte[] body = (no == null ? answer : "{\"error\":{\"message\":\"Unsupported parameter: '" + no + "'." + (no.equals("max_tokens") ? " Use 'max_completion_tokens' instead." : "") + "\"}}").getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(no == null ? status : 400, body.length);
 			exchange.getResponseBody().write(body);
 			exchange.close();
 		});
@@ -99,6 +102,42 @@ class MindTest {
 		assertEquals(Fault.NOBODY, fault(() -> new MindClient(gone, "", "small").ask(List.of())));
 		assertEquals(Fault.ADDRESS, fault(() -> new MindClient("", "", "small")));
 		assertEquals(Fault.NOT_PRIVATE, fault(() -> new MindClient("http://example.com", "k", "small")));
+	}
+
+	@Test
+	void littleFancy() throws Exception {
+		answer = "{\"choices\":[{\"message\":{\"content\":\"Oui.\"}}]}";
+		assertEquals("Oui.", new MindClient(here(), "", "small").ask(List.of()).words());
+		assertEquals(0.2, sent(0).get("temperature").getAsDouble());
+		assertTrue(sent(0).has("max_tokens"));
+		assertEquals(1, asked.size());
+	}
+
+	@Test
+	void whatIsRefusedIsLeftOut() throws Exception {
+		answer = "{\"choices\":[{\"message\":{\"content\":\"Oui.\"}}]}";
+		refuses = List.of("temperature");
+		assertEquals("Oui.", new MindClient(here(), "", "small").ask(List.of()).words());
+		assertEquals(2, asked.size());
+		assertFalse(sent(1).has("temperature"));
+		assertTrue(sent(1).has("max_tokens"));
+		for (List<String> both : List.of(List.of("temperature", "max_tokens"), List.of("max_tokens", "temperature"))) {
+			asked.clear();
+			refuses = both;
+			assertEquals("Oui.", new MindClient(here(), "", "small").ask(List.of()).words());
+			assertEquals(3, asked.size());
+			assertFalse(sent(2).has("temperature") || sent(2).has("max_tokens"));
+			assertTrue(sent(2).has("max_completion_tokens"));
+		}
+		// Refused all the same: it is not asked for ever.
+		asked.clear();
+		refuses = List.of("temperature", "max_tokens", "messages");
+		assertEquals(Fault.SERVER, fault(() -> new MindClient(here(), "", "small").ask(List.of())));
+		assertEquals(3, asked.size());
+	}
+
+	private com.google.gson.JsonObject sent(int which) {
+		return JsonParser.parseString(asked.get(which).substring(asked.get(which).indexOf('{'))).getAsJsonObject();
 	}
 
 	/** The key goes to nobody else. */

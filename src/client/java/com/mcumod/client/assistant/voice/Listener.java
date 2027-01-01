@@ -202,6 +202,7 @@ public final class Listener {
 			BaseUnderstanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
 			for (String name : Stream.concat(near.names().stream(), near.routines().stream()).toList()) SpokenName.words(name, french, words::knows).stream().filter(words::knows).forEach(expected::add);
 		}
+		if (Mind.isOn()) ThingUnderstanding.answers(french).stream().filter(words::knows).forEach(expected::add); // it asks before it acts
 		if (near != null && near.crafts()) {
 			ThingUnderstanding.vocabulary(french).stream().filter(words::knows).forEach(expected::add);
 			for (String name : ThingNames.names()) ThingUnderstanding.spoken(name).stream().filter(words::knows).forEach(expected::add);

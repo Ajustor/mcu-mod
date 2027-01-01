@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * What is asked about things one can hold: to have so many made, or how many are left. Asked after {@link BaseUnderstanding}, which knows the
@@ -89,6 +90,11 @@ public final class ThingUnderstanding {
 		List<String> all = new ArrayList<>(PILES);
 		for (List<String> some : french ? List.of(FRENCH_MAKE, FRENCH_LEFT, FRENCH_ALONG, FRENCH_YES, FRENCH_NO) : List.of(ENGLISH_MAKE, ENGLISH_LEFT, ENGLISH_ALONG, ENGLISH_YES, ENGLISH_NO)) all.addAll(some);
 		return all;
+	}
+
+	/** Those of yes and no alone. */
+	public static List<String> answers(boolean french) {
+		return Stream.concat((french ? FRENCH_YES : ENGLISH_YES).stream(), (french ? FRENCH_NO : ENGLISH_NO).stream()).toList();
 	}
 
 	/** The words of a name, as they are written. */

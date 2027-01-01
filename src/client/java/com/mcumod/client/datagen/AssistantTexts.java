@@ -1,6 +1,7 @@
 package com.mcumod.client.datagen;
 
 import com.mcumod.assistant.Line;
+import com.mcumod.assistant.Order;
 
 /** The words of the assistants: each has its own for every {@link Line}. JARVIS is a dry butler, FRIDAY a brisk colleague, EDITH a machine of few words, KAREN a friend. */
 final class AssistantTexts {
@@ -12,6 +13,12 @@ final class AssistantTexts {
 		String[] who = {"jarvis", "friday", "edith", "karen"};
 		if (words.length != 8) throw new IllegalStateException("Four assistants, two languages: " + line);
 		for (int i = 0; i < 4; i++) McuTranslations.add("assistant.mcu." + who[i] + "." + line.id(), words[2 * i], words[2 * i + 1]);
+	}
+
+	/** After "Shall I". @param suit the same about one suit, null where there is none */
+	private static void action(Order order, String english, String french, String suit, String armure) {
+		McuTranslations.add("assistant.mcu.action." + order.id(), english, french);
+		if (suit != null) McuTranslations.add("assistant.mcu.action." + order.id() + ".suit", suit, armure);
 	}
 
 	static void add() {
@@ -39,6 +46,19 @@ final class AssistantTexts {
 		line(Line.PILOT_PLACES, "I can take you to these, sir: %s.", "Je puis vous mener à ces lieux, monsieur : %s.", "Take your pick, boss: %s.", "Au choix, patron : %s.", "Known destinations: %s.", "Destinations connues : %s.", "I know these places: %s.", "Je connais ces endroits : %s.");
 		line(Line.PILOT_NO_PLACES, "Your map holds no place here, sir. Coordinates will do.", "Votre carte n'indique aucun lieu ici, monsieur. Des coordonnées suffiront.", "Nothing on the map, boss. Give me coordinates.", "Rien sur la carte, patron. Donnez-moi des coordonnées.", "No destination known. State coordinates.", "Aucune destination connue. Donnez des coordonnées.", "There is nothing on the map here. Coordinates work too!", "Il n'y a rien sur la carte ici. Des coordonnées marchent aussi !");
 		line(Line.MIND_BUSY, "One thought at a time, sir.", "Une pensée à la fois, monsieur.", "Still thinking, boss.", "Je réfléchis encore, patron.", "Processing. Wait.", "Traitement en cours.", "Wait, I am still thinking!", "Attendez, je réfléchis encore !");
+		line(Line.MIND_ASK, "Shall I %s, sir?", "Dois-je %s, monsieur ?", "Want me to %s, boss?", "Je peux %s, patron ?", "Confirm: %s?", "Confirmer : %s ?", "Should I %s?", "Est-ce que je dois %s ?");
+		line(Line.MIND_LEFT, "As you wish, sir.", "Comme il vous plaira, monsieur.", "Okay, never mind, boss.", "D'accord, on oublie, patron.", "Cancelled.", "Annulé.", "All right, I won't!", "D'accord, je ne fais rien !");
+		line(Line.MIND_LATE, "I am afraid the moment has passed, sir.", "Le moment est passé, je le crains, monsieur.", "Too late for that one, boss.", "Trop tard pour ça, patron.", "No longer applicable.", "Ce n'est plus applicable.", "Oh, that is no longer possible!", "Oh, ce n'est plus possible !");
+		action(Order.SEND_SUIT, "send your armor away", "renvoyer votre armure", "send the %s away", "renvoyer la %s");
+		action(Order.CALL_SUIT, "call a suit", "appeler une armure", "call the %s", "appeler la %s");
+		action(Order.LAND, "land", "atterrir", null, null);
+		action(Order.TAKE_OFF, "take off", "décoller", null, null);
+		action(Order.OPEN_HELMET, "open your helmet", "ouvrir votre casque", null, null);
+		action(Order.CLOSE_HELMET, "close your helmet", "fermer votre casque", null, null);
+		action(Order.STATION, "send the suit back to its station", "renvoyer l'armure à sa station", "send the %s back to its station", "renvoyer la %s à sa station");
+		action(Order.PROTECT, "send a suit to protect whoever you look at", "envoyer une armure protéger la personne que vous regardez", "send the %s to protect whoever you look at", "envoyer la %s protéger la personne que vous regardez");
+		action(Order.REPAIR, "have the suits repaired", "faire réparer les armures", "have the %s repaired", "faire réparer la %s");
+		McuTranslations.add("assistant.mcu.action.travel", "take you to %s", "vous conduire à %s");
 		line(Line.MIND_AWAY, "My thoughts are elsewhere, sir. Orders still work.", "J'ai la tête ailleurs, monsieur. Les ordres, eux, fonctionnent.", "Can't think straight, boss. Orders still work.", "Je n'ai plus les idées claires, patron. Les ordres marchent encore.", "Conversation unavailable. Orders operational.", "Conversation indisponible. Ordres opérationnels.", "I cannot find my words. Orders still work, though!", "Je ne trouve plus mes mots. Mais les ordres marchent toujours !");
 
 		line(Line.ALREADY, "That is already the case, sir.", "C'est déjà le cas, monsieur.", "Already done, boss.", "C'est déjà fait, patron.", "No change required.", "Aucun changement nécessaire.", "It already is!", "C'est déjà fait !");

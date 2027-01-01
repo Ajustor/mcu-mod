@@ -10,9 +10,11 @@ import com.mcumod.assistant.OrderPayload;
 import com.mcumod.assistant.ReplyPayload;
 import com.mcumod.assistant.Someone;
 import com.mcumod.assistant.Suits;
+import com.mcumod.assistant.ThingUnderstanding;
 import com.mcumod.assistant.Understanding;
 import com.mcumod.assistant.mind.MindClient.Fault;
 import com.mcumod.assistant.mind.MindReply;
+import com.mcumod.assistant.mind.Pending;
 import com.mcumod.assistant.travel.Spot;
 import com.mcumod.assistant.travel.Travel;
 import com.mcumod.client.OldWorld;
@@ -80,6 +82,12 @@ public final class AssistantClient {
 	private static Understanding.Meant doubt;
 	private static int patience;
 
+	/** What the language model would do if it may: an order, or somewhere to go. */
+	private record Plan(Understanding.Request request, Spot spot, boolean meant) {
+	}
+
+	private static final Pending<Plan> PLAN = new Pending<>();
+
 	private AssistantClient() {
 	}
 
@@ -119,6 +127,7 @@ public final class AssistantClient {
 		ARMOR.values().forEach(Alarm::reset);
 		attentive = 0;
 		doubt = null;
+		PLAN.drop();
 		BaseTalking.reset();
 		Mind.leave();
 		AssistantHud.clear();
@@ -133,6 +142,8 @@ public final class AssistantClient {
 		if (player != null && player.tickCount % 100 == 0) Spots.tick();
 		Listener.tick(here);
 		Speaker.tick(mc);
+		if (here) PLAN.tick(mc.level.dimension(), !Speaker.busy());
+		else PLAN.drop();
 		if (!Speaker.busy()) {
 			if (attentive > 0) attentive--;
 			if (doubt != null && --patience <= 0) doubt = null;
@@ -175,7 +186,7 @@ public final class AssistantClient {
 		String rest = Understanding.addressed(sentence, both(called(Listener.names(), ClientSettings.get().assistant), near == null ? Listener.baseNames() : called(Listener.baseNames(), near)));
 		if (rest == null && attentive <= 0) return true;
 		String said = rest == null ? sentence : rest;
-		if (said.isBlank() || doubt != null || Autopilot.isOn() && Travel.isHalt(said) || BaseTalking.knows(said)) return true;
+		if (said.isBlank() || doubt != null || PLAN.isWaiting() && ThingUnderstanding.agrees(said, ModLanguage.french()) != null || Autopilot.isOn() && Travel.isHalt(said) || BaseTalking.knows(said)) return true;
 		boolean french = ModLanguage.french();
 		if (Travel.read(said, french) instanceof Travel.Wish wish) return wish.kind() != Travel.Kind.GO || wish.at() != null || Travel.choose(wish.name(), Spots.all(player), Spots.world(player), player.getX(), player.getZ()) != null;
 		List<Someone> players = PlayerNames.spoken();
@@ -195,6 +206,8 @@ public final class AssistantClient {
 		List<String> own = called(Listener.names(), ClientSettings.get().assistant), base = near == null ? Listener.baseNames() : called(Listener.baseNames(), near);
 		if (Understanding.addressed(sentence, both(own, base)) != null) {
 			answer(player, sentence, free, own, base, true);
+		} else if (settles(player, sentence)) {
+			return; // it asked: no need for its name
 		} else if (attentive > 0) {
 			boolean meant = there && JarvisBase.hearing() != null || !Assistants.shows(player);
 			if (tells(player, sentence, true)) return;
@@ -217,12 +230,33 @@ public final class AssistantClient {
 		attentive = ATTENTION;
 		there = true;
 		doubt = null;
+		PLAN.drop();
 	}
 
 	/** Something was asked that is not about what was in doubt. */
 	private static void settled() {
 		attentive = 0;
 		doubt = null;
+		PLAN.drop();
+	}
+
+	/** Whether that is the yes or the no to what the language model wanted to do. Everything may have changed since it asked. */
+	private static boolean settles(LocalPlayer player, String sentence) {
+		if (!PLAN.isWaiting() || Autopilot.isOn() && Travel.isHalt(sentence) || !(ThingUnderstanding.agrees(sentence, ModLanguage.french()) instanceof Boolean yes)) return false;
+		Plan plan = PLAN.take();
+		settled();
+		if (!yes) say(List.of(Line.MIND_LEFT.with()), plan.meant());
+		else if (plan.spot() != null) say(List.of(Autopilot.go(player, plan.spot())), plan.meant());
+		else if (!isPossible(player, plan.request().order())) say(List.of(Line.MIND_LATE.with()), plan.meant());
+		else {
+			if (plan.request().order() == Order.LAND) Autopilot.stop();
+			order(player, plan.request());
+		}
+		return true;
+	}
+
+	private static boolean isPossible(LocalPlayer player, Order order) {
+		return Persona.isPossible(order, player.getAbilities().flying, player.onGround());
 	}
 
 	/** Whether that tells which player was meant: the order is given, then. */
@@ -242,7 +276,7 @@ public final class AssistantClient {
 	private static void answer(LocalPlayer player, String whole, String free, List<String> own, List<String> base, boolean heard) {
 		boolean french = ModLanguage.french(), meant = BaseTalking.isMeant(player, whole, own, base);
 		String bare = BaseUnderstanding.without(whole, both(own, base)), rest = Understanding.addressed(whole, both(own, base)), sentence = rest == null ? whole : rest;
-		if (tells(player, rest == null ? whole : bare, heard)) return;
+		if (settles(player, rest == null ? whole : bare) || tells(player, rest == null ? whole : bare, heard)) return;
 		String open = free.isBlank() ? sentence : BaseUnderstanding.without(free, both(own, base));
 		if (travels(player, sentence, meant) || travels(player, open, meant)) return;
 		List<Someone> players = heard ? PlayerNames.spoken() : PlayerNames.written();
@@ -265,7 +299,8 @@ public final class AssistantClient {
 
 	/** What is no order goes to the player's own language model, if they have one. Orders go on meanwhile: nothing waits for this. */
 	private static void think(LocalPlayer player, String sentence, boolean meant) {
-		settled();
+		attentive = 0;
+		doubt = null;
 		if (!Mind.ask(player, voice(meant), sentence, ModLanguage.french(), (reply, fault) -> thought(reply, fault, meant))) say(List.of(Line.MIND_BUSY.with()), meant);
 	}
 
@@ -277,27 +312,72 @@ public final class AssistantClient {
 			player.sendOverlayMessage(Component.translatable("settings.mcu.mind_fault." + fault.name().toLowerCase(Locale.ROOT)));
 			return;
 		}
-		if (!reply.words().isEmpty()) say(voice(meant), meant ? BaseTalking.from() : null, Component.literal(reply.words()));
-		reply.orders().forEach(order -> obey(player, order, meant));
+		Plan plan = null;
+		List<String> free = new ArrayList<>();
+		for (String order : reply.orders()) {
+			Plan one = plan(player, order, meant);
+			if (one == null) free.add(order);
+			else if (plan == null) plan = one;
+		}
+		MutableComponent text = Component.literal(reply.words());
+		if (plan != null) {
+			BaseTalking.forget(); // one question at a time
+			PLAN.offer(plan, player.level().dimension());
+			if (!reply.words().isEmpty()) text.append(" ");
+			text.append(Component.translatable("assistant.mcu." + voice(meant).id() + "." + Line.MIND_ASK.id(), action(plan)));
+		}
+		if (!text.getString().isEmpty()) say(voice(meant), meant ? BaseTalking.from() : null, text);
+		free.forEach(order -> obey(player, order, meant));
 		if (Listener.open()) {
 			attentive = ATTENTION; // one may go on without its name
 			there = meant;
 		}
 	}
 
-	/** What the model wants done is read like anything a player says, and goes the same way: the server decides. */
+	/** What the model wants done is read like anything a player says. Null for what needs no yes, and for what it may not do at all. */
+	private static Plan plan(LocalPlayer player, String order, boolean meant) {
+		boolean french = ModLanguage.french();
+		if (Travel.read(order, french) instanceof Travel.Wish wish) {
+			if (wish.kind() != Travel.Kind.GO) return null;
+			Spot spot = spot(player, wish);
+			if (spot != null) return new Plan(null, spot, meant);
+			if (!isLoose(wish, order)) return null;
+		}
+		Understanding.Meant wanted = Understanding.read(order, french, List.of(), false);
+		if (wanted == null || !wanted.which().isEmpty() || !Persona.asks(wanted.request().order()) || !isPossible(player, wanted.request().order())) return null;
+		return new Plan(wanted.request(), null, meant);
+	}
+
+	/** What it is about to do, for "Shall I ...". */
+	private static Component action(Plan plan) {
+		if (plan.spot() != null) return Component.translatable("assistant.mcu.action.travel", plan.spot().name());
+		String key = "assistant.mcu.action." + plan.request().order().id(), suit = plan.request().suit();
+		return suit.isEmpty() ? Component.translatable(key) : Component.translatable(key + ".suit", Suits.name(suit));
+	}
+
+	/** What changes nothing is done at once, as the player's own orders are: the server decides. */
 	private static void obey(LocalPlayer player, String order, boolean meant) {
 		if (travels(player, order, meant)) return;
 		Understanding.Meant wanted = Understanding.read(order, ModLanguage.french(), List.of(), false);
-		if (wanted == null || !wanted.which().isEmpty() || !Persona.may(wanted.request().order()) || wanted.request().order() == Order.SEND_SUIT && !player.onGround()) {
+		if (wanted == null || !wanted.which().isEmpty() || !Persona.may(wanted.request().order()) || Persona.asks(wanted.request().order())) {
 			McuMod.LOGGER.debug("The language model wanted something it may not do: {}", order);
 			return;
 		}
-		if (wanted.request().order() == Order.LAND) Autopilot.stop();
 		order(player, wanted.request());
 	}
 
 	// ------------------------------------------------------------------------------------------------ where to
+
+	private static Spot spot(LocalPlayer player, Travel.Wish wish) {
+		int[] at = wish.at();
+		return at == null ? Travel.choose(wish.name(), Spots.all(player), Spots.world(player), player.getX(), player.getZ())
+				: new Spot(Arrays.stream(at).mapToObj(String::valueOf).collect(Collectors.joining(", ")), Spots.world(player), at[0], at.length == 3 ? at[1] : 0, at[at.length - 1], at.length == 3);
+	}
+
+	/** It names no place there is, and may well be about something else. */
+	private static boolean isLoose(Travel.Wish wish, String sentence) {
+		return !wish.sure() || wish.name().isEmpty() && !sentence.contains("pilot");
+	}
 
 	/** The pilot, if that is for it. */
 	private static boolean travels(LocalPlayer player, String sentence, boolean meant) {
@@ -312,10 +392,8 @@ public final class AssistantClient {
 			case STOP -> said = List.of((Autopilot.stop() ? Line.PILOT_OFF : Line.PILOT_NONE).with());
 			case WHERE -> said = List.of(places(player));
 			default -> {
-				int[] at = wish.at();
-				Spot spot = at == null ? Travel.choose(wish.name(), Spots.all(player), Spots.world(player), player.getX(), player.getZ())
-						: new Spot(Arrays.stream(at).mapToObj(String::valueOf).collect(Collectors.joining(", ")), Spots.world(player), at[0], at.length == 3 ? at[1] : 0, at[at.length - 1], at.length == 3);
-				if (spot == null && (!wish.sure() || wish.name().isEmpty() && !sentence.contains("pilot"))) return false;
+				Spot spot = spot(player, wish);
+				if (spot == null && isLoose(wish, sentence)) return false;
 				said = List.of(spot != null ? Autopilot.go(player, spot) : wish.name().isEmpty() ? places(player) : Line.PILOT_UNKNOWN.with(wish.name()));
 			}
 		}

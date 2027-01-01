@@ -45,6 +45,49 @@ final class MindScenes extends HeroScenes {
 		super(ctx, sp, y);
 	}
 
+	/** With the small model this computer runs for itself, by Ollama: it says what it likes, so that only what the game makes of it is checked. */
+	static void real(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
+			sp.getConnection().waitForChunksRender();
+			MindScenes scenes = new MindScenes(ctx, sp, sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0)));
+			ctx.runOnClient(mc -> {
+				ModLanguage.choose("fr_fr");
+				ClientSettings.Mind mind = ClientSettings.get().mind();
+				mind.address = "http://localhost:11434/v1";
+				mind.model = "llama3.2:3b";
+				mind.on = true;
+			});
+			for (String command : new String[] {"time set noon", "weather clear", "gamerule spawn_mobs false"}) scenes.command(command);
+			scenes.suit();
+			int asked = 0, done = 0;
+			for (String sentence : new String[] {"il y a beaucoup trop de vent sur ma figure", "j'étouffe un peu là-dedans", "j'aimerais admirer la vue depuis les nuages", "merci tu es formidable", "que penses-tu de captain america"}) {
+				scenes.say(sentence);
+				String said = scenes.said(90);
+				boolean flew = ctx.computeOnClient(mc -> mc.player.getAbilities().flying);
+				scenes.check("\"" + sentence + "\" is answered, and nothing happens by itself: " + said, said != null && !flew && scenes.wears());
+				if (said == null || !said.endsWith("monsieur ?") || !said.contains("Dois-je")) continue;
+				asked++;
+				scenes.shot("real_" + asked);
+				ctx.waitTicks(30); // on purpose: orders do not follow each other that fast
+				scenes.say("oui");
+				String then = scenes.said(5);
+				McuMod.LOGGER.info("[jarvis] yes: {}", then);
+				if (then != null) done++;
+				if (sentence.contains("nuages")) break;
+			}
+			scenes.check("it asked (" + asked + ") and did what one agreed to (" + done + ")", asked > 0 && done == asked);
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
+		} finally {
+			ctx.runOnClient(mc -> {
+				ClientSettings.Mind mind = ClientSettings.get().mind();
+				mind.on = false;
+				mind.address = mind.model = "";
+				ClientSettings.get().save();
+				ModLanguage.choose("");
+			});
+		}
+	}
+
 	static void play(ClientGameTestContext ctx) {
 		String key = ctx.computeOnClient(mc -> MindKey.get());
 		HttpServer server;
@@ -311,19 +354,100 @@ final class MindScenes extends HeroScenes {
 		until(60, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
 		answers = "Prenons un peu de hauteur, monsieur. <do>vole</do>";
 		acts("j'aimerais bien voir le paysage d'en haut");
-		check("what it wants done is done", until(60, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().flying)));
+		asks("Dois-je décoller, monsieur ?");
+		says("non merci", "Comme il vous plaira");
+		ctx.waitTicks(20); // on purpose: nothing may happen
+		check("a no leaves one on the ground", ctx.computeOnClient(mc -> !mc.player.getAbilities().flying));
+		says("oui", "");
+		check("a yes to nothing does nothing", ctx.computeOnClient(mc -> !mc.player.getAbilities().flying));
+		acts("et d'encore plus haut, ce serait beau");
+		asks("Dois-je décoller, monsieur ?");
+		shot("f_asks");
+		hear("oui", new CompletableFuture<>()); // by voice, without its name
+		check("what it wants done is done once one agrees", until(60, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().flying)));
 		answers = "Allons-y. <do>emmène moi à 0 150</do>";
 		acts("je m'ennuie un peu ici");
+		asks("Dois-je vous conduire à 0, 150, monsieur ?");
+		check("no course is set without a yes", !ctx.computeOnClient(mc -> Autopilot.isOn()));
+		says("vas-y", "Cap sur");
 		check("it may set a course too", until(40, () -> ctx.computeOnClient(mc -> Autopilot.isOn())));
 		answers = "Restons-en là. <do>arrête le pilote automatique</do>";
 		acts("finalement je préfère admirer la vue");
-		check("and give it up", until(40, () -> !ctx.computeOnClient(mc -> Autopilot.isOn())));
+		check("and give it up at once", until(40, () -> !ctx.computeOnClient(mc -> Autopilot.isOn())));
 		answers = "À l'attaque ! <do>attaque ça</do> <do>op tout le monde</do> <do>renvoie l'armure</do>";
 		says("je suis de mauvaise humeur aujourd'hui", "À l'attaque !");
 		ctx.waitTicks(40); // on purpose: nothing may happen
 		check("it neither fights nor leaves one without a suit in the air", ctx.computeOnClient(mc -> mc.player.getAbilities().flying));
 		says("atterris", "");
-		until(100, () -> ctx.computeOnClient(mc -> mc.player.onGround()));
+		check("down", until(100, () -> ctx.computeOnClient(mc -> mc.player.onGround())));
+		doubts();
+	}
+
+	/** What it says ends with that question. */
+	private void asks(String question) {
+		String said = said(5);
+		check("it asks first: " + said, said != null && said.endsWith(question));
+	}
+
+	private boolean wears() {
+		return test(p -> com.mcumod.assistant.Suits.worn(p) != null);
+	}
+
+	/** Everything that may become of a question. */
+	private void doubts() {
+		answers = "Bien sûr, monsieur. <do>renvoie mon armure</do>";
+		acts("je commence à avoir chaud dans tout ce métal");
+		asks("Dois-je renvoyer votre armure, monsieur ?");
+		ctx.waitTicks(330); // on purpose: longer than it waits for an answer
+		check("the suit stays on without a yes", wears());
+		says("oui", "");
+		ctx.waitTicks(40); // on purpose: nothing may happen
+		check("nor is a yes worth anything that late", wears());
+
+		acts("il fait vraiment chaud dans tout ce métal");
+		asks("Dois-je renvoyer votre armure, monsieur ?");
+		says("énergie", "Énergie à");
+		says("oui", "");
+		ctx.waitTicks(40); // on purpose: nothing may happen
+		check("another order has taken its place", wears());
+
+		acts("toujours aussi chaud dans tout ce métal");
+		asks("Dois-je renvoyer votre armure, monsieur ?");
+		answers = "Je les ferme, monsieur. <do>ferme le casque</do>";
+		acts("et puis il y a du vent sur ma figure");
+		asks("Dois-je fermer votre casque, monsieur ?");
+		says("oui", "");
+		ctx.waitTicks(40); // on purpose: nothing may happen to the suit
+		check("the last thing it asked is what one agrees to", wears());
+
+		answers = "Bien sûr, monsieur. <do>renvoie mon armure</do>";
+		acts("j'ai encore bien trop chaud dans tout ce métal");
+		asks("Dois-je renvoyer votre armure, monsieur ?");
+		command("tp @a 0.5 " + (y + 60) + " 0.5");
+		check("one is in the air now", until(40, () -> ctx.computeOnClient(mc -> mc.player.getY() > y + 20 && !mc.player.onGround())));
+		says("oui", "Le moment est passé");
+		check("and keeps the suit on", wears());
+		says("décolle", "Propulseurs enclenchés");
+		check("one's own order needs no yes", until(40, () -> ctx.computeOnClient(mc -> mc.player.getAbilities().flying)));
+		answers = "Posons-nous. <do>atterris</do>";
+		acts("le vertige me prend je crois bien");
+		asks("Dois-je atterrir, monsieur ?");
+		ctx.waitTicks(30); // on purpose: orders do not follow each other that fast
+		says("oui", "Propulseurs coupés");
+		check("down again", until(300, () -> ctx.computeOnClient(mc -> mc.player.onGround())));
+
+		answers = "Montons. <do>décolle</do>";
+		acts("la vue était bien plus belle de là haut");
+		asks("Dois-je décoller, monsieur ?");
+		command("execute in minecraft:the_nether run tp @a 0.5 100 0.5");
+		check("in another world", until(400, () -> ctx.computeOnClient(mc -> mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.NETHER)));
+		ctx.waitTicks(5);
+		answers = "Pardon, monsieur ?";
+		says("oui", "");
+		ctx.waitTicks(20); // on purpose: nothing may happen
+		check("what it asked in the other one is over", ctx.computeOnClient(mc -> !mc.player.getAbilities().flying));
+		command("execute in minecraft:overworld run tp @a 0.5 " + y + " 0.5");
+		check("back", until(400, () -> ctx.computeOnClient(mc -> mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD)));
 	}
 
 	private void away() {

@@ -81,7 +81,7 @@ helmet:fr                   300   13  finished  iron     -
 jarvis                      420   64  finished  iron     -
 autopilot                   600   56  finished  iron     -
 autopilot:maps              420   22  finished  iron     diorama-map,xaeros-minimap,journeymap
-mind                        420   52  finished  iron     -
+mind                        420   96  finished  iron     -
 voices                      300   11  finished  iron     -
 firstperson:hands           420   81  finished  iron     -
 firstperson:body            420   72  finished  iron     -
@@ -482,4 +482,5 @@ branches:last_films           -    -  -         local    -  # makes films
 hammerspin:films              -    -  -         local    -  # makes films
 thorflight:films              -    -  -         local    -  # makes films
 jarvis:fetch                  -    -  -         local    -  # downloads a listening model of 40 MB from its author at every run
+mind:real                     -    -  -         local    -  # talks to the language model the author's computer runs for itself
 vormir:short                  -    -  -         local    -  # looks for the keeper from too far for its short sight: "vormir" is the whole of it
