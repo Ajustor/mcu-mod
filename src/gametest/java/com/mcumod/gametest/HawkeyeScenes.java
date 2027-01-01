@@ -82,7 +82,7 @@ final class HawkeyeScenes extends HydraFights {
 		ctx.waitTicks(20); // on purpose: nothing may leave
 		check("without the badge nothing leaves the bow", test(p -> arrows(p) == 0) && hurt() == 0);
 		agent();
-		check("the keys are those of the bow", does(ActionSlot.PRIMARY, "hawk_arrow") && does(ActionSlot.SECONDARY, "arrow_switch") && does(ActionSlot.SLOT_6, "arrow_volley"));
+		check("the keys are those of the bow", does(ActionSlot.PRIMARY, "hawk_arrow") && does(ActionSlot.SECONDARY, "arrow_switch") && does(ActionSlot.UTILITY, "arrow_volley"));
 		around("a_quiver_back", 180, 3.1);
 		around("aa_quiver_side", 130, 3.1);
 
@@ -196,14 +196,12 @@ final class HawkeyeScenes extends HydraFights {
 		for (int x = -5; x <= 5; x += 5) husk(x, 14, "1b");
 		rest();
 		look(0, 0);
-		press(key(ActionSlot.SLOT_6), 3);
+		press(key(ActionSlot.UTILITY), 3);
 		shot("d_volley");
 		check("three at once, each for somebody else", until(40, () -> test(p -> all(p.level(), EntityTypes.HUSK).stream().filter(one -> one.getHealth() < 96).count() == 3)));
 		clear();
 		rest();
-		crouch(key(ActionSlot.SLOT_6));
-		check("crouched, the same key still hides an agent", until(20, () -> test(com.mcumod.phases.phase2.ability.AgentAbilities::isHidden)));
-		stand(key(ActionSlot.SLOT_6));
+		check("what hides an agent still has a key", ActionSlot.keys().stream().anyMatch(slot -> does(slot, "stealth")));
 	}
 
 	// ------------------------------------------------------------------------------------------------ the man
@@ -320,8 +318,10 @@ final class HawkeyeScenes extends HydraFights {
 		shot("b_he_shoots");
 		check("whoever attacks the place falls", within(1200, p -> all(p.level(), StoryEntities.HYDRA_HEAVY).isEmpty()));
 		check("he did not leave his roof", test(p -> barton(p).getY() == high + 5));
+		check("nobody aims at him", until(20, () -> ctx.computeOnClient(mc -> HawkeyeClient.lock < 0)));
 		server(p -> barton(p).teleportTo(0.5, high, 12.5));
-		away();
+		put(0.5, high, 36.5); // far enough not to hear him go
+		face(new Vec3(0.5, high + 1.6, 60));
 		check("pushed off it, he is back up once nobody looks", within(300, p -> barton(p).getY() == high + 5));
 		command("execute as @a run mcu side hydra");
 		word();
@@ -352,7 +352,7 @@ final class HawkeyeScenes extends HydraFights {
 		Film film = Film.start(ctx, "hawkeye").roll(8);
 		for (int i = 0; i < 3; i++) {
 			rest();
-			ctx.getInput().holdKeyFor(key(i == 1 ? ActionSlot.SLOT_6 : ActionSlot.PRIMARY), 1);
+			ctx.getInput().holdKeyFor(key(i == 1 ? ActionSlot.UTILITY : ActionSlot.PRIMARY), 1);
 			film.roll(18);
 		}
 		next(ArrowKind.EXPLOSIVE);

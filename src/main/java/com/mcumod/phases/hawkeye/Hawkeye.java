@@ -16,6 +16,8 @@ import com.mcumod.core.abilities.ResourceType;
 import com.mcumod.phases.phase1.ability.SoldierAbilities;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.side.Sides;
+import com.mcumod.phases.story.entity.Trooper;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -63,12 +65,9 @@ public final class Hawkeye {
 		McuCore.INPUT_ROUTER.register(HELD, (caster, slot) -> caster.handle(Player.class).filter(Hawkeye::isArcher).map(player -> switch (slot) {
 			case PRIMARY -> chosen(player).id;
 			case SECONDARY -> SWITCH;
-			case SLOT_6 -> VOLLEY;
+			case UTILITY -> VOLLEY;
 			default -> null;
 		}).map(Hawkeye::grant));
-		// What every agent has stays within reach, crouching as one would.
-		McuCore.INPUT_ROUTER.registerCrouched(HELD, (caster, slot) -> caster.handle(Player.class)
-				.filter(player -> slot == ActionSlot.SLOT_6 && isArcher(player)).map(player -> grant(AgentAbilities.STEALTH)));
 	}
 
 	private static AbilityProvider.Grant grant(AbilityId id) {
@@ -129,7 +128,7 @@ public final class Hawkeye {
 		record Seen(Entity who, double off) {
 		}
 		List<Seen> seen = new ArrayList<>();
-		for (Entity one : player.level().getEntities(player, player.getBoundingBox().inflate(RANGE), one -> one instanceof Clay || Combat.canHit(player, one))) {
+		for (Entity one : player.level().getEntities(player, player.getBoundingBox().inflate(RANGE), one -> one instanceof Clay || Combat.canHit(player, one) && !isComrade(player, one))) {
 			Vec3 to = one.getBoundingBox().getCenter().subtract(eye);
 			double away = to.length();
 			if (away > RANGE || away < 0.1) continue;
@@ -140,9 +139,15 @@ public final class Hawkeye {
 		return seen.stream().sorted(Comparator.comparingDouble(Seen::off)).limit(most).map(Seen::who).toList();
 	}
 
-	/** Somebody worth an arrow without being asked: nobody's cow. */
+	/** Somebody worth an arrow without being asked: nobody's cow, and another player only if they are on the other side. */
 	private static boolean isFoe(Player player, Entity one) {
-		return one instanceof Clay || one instanceof Enemy || one instanceof Player || one instanceof Mob mob && mob.getTarget() == player;
+		if (one instanceof Player other) return !Combat.isFriend(player, other);
+		return one instanceof Clay || one instanceof Enemy || one instanceof Trooper || one instanceof Mob mob && mob.getTarget() == player;
+	}
+
+	/** The agents and the heroes one fights along with. */
+	private static boolean isComrade(Player player, Entity one) {
+		return one instanceof Trooper soldier && !(one instanceof Enemy) && !Sides.areFoes(soldier, player);
 	}
 
 	/** What the client shows: whom the next arrow is for, or null. */
@@ -155,7 +160,7 @@ public final class Hawkeye {
 
 	/** Says why one of its keys does nothing. */
 	public static void explain(ServerPlayer player, ActionSlot slot, CastResult result) {
-		if (!holds(player) || slot != ActionSlot.PRIMARY && slot != ActionSlot.SLOT_6) return;
+		if (!holds(player) || slot != ActionSlot.PRIMARY && slot != ActionSlot.UTILITY) return;
 		if (!HeroPowers.has(player, AgentAbilities.PATH)) player.sendOverlayMessage(Component.translatable("message.mcu.hawkeye.agent"));
 		else if (result == CastResult.PREREQUISITE_FAILED && left(player, ArrowKind.PLAIN) == 0) player.sendOverlayMessage(Component.translatable("message.mcu.hawkeye.none"));
 	}

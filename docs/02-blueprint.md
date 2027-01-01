@@ -526,6 +526,11 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Trophées** (`Trophies`) : armures d'une pièce `trophy_<rival>_helmet`, sur la tête ou à l'emplacement du visage, sans pouvoir.
 - **Modèles** : `tools/rival_bodies.py`.
 
+**Hawkeye** (voie `agent`, `phases/hawkeye`)
+- **L'arc est un objet tenu** : `Hawkeye` donne ses touches par un fournisseur à 211, juste avant le pistolet ICER ; accroupi, V reste la furtivité. La flèche choisie (`hawkeye_arrow`, attachement) n'est jamais sauvegardée.
+- **Toutes les flèches cherchent** (`HawkArrow`, `HomingRules` pur et testé) : la cible est prise au départ, dans un cône de 25° (40° pour les trois) et en vue, des deux côtés par la même méthode, ce qui permet au client de la montrer. 26° par tic, 9° contre un joueur, pour qu'il puisse esquiver. Seuls les ennemis et les joueurs attirent une flèche ; une bête, il faut la viser.
+- **Clint Barton** (`Barton`, `Hosts.ARCHER`) : troisième hôte d'un avant-poste, sur son toit ; l'échelle est posée à son arrivée, là où il n'y a rien. Ses cibles (`Clay`) ne volent que pour qui a cette mission. Acte `aim`.
+
 **Faucon** (voie `falcon`, `phases/falcon`)
 - **Voie d'un équipement**, comme Octopus : portée au dos, elle s'ouvre. `FalconPlans.KNOWN` (attachement) garde l'atelier fermé sans les plans ; les plans sont ajoutés aux coffres des bases d'HYDRA, même déjà ouverts.
 - **Vol** (`GlideRules`, pur et testé ; `FalconFlight`) : 2,1 blocs par tic au sprint, un demi de plus en piqué ; au-dessus du sprint de la Mark 85, sous sa poussée. Pas de vol stationnaire.
