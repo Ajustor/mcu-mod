@@ -247,6 +247,20 @@ final class NewSuitScenes extends HeroScenes {
 		look(CameraType.THIRD_PERSON_BACK, 180, 8);
 		ctx.waitTicks(40);
 		shot("c_minigun_folded");
+		if (System.getenv("MCU_GIF") != null) {
+			for (String side : new String[]{"back", "front"}) {
+				target(-9);
+				refill();
+				until(400, () -> test(p -> p.getAttachedOrCreate(McuAttachments.RESOURCES).get(ResourceType.OVERHEAT) < 5));
+				look(side.equals("back") ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT, 180, 8);
+				Film film = Film.start(ctx, "minigun_" + side).roll(8);
+				ctx.getInput().holdKey(Reserve.key(ctx, ActionSlot.SECONDARY));
+				film.roll(66);
+				ctx.getInput().releaseKey(Reserve.last(ActionSlot.SECONDARY));
+				film.roll(26).stop();
+				clearTargets();
+			}
+		}
 
 		// Through a wall: one that works, and one that does not.
 		target(-9);
