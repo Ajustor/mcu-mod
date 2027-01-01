@@ -139,7 +139,7 @@ final class NewSuitScenes extends HeroScenes {
 		});
 		ctx.waitTicks(30);
 		sides("a_mark45");
-		check("lends health", test(p -> p.getMaxHealth() == 42));
+		check("lends health", test(p -> p.getMaxHealth() == 30));
 		check("its own weapons", now(ActionSlot.SECONDARY).equals("swarm_darts") && now(ActionSlot.SLOT_6).equals("flares") && now(ActionSlot.SLOT_7).equals("converging_beam"));
 
 		// Four enemies, one of them behind; and a cow that has done nothing.
@@ -205,7 +205,7 @@ final class NewSuitScenes extends HeroScenes {
 		});
 		ctx.waitTicks(30);
 		sides("a_war_machine");
-		check("lends more health than any of Stark's", test(p -> p.getMaxHealth() == 48));
+		check("lends as much health as the best of Stark's", test(p -> p.getMaxHealth() == 34));
 		check("four weapons of its own", now(ActionSlot.PRIMARY).equals("forearm_cannons") && now(ActionSlot.SECONDARY).equals("shoulder_minigun")
 				&& now(ActionSlot.SLOT_6).equals("micro_missiles") && now(ActionSlot.SLOT_7).equals("ex_wife"));
 

@@ -47,7 +47,7 @@ public final class Mark45Weapons {
 	}
 
 	static void register(AbilityRegistry registry) {
-		HeroHealth.add("mark45", 22);
+		HeroHealth.add("mark45", 10);
 		SuitTraits.add("mark45", SuitTraits.flight(0.075f, 0.55f, true, 0.06));
 		registry.register(new Darts());
 		registry.register(new Beam());

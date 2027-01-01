@@ -120,7 +120,7 @@ public final class NanoSuit {
 	}
 
 	static void register(AbilityRegistry registry) {
-		HeroHealth.add("mark50", 28);
+		HeroHealth.add("mark50", 12);
 		SuitTraits.add("mark50", SuitTraits.flight(0.085f, 0.45f, true, 0.1));
 		registry.register(new Blade());
 		registry.register(new Shield());

@@ -55,7 +55,7 @@ public final class WarMachine {
 	}
 
 	public static void register(AbilityRegistry registry) {
-		HeroHealth.add("war_machine", 28);
+		HeroHealth.add("war_machine", 14);
 		SuitTraits.add("war_machine", SuitTraits.flight(0.045f, 0.75f, true, 0));
 		registry.register(new Cannons());
 		registry.register(new Minigun());

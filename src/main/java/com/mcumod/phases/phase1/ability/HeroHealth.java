@@ -34,16 +34,16 @@ public final class HeroHealth {
 
 	static {
 		add("prototype_rig", 4);
-		add("mark1", 10);
-		add("mark2", 12);
-		add("mark3", 14);
-		add("mark4", 14);
-		add("mark5", 8);
-		add("mark6", 16);
-		add("mark7", 18);
-		add("mark8", 18);
-		add("mark9", 18);
-		add("mark10", 20);
+		add("mark1", 4);
+		add("mark2", 5);
+		add("mark3", 6);
+		add("mark4", 6);
+		add("mark5", 4);
+		add("mark6", 7);
+		add("mark7", 8);
+		add("mark8", 8);
+		add("mark9", 8);
+		add("mark10", 9);
 		com.mcumod.phases.phase1.item.Costumes.registerHealth();
 	}
 

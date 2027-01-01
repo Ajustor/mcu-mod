@@ -32,9 +32,9 @@ import net.minecraft.world.item.Rarity;
 public final class Phase2Items {
 
 	static {
-		Phase1Items.suit(Phase2Suits.MARK_42, Phase1Items.material("mark42", 42, new int[]{3, 6, 8, 3}, 2.5f, 0.05f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		Phase1Items.suit(Phase2Suits.MARK_43, Phase1Items.material("mark43", 50, new int[]{3, 6, 8, 3}, 3.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		Phase1Items.suit(Phase2Suits.HULKBUSTER, Phase1Items.material("mark44", 70, new int[]{4, 8, 10, 4}, 5f, 0.25f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase2Suits.MARK_42, Phase1Items.material("mark42", 42, new int[]{3, 6, 7, 3}, 2.0f, 0.05f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase2Suits.MARK_43, Phase1Items.material("mark43", 50, new int[]{3, 6, 8, 3}, 2.4f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase2Suits.HULKBUSTER, Phase1Items.material("mark44", 70, new int[]{4, 6, 8, 4}, 3f, 0.25f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase2Suits.CLOAK, Phase1Items.material("cloak_of_levitation", 60, new int[]{0, 0, 4, 0}, 1f, 0.1f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.EPIC);
 	}
 

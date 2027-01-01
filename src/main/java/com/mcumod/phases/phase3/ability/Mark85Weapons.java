@@ -79,7 +79,7 @@ public final class Mark85Weapons {
 	}
 
 	static void register(AbilityRegistry registry) {
-		HeroHealth.add("mark85", 30);
+		HeroHealth.add("mark85", 14);
 		SuitTraits.add("mark85", SuitTraits.flight(0.092f, 0.45f, true, 0.12));
 		registry.register(new Bolts());
 		registry.register(new Blade());

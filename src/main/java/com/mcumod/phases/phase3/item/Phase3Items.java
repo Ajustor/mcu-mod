@@ -35,11 +35,11 @@ public final class Phase3Items {
 		HeroHealth.add("ant_man", 10);
 		Phase1Items.suit(Phase3Suits.WASP, Phase1Items.material("wasp", 32, new int[]{2, 5, 6, 2}, 2f, 0f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.EPIC);
 		HeroHealth.add("wasp", 10);
-		Phase1Items.suit(Phase3Suits.IRON_SPIDER, Phase1Items.material("iron_spider", 55, new int[]{3, 6, 8, 3}, 3.5f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		HeroHealth.add("iron_spider", 18);
-		Phase1Items.suit(Phase3Suits.MARK_45, Phase1Items.material("mark45", 54, new int[]{3, 6, 8, 3}, 3.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		Phase1Items.suit(com.mcumod.phases.warmachine.WarMachine.SUIT, Phase1Items.material("war_machine", 60, new int[]{4, 7, 9, 4}, 4f, 0.2f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		Phase1Items.suit(Phase3Suits.MARK_39, Phase1Items.material("mark39", 50, new int[]{3, 6, 8, 3}, 3.5f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase3Suits.IRON_SPIDER, Phase1Items.material("iron_spider", 55, new int[]{3, 6, 8, 3}, 2.4f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		HeroHealth.add("iron_spider", 9);
+		Phase1Items.suit(Phase3Suits.MARK_45, Phase1Items.material("mark45", 54, new int[]{3, 6, 8, 3}, 2.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(com.mcumod.phases.warmachine.WarMachine.SUIT, Phase1Items.material("war_machine", 60, new int[]{3, 6, 8, 4}, 3f, 0.2f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase3Suits.MARK_39, Phase1Items.material("mark39", 50, new int[]{3, 6, 8, 3}, 2.3f, 0.1f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		Phase1Items.suit(Phase3Suits.SPACE_SUIT, Phase1Items.material("space_suit", 24, new int[]{2, 4, 5, 2}, 0f, 0f, SoundEvents.ARMOR_EQUIP_LEATHER), Rarity.RARE);
 		Phase1Items.suit(Phase3Suits.SPACE_MASK, Phase1Items.material("space_mask", 15, new int[]{1, 1, 1, 1}, 0f, 0f, SoundEvents.ARMOR_EQUIP_GENERIC), Rarity.RARE);
 		Phase1Items.suit(Phase3Suits.SMART_GLASSES, Phase1Items.material("smart_glasses", 15, new int[]{0, 0, 0, 0}, 0f, 0f, SoundEvents.ARMOR_EQUIP_GENERIC), Rarity.RARE);
@@ -47,10 +47,10 @@ public final class Phase3Items {
 		Phase1Items.suit(Phase3Suits.HELA, Phase1Items.material("hela", 40, new int[]{0, 0, 0, 3}, 3f, 0.05f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 		// Better than netherite by a little on every count; it cannot be crafted.
 		Phase1Items.suit(Phase3Suits.THANOS, Phase1Items.material("thanos", 45, new int[]{4, 7, 9, 4}, 4f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		Phase1Items.suit(Phase3Suits.MARK_46, Phase1Items.material("mark46", 55, new int[]{3, 6, 8, 3}, 3.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		Phase1Items.suit(Phase3Suits.MARK_47, Phase1Items.material("mark47", 60, new int[]{3, 6, 8, 3}, 4f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		Phase1Items.suit(Phase3Suits.MARK_50, Phase1Items.material("mark50", 70, new int[]{4, 7, 9, 4}, 4.5f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
-		Phase1Items.suit(Phase3Suits.MARK_85, Phase1Items.material("mark85", 80, new int[]{4, 7, 9, 4}, 5f, 0.18f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase3Suits.MARK_46, Phase1Items.material("mark46", 55, new int[]{3, 6, 8, 3}, 2.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase3Suits.MARK_47, Phase1Items.material("mark47", 60, new int[]{3, 6, 8, 3}, 2.5f, 0.12f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase3Suits.MARK_50, Phase1Items.material("mark50", 70, new int[]{3, 6, 8, 3}, 3f, 0.15f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
+		Phase1Items.suit(Phase3Suits.MARK_85, Phase1Items.material("mark85", 80, new int[]{3, 6, 8, 3}, 3f, 0.18f, SoundEvents.ARMOR_EQUIP_NETHERITE), Rarity.EPIC);
 	}
 
 	/** The herb crushed and drunk, as Zuri prepares it. */

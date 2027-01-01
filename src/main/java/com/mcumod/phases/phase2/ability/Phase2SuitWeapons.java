@@ -55,9 +55,9 @@ public final class Phase2SuitWeapons {
 	}
 
 	static void register(AbilityRegistry registry) {
-		HeroHealth.add("mark42", 16);
-		HeroHealth.add("mark43", 20);
-		HeroHealth.add("mark44", 40);
+		HeroHealth.add("mark42", 7);
+		HeroHealth.add("mark43", 9);
+		HeroHealth.add("mark44", 24);
 		SuitTraits.add("mark42", SuitTraits.flight(0.065f, 0.6f, true, 0));
 		SuitTraits.add("mark43", SuitTraits.flight(0.065f, 0.6f, true, 0));
 		SuitTraits.add("mark44", SuitTraits.flight(0.045f, 1f, true, 0));
