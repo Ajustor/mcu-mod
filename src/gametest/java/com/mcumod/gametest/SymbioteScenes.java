@@ -189,6 +189,7 @@ final class SymbioteScenes extends HydraFights {
 	}
 
 	private void eats() {
+		command("tp @a 60.5 " + y + " 0.5 180 0"); // the blows of before pushed them out of its reach
 		float before = food();
 		command("summon minecraft:husk 60.5 " + y + " -2.5 {NoAI:1b,Tags:[\"mark\"]}");
 		server(p -> {

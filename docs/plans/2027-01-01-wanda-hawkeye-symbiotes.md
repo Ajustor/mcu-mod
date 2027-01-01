@@ -18,7 +18,7 @@ Règles déjà connues : cinq emplacements de capacités, aucune nouvelle touche
 - **Deux branches** : *Sorcière rouge* (plus fort, mais le chaos monte et finit par lui échapper) ou *Protectrice* (boucliers pour les amis, soins).
 - Sert de base : `MysticAbilities`, `Hulkbuster.GRIP`, l'agent envoûté de PEGASUS.
 
-## 1.13.4 : les symbiotes
+## 1.13.4 : les symbiotes (fait)
 - **Un œuf dans une météorite noire.** Il saute sur qui s'approche. On le garde, ou on s'en défait avec une cloche.
 - **Un compagnon, pas une voie** : il recouvre le héros que l'on est déjà (`MovingMatter`, comme les nanites), donne force et griffes, et demande à manger.
 - **Il parle**, dans le chat, avec son caractère. Affamé, il prend une décision à votre place de temps en temps, jamais contre un ami.
