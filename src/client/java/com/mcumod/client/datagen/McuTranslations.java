@@ -292,6 +292,7 @@ final class McuTranslations {
 		add("gear.mcu.hands", "Hands", "Mains");
 		add("gear.mcu.belt_1", "Belt", "Ceinture");
 		add("gear.mcu.back", "Back", "Dos");
+		add("gear.mcu.temple", "Temple", "Tempe");
 		add("gear.mcu.face", "Face", "Visage");
 		add("screen.mcu.skills", "Skills", "Compétences");
 		add("screen.mcu.human", "You are an ordinary human", "Vous êtes un simple humain");
@@ -723,14 +724,17 @@ final class McuTranslations {
 		block("regeneration_cradle", "Regeneration Cradle", "Berceau de régénération");
 		add("tooltip.mcu.vibranium_body", "Lay it in a regeneration cradle, with the Mind Stone", "À coucher dans un berceau de régénération, avec la pierre de l'Esprit");
 		add("tooltip.mcu.ultron_body", "Lay it in a regeneration cradle, with an arc reactor", "À coucher dans un berceau de régénération, avec un réacteur ARK");
-		add("tooltip.mcu.neural_link", "Use on Vision or on Ultron's body: your mind goes into it", "Clic droit sur Vision ou sur le corps d'Ultron : votre esprit y entre");
+		add("tooltip.mcu.neural_link", "Use on Vision, on Ultron's body or on a cradle ready for Vision: your mind goes into it", "Clic droit sur Vision, sur le corps d'Ultron ou sur un berceau prêt pour Vision : votre esprit y entre");
 		add("entity.mcu.synthezoid", "Synthezoid", "Synthézoïde");
 		add("entity.mcu.synthezoid.1", "Vision", "Vision");
 		add("entity.mcu.synthezoid.2", "Ultron Body", "Corps d'Ultron");
 		add("entity.mcu.synthezoid.3", "Ultron Drone", "Drone d'Ultron");
+		add("message.mcu.link_tuned", "The neural link knows your mind: it is yours alone now, and can be worn (hero equipment). Worn, crouch and use its key while looking at a body", "Le lien neuronal est synchronisé : il n'obéit plus qu'à vous et peut se porter (équipement de héros). Porté : accroupi et sa touche en regardant un corps");
+		add("message.mcu.link_not_yours", "This link is tuned to somebody else's mind", "Ce lien est synchronisé avec quelqu'un d'autre");
+		add("message.mcu.link_nobody", "No synthetic body of yours there", "Aucun corps synthétique à vous par ici");
 		add("message.mcu.cradle_0", "Empty: lay a vibranium body or an Ultron body in it", "Vide : couchez-y un corps de vibranium ou un corps d'Ultron");
 		add("message.mcu.cradle_1", "The body needs the Mind Stone", "Il manque à ce corps la pierre de l'Esprit");
-		add("message.mcu.cradle_2", "Now lightning must strike nearby: Thor's, or a storm's", "Il faut maintenant la foudre, tout près : celle de Thor ou d'un orage");
+		add("message.mcu.cradle_2", "A neural link: your mind goes in. Or lightning nearby, and he wakes up by himself", "Un lien neuronal : votre esprit y entre. Ou la foudre tout près : il s'éveille seul");
 		add("message.mcu.cradle_3", "This body needs an arc reactor", "Il manque à ce corps un réacteur ARK");
 		add("message.mcu.vision_wakes", "Vision wakes up. Empty hand: follow or stay. Crouching: take his stone back", "Vision s'éveille. Main vide : suivre ou rester. Accroupi : lui reprendre la pierre");
 		add("message.mcu.ultron_stands", "Ultron's body stands, empty: a neural link lets you in", "Le corps d'Ultron est debout, vide : un lien neuronal vous y fait entrer");
@@ -1100,6 +1104,7 @@ final class McuTranslations {
 		skill("density", "Density", "Densité", "Hold: light as air, nothing touches you (8 s)", "Maintenir : léger comme l'air, plus rien ne vous touche (8 s)");
 		skill("brow_beam", "Brow Beam", "Rayon du front", "What is left of his beam without the stone: half as strong, half as often", "Ce qui reste de son rayon sans la Pierre : deux fois moins fort, deux fois moins souvent");
 		skill("vision_wheel", "Body or Stone", "Le corps ou la Pierre", "Held: what Vision does by himself, or what the Mind Stone does. Tap: from one to the other. Crouching: take the stone out, or put it back", "Maintenir : ce que Vision fait de lui-même, ou ce que fait la Pierre de l'Esprit. Appui bref : de l'un à l'autre. Accroupi : retirer la Pierre, ou la remettre");
+		skill("mind_transfer", "Transfer", "Transfert", "With the neural link worn, crouching: your mind goes into the synthetic body you look at, or into the one ready in a cradle", "Lien neuronal porté, accroupi : votre esprit entre dans le corps synthétique que vous regardez, ou dans celui qui est prêt au berceau");
 		skill("vision_stone", "The Stone on his Forehead", "La Pierre au front", "Take the Mind Stone out, or put it back. Without it he lives on, with a weaker beam", "Retirer la Pierre de l'Esprit, ou la remettre. Sans elle il vit toujours, avec un rayon plus faible");
 		skill("phase_walk", "Through the Wall", "Passe-muraille", "Go through the wall you look at", "Traverse le mur visé");
 		skill("disguise", "Appearance", "Apparence", "Take the looks and the name of any player, or your own again", "Prenez l'apparence et le pseudo de n'importe quel joueur, ou retrouvez la vôtre");

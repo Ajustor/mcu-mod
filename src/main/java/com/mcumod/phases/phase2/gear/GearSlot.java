@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 /** Hero equipment slots, on top of the armour ones. The order is the save format: only add at the end. */
 public enum GearSlot {
 
-	NECK, REACTOR, WRISTS, FINGER, BADGE, HANDS, BELT_1, BELT_2, BACK, FACE;
+	NECK, REACTOR, WRISTS, FINGER, BADGE, HANDS, BELT_1, BELT_2, BACK, FACE, TEMPLE;
 
 	/** Everything that fits; the first one is drawn in the empty slot. */
 	public List<Item> items() {
@@ -28,6 +28,7 @@ public enum GearSlot {
 			case HANDS -> List.of(Phase2Items.WIDOW_BITE);
 			case BELT_1 -> List.of(Phase2Items.GRAPPLE_GUN, Phase2Items.ICER, Phase2Items.MARK_5_CASE, Phase2Items.VERONICA_BEACON, Phase3Items.NANO_HOUSING, Phase3Items.MARK_85_HOUSING);
 			case BELT_2 -> List.of(Phase2Items.VERONICA_BEACON, Phase2Items.MARK_5_CASE, Phase2Items.GRAPPLE_GUN, Phase2Items.ICER, Phase3Items.NANO_HOUSING, Phase3Items.MARK_85_HOUSING);
+			case TEMPLE -> List.of(Phase2Items.NEURAL_LINK);
 			case BACK -> List.of(Phase1Items.piece(Phase2Suits.CLOAK, SuitPiece.CHEST), com.mcumod.phases.octopus.OctopusItems.ARMS, com.mcumod.phases.falcon.FalconItems.WINGS, com.mcumod.phases.hawkeye.HawkeyeItems.QUIVER);
 			case FACE -> java.util.stream.Stream.concat(java.util.stream.Stream.of(Phase1Items.piece(Phase3Suits.SMART_GLASSES, SuitPiece.HELMET), Phase1Items.piece(Phase3Suits.SPACE_MASK, SuitPiece.HELMET),
 					Phase1Items.piece(Phase3Suits.LOKI, SuitPiece.HELMET), Phase1Items.piece(Phase3Suits.HELA, SuitPiece.HELMET)),

@@ -1,5 +1,7 @@
 package com.mcumod.phases.phase2.ability;
 
+import com.mcumod.phases.phase2.synth.NeuralLink;
+import com.mcumod.core.attachment.GearContents;
 import com.mcumod.phases.phase1.ability.Phase1Abilities;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.core.McuCore;
@@ -83,6 +85,7 @@ public final class Phase2Abilities {
 		provide(HELD_PRIORITY + 20, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_5 && Lent.wears(player) ? SuitCall.ID : null);
 		provide(SYNTHETIC_PRIORITY, AbilitySource.INNATE, SynthAbilities::of);
 		crouched(SYNTHETIC_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.UTILITY && VisionStone.turns(player) ? VisionStone.SOCKET : null);
+		crouched(SYNTHETIC_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_6 && NeuralLink.isWorn(player) && !Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) && player.getAttachedOrElse(McuAttachments.UNDER_SUIT, GearContents.EMPTY).equals(GearContents.EMPTY) ? NeuralLink.TRANSFER : null);
 		// Both come from Veronica, on one key: a module for its wearer, crouching a cage for the others.
 		crouched(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_6
 				&& Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) ? Hulkbuster.CAGE : null);

@@ -9,7 +9,7 @@ Ultron entre dans le corps prévu pour Vision, la Pierre de l'Esprit au front. I
 Le berceau et les corps de Vision et d'Ultron (`phase2/synth`), le lien neuronal qui y envoie l'esprit, les corps synthétiques qui ne craignent pas les Pierres, les six Pierres uniques et leurs pouvoirs, le plastron de la Mark 85 où on les sertit, le claquement de doigts, les drones d'Ultron, Titan, et l'arc de Hawkeye (1.13.1).
 
 ## 1. Le devenir
-1. **Le corps** : on fabrique celui de Vision au berceau, comme aujourd'hui, puis on y envoie son esprit par le lien neuronal. Parti de son propre corps, on est Vision ; **parti du corps d'Ultron, on reste Ultron, dans le corps de Vision**, la Pierre de l'Esprit au front : c'est le début d'Ultron Infini.
+1. **Le corps** : on fabrique celui de Vision au berceau, comme aujourd'hui, puis on y envoie son esprit par le lien neuronal. La foudre n'est nécessaire que pour un Vision qui s'éveille seul (décidé par l'auteur, fait en 1.14.1). Le lien, une fois synchronisé, se porte comme équipement. Parti de son propre corps, on est Vision ; **parti du corps d'Ultron, on reste Ultron, dans le corps de Vision**, la Pierre de l'Esprit au front : c'est le début d'Ultron Infini.
 2. **Les cinq autres Pierres** : on les sertit dans le torse, une par une, comme dans la Mark 85. Chacune ajoute son pouvoir et change l'allure : armure claire, cape, lance, six lumières dans la poitrine.
 3. **Les six** : il s'éveille. Annonce à tout le monde, ciel qui vire au violet quelques secondes.
 

@@ -95,3 +95,8 @@ def icons(new):
     d.oval(16, 20, 12.6, 9.6, "#8D95A6", round_=1.2)
     d.oval(16, 20, 6, 4.6, "#2A2F3C", flat=True, outline=0)
     gem(d, 16, 10, 7.4, MIND)
+
+    d = new("mind_transfer")
+    d.oval(8, 23, 6, 6, "#8D95A6", round_=1.2)
+    d.oval(24, 9, 6, 6, "#AEB6C4", round_=1.2)
+    arrow(d, (11.6, 19.6), (20.4, 12), MIND[1], 2.6, 6)

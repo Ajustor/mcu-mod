@@ -52,6 +52,7 @@ public final class SynthAbilities {
 		registry.register(new Beam(MIND_BEAM, SyntheticBody.VISION, 14f, 14));
 		registry.register(new Beam(BROW_BEAM, SyntheticBody.VISION, 7f, 28));
 		VisionStone.register(registry);
+		registry.register(new NeuralLink.Transfer());
 		registry.register(new Beam(ULTRON_BEAM, SyntheticBody.ULTRON, 12f, 12));
 		registry.register(new Density());
 		registry.register(new PhaseWalk());

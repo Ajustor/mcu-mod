@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.gear;
 
+import com.mcumod.phases.phase2.synth.NeuralLink;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.progression.HeroPowers;
 import net.minecraft.resources.Identifier;
@@ -39,7 +40,7 @@ public class GearMenu extends AbstractContainerMenu {
 
 		@Override
 		public boolean mayPlace(ItemStack stack) {
-			return gear.accepts(stack) && (gear != GearSlot.REACTOR || HeroPowers.against(player, HeroProfile.IRON_MAN) == null);
+			return gear.accepts(stack) && (gear != GearSlot.TEMPLE || NeuralLink.isTunedTo(stack, player)) && (gear != GearSlot.REACTOR || HeroPowers.against(player, HeroProfile.IRON_MAN) == null);
 		}
 
 		@Override

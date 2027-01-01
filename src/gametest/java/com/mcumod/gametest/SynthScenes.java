@@ -1,5 +1,8 @@
 package com.mcumod.gametest;
 
+import com.mcumod.phases.phase2.gear.GearSlot;
+import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.phase2.synth.NeuralLink;
 import com.mcumod.phases.phase2.synth.VisionStone;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
 import com.mcumod.phases.phase2.synth.Disguise;
@@ -51,6 +54,11 @@ final class SynthScenes extends HeroScenes {
 		command("gamemode survival @a");
 		needs(SyntheticBody.VISION, "vision");
 		needs(SyntheticBody.ULTRON, "ultron");
+		if ("cradle".equals(Played.part())) {
+			cradle();
+			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
 		if ("stone".equals(Played.part())) {
 			stone();
 			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
@@ -105,6 +113,99 @@ final class SynthScenes extends HeroScenes {
 			return state.hasProperty(CradleBlock.CONTENT) && other.hasProperty(CradleBlock.CONTENT) && state.getValue(CradleBlock.CONTENT).equals(other.getValue(CradleBlock.CONTENT))
 					? state.getValue(CradleBlock.CONTENT) : -1;
 		});
+	}
+
+	/** A mind is enough to wake him: no lightning for whoever goes in themselves. */
+	private void cradle() {
+		server(this::reset);
+		command("weather clear");
+		command("setblock 60 " + y + " -4 mcu:regeneration_cradle[facing=north,part=head]");
+		command("setblock 60 " + y + " -3 mcu:regeneration_cradle[facing=north,part=foot]");
+		command("setblock 60 " + y + " -4 mcu:regeneration_cradle[facing=north,part=head]");
+		command("tp @a 60.5 " + y + " -0.5 180 26");
+		view(CameraType.FIRST_PERSON, 180, 26);
+		ctx.waitTicks(10);
+		hand(Phase2Items.VIBRANIUM_BODY);
+		use(false);
+		hand(Phase2Items.NEURAL_LINK);
+		use(false);
+		check("a body without a stone takes nobody in", content() == 1 && test(p -> !SyntheticBody.is(p) && synths(p).isEmpty()));
+		hand(Phase2Items.MIND_STONE);
+		use(false);
+		check("the stone is in", content() == 2);
+		hand(Phase2Items.NEURAL_LINK);
+		server(p -> p.setAttached(McuAttachments.UNDER_SUIT, new com.mcumod.core.attachment.GearContents(List.of(new ItemStack(net.minecraft.world.item.Items.STICK)))));
+		use(false);
+		check("whoever cannot leave their body loses nothing", content() == 2 && test(p -> !SyntheticBody.is(p) && synths(p).isEmpty()));
+		server(p -> p.removeAttached(McuAttachments.UNDER_SUIT));
+		use(false);
+		check("the link on the cradle: one is Vision, without lightning", until(40, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.VISION)));
+		check("the cradle is empty, and nobody else woke up", content() == 0 && test(p -> synths(p).isEmpty()));
+		check("with the stone on the forehead", test(p -> !p.getAttachedOrElse(McuAttachments.STONELESS, false)));
+		check("and one's own body sleeps beside it", test(p -> p.hasAttached(McuAttachments.OWN_BODY)));
+		ctx.waitTicks(10);
+		shot("c1_from_the_cradle");
+
+		// It knows them now: worn, and out of the way.
+		check("the link is tuned to whoever used it", test(p -> NeuralLink.isTunedTo(p.getMainHandItem(), p)));
+		check("a new one cannot be worn yet, nor somebody else's", test(p -> !fits(p, new ItemStack(Phase2Items.NEURAL_LINK)) && !fits(p, tuned(java.util.UUID.randomUUID()))));
+		check("one's own can", test(p -> fits(p, p.getMainHandItem())));
+		server(p -> {
+			Gear.set(p, GearSlot.TEMPLE, p.getMainHandItem().copyAndClear());
+			p.closeContainer();
+			Synthezoid.create(p.level(), SyntheticBody.ULTRON, new net.minecraft.world.phys.Vec3(60.5, y, 0.5), 180f, p).guard();
+		});
+		command("tp @a 60.5 " + y + " 3.5 180 10");
+		ctx.waitTicks(10);
+		sneakTransfer();
+		check("worn, crouching: from Vision into the body one looks at", until(40, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.ULTRON)));
+		check("Vision stands where he was left", synth(s -> s.kind() == SyntheticBody.VISION));
+		server(p -> synths(p).forEach(net.minecraft.world.entity.Entity::discard));
+		hold(Keys.ULTIMATE, 40);
+		check("back home, the link still worn", until(100, () -> test(p -> !SyntheticBody.is(p) && NeuralLink.isWorn(p))));
+		server(p -> synths(p).forEach(net.minecraft.world.entity.Entity::discard));
+		command("tp @a 60.5 " + y + " -0.5 180 26");
+		ctx.waitTicks(10);
+		sneakTransfer();
+		check("nobody there: nothing happens", test(p -> !SyntheticBody.is(p) && synths(p).isEmpty()));
+		hand(Phase2Items.VIBRANIUM_BODY);
+		use(false);
+		hand(Phase2Items.MIND_STONE);
+		use(false);
+		hand(null);
+		sneakTransfer();
+		check("from the cradle too, with nothing in hand", until(40, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.VISION)) && content() == 0);
+		server(p -> {
+			Synthezoid.create(p.level(), SyntheticBody.ULTRON, new net.minecraft.world.phys.Vec3(60.5, y, 0.5), 180f, p).guard();
+			p.setItemInHand(InteractionHand.MAIN_HAND, tuned(java.util.UUID.randomUUID()));
+		});
+		command("tp @a 60.5 " + y + " 3.5 180 10");
+		ctx.waitTicks(10);
+		use(false);
+		check("somebody else's link takes them nowhere", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION));
+		server(p -> Gear.open(p));
+		ctx.waitTicks(10);
+		shot("c2_worn");
+		server(p -> p.closeContainer());
+	}
+
+	private void sneakTransfer() {
+		ctx.getInput().holdKey(o -> o.keyShift);
+		ctx.waitTicks(5);
+		hold(Keys.SLOT_6, 2);
+		ctx.getInput().releaseKey(o -> o.keyShift);
+		ctx.waitTicks(5);
+	}
+
+	private static ItemStack tuned(java.util.UUID who) {
+		ItemStack link = new ItemStack(Phase2Items.NEURAL_LINK);
+		link.set(NeuralLink.TUNED, who);
+		return link;
+	}
+
+	private static boolean fits(ServerPlayer p, ItemStack link) {
+		Gear.open(p);
+		return p.containerMenu.slots.stream().anyMatch(slot -> slot instanceof com.mcumod.phases.phase2.gear.GearMenu.Place place && place.gear == GearSlot.TEMPLE && place.mayPlace(link));
 	}
 
 	private void birth() {

@@ -266,7 +266,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
 		ItemStack held = player.getItemInHand(hand);
 		if (held.is(Phase2Items.NEURAL_LINK)) {
-			SynthMind.enter(server, this);
+			NeuralLink.enter(server, held, this);
 		} else if (kind() == SyntheticBody.VISION && held.is(Phase1Items.MJOLNIR) && getMainHandItem().isEmpty()) {
 			setItemSlot(EquipmentSlot.MAINHAND, held.copyAndClear());
 			setGuaranteedDrop(EquipmentSlot.MAINHAND);

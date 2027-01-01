@@ -104,19 +104,20 @@ public final class SynthMind {
 		return null;
 	}
 
-	public static void enter(ServerPlayer player, Synthezoid synth) {
+	/** False: they stay where they are, and were told why. */
+	public static boolean enter(ServerPlayer player, Synthezoid synth) {
 		String why = obstacle(player);
 		if (why != null) {
 			player.sendOverlayMessage(Component.translatable(why));
-			return;
+			return false;
 		}
 		if (SyntheticBody.is(player)) {
 			move(player, synth);
-			return;
+			return true;
 		}
 		ServerLevel level = player.level();
 		Mannequin body = lay(level, player, TAG);
-		if (body == null) return;
+		if (body == null) return false;
 		for (EquipmentSlot slot : ARMOR) {
 			body.setItemSlot(slot, player.getItemBySlot(slot).copy());
 			player.setItemSlot(slot, ItemStack.EMPTY);
@@ -130,6 +131,7 @@ public final class SynthMind {
 		flash(level, body.position());
 		possess(player, synth);
 		player.sendSystemMessage(Component.translatable("message.mcu.synth_entered"));
+		return true;
 	}
 
 	/** From one machine into another: the first is left standing, their own body sleeps on, or stays lost. */
