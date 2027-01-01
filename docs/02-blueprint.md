@@ -391,14 +391,17 @@ Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'étab
 **Gant de l'Infini** (`InfinityGauntletItem`, `GauntletAbilities`, scène `gauntlet`)
 - Composant `mcu:gauntlet_stones` (pierres présentes, pierre en service). Le modèle lit les drapeaux de `custom_model_data`, écrits au même endroit ; textures et gemmes : `tools/gen_gauntlet.py`.
 
-| Pierre | R | G |
-|---|---|---|
-| Espace | saut | portail en fumée |
-| Esprit | un monstre combat pour vous, 1 min | tous les monstres à 18 blocs, 30 s |
-| Réalité | soulève et affaiblit | monstres en animaux, projectiles en bulles (sauf marteau, bouclier et trident lancés) |
-| Pouvoir | onde | rayon continu qui détruit les blocs (l'obsidienne tient) |
-| Temps | arrêt du temps | dix secondes en arrière (`TimeTrail`, seulement tant que le Gant est en main) |
-| Âme | vue à travers les murs | l'âme arrachée soigne et combat 30 s |
+| Pierre | R | G | B | Z |
+|---|---|---|---|---|
+| Espace | saut | portail en fumée | attraction, 12 blocs | exil à cent blocs |
+| Esprit | rayon continu, 5 s au plus | tous les monstres à 18 blocs, 30 s | trois sentinelles, 30 s | onde, 12 blocs, 3 s |
+| Pouvoir | poing | lance qui éclate et revient | impact, 9 blocs | géant, trois fois plus grand, 20 s |
+| Réalité | soulève et affaiblit | monstres en animaux, projectiles en bulles (sauf marteau, bouclier et trident lancés) | | |
+| Temps | arrêt du temps | dix secondes en arrière (`TimeTrail`, seulement tant que le Gant est en main) | | |
+| Âme | vue à travers les murs | l'âme arrachée soigne et combat 30 s | | |
+
+- `StonePanels` (règles pures et testées : `StoneRules` ; scène `gauntlet:panels`, à deux `duo:stones`) : les mêmes pouvoirs pour le Gant, la Mark 85 et Vision. `StoneBearer.bears` dit qui porte quelle Pierre. Aucun ne casse de bloc. Joueurs : PvP actif seulement, moitié des dégâts. Toute cible passe par `around`, qui écarte ceux qu'un dôme abrite (`EnergyDomes.shelters`). L'exil ne choisit qu'un sol sûr déjà chargé, sinon rien n'est payé.
+- V tenu : la roue (`client/hud/StoneWheel`, sur `Wheel`, comme `SuitWheel` et `VisionWheel`). Une Pierre de l'inventaire s'y sertit ; le claquement est un clic au centre.
 
 - `Snap` : `Mob` et joueurs de tous les niveaux chargés, mélangés, exactement la moitié ; ils tombent en poussière en cinq secondes. Épargnés : tag `mcu:snap_proof` (boss, armures parties seules, corps synthétiques), gardiens des mondes, corps endormis, joueurs en créatif. Un animal apprivoisé laisse ce qu'il portait. Dégâts `mcu:snap`, qu'aucun totem n'arrête. Dix minutes de repos ensuite, seulement si le claquement a eu lieu : `CooldownTracker.start` ne raccourcit jamais un repos en cours, un canal peut donc en fixer un plus long que son coût.
 
@@ -408,7 +411,8 @@ Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'étab
 - `CradleBlock` : deux blocs, `CONTENT` de 0 à 3. La foudre à moins de 6 blocs éveille Vision.
 - `Synthezoid` : une seule entité, Vision, corps d'Ultron vide ou drone.
 - `SynthMind` : le corps laissé est un `Mannequin` du jeu, endormi, avec l'armure portée ; `OwnBody` garde le profil et le lieu, dont les chunks sont rechargés au retour. Restent avec le corps les voies qui sont dans le sang ; suivent celles qui s'apprennent (`SyntheticBody.LEARNT`). D'une machine à l'autre (`move`), `OwnBody` ne change pas : le vrai corps dort toujours, ou reste perdu.
-- `SynthAbilities` : Vision (rayon R, densité G, passe-muraille V, apparence en réserve, sur B), Ultron (rayon R, magnétisme G, légion V), retour Z.
+- `SynthAbilities` : Vision (rayon R, densité G, roue V, apparence B, passe-muraille H), Ultron (rayon R, magnétisme G, légion V), retour Z.
+- `VisionStone` (scène `synth:stone`) : V tenu choisit entre son corps et la Pierre de l'Esprit ; accroupi, V la retire ou la remet. Attachement `STONELESS`, gardé avec le corps (`Synthezoid.isStoneless`) : un corps détruit ne laisse la Pierre que s'il l'avait. Sans elle, `BROW_BEAM` : 7 dégâts, première cible seulement. Une priorité d'action accroupie doit être strictement plus haute que celle debout.
 - Ces corps ne mangent ni ne respirent (`SynthMind.update`) : `MachineHud` cache les deux barres. Ils volent sans rien dépenser (`HoverFlight.Source.free`). `MCU_PART=needs` ne joue que cela.
 - `Disguise` : l'apparence d'un joueur, prise à son pseudo. Le serveur cherche le profil hors de son fil (joueur connecté d'abord, sinon Mojang ; une demande toutes les 1,5 s) et le pose dans l'attachement synchronisé `DISGUISE`, perdu avec le corps. `getSkin` et `getDisplayName` le lisent : skin, bras, cape, nom au-dessus de la tête, chat, messages du serveur, viseur des casques. La liste des joueurs passe par `getTabListDisplayName` et par `Faces`, envoyé à tous, car l'attachement n'arrive qu'à ceux qui sont proches. Les commandes prennent toujours le vrai pseudo ; le journal du serveur note chaque changement, car les lignes de chat n'y portent que le pseudo emprunté. Joué par `MCU_PART=needs` et par la scène à deux `snap` ; les deux demandent Internet.
 - Textures et modèles : `tools/gen_synth.py`.
