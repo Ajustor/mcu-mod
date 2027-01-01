@@ -94,6 +94,12 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		return synth;
 	}
 
+	/** For that long only, then it falls to pieces. */
+	public Synthezoid lasting(int ticks) {
+		life = tickCount + ticks;
+		return this;
+	}
+
 	public int kind() {
 		return entityData.get(KIND);
 	}

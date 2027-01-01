@@ -99,6 +99,7 @@ accelerator                 420   41  finished  stark    -
 reactors                    300   11  finished  stark    -
 basedome:use                360   85  finished  stark    -
 basedome:chests             360   14  finished  stark    -
+basedome:home               360    7  finished  stark    -
 motor                       300   36  finished  stark    create-fly
 circuits                    300   31  finished  stark    -
 repair                      480   36  finished  stark    -
@@ -204,6 +205,7 @@ astral                      300   18  finished  mystic   -
 stones                      300   27  finished  mystic   -
 synth                       480   75  finished  mystic   -
 gauntlet                    300   34  finished  mystic   -
+gauntlet:panels             300   20  finished  mystic   -
 flat                        300   18  finished  mystic   -
 unique                      300   13  finished  mystic   -
 vormir                      360   15  finished  mystic   -

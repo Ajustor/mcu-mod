@@ -270,7 +270,7 @@ final class Mark85Scenes extends HydraFights {
 		tap(Keys.SLOT_6, 3);
 		check("and the same key closes it", !shows(SuitStonesScreen.class));
 		check("the gauntlet is made, on both sides", until(100, () -> test(p -> !NanoGauntlet.worn(p).isEmpty()) && ctx.computeOnClient(mc -> !NanoGauntlet.worn(mc.player).isEmpty())));
-		check("its keys (" + now(ActionSlot.PRIMARY) + ", " + now(ActionSlot.SECONDARY) + ")", now(ActionSlot.UTILITY).equals("next_stone") && now(ActionSlot.SLOT_8).equals("lightning_collector") && now(ActionSlot.ULTIMATE).equals("unibeam"));
+		check("its keys (" + now(ActionSlot.PRIMARY) + ", " + now(ActionSlot.SECONDARY) + ")", now(ActionSlot.UTILITY).equals("next_stone") && now(ActionSlot.PRIMARY).equals("mind_ray") && now(ActionSlot.SLOT_5).equals("mind_legion") && now(ActionSlot.ULTIMATE).equals("mind_wave"));
 		ctx.waitTicks(15); // the stones are down for the pictures
 		int fov = ctx.computeOnClient(mc -> mc.options.fov().get());
 		ctx.runOnClient(mc -> mc.options.fov().set(30));

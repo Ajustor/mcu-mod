@@ -39,6 +39,13 @@ final class GauntletScenes extends HeroScenes {
 		command("gamerule send_command_feedback false");
 		command("time set midnight");
 		command("gamemode survival @a");
+		if ("panels".equals(Played.part())) {
+			mind();
+			power();
+			space();
+			McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
 		setting();
 		wheel();
 		powers();
@@ -231,20 +238,18 @@ final class GauntletScenes extends HeroScenes {
 		wear(InfinityStone.POWER);
 		view(CameraType.FIRST_PERSON, 180, 0);
 		command("fill 57 " + y + " -12 64 " + (y + 6) + " -10 minecraft:stone");
-		command("fill 57 " + y + " -16 64 " + (y + 6) + " -16 minecraft:obsidian");
-		husk(60.5, -6.5, ",NoAI:1b");
+		husk(60.5, -8.5, ",NoAI:1b");
 		ctx.waitTicks(3);
 		ctx.getInput().holdKey(Keys.SECONDARY);
-		ctx.waitTicks(30);
-		shot("g8_power_beam");
+		ctx.waitTicks(15);
+		shot("g8_lance_gathers");
+		check("Power: the lance gathers first", count(EntityTypes.HUSK) == 1 && strain() == 0);
 		ctx.waitTicks(20);
 		ctx.getInput().releaseKey(Keys.SECONDARY);
-		ctx.waitTicks(3);
-		check("Power: nobody survives the beam", count(EntityTypes.HUSK) == 0);
-		check("it digs", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(60, y + 1, -11)).isAir()));
-		check("obsidian holds", sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(60, y + 1, -16)).is(Blocks.OBSIDIAN)));
+		check("then it bursts on whoever stands there", until(20, () -> count(EntityTypes.HUSK) == 0));
+		check("and breaks nothing", wall());
 		check("it strains the body (" + strain() + ")", strain() > 15);
-		command("fill 57 " + y + " -16 64 " + (y + 6) + " -10 minecraft:air");
+		command("fill 57 " + y + " -12 64 " + (y + 6) + " -10 minecraft:air");
 		sweep();
 
 		wear(InfinityStone.TIME);
@@ -283,6 +288,140 @@ final class GauntletScenes extends HeroScenes {
 		view(CameraType.FIRST_PERSON, 180, 0);
 		tap(Keys.PRIMARY, 5);
 		check("Space: the jump (z " + playerZ() + ")", playerZ() < -10);
+	}
+
+	private boolean wall() {
+		return sp.getServer().computeOnServer(s -> BlockPos.betweenClosedStream(57, y, -12, 64, y + 6, -10).allMatch(pos -> s.overworld().getBlockState(pos).is(Blocks.STONE)));
+	}
+
+	/** Of the husks that are alive: how far from there the nearest is, and the farthest. */
+	private double[] away(double x, double z) {
+		return sp.getServer().computeOnServer(s -> {
+			double[] found = {1e9, 0};
+			for (var husk : s.overworld().getEntities(EntityTypes.HUSK, e -> e.isAlive())) {
+				double far = Math.hypot(husk.getX() - x, husk.getZ() - z);
+				found[0] = Math.min(found[0], far);
+				found[1] = Math.max(found[1], far);
+			}
+			return found;
+		});
+	}
+
+	/** Shot after shot, each power of a panel waits for nothing. */
+	private void ready(InfinityStone stone) {
+		sweep();
+		server(p -> p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY));
+		wear(stone);
+		view(CameraType.FIRST_PERSON, 180, 0);
+	}
+
+	private void mind() {
+		ready(InfinityStone.MIND);
+		command("fill 57 " + y + " -12 64 " + (y + 6) + " -10 minecraft:stone");
+		husk(60.5, -4.5, ",NoAI:1b");
+		husk(60.5, -7.5, ",NoAI:1b");
+		husk(60.5, -14.5, ",NoAI:1b");
+		ctx.waitTicks(3);
+		ctx.getInput().holdKey(Keys.PRIMARY);
+		ctx.waitTicks(12);
+		shot("p1_mind_ray");
+		ctx.waitTicks(28);
+		check("Mind, R: through both, not through the wall", count(EntityTypes.HUSK) == 1 && wall());
+		ctx.waitTicks(75);
+		float spent = strain();
+		ctx.waitTicks(10);
+		check("five seconds at most (" + spent + ")", spent > 20 && strain() <= spent);
+		ctx.getInput().releaseKey(Keys.PRIMARY);
+		command("fill 57 " + y + " -12 64 " + (y + 6) + " -10 minecraft:air");
+
+		ready(InfinityStone.MIND);
+		tap(Keys.SLOT_5, 10);
+		shot("p2_legion");
+		check("B: three sentinels", count(Phase2Entities.SYNTHEZOID) == 3);
+		husk(60.5, -9.5, ",NoAI:1b");
+		check("that fight", until(300, () -> count(EntityTypes.HUSK) == 0));
+		check("and leave after thirty seconds", until(620, () -> count(Phase2Entities.SYNTHEZOID) == 0));
+
+		ready(InfinityStone.MIND);
+		husk(60.5, -5.5, "");
+		husk(60.5, -19.5, ",NoAI:1b");
+		check("one is after them", until(100, () -> sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> h.getTarget() != null).size()) == 1));
+		tap(Keys.ULTIMATE, 2);
+		shot("p3_wave");
+		check("Z: stunned, and after nobody; not the one farther away", sp.getServer().computeOnServer(s -> {
+			var near = s.overworld().getEntities(EntityTypes.HUSK, h -> h.getZ() > -15).getFirst();
+			var far = s.overworld().getEntities(EntityTypes.HUSK, h -> h.getZ() < -15).getFirst();
+			return near.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS) && near.getTarget() == null && !far.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
+		}));
+	}
+
+	private void power() {
+		ready(InfinityStone.POWER);
+		command("fill 57 " + y + " -12 64 " + (y + 6) + " -10 minecraft:stone");
+		for (int i = 0; i < 4; i++) command("summon minecraft:iron_golem " + (60.5 + (i % 2 * 2 - 1) * (i < 2 ? 4 : 0)) + " " + y + " " + (0.5 + (i % 2 * 2 - 1) * (i < 2 ? 0 : 4)) + " {NoAI:0b}");
+		ctx.waitTicks(5);
+		tap(Keys.SLOT_5, 2);
+		shot("p4_impact");
+		ctx.waitTicks(12);
+		check("Power, B: all around are thrown back, and hurt", sp.getServer().computeOnServer(s -> {
+			var golems = s.overworld().getEntities(EntityTypes.IRON_GOLEM, g -> true);
+			return golems.size() == 4 && golems.stream().allMatch(g -> Math.hypot(g.getX() - 60.5, g.getZ() - 0.5) > 5 && g.getHealth() < g.getMaxHealth());
+		}));
+		check("nothing broken", wall());
+		command("fill 57 " + y + " -12 64 " + (y + 6) + " -10 minecraft:air");
+
+		ready(InfinityStone.POWER);
+		command("fill 58 " + (y + 3) + " -2 63 " + (y + 3) + " 3 minecraft:stone");
+		ctx.waitTicks(3);
+		tap(Keys.ULTIMATE, 5);
+		check("Z under a roof: refused, and nothing is paid", test(p -> p.getScale() == 1) && strain() == 0);
+		command("fill 58 " + (y + 3) + " -2 63 " + (y + 3) + " 3 minecraft:air");
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		tap(Keys.ULTIMATE, 20);
+		shot("p5_giant");
+		check("in the open: three times larger", test(p -> Math.abs(p.getScale() - 3) < 1e-3) && strain() > 20);
+		ctx.waitTicks(300);
+		check("for as long as that", test(p -> p.getScale() == 3));
+		check("and no more than twenty seconds", until(140, () -> test(p -> p.getScale() == 1)));
+		ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	private void space() {
+		ready(InfinityStone.SPACE);
+		for (int i = 0; i < 4; i++) husk(54.5 + i * 4, -18.5 + i % 2 * 5, ",NoAI:1b");
+		server(p -> p.level().getEntities(EntityTypes.HUSK, h -> true).forEach(h -> h.setNoAi(false)));
+		double before = away(60.5, -14.5)[1];
+		tap(Keys.SLOT_5, 15);
+		shot("p6_pull");
+		ctx.waitTicks(15);
+		double during = away(60.5, -14.5)[1];
+		check("Space, B: drawn together (" + before + " then " + during + ")", during < 3 && before > 5);
+		ctx.waitTicks(20);
+		sp.getServer().runOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> true).forEach(h -> h.setDeltaMovement(0.8, 0.3, 0)));
+		check("then let go", until(40, () -> away(60.5, -14.5)[1] > 3.5));
+
+		ready(InfinityStone.SPACE);
+		husk(60.5, -8.5, ",NoAI:1b");
+		ctx.waitTicks(3);
+		tap(Keys.ULTIMATE, 4);
+		shot("p7_exile");
+		double[] far = away(60.5, -8.5);
+		check("Z: a hundred blocks away (" + far[0] + "), on its feet", far[0] > 98 && far[0] < 102 && sp.getServer().computeOnServer(s -> {
+			var husk = s.overworld().getEntities(EntityTypes.HUSK, h -> h.isAlive()).getFirst();
+			return !s.overworld().getBlockState(husk.blockPosition().below()).isAir() && s.overworld().noCollision(husk);
+		}));
+		ready(InfinityStone.SPACE);
+		tap(Keys.ULTIMATE, 4);
+		check("nobody there: nothing is paid", strain() == 0);
+		command("summon minecraft:warden 60.5 " + y + " -8.5 {NoAI:1b}");
+		ctx.waitTicks(3);
+		tap(Keys.ULTIMATE, 4);
+		check("one too strong for it stays, hurt", sp.getServer().computeOnServer(s -> {
+			var warden = s.overworld().getEntities(EntityTypes.WARDEN, w -> true).getFirst();
+			return Math.abs(warden.getZ() + 8.5) < 1 && warden.getHealth() < warden.getMaxHealth();
+		}));
+		sweep();
 	}
 
 	private void snap() {

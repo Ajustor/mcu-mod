@@ -21,7 +21,6 @@ import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -41,7 +40,6 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** The second power of each stone, that only the Infinity Gauntlet lets out, and what the six do together. */
@@ -49,7 +47,6 @@ public final class GauntletAbilities {
 
 	public static final AbilityId MIND_STORM = AbilityId.mcu("mind_storm");
 	public static final AbilityId REALITY_SHIFT = AbilityId.mcu("reality_shift");
-	public static final AbilityId POWER_BEAM = AbilityId.mcu("power_beam");
 	public static final AbilityId TIME_REWIND = AbilityId.mcu("time_rewind");
 	public static final AbilityId SOUL_TEAR = AbilityId.mcu("soul_tear");
 	public static final AbilityId NEXT_STONE = AbilityId.mcu("next_stone");
@@ -57,14 +54,12 @@ public final class GauntletAbilities {
 
 	/** A soul that lent its shape to fight: gone when it is freed. */
 	public static final String TORN = "mcu.torn_soul";
-	public static final double BEAM_RANGE = 40, STORM_RADIUS = 18;
+	public static final double STORM_RADIUS = 18;
 	/** Three seconds, fingers closed: there is still time to open them. */
 	public static final int SNAP_CHARGE = 60;
 	/** Ten minutes. */
 	private static final int SNAP_REST = 12000;
 	private static final int STORM_TICKS = 600, SOUL_TICKS = 600;
-	/** Obsidian and harder things hold. */
-	private static final float TOO_HARD = 50f;
 
 	private GauntletAbilities() {
 	}
@@ -72,7 +67,7 @@ public final class GauntletAbilities {
 	public static void register(AbilityRegistry registry) {
 		registry.register(new MindStorm());
 		registry.register(new RealityShift());
-		registry.register(new PowerBeam());
+		StonePanels.register(registry);
 		registry.register(new TimeRewind());
 		registry.register(new SoulTear());
 		registry.register(new NextStone());
@@ -99,7 +94,7 @@ public final class GauntletAbilities {
 		return switch (slot) {
 			case PRIMARY -> switch (stone) {
 				case SPACE -> TesseractBlink.ID;
-				case MIND -> StoneAbilities.MIND_SWAY;
+				case MIND -> StonePanels.MIND_RAY;
 				case REALITY -> StoneAbilities.REALITY_WARP;
 				case POWER -> StoneAbilities.POWER_BLAST;
 				case TIME -> StoneAbilities.TIME_FREEZE;
@@ -109,11 +104,23 @@ public final class GauntletAbilities {
 				case SPACE -> SpacePortal.ID;
 				case MIND -> MIND_STORM;
 				case REALITY -> REALITY_SHIFT;
-				case POWER -> POWER_BEAM;
+				case POWER -> StonePanels.LANCE;
 				case TIME -> TIME_REWIND;
 				case SOUL -> SOUL_TEAR;
 			};
 			case UTILITY -> NEXT_STONE;
+			case SLOT_5 -> switch (stone) {
+				case SPACE -> StonePanels.PULL;
+				case MIND -> StonePanels.LEGION;
+				case POWER -> StonePanels.IMPACT;
+				default -> null;
+			};
+			case ULTIMATE -> switch (stone) {
+				case SPACE -> StonePanels.EXILE;
+				case MIND -> StonePanels.WAVE;
+				case POWER -> StonePanels.GIANT;
+				default -> null;
+			};
 			case SLOT_6 -> InfinityGauntletItem.wears(player, InfinityStone.SPACE) ? SpacePortal.PLACES : null;
 			default -> null;
 		};
@@ -200,36 +207,6 @@ public final class GauntletAbilities {
 				changed++;
 			}
 			return changed > 0;
-		}
-	}
-
-	/** Held: nothing in front of it stays whole. */
-	private static final class PowerBeam extends PlayerAbility.Channeled {
-		PowerBeam() {
-			super(POWER_BEAM, null, AbilityCost.free(100), AbilityCost.FREE, 6, 100);
-		}
-
-		@Override
-		protected boolean canUse(Player player) {
-			return InfinityGauntletItem.wears(player, InfinityStone.POWER);
-		}
-
-		@Override
-		protected boolean sustain(ServerPlayer player, ServerLevel level, AbilityContext ctx, int tick) {
-			if (!canUse(player)) return false;
-			Vec3 end = Combat.lookEnd(player, BEAM_RANGE);
-			for (LivingEntity e : Combat.alongBeam(player, end, 0.5)) Combat.burn(e, level, player.damageSources().indirectMagic(player, player), 2f);
-			if (tick % 3 == 0 && player.mayBuild()) {
-				BlockPos hit = BlockPos.containing(end.add(player.getLookAngle().scale(0.4)));
-				for (BlockPos pos : BlockPos.betweenClosed(hit.offset(-1, -1, -1), hit.offset(1, 1, 1))) {
-					BlockState state = level.getBlockState(pos);
-					float hard = state.getDestroySpeed(level, pos);
-					if (state.isAir() || hard < 0 || hard >= TOO_HARD || !state.getFluidState().isEmpty() || !level.mayInteract(player, pos)) continue;
-					level.destroyBlock(pos.immutable(), player.getRandom().nextInt(4) == 0, player);
-				}
-			}
-			StoneAbilities.strain(player, 0.85f);
-			return player.isAlive();
 		}
 	}
 

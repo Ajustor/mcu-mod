@@ -134,7 +134,7 @@ SHEETS = [
         ("ultron_legion", "ultron", "three grey steel robot heads with glowing red eyes in a triangle"),
         ("mind_storm", "stone", "five small dark human silhouettes linked by golden yellow lightning to a yellow gem"),
         ("reality_shift", "stone", "bright red swirl turning a skull into a white rabbit"),
-        ("power_beam", "stone", "golden armored fist shooting a very thick bright purple beam"),
+        (None, "stone", "golden armored fist shooting a very thick bright purple beam"),
         ("time_rewind", "stone", "glowing emerald green circular arrow turning backwards around an hourglass"),
     ],
     [

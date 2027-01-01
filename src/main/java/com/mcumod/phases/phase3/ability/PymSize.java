@@ -92,7 +92,7 @@ public final class PymSize {
 	}
 
 	/** Where this body would fit once so many times larger, as near as possible. Null if nowhere. */
-	private static Vec3 room(LivingEntity entity, double ratio) {
+	public static Vec3 room(LivingEntity entity, double ratio) {
 		double width = entity.getBbWidth() * ratio, aside = (width - entity.getBbWidth()) / 2 + 0.01;
 		Vec3 best = null;
 		for (double up : new double[]{0.001, 0.5, 1}) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {

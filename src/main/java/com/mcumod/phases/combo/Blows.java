@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** Whom the combos hurt, and how much. */
-final class Blows {
+public final class Blows {
 
 	private static final float PLAYERS = 0.5f;
 
@@ -53,7 +53,7 @@ final class Blows {
 	}
 
 	/** Neither moves nor strikes, and lets go of what they were about to do. */
-	static void stun(LivingEntity target, int ticks) {
+	public static void stun(LivingEntity target, int ticks) {
 		if (isFirm(target)) return;
 		target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ticks, 9, false, false));
 		target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 3, false, false));
@@ -66,7 +66,7 @@ final class Blows {
 	}
 
 	/** Neither stunned, lifted nor pushed. */
-	static boolean isFirm(LivingEntity target) {
+	public static boolean isFirm(LivingEntity target) {
 		return target instanceof StoryBoss || Combat.isMassive(target);
 	}
 

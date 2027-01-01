@@ -144,8 +144,8 @@ public final class StoneAbilities {
 
 		@Override
 		boolean unleash(ServerPlayer player, ServerLevel level) {
-			for (LivingEntity e : Combat.inCone(player, 18, 28)) {
-				e.hurtServer(level, player.damageSources().indirectMagic(player, player), 20f);
+			for (LivingEntity e : Combat.inCone(player, 18, 40)) {
+				e.hurtServer(level, player.damageSources().indirectMagic(player, player), e instanceof Player ? 10f : 20f);
 				Combat.knock(e, player.getLookAngle(), 1.8, 0.5);
 			}
 			return true;

@@ -11,6 +11,7 @@ import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.ability.MysticTactics;
 import com.mcumod.client.render.SynthezoidRenderer;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
+import com.mcumod.phases.phase2.stone.StonePanels;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
 import com.mcumod.phases.phase2.ability.SpacePortal;
@@ -282,16 +283,53 @@ public final class Phase2Fx {
 			DynamicLights.flash(end, 13, 10);
 		});
 		CastFxHandler.add(GauntletAbilities.NEXT_STONE, (level, p) -> CastFxHandler.sound(level, p, SoundEvents.AMETHYST_BLOCK_CHIME, 0.7f, 1.3f));
-		ChannelFx.add(GauntletAbilities.POWER_BEAM, (level, p, tick) -> {
+		ChannelFx.add(StonePanels.MIND_RAY, (level, p, tick) -> {
 			if (tick <= 0) return;
-			Vec3 from = ChannelFx.hand(p, 0.8), end = Combat.lookEnd(p, GauntletAbilities.BEAM_RANGE);
-			BeamRenderer.add(from, end, PURPLE, 0.45f, 3);
-			BeamRenderer.glow(end, PURPLE, 1.6f, 3);
-			if (tick % 4 == 1) {
-				CastFxHandler.impact(level, end, PURPLE, 8);
-				DynamicLights.flash(end, 14, 6);
-				CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.9f, 0.6f);
-			}
+			Vec3 from = ChannelFx.hand(p, 0.8), end = Combat.lookEnd(p, StonePanels.RAY_RANGE);
+			BeamRenderer.add(from, end, MIND, 0.22f, 3);
+			BeamRenderer.glow(end, MIND, 0.9f, 3);
+			if (tick % 4 != 1) return;
+			CastFxHandler.impact(level, end, MIND, 5);
+			DynamicLights.flash(end, 13, 6);
+			CastFxHandler.sound(level, p, SoundEvents.BEACON_POWER_SELECT, 0.6f, 1.5f);
+		});
+		ChannelFx.add(StonePanels.LANCE, (level, p, tick) -> {
+			Vec3 hand = ChannelFx.hand(p, 0.8);
+			float full = Math.clamp(1 + tick / (float) StonePanels.LANCE_CHARGE, 0.1f, 1f);
+			BeamRenderer.add(hand.subtract(p.getLookAngle().scale(full)), hand.add(p.getLookAngle().scale(1.6 * full)), PURPLE, 0.1f * full, 3);
+			BeamRenderer.glow(hand, PURPLE, 0.7f * full, 3);
+			if (tick == 0) CastFxHandler.sound(level, p, SoundEvents.TRIDENT_THROW.value(), 1.3f, 0.6f);
+			else if (tick % 6 == 0) CastFxHandler.sound(level, p, SoundEvents.BEACON_AMBIENT, 1f, 1f + full);
+		});
+		CastFxHandler.add(StonePanels.LEGION, (level, p) -> {
+			MysticFx.shock(p.position().add(0, 0.2, 0), UP, MIND, 0.5, 3, 16);
+			CastFxHandler.sound(level, p, SoundEvents.ILLUSIONER_CAST_SPELL, 1f, 1.4f);
+		});
+		CastFxHandler.add(StonePanels.WAVE, (level, p) -> {
+			for (int i = 0; i < 3; i++) MysticFx.shock(p.getEyePosition(), UP, MIND, 0.4, StonePanels.WAVE_RADIUS - i * 2, 10 + i * 4);
+			DynamicLights.flash(p.getEyePosition(), 15, 10);
+			CastFxHandler.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.8f, 1.6f);
+		});
+		CastFxHandler.add(StonePanels.IMPACT, (level, p) -> {
+			for (int i = 0; i < 3; i++) MysticFx.shock(p.position().add(0, 0.15 + i * 0.4, 0), UP, PURPLE, 0.5, StonePanels.IMPACT_RADIUS - i * 1.5, 9 + i * 3);
+			DynamicLights.flash(p.position(), 15, 10);
+			CastFxHandler.sound(level, p, SoundEvents.GENERIC_EXPLODE.value(), 1.2f, 0.6f);
+		});
+		CastFxHandler.add(StonePanels.GIANT, (level, p) -> {
+			for (int i = 0; i < 4; i++) MysticFx.shock(p.position().add(0, 0.2 + i, 0), UP, PURPLE, 2.5, 0.4, 10 + i * 3);
+			CastFxHandler.sound(level, p, SoundEvents.BEACON_ACTIVATE, 1.3f, 0.5f);
+		});
+		CastFxHandler.add(StonePanels.PULL, (level, p) -> {
+			Vec3 end = aimed(p, 16);
+			for (int i = 0; i < 4; i++) MysticFx.shock(end, UP, 0x3A86FF, 7 - i, 0.2, 14 + i * 6);
+			DynamicLights.flash(end, 13, 40);
+			CastFxHandler.sound(level, p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.2f, 0.5f);
+		});
+		CastFxHandler.add(StonePanels.EXILE, (level, p) -> {
+			Vec3 from = ChannelFx.hand(p, 0.7), end = aimed(p, StoneAbilities.SWAY_RANGE);
+			BeamRenderer.add(from, end, 0x3A86FF, 0.12f, 8);
+			MysticFx.shock(end, p.getLookAngle(), 0x3A86FF, 1.8, 0.1, 12);
+			DynamicLights.flash(end, 13, 10);
 		});
 		ChannelFx.add(GauntletAbilities.SNAP, (level, p, tick) -> {
 			Vec3 hand = ChannelFx.hand(p, 0.5).add(0, 0.45, 0);

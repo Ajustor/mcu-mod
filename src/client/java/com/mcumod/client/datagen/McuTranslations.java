@@ -646,6 +646,7 @@ final class McuTranslations {
 		add("tooltip.mcu.gauntlet", "Crouch and use: set a stone you carry. In the inventory, right click: take out the one in use", "Accroupi, clic droit : y sertir une pierre portée. Dans l'inventaire, clic droit : retirer celle en service");
 		add("message.mcu.gauntlet_set", "%s set (%s/6)", "%s sertie (%s/6)");
 		add("message.mcu.gauntlet_none", "You carry no stone it lacks", "Vous ne portez aucune pierre qui lui manque");
+		add("message.mcu.no_exile", "There is nowhere to send %s", "Nulle part où envoyer %s");
 		add("message.mcu.mind_storm", "%s monsters obey you", "%s monstres vous obéissent");
 		add("message.mcu.no_past", "Too early: no past to go back to yet", "Trop tôt : pas encore de passé où revenir");
 		add("message.mcu.snapped", "%s snapped their fingers. %s living beings turn to dust", "%s a claqué des doigts. %s êtres vivants tombent en poussière");
@@ -1074,7 +1075,14 @@ final class McuTranslations {
 		skill("power_blast", "Power Blast", "Onde de pouvoir", "Devastating wave, overloads your body", "Onde dévastatrice, surcharge votre corps");
 		skill("mind_storm", "Mind Storm", "Tempête mentale", "Every monster around obeys you for 30 s", "Tous les monstres alentour vous obéissent 30 s");
 		skill("reality_shift", "Rewrite Reality", "Réécrire la réalité", "Monsters become harmless animals, arrows bubbles", "Les monstres deviennent des animaux, les flèches des bulles");
-		skill("power_beam", "Power Beam", "Rayon du Pouvoir", "Hold: a beam that destroys blocks too", "Maintenir : un rayon qui détruit aussi les blocs");
+		skill("mind_ray", "Mind Ray", "Rayon mental", "Hold, for five seconds at most: a beam that goes through everyone up to the first wall", "Maintenir, cinq secondes au plus : un rayon qui traverse tout le monde jusqu'au premier mur");
+		skill("mind_legion", "Legion", "Légion", "Three sentinels fight for you for 30 s", "Trois sentinelles combattent pour vous pendant 30 s");
+		skill("mind_wave", "Mental Wave", "Onde mentale", "Everyone within twelve blocks is stunned for three seconds and forgets whom they were after", "Tout le monde à douze blocs est sonné trois secondes et oublie qui il visait");
+		skill("power_lance", "Lance of Power", "Lance de puissance", "Hold for a second: a lance flies off, bursts where it lands without breaking a block, and comes back", "Maintenir une seconde : une lance part, éclate où elle touche sans casser de bloc, et revient");
+		skill("power_impact", "Impact", "Impact", "Strikes the ground: everyone within nine blocks is thrown back", "Frappe le sol : tout le monde à neuf blocs est projeté au loin");
+		skill("power_giant", "Giant of Power", "Géant de puissance", "Three times larger for 20 s. There must be room for it", "Trois fois plus grand pendant 20 s. Il faut la place");
+		skill("space_pull", "Gravity Well", "Attraction", "For two seconds, everyone within twelve blocks is drawn to the place you look at", "Pendant deux secondes, tout le monde à douze blocs est attiré vers l'endroit visé");
+		skill("space_exile", "Exile", "Exil", "Sends whoever you look at a hundred blocks away, on safe ground. Nowhere to send them: nothing is spent", "Envoie votre cible à cent blocs, sur un sol sûr. S'il n'y en a pas, rien n'est dépensé");
 		skill("time_rewind", "Rewind", "Remonter le temps", "Ten seconds back: you and the creatures around", "Dix secondes en arrière : vous et les créatures alentour");
 		skill("soul_tear", "Tear a Soul Out", "Arracher l'âme", "Heals you; the soul fights for you for 30 s", "Vous soigne ; l'âme combat pour vous 30 s");
 		skill("next_stone", "Wheel of the Stones", "Roue des Pierres", "Held: pick the stone in use. Tap: back to the one before", "Maintenir : choisir la Pierre active. Appui bref : revenir à la précédente");

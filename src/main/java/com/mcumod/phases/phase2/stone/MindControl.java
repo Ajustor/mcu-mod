@@ -112,7 +112,7 @@ public final class MindControl {
 		if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target);
 	}
 
-	private static void forget(Mob mob) {
+	static void forget(Mob mob) {
 		mob.setTarget(null);
 		mob.setLastHurtByMob(null);
 		if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
