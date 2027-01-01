@@ -88,7 +88,7 @@ public final class Space {
 			Planet near = near(at);
 			Orbit.Point here = from(near, at);
 			now = brake(at, now);
-			return near.hasAir() ? Orbit.steer(here, now) : now;
+			return near.hasAir() ? Orbit.steer(here, now) : Orbit.wait(here, now);
 		}
 		if (hasAir(level)) return onward ? Orbit.sink(at.y, now) : now;
 		if (planet(level) == null) return now;
@@ -99,9 +99,9 @@ public final class Space {
 	/** The same for whoever is out there by themselves. @param lands whether they may go down to a planet */
 	public static Vec3 around(Level level, Vec3 at, Vec3 now, boolean lands) {
 		Planet near = near(at);
-		if (!isSpace(level) || !near.hasAir()) return now;
+		if (!isSpace(level)) return now;
 		ShipFlight.Motion next = new ShipFlight.Motion(now.x, now.y, now.z);
-		next = lands ? Orbit.steer(from(near, at), next) : Orbit.aloft(from(near, at), next);
+		next = !near.hasAir() ? Orbit.wait(from(near, at), next) : lands ? Orbit.steer(from(near, at), next) : Orbit.aloft(from(near, at), next);
 		return new Vec3(next.x(), next.y(), next.z());
 	}
 

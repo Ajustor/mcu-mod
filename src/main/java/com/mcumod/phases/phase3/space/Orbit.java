@@ -17,6 +17,8 @@ public final class Orbit {
 	private static final double LOWEST = 0.5, POWER = (EDGE - LEAVING) / (HEIGHT - LOWEST);
 	/** Whoever only falls is kept that far, and nobody gets nearer than {@link #NEAREST} while the land below is not ready. */
 	private static final double KEPT = RADIUS + HEIGHT + 6, NEAREST = RADIUS + 20;
+	/** Of a world without air: beyond the place where one changes worlds by more than the fastest ship needs to go on at full speed there. */
+	private static final double NEAREST_OPEN = 220;
 	/** Slower than that towards it, one is only passing by. */
 	private static final double COMING = 0.1;
 	/** What one goes down at, in blocks a tick, when one flies on where there is nothing but the planet to see. */
@@ -111,8 +113,16 @@ public final class Orbit {
 	public static ShipFlight.Motion steer(Point at, ShipFlight.Motion now) {
 		double far = at.length();
 		if (far >= RADIUS + HEIGHT + 12) return level(at, now);
-		double in = nearing(at, now), over = in - (far - NEAREST) * 0.05;
-		if (over <= 0) return level(at, now);
-		return level(at, new ShipFlight.Motion(now.x() + at.x / far * over, now.y() + at.y / far * over, now.z() + at.z / far * over));
+		return level(at, slowed(at, now, NEAREST));
+	}
+
+	/** The same before a world without air, whose picture one would fly through otherwise. */
+	public static ShipFlight.Motion wait(Point at, ShipFlight.Motion now) {
+		return slowed(at, now, NEAREST_OPEN);
+	}
+
+	private static ShipFlight.Motion slowed(Point at, ShipFlight.Motion now, double nearest) {
+		double far = at.length(), over = nearing(at, now) - (far - nearest) * 0.05;
+		return over <= 0 || far < 1e-9 ? now : new ShipFlight.Motion(now.x() + at.x / far * over, now.y() + at.y / far * over, now.z() + at.z / far * over);
 	}
 }

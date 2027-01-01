@@ -187,11 +187,11 @@ public final class AsteroidSky {
 				z += quad[k][2] / 4;
 				for (int c = 0; c < 3; c++) places[(vertex + k) * 3 + c] = (float) (quad[k][c] + (c == 0 ? at.x : c == 1 ? at.y : at.z));
 			}
-			// Where the eyes are, the lights of the city.
+			// Where the eyes are, the lights of the city, at the bottom of them.
 			boolean eye = KnowherePlan.isEye(x, y + KnowherePlan.MIDDLE, z);
-			double spark = AsteroidPlan.hash(i, j, 0, 91);
-			int base = eye ? spark < 0.12 ? 0xFFD090 : spark < 0.4 ? 0x9A6230 : 0x2E2018 : KnowherePlan.shell((int) Math.floor(x), (int) Math.floor(y + KnowherePlan.MIDDLE), (int) Math.floor(z)) == KnowherePlan.Mat.WORN ? 0x6B5D55 : 0x8F8071;
-			double lit = eye ? 1 : 0.5 + 0.5 * Math.max(light(quad), -0.5);
+			double deep = Math.clamp((92 - Math.sqrt(x * x + y * y + z * z)) / 46, 0, 1);
+			int base = eye ? 0xF0A858 : KnowherePlan.shell((int) Math.floor(x), (int) Math.floor(y + KnowherePlan.MIDDLE), (int) Math.floor(z)) == KnowherePlan.Mat.WORN ? 0x6B5D55 : 0x8F8071;
+			double lit = eye ? 0.08 + 0.5 * deep * deep : 0.5 + 0.5 * Math.max(light(quad), -0.5);
 			colours[vertex / 4] = 0xFF000000 | (int) ((base >> 16) * lit) << 16 | (int) ((base >> 8 & 255) * lit) << 8 | (int) ((base & 255) * lit);
 			vertex += 4;
 		}

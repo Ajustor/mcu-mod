@@ -54,6 +54,7 @@ final class KnowhereScenes extends HeroScenes {
 	}
 
 	private void city() {
+		ctx.runOnClient(mc -> mc.options.renderDistance().set(16)); // the whole head
 		there(0.5, G, KnowherePlan.LAND_Z + 0.5, 180, 0);
 		check("on the square, on firm ground", until(60, () -> test(p -> p.onGround() && Math.abs(p.getY() - G) < 0.1)));
 		ctx.waitTicks(40); // on purpose: breath would be lost meanwhile

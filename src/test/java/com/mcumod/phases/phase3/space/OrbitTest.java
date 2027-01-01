@@ -128,4 +128,18 @@ class OrbitTest {
 			assertTrue(in, "left hanging from " + side + ": " + x + " " + y);
 		}
 	}
+
+	/** A slow server needs a while to have a world ready: nobody flies through the picture of it meanwhile. */
+	@Test
+	void oneWaitsBeforeAWorldWithoutAirToo() {
+		Orbit.Point at = new Orbit.Point(560, 0, 0);
+		ShipFlight.Motion now = new ShipFlight.Motion(-3.2, 0, 0);
+		for (int t = 0; t < 2000; t++) {
+			now = Orbit.wait(at, new ShipFlight.Motion(-3.2, 0, 0));
+			at = new Orbit.Point(at.x() + now.x(), 0, 0);
+			if (at.x() > Planet.ENTERED) assertEquals(-3.2, now.x(), 1e-9, "as fast as ever until then");
+		}
+		assertTrue(at.x() > 200 && at.x() < Planet.ENTERED, "" + at.x());
+		assertEquals(3.2, Orbit.wait(at, new ShipFlight.Motion(3.2, 0, 0)).x(), 1e-9, "and free to leave");
+	}
 }
