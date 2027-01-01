@@ -58,6 +58,7 @@ final class SymbioteScenes extends HydraFights {
 	private void all() {
 		rock();
 		fights();
+		over();
 		eats();
 		weak();
 		carnage();
@@ -140,6 +141,24 @@ final class SymbioteScenes extends HydraFights {
 		});
 		check("it takes a part of the blows, not when it starves (" + taken[0] + ", " + taken[1] + ")", taken[0] < taken[1] - 0.5f);
 		command("kill @e[tag=mark]");
+	}
+
+	/** Over whatever they wear: a costume, then plates. */
+	private void over() {
+		view(CameraType.THIRD_PERSON_FRONT, 180, 8);
+		for (com.mcumod.core.suit.SuitDefinition suit : List.of(com.mcumod.phases.phase1.item.Costumes.SCARLET_WITCH, com.mcumod.phases.phase1.item.Phase1Suits.MARK_III)) {
+			server(p -> {
+				dress(p, suit);
+				p.hurtServer(p.level(), p.damageSources().mobAttack(p), 1);
+			});
+			check("it covers " + suit.id() + " too", soon(10, this::covers));
+			ctx.waitTicks(40); // on purpose: until it has run all over
+			shot("s04_over_" + suit.id());
+		}
+		server(p -> {
+			for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) if (slot.isArmor()) p.setItemSlot(slot, ItemStack.EMPTY);
+		});
+		view(CameraType.FIRST_PERSON, 180, 0);
 	}
 
 	private static float strike(ServerPlayer p) {
