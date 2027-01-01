@@ -9,7 +9,9 @@ cd "$(dirname "$0")/../.." || exit 1
 OUT=build/scenes; SHOTS=build/run/clientGameTest/screenshots; mkdir -p "$OUT"
 if [ -n "$MODS" ]; then
 	MODS=$(cd "$MODS" && (pwd -W 2>/dev/null || pwd))
-	MCU_EXTRA_MODS=$(for jar in "$MODS"/*.jar; do printf '%s;' "$jar"; done); export MCU_EXTRA_MODS=${MCU_EXTRA_MODS%;}
+	# As Java separates paths: a semicolon on Windows, a colon elsewhere.
+	case $(uname -s) in MINGW*|MSYS*|CYGWIN*) SEP=';' ;; *) SEP=: ;; esac
+	MCU_EXTRA_MODS=$(for jar in "$MODS"/*.jar; do printf '%s%s' "$jar" "$SEP"; done); export MCU_EXTRA_MODS=${MCU_EXTRA_MODS%"$SEP"}
 fi
 # told <scene, as a file name> <folder of its pictures>
 told() {

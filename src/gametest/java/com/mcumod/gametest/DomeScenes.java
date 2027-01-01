@@ -67,6 +67,7 @@ final class DomeScenes extends HeroScenes {
 			if (part.equals("inside")) scenes.inside();
 			if (part.equals("many")) scenes.many();
 			if (part.equals("chests")) for (String where : new String[] {"plains", "slope"}) scenes.chests(where);
+			if (part.equals("home")) scenes.home();
 			for (String name : part.split(",")) if (PLACES.containsKey(name)) scenes.land(name, PLACES.get(name));
 			failures = scenes.failures;
 		}
@@ -308,6 +309,33 @@ final class DomeScenes extends HeroScenes {
 		shot("falls_0");
 		ctx.waitTicks(40);
 		shot("falls_1");
+	}
+
+	/** A small house with two double chests, one on the other, put there once the dome is up: as somebody lives in it. */
+	private void home() {
+		BlockPos at = site("plains", PLACES.get("plains"));
+		int radius = 24, x = at.getX(), y = at.getY(), z = at.getZ();
+		eye(Vec3.atCenterOf(at).add(0, 20, 0), Vec3.atCenterOf(at));
+		still(1200);
+		List<View> views = views("plains", at, radius);
+		raise(at, radius);
+		ctx.waitTicks(40);
+		command("fill " + (x - 5) + " " + (y - 1) + " " + (z - 4) + " " + (x + 5) + " " + (y + 4) + " " + (z + 4) + " minecraft:spruce_planks hollow");
+		for (int up = 0; up < 2; up++) for (int side = -3; side <= 3; side += 6) {
+			command("setblock " + (x + side) + " " + (y + up) + " " + z + " minecraft:chest[facing=north,type=left]");
+			command("setblock " + (x + side + 1) + " " + (y + up) + " " + z + " minecraft:chest[facing=north,type=right]");
+		}
+		ctx.waitTicks(40);
+		eye(Vec3.atCenterOf(at).add(0, 2, -3), Vec3.atCenterOf(at).add(3, 0, 0));
+		still(200);
+		shot("home_inside");
+		for (View view : views) {
+			eye(view.from, view.to);
+			still(200);
+			shot("home_" + view.name);
+			List<String> seen = drawn(at, radius);
+			check("from " + view.name + ": no chest is drawn (" + seen.size() + ")", seen.isEmpty());
+		}
 	}
 
 	/** Chests in the cellar, on every floor and along the edge: none of those inside is drawn for whoever is outside, in the open or not. */
