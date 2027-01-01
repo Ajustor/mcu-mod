@@ -7,7 +7,7 @@ public enum Helmet {
 	/** More metal around the head, and further away from it: lower. */
 	HULKBUSTER(180, 2600, 206, 0.45, 0, 0),
 	/** No throat in there: the voice beats with a low hum, and rings longer. */
-	ULTRON(200, 3600, 131, 0.62, 70, 0.38);
+	ULTRON(130, 3600, 131, 0.50, 70, 0.38);
 
 	/** What gets through, in hertz. */
 	final double low, high;
