@@ -269,8 +269,8 @@ final class ChaosScenes extends HydraFights {
 	private void glide() {
 		command("gamerule fall_damage true");
 		ready();
+		FixedCamera.place(ctx, new Vec3(70.5, y + 9, -4), new Vec3(60.5, y + 11, -6), 80);
 		command("tp @a 60.5 " + (y + 14) + " 0.5 180 0");
-		FixedCamera.place(ctx, new Vec3(70.5, y + 9, -4), new Vec3(60.5, y + 11.5, -5), 75);
 		leap();
 		check("two jumps in the air, and she glides", soon(20, this::glides));
 		Vec3 from = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().position());
@@ -341,7 +341,7 @@ final class ChaosScenes extends HydraFights {
 
 	private void dread() {
 		view(CameraType.FIRST_PERSON, 180, 0);
-		for (double x : new double[]{58.5, 60.5, 62.5}) husk(x, -6.5, "");
+		for (double x : new double[]{57.9, 59.2, 60.5, 61.8, 63.1}) husk(x, -6.5, "");
 		command("summon minecraft:iron_golem 40.5 " + y + " -30.5 {NoAI:1b}");
 		within(60, p -> husks(p).stream().anyMatch(h -> h.getTarget() == p));
 		ready();
@@ -352,7 +352,7 @@ final class ChaosScenes extends HydraFights {
 		ctx.getInput().releaseKey(Keys.ULTIMATE);
 		film.roll(9);
 		shot("c08_dread");
-		check("one runs, two turn", test(p -> husks(p).stream().filter(Dread::isAfraid).count() == 1));
+		check("two run, three turn", test(p -> husks(p).stream().filter(Dread::isAfraid).count() == 2));
 		check("and none is after her", soon(20, () -> test(p -> husks(p).stream().noneMatch(h -> h.getTarget() == p))));
 		film.roll(50).stop();
 		FixedCamera.leave(ctx);

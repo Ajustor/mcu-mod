@@ -75,6 +75,7 @@ final class MindScenes extends HeroScenes {
 				String then = scenes.said(5);
 				McuMod.LOGGER.info("[jarvis] yes: {}", then);
 				if (then != null) done++;
+				ctx.waitTicks(20); // on purpose: what was agreed to is done before the next one is asked
 			}
 			scenes.check("it asked (" + asked + ") and did what one agreed to (" + done + ")", asked > 0 && done == asked);
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
