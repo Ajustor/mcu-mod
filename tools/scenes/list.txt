@@ -450,6 +450,7 @@ repair:look                   -    -  -         local    -  # pictures only, to 
 mark85:look                   -    -  -         local    -  # pictures only, to be looked at
 dormammu                      -    -  -         local    -  # pictures only, to be looked at
 ultron:look                   -    -  -         local    -  # pictures only, to be looked at
+synth:look                    -    -  -         local    -  # pictures only, to be looked at
 hela:look                     -    -  -         local    -  # pictures only, to be looked at
 hela:sky                      -    -  -         local    -  # pictures only, to be looked at
 korath:look                   -    -  -         local    -  # pictures only, to be looked at

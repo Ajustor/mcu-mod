@@ -65,6 +65,10 @@ final class SynthScenes extends HeroScenes {
 			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 			return;
 		}
+		if ("look".equals(Played.part())) {
+			looks();
+			return;
+		}
 		if ("bodies".equals(Played.part())) {
 			bodies();
 			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
@@ -232,6 +236,21 @@ final class SynthScenes extends HeroScenes {
 	private static boolean fits(ServerPlayer p, ItemStack link) {
 		Gear.open(p);
 		return p.containerMenu.slots.stream().anyMatch(slot -> slot instanceof com.mcumod.phases.phase2.gear.GearMenu.Place place && place.gear == GearSlot.TEMPLE && place.mayPlace(link));
+	}
+
+	/** His three outfits side by side, from before and from behind, then without the stone. */
+	private void looks() {
+		command("gamemode spectator @a");
+		ctx.runOnClient(mc -> {
+			if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+		});
+		for (int bare = 0; bare < 2; bare++) {
+			command("kill @e[type=!player]");
+			for (int look = 0; look < 3; look++) command("summon mcu:synthezoid " + (62.3 - 1.8 * look) + " " + y + " 0.5 {kind:" + SyntheticBody.VISION + ",look:" + look + ",stoneless:" + (bare == 1) + ",NoAI:1b,NoGravity:1b,Rotation:[180f,0f]}");
+			ctx.waitTicks(10);
+			closeUp("looks_front_" + bare, 60.5, 1.5, -4.2, 60.5, 1, 0.5, 50);
+			closeUp("looks_back_" + bare, 62.5, 2, 4.6, 60.5, 1, 0.5, 50);
+		}
 	}
 
 	private static final int FAR = 2000;
