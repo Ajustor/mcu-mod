@@ -20,6 +20,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.synth.CradleBlock;
 import com.mcumod.phases.phase2.synth.SynthLife;
 import com.mcumod.phases.phase2.synth.SynthMind;
+import com.mcumod.phases.phase2.synth.Infinite;
 import com.mcumod.phases.phase2.synth.Synthezoid;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
@@ -67,6 +68,15 @@ final class SynthScenes extends HeroScenes {
 		}
 		if ("look".equals(Played.part())) {
 			looks();
+			return;
+		}
+		if ("infinite".equals(Played.part())) {
+			infinite();
+			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
+		if ("infinite_look".equals(Played.part())) {
+			infiniteLooks();
 			return;
 		}
 		if ("bodies".equals(Played.part())) {
@@ -1214,7 +1224,7 @@ final class SynthScenes extends HeroScenes {
 		hand(Phase2Items.NEURAL_LINK);
 		use(false);
 		ctx.waitTicks(12);
-		check("from Ultron into the Vision he made", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && p.isAlive() && body(p) == 0));
+		check("from Ultron into the Vision he made: still Ultron, with its stone", test(p -> SyntheticBody.of(p) == SyntheticBody.INFINITE && Infinite.stones(p).has(InfinityStone.MIND.ordinal()) && p.isAlive() && body(p) == 0));
 		check("Ultron's body stands empty behind him", synth(Synthezoid::isEmpty));
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		shot("u5_vision_after_ultron");
@@ -1239,7 +1249,7 @@ final class SynthScenes extends HeroScenes {
 		ctx.waitTicks(12);
 		hop();
 		hold(Keys.ULTIMATE, 40);
-		check("without a body to go back to, one stays Vision", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && p.isAlive()));
+		check("without a body to go back to, one stays there", test(p -> SyntheticBody.of(p) == SyntheticBody.INFINITE && p.isAlive()));
 		command("gamerule immediate_respawn true");
 		command("kill @a");
 		ctx.waitTicks(30);
@@ -1247,5 +1257,171 @@ final class SynthScenes extends HeroScenes {
 		command("kill @a");
 		ctx.waitTicks(30);
 		check("the last one destroyed, death: a human again, with their own powers", test(p -> p.isAlive() && !SyntheticBody.is(p) && HeroPowers.has(p, "spider") && p.getMaxHealth() < 30));
+	}
+
+	// ------------------------------------------------------------------------------------------------ Ultron and the six
+
+	private static final String ARCHER = "Archer";
+
+	private int inChest() {
+		return sp.getServer().computeOnServer(s -> Integer.bitCount(Infinite.stones(s.getPlayerList().getPlayers().getFirst()).set()));
+	}
+
+	private boolean holds(InfinityStone stone) {
+		return test(p -> Infinite.stones(p).has(stone.ordinal()));
+	}
+
+	private void pick(InfinityStone stone) {
+		server(p -> GauntletAbilities.pick(p, stone.ordinal()));
+		ctx.waitTicks(3);
+	}
+
+	private Long sky() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getAttached(McuAttachments.INFINITE_SKY));
+	}
+
+	/** From a few steps away, straight at them. @param up above the feet */
+	private void shoot(double up) {
+		sp.getServer().runOnServer(s -> {
+			ServerPlayer one = s.getPlayerList().getPlayerByName(ARCHER), at = s.getPlayerList().getPlayers().getFirst();
+			var arrow = new com.mcumod.phases.hawkeye.HawkArrow(at.level(), one, com.mcumod.phases.hawkeye.ArrowKind.PARASITE, null, 1);
+			arrow.setPos(at.getX(), at.getY() + up, at.getZ() - 5);
+			arrow.setNoGravity(true);
+			arrow.shoot(0, 0, 1, 2.5f, 0);
+			at.level().addFreshEntity(arrow);
+		});
+		ctx.waitTicks(25); // on purpose: whoever has just been hurt is not hurt again at once
+	}
+
+	private void infinite() {
+		command("gamerule send_command_feedback false");
+		command("gamerule natural_health_regeneration false");
+		ctx.getInput().moveCursor(3, 0);
+		become(SyntheticBody.ULTRON);
+		for (int z : new int[] {-7, -12}) command("summon minecraft:husk 60.5 " + y + " " + z + " {NoAI:1b,Silent:1b,PersistenceRequired:1b}");
+		ctx.waitTicks(10);
+		check("a synthetic body reads what glasses show, without any", ctx.computeOnClient(mc -> com.mcumod.client.hud.HelmetHud.threats() == 2 && com.mcumod.client.hud.HelmetHud.target() != null && !com.mcumod.core.assist.Assistants.glasses(mc.player)));
+		shot("i0_eyes");
+		command("kill @e[type=husk]");
+		// Made by hand: one's own body must stay asleep.
+		server(p -> SynthMind.enter(p, Synthezoid.create(p.level(), SyntheticBody.VISION, p.position(), 180, p)));
+		ctx.waitTicks(12);
+		command("kill @e[type=mcu:synthezoid]");
+		ctx.waitTicks(25);
+		command("kill @e[type=item]");
+		place();
+		check("Ultron in the body of Vision is neither", test(p -> SyntheticBody.of(p) == SyntheticBody.INFINITE));
+		check("the stone of the forehead is his", holds(InfinityStone.MIND) && inChest() == 1);
+		check("his keys are those of the stone", does(ActionSlot.PRIMARY, StonePanels.MIND_RAY) && does(ActionSlot.ULTIMATE, SynthAbilities.RETURN) && does(ActionSlot.UTILITY, GauntletAbilities.NEXT_STONE));
+		check("the tree is that of Ultron", test(p -> HeroPowers.has(p, "ultron") && !HeroPowers.has(p, "vision")));
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(4);
+		check("crouching, those of Ultron", does(ActionSlot.PRIMARY, SynthAbilities.ULTRON_BEAM) && does(ActionSlot.SECONDARY, SynthAbilities.MAGNETISM) && does(ActionSlot.SLOT_5, SynthAbilities.LEGION) && does(ActionSlot.UTILITY, VisionStone.SOCKET));
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		ctx.waitTicks(4);
+
+		pick(InfinityStone.POWER);
+		check("a stone one does not carry is not set", inChest() == 1);
+		server(p -> {
+			for (InfinityStone stone : InfinityStone.values()) if (stone != InfinityStone.MIND) p.getInventory().add(new ItemStack(stone.bare()));
+		});
+		for (InfinityStone stone : List.of(InfinityStone.SPACE, InfinityStone.REALITY, InfinityStone.POWER, InfinityStone.TIME)) pick(stone);
+		check("set from the wheel, one after the other, none left in the bag", inChest() == 5 && test(p -> p.getInventory().countItem(InfinityStone.POWER.bare()) == 0));
+		check("no news yet", sky() == null);
+		pick(InfinityStone.SOUL);
+		check("the six: the sky knows", inChest() == 6 && until(20, () -> ctx.computeOnClient(mc -> com.mcumod.client.render.InfiniteSky.strength() > 0)));
+		ctx.waitTicks(20);
+		shot("i1_awakening");
+		check("nor does any of them burn him", ownHealth() > 40);
+
+		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		shot("i1b_himself");
+		view(CameraType.FIRST_PERSON, 180, 0);
+		pick(InfinityStone.POWER);
+		check("the one chosen is in use", does(ActionSlot.PRIMARY, com.mcumod.phases.phase2.ability.StoneAbilities.POWER_BLAST));
+		command("summon minecraft:iron_golem 60.5 " + y + " -6 {NoAI:1b}");
+		ctx.waitTicks(3);
+		energy(100);
+		ctx.getInput().holdKey(Keys.PRIMARY);
+		ctx.waitTicks(20);
+		shot("i2_power");
+		ctx.getInput().releaseKey(Keys.PRIMARY);
+		ctx.waitTicks(3);
+		check("and strikes (" + wounded(-6) + ")", wounded(-6) > 5);
+		command("kill @e[type=iron_golem]");
+		ctx.waitTicks(5);
+
+		crouchWheel();
+		check("crouching, the wheel's key takes that one out", inChest() == 5 && !holds(InfinityStone.POWER) && test(p -> p.getInventory().countItem(InfinityStone.POWER.bare()) == 1));
+		Long told = sky();
+		pick(InfinityStone.POWER);
+		check("back in, and no news twice", inChest() == 6 && told.equals(sky()));
+
+		sp.getServer().runOnServer(s -> Doll.connect(s, ARCHER).snapTo(75.5, y, -10.5, 90, 0));
+		ctx.waitTicks(10);
+		place();
+		ctx.waitTicks(5);
+		shoot(0.9);
+		check("the parasite in the chest: nothing", test(p -> !Infinite.isCut(p) && p.getHealth() < p.getMaxHealth()) && does(ActionSlot.PRIMARY, com.mcumod.phases.phase2.ability.StoneAbilities.POWER_BLAST));
+		shoot(sp.getServer().computeOnServer(s -> (double) s.getPlayerList().getPlayers().getFirst().getEyeHeight()));
+		check("in the eye: the stones do not hear him", test(Infinite::isCut) && inChest() == 6 && test(p -> com.mcumod.phases.phase2.stone.InfinityGauntletItem.selected(p) == null));
+		check("his own powers do", does(ActionSlot.PRIMARY, SynthAbilities.ULTRON_BEAM) && does(ActionSlot.SECONDARY, SynthAbilities.MAGNETISM));
+		pick(InfinityStone.TIME);
+		check("whatever a client asks for", test(p -> Infinite.stones(p).selected() == InfinityStone.POWER.ordinal()));
+		crouchWheel();
+		check("nor can one be taken out meanwhile", inChest() == 6);
+		server(p -> p.setAttached(McuAttachments.STONES_CUT, p.level().getGameTime() + 5));
+		ctx.waitTicks(8);
+		check("then they hear him again", test(p -> !Infinite.isCut(p)) && does(ActionSlot.PRIMARY, com.mcumod.phases.phase2.ability.StoneAbilities.POWER_BLAST));
+		sp.getServer().runOnServer(s -> s.getPlayerList().getPlayerByName(ARCHER).connection.disconnect(net.minecraft.network.chat.Component.literal("out")));
+		ctx.waitTicks(5);
+
+		hold(Keys.ULTIMATE, 40);
+		check("back home", until(100, () -> test(p -> !SyntheticBody.is(p) && !p.hasAttached(McuAttachments.INFINITE_STONES))));
+		check("that body stays there, with the six", synth(s -> s.kind() == SyntheticBody.INFINITE && Integer.bitCount(s.stones()) == 6 && s.isEmpty()));
+		server(p -> SynthMind.enter(p, synths(p).getFirst()));
+		ctx.waitTicks(12);
+		check("they are there when one comes back", test(p -> SyntheticBody.of(p) == SyntheticBody.INFINITE) && inChest() == 6);
+		ctx.waitTicks(25); // on purpose: nothing hurts right after
+		command("damage @p 1000 minecraft:mob_attack");
+		check("destroyed, he leaves each of them once", until(100, () -> test(p -> !SyntheticBody.is(p))) && test(p -> java.util.Arrays.stream(InfinityStone.values()).allMatch(stone -> found(p, stone.bare()) == 1)));
+		command("kill @e[type=item]");
+
+		become(SyntheticBody.ULTRON);
+		server(p -> SynthMind.enter(p, Synthezoid.create(p.level(), SyntheticBody.VISION, p.position(), 180, p)));
+		ctx.waitTicks(12);
+		command("kill @e[type=mcu:synthezoid]");
+		ctx.waitTicks(25);
+		command("kill @e[type=item]");
+		server(p -> Synthezoid.create(p.level(), Synthezoid.DRONE, new net.minecraft.world.phys.Vec3(63.5, y, -1.5), 180, p));
+		ctx.waitTicks(5);
+		command("damage @p 1000 minecraft:mob_attack");
+		ctx.waitTicks(10);
+		check("destroyed beside a drone he goes on in it, as Ultron", test(p -> p.isAlive() && SyntheticBody.of(p) == SyntheticBody.ULTRON && Infinite.stones(p).isEmpty()));
+		check("and the stone stays where he fell", test(p -> found(p, Phase2Items.MIND_STONE) == 1));
+		command("kill @e[type=item]");
+		server(SynthMind::recall);
+		check("home again", until(100, () -> test(p -> !SyntheticBody.is(p))));
+
+		become(SyntheticBody.VISION);
+		check("from one's own flesh it is Vision, as ever", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION));
+	}
+
+	private void infiniteLooks() {
+		command("gamemode spectator @a");
+		ctx.runOnClient(mc -> {
+			if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+		});
+		int[] sets = {2, 7, 15, 63};
+		for (int i = 0; i < sets.length; i++) command("summon mcu:synthezoid " + (63.2 - 1.8 * i) + " " + y + " 0.5 {kind:" + SyntheticBody.INFINITE + ",stones:" + sets[i] + ",NoAI:1b,NoGravity:1b,Rotation:[180f,0f]}");
+		ctx.waitTicks(10);
+		closeUp("infinite_front", 60.5, 1.5, -4.6, 60.5, 1, 0.5, 55);
+		closeUp("infinite_side", 55.5, 1.8, -2.6, 58, 1, 0.5, 45);
+		closeUp("infinite_back", 60.5, 1.8, 5.4, 60.5, 1, 0.5, 55);
+		closeUp("infinite_near", 58.6, 1.7, -2.3, 57.8, 1.1, 0.5, 60);
+		command("kill @e[type=mcu:synthezoid]");
+		server(p -> p.level().setAttached(McuAttachments.INFINITE_SKY, p.level().getGameTime()));
+		ctx.waitTicks(40);
+		closeUp("infinite_sky", 60.5, 3, 0.5, 60.5, 5, -12, 70);
 	}
 }

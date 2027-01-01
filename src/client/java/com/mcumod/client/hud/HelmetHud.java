@@ -110,7 +110,7 @@ public final class HelmetHud {
 	private static void tick(Minecraft mc) {
 		LocalPlayer player = mc.player;
 		helmet = player != null && !player.isSpectator() && Assistants.helmetClosed(player);
-		glasses = player != null && !player.isSpectator() && !helmet && Assistants.glasses(player);
+		glasses = player != null && !player.isSpectator() && !helmet && Assistants.shows(player); // glasses, or the eyes of a synthetic body
 		THREATS.clear();
 		SEEN.clear();
 		LivingEntity before = target;

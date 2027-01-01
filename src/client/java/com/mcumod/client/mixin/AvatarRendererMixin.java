@@ -195,10 +195,10 @@ public abstract class AvatarRendererMixin {
 		return sleeve && (Minecraft.getInstance().player == null || !NanoHoles.onArm(Minecraft.getInstance().player, arm == ((AvatarRenderer<?>) (Object) this).getModel().rightArm));
 	}
 
-	/** Those of Ultron, unless something covers them. */
+	/** Those of a sculpted body, unless something covers them. */
 	@Unique
 	private static boolean mcu$hasHisArms(LocalPlayer player) {
-		return SyntheticBody.of(player) == SyntheticBody.ULTRON && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
+		return (SyntheticBody.of(player) == SyntheticBody.ULTRON || com.mcumod.client.render.InfiniteBody.hasArms(player)) && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
 	}
 
 	@Unique
@@ -213,7 +213,10 @@ public abstract class AvatarRendererMixin {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null) return;
 		PlayerModel model = ((AvatarRenderer<?>) (Object) this).getModel();
-		if (mcu$hasHisArms(player)) UltronBody.renderHand(pose, collector, light, arm, arm == model.rightArm);
+		if (mcu$hasHisArms(player)) {
+			if (SyntheticBody.of(player) == SyntheticBody.ULTRON) UltronBody.renderHand(pose, collector, light, arm, arm == model.rightArm);
+			else com.mcumod.client.render.InfiniteBody.renderHand(player, pose, collector, light, arm, arm == model.rightArm);
+		}
 		if (mcu$isGreen(player)) HulkLayer.renderHand(pose, collector, light, arm, arm == model.rightArm);
 		com.mcumod.client.render.winter.MetalArmLayer.renderHand(player, pose, collector, light, arm, arm == model.rightArm);
 		SuitArmorRenderer.renderHand(player, pose, collector, light, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));

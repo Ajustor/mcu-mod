@@ -42,6 +42,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 			McuMod.id("textures/entity/synth/vision_bare.png"), McuMod.id("textures/entity/synth/vision_ivory_bare.png"), McuMod.id("textures/entity/synth/vision_dusk_bare.png")};
 	private static final Identifier[] CAPES = {McuMod.id("textures/entity/synth/cape.png"), McuMod.id("textures/entity/synth/cape_ivory.png"), McuMod.id("textures/entity/synth/cape_dusk.png")};
 	private static final Identifier INFINITE = McuMod.id("textures/entity/synth/infinite.png");
+	static final int LOOKS = CAPES.length;
 	private static final ModelLayerLocation BODY = new ModelLayerLocation(McuMod.id("synthezoid"), "main");
 	private static final ModelLayerLocation CAPE = new ModelLayerLocation(McuMod.id("synthezoid"), "cape");
 	public static final int MIND = 0xFFD23F, RED = 0xFF3030;
@@ -83,6 +84,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 		@Override
 		public void setupAnim(HumanoidRenderState state) {
 			super.setupAnim(state);
+			if (state.getDataOrDefault(McuRenderData.SYNTH_LOOK, 0) % LOOKS != SynthBodies.CLASSIC) cape.z = 3.3f; // behind the back of a sculpted body
 			cape.xRot += Math.min(1f, state.walkAnimationSpeed) * 0.6f + Mth.sin(state.ageInTicks * 0.07f) * 0.04f;
 		}
 	}
@@ -114,7 +116,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 
 	/** What the plain body wears, which may be nothing: see {@link UltronBody}. */
 	public static Identifier skin(int kind, HumanoidRenderState state) {
-		return UltronBody.shows(kind, state) ? UltronBody.NO_SKIN : skin(kind, state.getDataOrDefault(McuRenderData.SYNTH_LOOK, 0));
+		return UltronBody.shows(kind, state) || InfiniteBody.shows(kind, state) ? UltronBody.NO_SKIN : skin(kind, state.getDataOrDefault(McuRenderData.SYNTH_LOOK, 0));
 	}
 
 	public static void register() {
