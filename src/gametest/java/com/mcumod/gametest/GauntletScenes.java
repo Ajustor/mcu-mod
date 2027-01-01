@@ -371,6 +371,16 @@ final class GauntletScenes extends HeroScenes {
 		command("fill 57 " + y + " -12 64 " + (y + 6) + " -10 minecraft:air");
 
 		ready(InfinityStone.POWER);
+		var rules = new com.mcumod.core.energy.EnergyReserve.Rules(1000, 1, 20, 0.5f);
+		server(p -> com.mcumod.core.energy.EnergyDomes.raise(p.level(), new com.mcumod.core.energy.EnergyDome(new BlockPos(60, y, -7), new Vec3(60.5, y, -7), 3, 0, y, com.mcumod.core.energy.EnergyDome.BLUE_VIOLET, rules,
+				com.mcumod.core.energy.EnergyReserve.full(rules, p.level().getGameTime()), true, p.level().getGameTime() - 200)));
+		husk(60.5, -6.5, ",NoAI:1b");
+		ctx.waitTicks(3);
+		tap(Keys.SLOT_5, 4);
+		check("a dome shelters those under it", sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.HUSK, h -> h.getHealth() == h.getMaxHealth()).size()) == 1);
+		server(p -> com.mcumod.core.energy.EnergyDomes.remove(p.level(), new BlockPos(60, y, -7)));
+
+		ready(InfinityStone.POWER);
 		command("fill 58 " + (y + 3) + " -2 63 " + (y + 3) + " 3 minecraft:stone");
 		ctx.waitTicks(3);
 		tap(Keys.ULTIMATE, 5);

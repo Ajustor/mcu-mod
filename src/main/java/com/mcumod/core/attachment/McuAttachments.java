@@ -264,6 +264,13 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> SYNTHETIC = AttachmentRegistry.create(McuMod.id("synthetic"),
 			b -> b.persistent(Codec.INT).initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
+	/** That the body they are in has no stone on its forehead: unsaid, it has. Synced to everyone. Gone with that body. */
+	public static final AttachmentType<Boolean> STONELESS = AttachmentRegistry.create(McuMod.id("stoneless"),
+			b -> b.persistent(Codec.BOOL).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+	/** That what Vision does comes from the stone for now, rather than from his body. */
+	public static final AttachmentType<Boolean> MIND_IN_USE = AttachmentRegistry.create(McuMod.id("mind_in_use"),
+			b -> b.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
+
 	/** Whose looks Vision has, see {@code Disguise}. Synced to everyone, who must be fooled. Gone with that body. */
 	public static final AttachmentType<ResolvableProfile> DISGUISE = AttachmentRegistry.create(McuMod.id("disguise"),
 			b -> b.persistent(ResolvableProfile.CODEC).syncWith(ResolvableProfile.STREAM_CODEC, AttachmentSyncPredicate.all()));

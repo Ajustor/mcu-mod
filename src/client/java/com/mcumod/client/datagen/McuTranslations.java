@@ -542,6 +542,12 @@ final class McuTranslations {
 		item("mark50_right_glove", "Mark L Right gauntlet", "Gant droit Mark L");
 		item("mark50_left_glove", "Mark L Left gauntlet", "Gant gauche Mark L");
 		item("mark50_shares", "Mark L Chestplate Parts", "Parties du plastron Mark L");
+		add("screen.mcu.vision_wheel.pick", "Let go over what you want to use", "Relâcher sur ce que vous voulez utiliser");
+		add("screen.mcu.vision_wheel.body", "His body", "Son corps");
+		add("message.mcu.vision_stoneless", "The Mind Stone is not on your forehead", "La Pierre de l'Esprit n'est pas à votre front");
+		add("message.mcu.vision_no_stone", "You do not carry the Mind Stone", "Vous ne portez pas la Pierre de l'Esprit");
+		add("message.mcu.vision_stone_out", "You live on without the stone", "Vous vivez toujours, sans la Pierre");
+		add("message.mcu.vision_stone_in", "The stone is back on your forehead", "La Pierre est de nouveau à votre front");
 		add("screen.mcu.stone_wheel.pick", "Let go over a stone: it is the one in use", "Relâcher sur une Pierre : elle devient active");
 		add("screen.mcu.stone_wheel.set", "%s: let go to set it", "%s : relâcher pour la sertir");
 		add("screen.mcu.stone_wheel.missing", "%s: not set", "%s : pas sertie");
@@ -1092,9 +1098,12 @@ final class McuTranslations {
 		skill("scepter_bolt", "Scepter Bolt", "Tir du sceptre", "A bolt of blue energy", "Un trait d'énergie bleue");
 		skill("mind_beam", "Mind Beam", "Rayon de l'Esprit", "Vision's beam, from his forehead", "Le rayon que Vision tire de son front");
 		skill("density", "Density", "Densité", "Hold: light as air, nothing touches you (8 s)", "Maintenir : léger comme l'air, plus rien ne vous touche (8 s)");
+		skill("brow_beam", "Brow Beam", "Rayon du front", "What is left of his beam without the stone: half as strong, half as often", "Ce qui reste de son rayon sans la Pierre : deux fois moins fort, deux fois moins souvent");
+		skill("vision_wheel", "Body or Stone", "Le corps ou la Pierre", "Held: what Vision does by himself, or what the Mind Stone does. Tap: from one to the other. Crouching: take the stone out, or put it back", "Maintenir : ce que Vision fait de lui-même, ou ce que fait la Pierre de l'Esprit. Appui bref : de l'un à l'autre. Accroupi : retirer la Pierre, ou la remettre");
+		skill("vision_stone", "The Stone on his Forehead", "La Pierre au front", "Take the Mind Stone out, or put it back. Without it he lives on, with a weaker beam", "Retirer la Pierre de l'Esprit, ou la remettre. Sans elle il vit toujours, avec un rayon plus faible");
 		skill("phase_walk", "Through the Wall", "Passe-muraille", "Go through the wall you look at", "Traverse le mur visé");
 		skill("disguise", "Appearance", "Apparence", "Take the looks and the name of any player, or your own again", "Prenez l'apparence et le pseudo de n'importe quel joueur, ou retrouvez la vôtre");
-		skill("mind_return", "Back to My Body", "Retour au corps", "Hold: your mind goes home, the synthetic body stays here", "Maintenir : votre esprit rentre, le corps synthétique reste ici");
+		skill("mind_return", "Back to My Body", "Retour au corps", "Hold: your mind goes home, the synthetic body stays here. With the Mind Stone in use, a tap is its wave", "Maintenir : votre esprit rentre, le corps synthétique reste ici. Avec la Pierre de l'Esprit active, un appui bref lance son onde");
 		skill("ultron_beam", "Ultron's Beam", "Rayon d'Ultron", "A red beam from the palm", "Un rayon rouge tiré de la paume");
 		skill("magnetism", "Magnetism", "Magnétisme", "Pulls enemies and items to you; armour crushes its wearer", "Attire ennemis et objets ; l'armure écrase celui qui la porte");
 		skill("ultron_legion", "Legion", "Légion", "Three drones fight for you for a minute", "Trois drones combattent pour vous pendant une minute");

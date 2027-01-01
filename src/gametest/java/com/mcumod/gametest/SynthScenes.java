@@ -1,5 +1,12 @@
 package com.mcumod.gametest;
 
+import com.mcumod.phases.phase2.synth.VisionStone;
+import com.mcumod.phases.phase2.synth.SynthAbilities;
+import com.mcumod.phases.phase2.synth.Disguise;
+import com.mcumod.phases.phase2.stone.StonePanels;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.GauntletAbilities;
+import com.mcumod.core.abilities.ActionSlot;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.HeroPowers;
@@ -44,6 +51,11 @@ final class SynthScenes extends HeroScenes {
 		command("gamemode survival @a");
 		needs(SyntheticBody.VISION, "vision");
 		needs(SyntheticBody.ULTRON, "ultron");
+		if ("stone".equals(Played.part())) {
+			stone();
+			com.mcumod.McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+			return;
+		}
 		disguise();
 		if (!"needs".equals(Played.part())) {
 			birth();
@@ -280,8 +292,8 @@ final class SynthScenes extends HeroScenes {
 
 	private void ask(String who) {
 		ctx.setScreen(() -> null);
-		tap(Reserve.key(ctx, com.mcumod.core.abilities.ActionSlot.SLOT_8), 6);
-		check("slot 8: whose looks?", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DisguiseScreen)));
+		tap(Keys.SLOT_5, 6);
+		check("B: whose looks?", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DisguiseScreen)));
 		ctx.getInput().typeChars(who);
 		ctx.waitTicks(3);
 	}
@@ -389,8 +401,8 @@ final class SynthScenes extends HeroScenes {
 
 		command("fill 50 " + y + " -6 71 " + (y + 7) + " -4 minecraft:stone");
 		view(CameraType.FIRST_PERSON, 180, 0);
-		tap(Keys.UTILITY, 5);
-		check("utility: through the wall (z " + playerZ() + ")", playerZ() < -6);
+		tap(Keys.SLOT_6, 5);
+		check("H: through the wall (z " + playerZ() + ")", playerZ() < -6);
 		command("fill 50 " + y + " -6 71 " + (y + 7) + " -4 air");
 
 		// Far away: the body must be fetched.
@@ -417,6 +429,117 @@ final class SynthScenes extends HeroScenes {
 		use(true);
 		ctx.waitTicks(2);
 		check("crouching: his stone, and a body to wake again", test(p -> synths(p).isEmpty() && found(p, Phase2Items.MIND_STONE) == 1 && found(p, Phase2Items.VIBRANIUM_BODY) == 1));
+		command("kill @e[type=item]");
+	}
+
+	private boolean does(ActionSlot slot, com.mcumod.core.abilities.AbilityId id) {
+		return sp.getServer().computeOnServer(s -> Reserve.now(s.getPlayerList().getPlayers().getFirst(), slot)).equals(id.path());
+	}
+
+	/** In the world or in a body: however often it is taken out and put back, one of them. */
+	private int stones() {
+		return sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			return found(p, Phase2Items.MIND_STONE) + (VisionStone.has(p) ? 1 : 0) + (int) synths(p).stream().filter(one -> one.kind() == SyntheticBody.VISION && !one.isStoneless()).count();
+		});
+	}
+
+	private void crouchWheel() {
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(3);
+		tap(Keys.UTILITY, 3);
+		ctx.getInput().releaseKey(options -> options.keyShift);
+		ctx.waitTicks(12);
+	}
+
+	private void become() {
+		command("kill @e[type=!player]");
+		ctx.waitTicks(3);
+		command("kill @e[type=item]");
+		server(p -> {
+			reset(p);
+			p.getInventory().clearContent();
+			p.setAttached(McuAttachments.HERO_PROFILE, HeroProfile.NONE);
+			SynthMind.enter(p, Synthezoid.create(p.level(), SyntheticBody.VISION, new net.minecraft.world.phys.Vec3(60.5, y, -1.5), 0, p));
+			p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+		});
+		ctx.waitTicks(12);
+		view(CameraType.FIRST_PERSON, 180, 0);
+	}
+
+	private double wounded(double z) {
+		return sp.getServer().computeOnServer(s -> s.overworld().getEntities(EntityTypes.IRON_GOLEM, g -> Math.abs(g.getZ() - z) < 1.5).stream().mapToDouble(g -> g.getMaxHealth() - g.getHealth()).sum());
+	}
+
+	/** The stone on his forehead: in use, out, back, and what becomes of it with the body. */
+	private void stone() {
+		command("gamerule send_command_feedback false");
+		command("gamerule natural_health_regeneration false");
+		ctx.getInput().moveCursor(3, 0);
+		become();
+		check("Vision has his stone", test(VisionStone::has) && stones() == 1);
+		check("his body: beam, density, looks, wall", does(ActionSlot.PRIMARY, SynthAbilities.MIND_BEAM) && does(ActionSlot.SECONDARY, SynthAbilities.DENSITY) && does(ActionSlot.SLOT_5, Disguise.ID) && does(ActionSlot.SLOT_6, SynthAbilities.PHASE_WALK));
+		for (int z : new int[] {-6, -10}) command("summon minecraft:iron_golem 60.5 " + y + " " + z + " {NoAI:1b}");
+		ctx.waitTicks(3);
+		tap(Keys.PRIMARY, 3);
+		check("his beam goes through them both (" + wounded(-6) + ", " + wounded(-10) + ")", wounded(-6) > 12 && wounded(-10) > 12);
+
+		ctx.getInput().holdKey(Keys.UTILITY);
+		ctx.waitTicks(10);
+		shot("s1_wheel");
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		ctx.waitTicks(4);
+		check("the wheel let go of in the middle: nothing", test(p -> !VisionStone.isInUse(p)));
+		tap(Keys.UTILITY, 4);
+		check("a tap: the stone is in use", test(VisionStone::isInUse) && does(ActionSlot.PRIMARY, StonePanels.MIND_RAY) && does(ActionSlot.SECONDARY, GauntletAbilities.MIND_STORM) && does(ActionSlot.SLOT_5, StonePanels.LEGION) && does(ActionSlot.ULTIMATE, SynthAbilities.RETURN));
+		shot("s2_mind");
+		command("kill @e[type=iron_golem]");
+		command("summon minecraft:husk 60.5 " + y + " -6.5 {NoAI:1b,PersistenceRequired:1b}");
+		ctx.waitTicks(3);
+		tap(Keys.ULTIMATE, 6);
+		check("Z, a tap: the wave, and no way back", test(p -> SyntheticBody.is(p) && p.level().getEntities(EntityTypes.HUSK, h -> h.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS)).size() == 1));
+		command("kill @e[type=husk]");
+
+		crouchWheel();
+		check("crouching: the stone is in the bag", test(p -> !VisionStone.has(p) && !VisionStone.isInUse(p) && p.getInventory().countItem(Phase2Items.MIND_STONE) == 1) && stones() == 1);
+		check("nor does it burn him", ownHealth() > 40);
+		tap(Keys.UTILITY, 4);
+		check("without it, it cannot be in use", test(p -> !VisionStone.isInUse(p)) && does(ActionSlot.PRIMARY, SynthAbilities.BROW_BEAM));
+		server(p -> GauntletAbilities.pick(p, InfinityStone.MIND.ordinal()));
+		check("whatever a client asks for", test(p -> !VisionStone.isInUse(p)));
+		for (int z : new int[] {-6, -10}) command("summon minecraft:iron_golem 60.5 " + y + " " + z + " {NoAI:1b}");
+		ctx.waitTicks(12);
+		tap(Keys.PRIMARY, 3);
+		double first = wounded(-6);
+		check("a weaker beam, on the first alone (" + first + ")", first > 4 && first < 8 && wounded(-10) == 0);
+		tap(Keys.PRIMARY, 3);
+		ctx.waitTicks(10);
+		check("half as often", wounded(-6) == first);
+		command("kill @e[type=iron_golem]");
+		crouchWheel();
+		check("crouching again: it is back", test(VisionStone::has) && stones() == 1);
+
+		server(p -> {
+			for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+		});
+		crouchWheel();
+		check("the bag full: at his feet, and only once", stones() == 1 && test(p -> !VisionStone.has(p)));
+		command("kill @e[type=item]");
+		ctx.waitTicks(3);
+		server(p -> p.getInventory().clearContent());
+		check("none left", stones() == 0);
+		hold(Keys.ULTIMATE, 40);
+		check("back home", until(100, () -> test(p -> !SyntheticBody.is(p) && !p.hasAttached(McuAttachments.STONELESS))));
+		check("the body left behind has none either", test(p -> synths(p).size() == 1 && synths(p).getFirst().isStoneless()) && stones() == 0);
+		server(p -> SynthMind.enter(p, synths(p).getFirst()));
+		ctx.waitTicks(12);
+		check("nor when one comes back into it", test(p -> SyntheticBody.is(p) && !VisionStone.has(p)));
+		command("damage @p 1000 minecraft:mob_attack");
+		check("destroyed, it leaves no stone: there was none", until(100, () -> test(p -> !SyntheticBody.is(p))) && stones() == 0);
+
+		become();
+		command("damage @p 1000 minecraft:mob_attack");
+		check("with one, it leaves that one", until(100, () -> test(p -> !SyntheticBody.is(p))) && stones() == 1);
 		command("kill @e[type=item]");
 	}
 

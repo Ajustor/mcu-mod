@@ -6,6 +6,8 @@ import com.mcumod.client.gui.GearScreen;
 import com.mcumod.client.gui.JournalScreen;
 import com.mcumod.client.gui.SuitPartsScreen;
 import com.mcumod.client.hud.StoneWheel;
+import com.mcumod.client.hud.VisionWheel;
+import com.mcumod.phases.phase2.synth.VisionStone;
 import com.mcumod.client.hud.SuitWheel;
 import com.mcumod.client.hud.Wheel;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
@@ -84,6 +86,10 @@ public final class McuKeyMappings {
 					}
 					if (opensWheel(client.player, slot)) {
 						SuitWheel.press(slot);
+						continue;
+					}
+					if (offers(client.player, slot, VisionStone.WHEEL)) {
+						VisionWheel.press(slot);
 						continue;
 					}
 					if (offers(client.player, slot, GauntletAbilities.NEXT_STONE)) {

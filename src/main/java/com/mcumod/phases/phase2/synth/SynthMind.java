@@ -144,6 +144,7 @@ public final class SynthMind {
 	/** The player becomes that body, where it stands. */
 	private static void possess(ServerPlayer player, Synthezoid synth) {
 		player.setAttached(McuAttachments.SYNTHETIC, synth.kind());
+		VisionStone.enter(player, synth.isStoneless());
 		Disguise.drop(player);
 		player.removeAllEffects();
 		player.setHealth(Math.max(1f, player.getMaxHealth() * synth.getHealth() / synth.getMaxHealth())); // the bar keeps its proportion when it grows
@@ -156,9 +157,14 @@ public final class SynthMind {
 		flash(player.level(), at);
 	}
 
+	private static boolean isStoneless(ServerPlayer player) {
+		return player.getAttachedOrElse(McuAttachments.STONELESS, false);
+	}
+
 	/** The machine they were in stays where it is, as worn as they leave it. */
 	private static void leave(ServerPlayer player) {
 		Synthezoid left = Synthezoid.create(player.level(), SyntheticBody.of(player), player.position(), player.getYRot(), player);
+		left.stoneless(isStoneless(player));
 		left.setHealth(left.getMaxHealth() * player.getHealth() / player.getMaxHealth());
 		left.guard();
 	}
@@ -205,7 +211,7 @@ public final class SynthMind {
 			player.setAttached(McuAttachments.OWN_BODY, own.now(OwnBody.FLEEING));
 			return false;
 		}
-		Synthezoid.wreck(player.level(), SyntheticBody.of(player), player.position());
+		Synthezoid.wreck(player.level(), SyntheticBody.of(player), isStoneless(player), player.position());
 		human(player, own);
 		return true;
 	}
@@ -217,6 +223,7 @@ public final class SynthMind {
 		if (own != null) paths.addAll(own.profile().paths());
 		player.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(paths, false, now.valor()));
 		player.removeAttached(McuAttachments.SYNTHETIC);
+		VisionStone.enter(player, false);
 		Disguise.drop(player);
 		player.removeAttached(McuAttachments.OWN_BODY);
 		WAITING.remove(player.getUUID());
@@ -243,7 +250,7 @@ public final class SynthMind {
 	private static void wake(ServerPlayer player, OwnBody own, ServerLevel there, Mannequin body) {
 		ServerLevel here = player.level();
 		flash(here, player.position());
-		if (own.state() == OwnBody.FLEEING) Synthezoid.wreck(here, SyntheticBody.of(player), player.position());
+		if (own.state() == OwnBody.FLEEING) Synthezoid.wreck(here, SyntheticBody.of(player), isStoneless(player), player.position());
 		else leave(player);
 		human(player, own);
 		for (EquipmentSlot slot : ARMOR) {

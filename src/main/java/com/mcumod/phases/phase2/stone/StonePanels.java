@@ -110,7 +110,7 @@ public final class StonePanels {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return InfinityGauntletItem.wears(player, stone);
+			return StoneBearer.bears(player, stone);
 		}
 
 		@Override
@@ -123,6 +123,11 @@ public final class StonePanels {
 
 	private static void hurt(ServerPlayer player, ServerLevel level, LivingEntity target, float damage) {
 		target.hurtServer(level, player.damageSources().indirectMagic(player, player), StoneRules.damage(damage, target instanceof Player));
+	}
+
+	/** But those a dome of energy stands between. */
+	private static List<LivingEntity> around(ServerPlayer player, ServerLevel level, Vec3 from, double radius) {
+		return Combat.inRadius(player, from, radius).stream().filter(e -> !EnergyDomes.shelters(level, from, e.getBoundingBox().getCenter())).toList();
 	}
 
 	/** Too strong to be moved, or to be told what to do. */
@@ -140,7 +145,7 @@ public final class StonePanels {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return InfinityGauntletItem.wears(player, InfinityStone.MIND);
+			return StoneBearer.bears(player, InfinityStone.MIND);
 		}
 
 		@Override
@@ -166,7 +171,7 @@ public final class StonePanels {
 
 	/** They no longer know what they were doing, nor to whom. */
 	private static boolean wave(ServerPlayer player, ServerLevel level) {
-		for (LivingEntity e : Combat.inRadius(player, player.position(), WAVE_RADIUS)) {
+		for (LivingEntity e : around(player, level, player.position(), WAVE_RADIUS)) {
 			hurt(player, level, e, 4f);
 			if (holdsOut(e)) continue;
 			Blows.stun(e, STUN);
@@ -184,7 +189,7 @@ public final class StonePanels {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return InfinityGauntletItem.wears(player, InfinityStone.POWER);
+			return StoneBearer.bears(player, InfinityStone.POWER);
 		}
 
 		@Override
@@ -220,7 +225,7 @@ public final class StonePanels {
 		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0, 0, 0, 0);
 		level.sendParticles(new DustParticleOptions(InfinityStone.POWER.color, 2f), at.x, at.y, at.z, 80, 1.6, 1.2, 1.6, 0);
 		level.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.6f, 0.7f);
-		for (LivingEntity e : Combat.inRadius(lance.from, at, LANCE_BURST)) strike(lance.from, level, e, at, LANCE_BURST, 24f, 1.1);
+		for (LivingEntity e : around(lance.from, level, at, LANCE_BURST)) strike(lance.from, level, e, at, LANCE_BURST, 24f, 1.1);
 	}
 
 	/** Less, the farther from there; and away from it. */
@@ -231,7 +236,7 @@ public final class StonePanels {
 	}
 
 	private static boolean impact(ServerPlayer player, ServerLevel level) {
-		for (LivingEntity e : Combat.inRadius(player, player.position(), IMPACT_RADIUS)) strike(player, level, e, player.position(), IMPACT_RADIUS, 16f, 2.2);
+		for (LivingEntity e : around(player, level, player.position(), IMPACT_RADIUS)) strike(player, level, e, player.position(), IMPACT_RADIUS, 16f, 2.2);
 		return true;
 	}
 
@@ -292,7 +297,7 @@ public final class StonePanels {
 	private static boolean draw(Pull pull, int now) {
 		if (now >= pull.until || pull.from.level() != pull.level || !pull.from.isAlive()) return true;
 		pull.level.sendParticles(ParticleTypes.REVERSE_PORTAL, pull.to.x, pull.to.y, pull.to.z, 12, 0.4, 0.4, 0.4, 0.08);
-		for (LivingEntity e : Combat.inRadius(pull.from, pull.to, PULL_RADIUS)) {
+		for (LivingEntity e : around(pull.from, pull.level, pull.to, PULL_RADIUS)) {
 			if (holdsOut(e)) continue;
 			Vec3 way = pull.to.subtract(e.getBoundingBox().getCenter());
 			double away = way.length();

@@ -92,6 +92,7 @@ public final class Phase2Fx {
 			CastFxHandler.sound(level, p, SoundEvents.BLAZE_SHOOT, 0.7f, 1.7f);
 		});
 		CastFxHandler.add(SynthAbilities.MIND_BEAM, (level, p) -> synthetic(level, p, SynthezoidRenderer.MIND, p.getEyePosition().add(p.getLookAngle().scale(0.4)).add(0, 0.12, 0), 0.16f));
+		CastFxHandler.add(SynthAbilities.BROW_BEAM, (level, p) -> synthetic(level, p, 0xFFF3D8, p.getEyePosition().add(p.getLookAngle().scale(0.4)).add(0, 0.12, 0), 0.07f));
 		CastFxHandler.add(SynthAbilities.ULTRON_BEAM, (level, p) -> synthetic(level, p, SynthezoidRenderer.RED, ChannelFx.hand(p, 0.7), 0.2f));
 		CastFxHandler.add(SynthAbilities.MAGNETISM, (level, p) -> {
 			Vec3 look = p.getLookAngle();
@@ -347,7 +348,7 @@ public final class Phase2Fx {
 	}
 
 	private static void synthetic(ClientLevel level, Player p, int color, Vec3 from, float width) {
-		Vec3 end = aimed(p, SynthAbilities.RANGE);
+		Vec3 end = color == SynthezoidRenderer.MIND ? Combat.lookEnd(p, SynthAbilities.RANGE) : aimed(p, SynthAbilities.RANGE);
 		BeamRenderer.add(from, end, color, width, 7);
 		MysticFx.shock(end, p.getLookAngle(), color, 0.1, 0.9, 8);
 		DynamicLights.flash(from, 11, 5);

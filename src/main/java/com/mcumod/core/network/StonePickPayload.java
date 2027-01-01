@@ -11,6 +11,8 @@ public record StonePickPayload(int stone) implements CustomPacketPayload {
 
 	/** Not stones: the six together, and the end of that before it is done. */
 	public static final int SNAP = 6, OPEN_FINGERS = 7;
+	/** Of Vision: what he does by himself, without his stone. */
+	public static final int BODY = 8;
 
 	public static final Type<StonePickPayload> TYPE = new Type<>(McuMod.id("stone_pick"));
 	public static final StreamCodec<ByteBuf, StonePickPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, StonePickPayload::stone, StonePickPayload::new);

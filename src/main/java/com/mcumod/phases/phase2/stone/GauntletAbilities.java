@@ -19,6 +19,7 @@ import com.mcumod.phases.phase1.ability.TesseractBlink;
 import com.mcumod.phases.phase2.ability.SpacePortal;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
+import com.mcumod.phases.phase2.synth.VisionStone;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -142,7 +143,7 @@ public final class GauntletAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return InfinityGauntletItem.wears(player, stone);
+			return StoneBearer.bears(player, stone);
 		}
 
 		@Override
@@ -270,6 +271,10 @@ public final class GauntletAbilities {
 	/** What was chosen on the wheel: one of the stones, which is set first if they only carry it, or what the six do together. The server trusts nothing but the wish. */
 	public static CastResult pick(ServerPlayer player, int wish) {
 		ItemStack worn = InfinityGauntletItem.worn(player);
+		if (worn.isEmpty() && (wish == StonePickPayload.BODY || wish == InfinityStone.MIND.ordinal()) && VisionStone.turns(player) && !Astral.is(player)) {
+			VisionStone.use(player, wish != StonePickPayload.BODY);
+			return CastResult.SUCCESS;
+		}
 		if (worn.isEmpty() || !player.isAlive() || player.isSpectator() || Astral.is(player)) return CastResult.PREREQUISITE_FAILED;
 		ServerPlayerCaster caster = new ServerPlayerCaster(player);
 		boolean snapping = player.getAttachedOrElse(McuAttachments.CHANNEL, ChannelState.NONE).ability().equals(SNAP.toString());

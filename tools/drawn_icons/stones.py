@@ -79,3 +79,19 @@ def icons(new):
     arc(d, 12, 20, 9, 0, 360, SPACE[0], 3)
     d.oval(12, 20, 5.6, 5.6, SPACE[2], flat=True, outline=0)
     arrow(d, (12, 20), (29.6, 2.4), SPACE[1], 3, 6)
+
+    d = new("brow_beam")
+    d.path([(7, 25), (29, 3)], 2.6, MIND[1])
+    d.oval(8, 24, 6.4, 6.4, "#8D95A6", round_=1.2)
+    d.oval(8, 24, 2.6, 2.6, "#2A2F3C", flat=True, outline=0)
+
+    d = new("vision_wheel")
+    arc(d, 16, 16, 13, 200, 340, SPACE[1], 2.6)
+    arc(d, 16, 16, 13, 20, 160, MIND[0], 2.6)
+    d.oval(16, 10.4, 3.6, 3.6, "#AEB6C4")
+    gem(d, 16, 21.6, 4.6, MIND)
+
+    d = new("vision_stone")
+    d.oval(16, 20, 12.6, 9.6, "#8D95A6", round_=1.2)
+    d.oval(16, 20, 6, 4.6, "#2A2F3C", flat=True, outline=0)
+    gem(d, 16, 10, 7.4, MIND)

@@ -11,6 +11,9 @@ import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
+import com.mcumod.phases.phase2.stone.GauntletAbilities;
+import com.mcumod.phases.phase2.stone.StonePanels;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -30,6 +33,8 @@ import net.minecraft.world.phys.Vec3;
 public final class SynthAbilities {
 
 	public static final AbilityId MIND_BEAM = AbilityId.mcu("mind_beam");
+	/** The same without the stone: half of it, half as often. */
+	public static final AbilityId BROW_BEAM = AbilityId.mcu("brow_beam");
 	public static final AbilityId DENSITY = AbilityId.mcu("density");
 	public static final AbilityId PHASE_WALK = AbilityId.mcu("phase_walk");
 	public static final AbilityId RETURN = AbilityId.mcu("mind_return");
@@ -45,6 +50,8 @@ public final class SynthAbilities {
 
 	public static void register(AbilityRegistry registry) {
 		registry.register(new Beam(MIND_BEAM, SyntheticBody.VISION, 14f, 14));
+		registry.register(new Beam(BROW_BEAM, SyntheticBody.VISION, 7f, 28));
+		VisionStone.register(registry);
 		registry.register(new Beam(ULTRON_BEAM, SyntheticBody.ULTRON, 12f, 12));
 		registry.register(new Density());
 		registry.register(new PhaseWalk());
@@ -59,12 +66,21 @@ public final class SynthAbilities {
 		int body = SyntheticBody.of(player);
 		if (body == SyntheticBody.HUMAN) return null;
 		boolean vision = body == SyntheticBody.VISION;
-		return switch (slot) {
-			case PRIMARY -> vision ? MIND_BEAM : ULTRON_BEAM;
-			case SECONDARY -> vision ? DENSITY : MAGNETISM;
-			case UTILITY -> vision ? PHASE_WALK : LEGION;
+		boolean mind = VisionStone.isInUse(player);
+		if (vision) return switch (slot) {
+			case PRIMARY -> mind ? StonePanels.MIND_RAY : VisionStone.has(player) ? MIND_BEAM : BROW_BEAM;
+			case SECONDARY -> mind ? GauntletAbilities.MIND_STORM : DENSITY;
+			case UTILITY -> VisionStone.WHEEL;
+			case SLOT_5 -> mind ? StonePanels.LEGION : Disguise.ID;
+			case SLOT_6 -> PHASE_WALK;
 			case ULTIMATE -> RETURN;
-			case SLOT_8 -> vision ? Disguise.ID : null;
+			default -> null;
+		};
+		return switch (slot) {
+			case PRIMARY -> ULTRON_BEAM;
+			case SECONDARY -> MAGNETISM;
+			case UTILITY -> LEGION;
+			case ULTIMATE -> RETURN;
 			default -> null;
 		};
 	}
@@ -91,8 +107,9 @@ public final class SynthAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			LivingEntity target = StoneAbilities.aimed(player, RANGE);
-			if (target != null) {
+			// With the stone, his goes through them all.
+			List<LivingEntity> met = Combat.alongBeam(player, Combat.lookEnd(player, RANGE), 0.4);
+			for (LivingEntity target : id().equals(MIND_BEAM) ? met : met.subList(0, Math.min(1, met.size()))) {
 				target.hurtServer(level, player.damageSources().indirectMagic(player, player), damage);
 				Combat.knock(target, player.getLookAngle(), 0.6, 0.15);
 			}
@@ -157,8 +174,16 @@ public final class SynthAbilities {
 	}
 
 	private static final class Return extends PlayerAbility.Channeled {
+		/** Let go of by then, it was no wish to go home. */
+		private static final int TAP = 8;
+
 		Return() {
 			super(RETURN, null, AbilityCost.free(20), AbilityCost.FREE, 30, 31);
+		}
+
+		@Override
+		public void channelEnd(AbilityContext ctx, int elapsed) {
+			if (elapsed <= TAP) ctx.caster().handle(ServerPlayer.class).filter(VisionStone::isInUse).ifPresent(VisionStone::wave);
 		}
 
 		@Override

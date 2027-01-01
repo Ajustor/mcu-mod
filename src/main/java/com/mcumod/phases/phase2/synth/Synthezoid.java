@@ -59,6 +59,8 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 
 	private EntityReference<LivingEntity> owner;
 	private boolean guarding;
+	/** The stone was taken off his forehead. */
+	private boolean stoneless;
 	private Vec3 post = Vec3.ZERO;
 	/** A drone falls to pieces at this age. */
 	private int life = Integer.MAX_VALUE;
@@ -92,6 +94,15 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		synth.post = at;
 		level.addFreshEntity(synth);
 		return synth;
+	}
+
+	public boolean isStoneless() {
+		return stoneless;
+	}
+
+	Synthezoid stoneless(boolean without) {
+		stoneless = without;
+		return this;
 	}
 
 	/** For that long only, then it falls to pieces. */
@@ -260,6 +271,10 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 			setItemSlot(EquipmentSlot.MAINHAND, held.copyAndClear());
 			setGuaranteedDrop(EquipmentSlot.MAINHAND);
 			server.sendOverlayMessage(Component.translatable("message.mcu.vision_lifts"));
+		} else if (kind() == SyntheticBody.VISION && stoneless && held.is(Phase2Items.MIND_STONE)) {
+			held.shrink(1);
+			stoneless = false;
+			level().playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 1.4f, 0.7f);
 		} else if (!held.isEmpty()) {
 			return InteractionResult.PASS;
 		} else if (!getMainHandItem().isEmpty()) {
@@ -280,7 +295,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 	/** The stone comes out of his forehead: only a body is left, that can be woken again. */
 	private void switchOff(ServerLevel level, ServerPlayer player) {
 		level.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.NEUTRAL, 1f, 1.2f);
-		if (kind() == SyntheticBody.VISION) spawnAtLocation(level, new ItemStack(Phase2Items.MIND_STONE), 1f);
+		if (kind() == SyntheticBody.VISION && !stoneless) spawnAtLocation(level, new ItemStack(Phase2Items.MIND_STONE), 1f);
 		spawnAtLocation(level, new ItemStack(bodyOf(kind())), 0.3f);
 		discard();
 	}
@@ -289,10 +304,10 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		return kind == SyntheticBody.VISION ? Phase2Items.VIBRANIUM_BODY : Phase2Items.ULTRON_BODY;
 	}
 
-	/** What is left of a body torn apart: never the stone's loss. */
-	static void wreck(ServerLevel level, int kind, Vec3 at) {
+	/** What is left of a body torn apart: never the stone's loss, nor a second one. */
+	static void wreck(ServerLevel level, int kind, boolean stoneless, Vec3 at) {
 		level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 1, at.z, 3, 0.3, 0.5, 0.3, 0);
-		if (kind == SyntheticBody.VISION) drop(level, at, new ItemStack(Phase2Items.MIND_STONE));
+		if (kind == SyntheticBody.VISION && !stoneless) drop(level, at, new ItemStack(Phase2Items.MIND_STONE));
 		drop(level, at, kind == SyntheticBody.VISION ? new ItemStack(Phase1Items.VIBRANIUM_INGOT, 4) : new ItemStack(Phase1Items.TITANIUM_INGOT, 6));
 	}
 
@@ -303,7 +318,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 	@Override
 	protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean byPlayer) {
 		super.dropCustomDeathLoot(level, source, byPlayer);
-		if (kind() != DRONE) wreck(level, kind(), position());
+		if (kind() != DRONE) wreck(level, kind(), stoneless, position());
 	}
 
 	/** Through a portal, or home from another world: he comes along, unless he was told to stay. */
@@ -336,6 +351,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		super.addAdditionalSaveData(output);
 		output.putInt("kind", kind());
 		output.putBoolean("guarding", guarding);
+		output.putBoolean("stoneless", stoneless);
 		output.store("post", Vec3.CODEC, post);
 		if (life != Integer.MAX_VALUE) output.putInt("life", life - tickCount);
 		EntityReference.store(owner, output, "owner");
@@ -346,6 +362,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 		super.readAdditionalSaveData(input);
 		entityData.set(KIND, input.getIntOr("kind", SyntheticBody.VISION));
 		guarding = input.getBooleanOr("guarding", false);
+		stoneless = input.getBooleanOr("stoneless", false);
 		post = input.read("post", Vec3.CODEC).orElse(position());
 		life = input.getIntOr("life", Integer.MAX_VALUE);
 		owner = EntityReference.read(input, "owner");

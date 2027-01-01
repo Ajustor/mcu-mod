@@ -23,6 +23,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
+import com.mcumod.phases.phase2.synth.VisionStone;
 import com.mcumod.phases.stark.ward.Lent;
 import java.util.List;
 import java.util.function.BiFunction;
@@ -81,6 +82,7 @@ public final class Phase2Abilities {
 		// Whatever else they hold: whoever a suit closed on can always leave it.
 		provide(HELD_PRIORITY + 20, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_5 && Lent.wears(player) ? SuitCall.ID : null);
 		provide(SYNTHETIC_PRIORITY, AbilitySource.INNATE, SynthAbilities::of);
+		crouched(SYNTHETIC_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.UTILITY && VisionStone.turns(player) ? VisionStone.SOCKET : null);
 		// Both come from Veronica, on one key: a module for its wearer, crouching a cage for the others.
 		crouched(Phase1Abilities.SUIT_PRIORITY + 1, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_6
 				&& Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) ? Hulkbuster.CAGE : null);
