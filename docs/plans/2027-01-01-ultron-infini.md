@@ -52,7 +52,7 @@ Demandé par l'auteur le 1er janvier 2027. Aujourd'hui ni Ultron ni Vision n'ont
 
 ## Vivre en synthézoïde
 Demandé par l'auteur le 1er janvier 2027 : **un vrai gameplay de synthézoïde** pour qui prend cette voie, pas un simple costume avec trois pouvoirs. Proposition :
-- **Un corps de machine** : ni faim, ni air, ni poison, ni soins par la nourriture. À la place, une **énergie** qui baisse avec les pouvoirs et se recharge au soleil pour Vision (la Pierre), à un réacteur ou en buvant la redstone pour Ultron.
+- **Un corps de machine** : ni faim, ni air, ni poison, ni soins par la nourriture. À la place, une **énergie** qui baisse avec les pouvoirs et se recharge, pour Vision, au soleil **et par la Pierre de l'Esprit** (décidé par l'auteur : elle le nourrit sans cesse, de jour comme de nuit ; sans elle, il n'a que le soleil et sa réserve) ; pour Ultron, à un réacteur ou en buvant la redstone.
 - **Il s'abîme et se répare** : sous la moitié de sa vie, plaques fendues et étincelles, pouvoirs plus lents. Il se répare avec du fer ou du vibranium, ou à son berceau. L'eau ne lui fait rien ; la foudre le surcharge, puis le sonne.
 - **Une vue à soi** : affichage propre à chaque corps (cibles, intégrité, énergie), vision de nuit, êtres vivants ou machines mis en évidence.
 - **Se déplacer autrement** : vol sans élan, atterrissage en impact, traversée des murs pour Vision ; Ultron passe d'un corps à l'autre.
@@ -60,6 +60,14 @@ Demandé par l'auteur le 1er janvier 2027 : **un vrai gameplay de synthézoïde*
 - **Mourir** : Vision détruit, l'esprit rentre dans le vrai corps. Ultron, lui, **saute dans un autre de ses drones** s'il en reste un à portée.
 - **Le vrai corps mort, on reste dans le corps synthétique** (décidé par l'auteur ; déjà le cas, `OwnBody.LOST` dans `SynthMind`). Le retour n'est plus possible, mais on peut toujours passer dans un autre corps fabriqué. Si le dernier corps est détruit, on meurt pour de bon et l'on réapparaît humain, avec ses voies.
 - **Ce qu'on laisse** : pas d'armure, pas de Mjolnir pour Ultron, et le vrai corps reste à protéger.
+
+## Des corps en attente, et les couleurs de *VisionQuest*
+Demandé par l'auteur le 1er janvier 2027.
+- **Des corps inactifs** : on en fabrique autant qu'on veut au berceau, **sans Pierre ni foudre**. Ils restent debout, éteints, là où on les pose, et gardent le nom qu'on leur donne.
+- **S'y transporter** : par le lien neuronal devant le corps, ou, une fois synthézoïde, depuis une liste de ses corps (nom, lieu, intégrité). Celui qu'on quitte redevient inactif sur place, tel qu'on l'a laissé (`SynthMind.move` le fait déjà de près).
+- **Sans Pierre, un corps sert quand même** : vol, force, densité et traversée des murs, avec l'énergie du soleil. Le rayon et le panneau de l'Esprit demandent la Pierre, qui est unique : on la porte d'un corps à l'autre.
+- **Ils sont vulnérables** : un corps détruit est perdu. Détruit pendant qu'on est dedans, on rentre dans son vrai corps ; celui-ci mort, dans le corps inactif le plus proche.
+- **Trois tenues pour Vision**, au choix dans son écran, sans effet sur les pouvoirs : **classique** ; **blanche** (tout blanc, plastron, ceinture, bottes et gantelets relevés d'or pâle) ; **finale de *VisionQuest*** (visage rouge, panneaux bleu-vert sombre, grand losange rouge sur la poitrine, cape dorée à motifs et col relevé). Un corps sans Pierre est blanc au départ. Dessins propres au mod ; les sources se contredisent sur la cape (jaune ou or) : à vérifier sur des images avant de dessiner.
 
 ## Vision sans sa Pierre
 Décidé par l'auteur : dans le corps de Vision, **on peut retirer la Pierre de son front sans en mourir**. Le corps pâlit et reste debout, l'esprit dedans. Il garde le vol, la force et le passage à travers les murs ; il perd le rayon du front et le panneau de l'Esprit, jusqu'à ce qu'on la lui rende. La Pierre va dans l'inventaire, et peut donc être donnée, sertie ou volée. Un Vision sans personne dedans s'éteint toujours quand on la lui prend.
@@ -72,7 +80,7 @@ Décidé par l'auteur : dans le corps de Vision, **on peut retirer la Pierre de 
 ## Étapes
 - **1.14.0** : la roue et les panneaux de l'Esprit, de la Puissance et de l'Espace, pour tous les porteurs ; Vision sans sa Pierre.
 - **1.14.1** : les panneaux de la Réalité, du Temps et de l'Âme.
-- **1.14.2** : vivre en synthézoïde, les arbres d'Ultron et de Vision.
+- **1.14.2** : vivre en synthézoïde, les corps en attente, les tenues de Vision, les arbres d'Ultron et de Vision.
 - **1.14.3** : Ultron Infini, et la flèche de Zola.
 
 Une Pierre dont le panneau n'est pas encore là garde en attendant ses deux pouvoirs d'aujourd'hui.
