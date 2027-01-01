@@ -44,9 +44,38 @@ public class SymbioteLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	private final HumanoidModel<AvatarRenderState> model;
 
+	/** Wider over plates: nothing of them comes through. */
+	private static final class Skin extends HumanoidModel<AvatarRenderState> {
+
+		Skin(ModelPart root) {
+			super(root);
+		}
+
+		@Override
+		public void setupAnim(AvatarRenderState state) {
+			super.setupAnim(state);
+			if (!state.headEquipment.isEmpty()) widen(head, 1.16f, 1.08f);
+			if (!state.chestEquipment.isEmpty()) {
+				widen(body, 1.08f, 1.01f);
+				widen(rightArm, 1.1f, 1.02f);
+				widen(leftArm, 1.1f, 1.02f);
+			}
+			if (!state.legsEquipment.isEmpty()) {
+				widen(rightLeg, 1.08f, 1.01f);
+				widen(leftLeg, 1.08f, 1.01f);
+			}
+		}
+
+		private static void widen(ModelPart part, float wide, float tall) {
+			part.xScale *= wide;
+			part.yScale *= tall;
+			part.zScale *= wide;
+		}
+	}
+
 	public SymbioteLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, EntityRendererProvider.Context context) {
 		super(parent);
-		model = new HumanoidModel<>(context.bakeLayer(BODY));
+		model = new Skin(context.bakeLayer(BODY));
 		hand = new HumanoidModel<>(context.bakeLayer(BODY));
 	}
 
