@@ -3193,7 +3193,7 @@
   "skill.mcu.mind_sway": "Mind Control",
   "skill.mcu.mind_sway.desc": "The monster you look at fights for you for a minute",
   "skill.mcu.mind_transfer": "Transfer",
-  "skill.mcu.mind_transfer.desc": "With the neural link worn, crouching: your mind goes into the synthetic body you look at, or into the one ready in a cradle",
+  "skill.mcu.mind_transfer.desc": "With the neural link worn, crouching: your mind goes into the synthetic body you look at, or into the one ready in a cradle. Looking at none: the list of your bodies, awake or empty, however far",
   "skill.mcu.mind_wave": "Mental Wave",
   "skill.mcu.mind_wave.desc": "Everyone within twelve blocks is stunned for three seconds and forgets whom they were after",
   "skill.mcu.mirror_dimension": "Mirror Dimension",

@@ -42,4 +42,11 @@ class SynthRulesTest {
 		assertTrue(SynthRules.leaps(1f, 9) <= 1f);
 		assertTrue(SynthRules.leapRange(2) > SynthRules.leapRange(0));
 	}
+
+	@Test
+	void theLastNameComesFirstAndOnlyOnce() {
+		assertEquals(java.util.List.of("b", "a"), SynthRules.remembered(java.util.List.of("a"), "b", 4));
+		assertEquals(java.util.List.of("A", "b"), SynthRules.remembered(java.util.List.of("b", "a"), "A", 4));
+		assertEquals(java.util.List.of("e", "d", "c", "b"), SynthRules.remembered(java.util.List.of("d", "c", "b", "a"), "e", 4));
+	}
 }

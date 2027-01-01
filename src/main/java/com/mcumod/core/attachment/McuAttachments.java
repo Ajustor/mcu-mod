@@ -294,6 +294,10 @@ public final class McuAttachments {
 	public static final AttachmentType<ResolvableProfile> DISGUISE = AttachmentRegistry.create(McuMod.id("disguise"),
 			b -> b.persistent(ResolvableProfile.CODEC).syncWith(ResolvableProfile.STREAM_CODEC, AttachmentSyncPredicate.all()));
 
+	/** The names whose looks they took, the last one first. Theirs alone to read, and kept whatever body they are in. */
+	public static final AttachmentType<java.util.List<String>> DISGUISE_NAMES = AttachmentRegistry.create(McuMod.id("disguise_names"),
+			b -> b.persistent(Codec.STRING.listOf()).copyOnDeath().syncWith(ByteBufCodecs.stringUtf8(16).apply(ByteBufCodecs.list(8)), AttachmentSyncPredicate.targetOnly()));
+
 	/** Where one's own body sleeps. Server only, kept after death: whoever dies in the machine is given their life back. */
 	public static final AttachmentType<com.mcumod.phases.phase2.synth.OwnBody> OWN_BODY = AttachmentRegistry.create(McuMod.id("own_body"),
 			b -> b.persistent(com.mcumod.phases.phase2.synth.OwnBody.CODEC).copyOnDeath());

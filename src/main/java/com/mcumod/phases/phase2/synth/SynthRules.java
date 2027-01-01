@@ -46,4 +46,9 @@ public final class SynthRules {
 	static double leapRange(int ranks) {
 		return 32 + 16 * ranks;
 	}
+
+	/** The last one first, each of them once, and no more than that many. */
+	static java.util.List<String> remembered(java.util.List<String> before, String name, int most) {
+		return java.util.stream.Stream.concat(java.util.stream.Stream.of(name), before.stream().filter(one -> !one.equalsIgnoreCase(name))).limit(most).toList();
+	}
 }

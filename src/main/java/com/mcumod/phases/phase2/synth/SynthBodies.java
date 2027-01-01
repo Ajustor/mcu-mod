@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.synth;
 
+import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.McuMod;
 import com.mcumod.core.Leaving;
 import com.mcumod.core.attachment.McuAttachments;
@@ -20,6 +21,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
@@ -101,11 +103,14 @@ public final class SynthBodies extends SavedData {
 	private static final class Journey {
 		private Known to;
 		private final boolean flees;
+		/** They left from their own body, by the neural link. */
+		private final boolean human;
 		private final Set<UUID> tried = new HashSet<>();
 		private int waited;
 
-		Journey(Known to, boolean flees) {
+		Journey(Known to, boolean flees, boolean human) {
 			this.to = to;
+			this.human = human;
 			this.flees = flees;
 		}
 	}
@@ -184,14 +189,19 @@ public final class SynthBodies extends SavedData {
 		return JOURNEYS.containsKey(player) || player.hasAttached(McuAttachments.BODY_DESTROYED);
 	}
 
-	/** Asked by a client: only from one of their bodies into another of theirs. */
+	/** Asked by a client: from one of their bodies, or from their own with the neural link, into another of theirs. */
 	static void go(ServerPlayer player, UUID body) {
-		if (!SyntheticBody.is(player) || !player.isAlive() || player.isSpectator() || isTravelling(player)) return;
+		if (!canGo(player) || !player.isAlive() || player.isSpectator() || Astral.is(player) || isTravelling(player)) return;
 		Known to = of(player.level().getServer()).known.get(body);
 		if (to == null || !to.owner().equals(player.getUUID())) return;
 		String why = SynthMind.obstacle(player);
 		if (why != null) player.sendOverlayMessage(Component.translatable(why));
-		else JOURNEYS.put(player, new Journey(to, false));
+		else JOURNEYS.put(player, new Journey(to, false, !SyntheticBody.is(player)));
+	}
+
+	/** Known by both sides. */
+	public static boolean canGo(Player player) {
+		return SyntheticBody.is(player) || NeuralLink.isWorn(player);
 	}
 
 	/** Their body is destroyed and nothing waits for them at home. False: nor is there any other body. */
@@ -199,12 +209,12 @@ public final class SynthBodies extends SavedData {
 		List<Known> own = known(player);
 		if (own.isEmpty()) return false;
 		player.setAttached(McuAttachments.BODY_DESTROYED, true);
-		JOURNEYS.put(player, new Journey(own.getFirst(), true));
+		JOURNEYS.put(player, new Journey(own.getFirst(), true, false));
 		return true;
 	}
 
 	private static void travel(MinecraftServer server, ServerPlayer player, Journey journey) {
-		if (!SyntheticBody.is(player) || !player.isAlive()) {
+		if (!canGo(player) || SyntheticBody.is(player) == journey.human || !player.isAlive() || player.isSpectator()) {
 			JOURNEYS.remove(player);
 			return;
 		}
@@ -212,7 +222,8 @@ public final class SynthBodies extends SavedData {
 		if (there != null && journey.waited % 100 == 0) there.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(journey.to.place().pos()), 2);
 		if (there != null && there.getEntity(journey.to.id()) instanceof Synthezoid body && body.isAlive() && body.belongsTo(player)) {
 			JOURNEYS.remove(player);
-			SynthMind.arrive(player, body, journey.flees);
+			if (journey.human) SynthMind.enter(player, body);
+			else SynthMind.arrive(player, body, journey.flees);
 			return;
 		}
 		// Even for a world that is no more: a deadly blow right after another does nothing.

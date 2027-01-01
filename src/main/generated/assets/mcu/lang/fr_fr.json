@@ -3193,7 +3193,7 @@
   "skill.mcu.mind_sway": "Contrôle de l'esprit",
   "skill.mcu.mind_sway.desc": "Le monstre visé combat pour vous pendant une minute",
   "skill.mcu.mind_transfer": "Transfert",
-  "skill.mcu.mind_transfer.desc": "Lien neuronal porté, accroupi : votre esprit entre dans le corps synthétique que vous regardez, ou dans celui qui est prêt au berceau",
+  "skill.mcu.mind_transfer.desc": "Lien neuronal porté, accroupi : votre esprit entre dans le corps synthétique que vous regardez, ou dans celui qui est prêt au berceau. Sans en viser : la liste de vos corps, actifs ou vides, même au loin",
   "skill.mcu.mind_wave": "Onde mentale",
   "skill.mcu.mind_wave.desc": "Tout le monde à douze blocs est sonné trois secondes et oublie qui il visait",
   "skill.mcu.mirror_dimension": "Dimension Miroir",

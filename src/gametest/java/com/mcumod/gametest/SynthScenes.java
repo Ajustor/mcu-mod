@@ -384,6 +384,36 @@ final class SynthScenes extends HeroScenes {
 		ctx.waitTicks(10);
 		shot("b1_spare");
 
+		// From one's own body, the link worn: into one that is awake, and not in sight.
+		server(p -> {
+			synths(p).forEach(s -> s.teleportTo(70.5, y, 0.5));
+			p.getInventory().clearContent();
+		});
+		ctx.waitTicks(25); // on purpose: where they stand is noted once a second
+		java.util.UUID awake = sp.getServer().computeOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+			Synthezoid vision = Synthezoid.create(p.level(), SyntheticBody.VISION, new net.minecraft.world.phys.Vec3(74.5, y, 6.5), 180, p);
+			vision.guard();
+			return vision.getUUID();
+		});
+		check("awake, he is known too", until(60, () -> test(p -> com.mcumod.phases.phase2.synth.SynthBodies.known(p).size() == 2)));
+		go(awake);
+		ctx.waitTicks(20);
+		check("without the link one stays oneself", test(p -> !SyntheticBody.is(p)));
+		server(p -> Gear.set(p, GearSlot.TEMPLE, tuned(p.getUUID())));
+		ctx.waitTicks(5);
+		view(CameraType.FIRST_PERSON, 180, -30);
+		sneakTransfer();
+		check("with the link, from one's own body: the list, the one awake in it", until(40, () -> rows() != null && rows().stream().anyMatch(row -> row.id().equals(awake) && !row.stoneless())));
+		shot("b1_list_from_oneself");
+		go(awake);
+		check("gone into him, one's own body left asleep", until(100, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && p.distanceToSqr(74.5, y, 6.5) < 4 && p.hasAttached(McuAttachments.OWN_BODY)
+				&& p.level().getEntities(EntityTypes.MANNEQUIN, e -> e.distanceToSqr(60.5, y, 0.5) < 4).size() == 1)));
+		server(SynthMind::recall);
+		check("and back in it", until(100, () -> test(p -> !SyntheticBody.is(p) && p.distanceToSqr(60.5, y, 0.5) < 4)));
+		server(p -> synths(p).stream().filter(s -> !s.isStoneless()).forEach(net.minecraft.world.entity.Entity::discard));
+		ctx.waitTicks(5);
+
 		// From the body of Vision, his own stone on the forehead.
 		server(p -> {
 			synths(p).forEach(s -> s.teleportTo(70.5, y, 0.5));
@@ -672,7 +702,10 @@ final class SynthScenes extends HeroScenes {
 		shot("d6_unknown");
 		ctx.waitTicks(70);
 		check("nor does an unknown one change anything", worn().equals("jeb_"));
-		ask("");
+		ctx.setScreen(() -> null);
+		tap(Keys.SLOT_5, 6);
+		check("the last name is there already", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.DisguiseScreen asked && asked.typed().equals("jeb_") && Disguise.names(mc.player).equals(List.of("jeb_")))));
+		shot("d6_remembered");
 		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.phase2.synth.Disguise.Wish("")));
 		check("Vision again", until(40, () -> worn().isEmpty() && listed().equals(real)));
 		ctx.setScreen(() -> null);
@@ -684,6 +717,7 @@ final class SynthScenes extends HeroScenes {
 		check("their own human looks", until(40, () -> worn().equals(real)));
 		server(SynthMind::recall);
 		check("back home, nothing worn", until(100, () -> test(p -> !SyntheticBody.is(p) && !p.hasAttached(McuAttachments.DISGUISE))));
+		check("the names are kept, the last one first", test(p -> Disguise.names(p).equals(List.of(real, "jeb_"))));
 		ctx.waitTicks(15);
 		server(p -> synths(p).forEach(net.minecraft.world.entity.Entity::discard));
 	}

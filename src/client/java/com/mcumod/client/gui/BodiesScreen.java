@@ -112,7 +112,7 @@ public class BodiesScreen extends Screen {
 
 	@Override
 	public void tick() {
-		if (minecraft.player == null || !minecraft.player.isAlive() || !SyntheticBody.is(minecraft.player)) onClose();
+		if (minecraft.player == null || !minecraft.player.isAlive() || !SynthBodies.canGo(minecraft.player)) onClose();
 	}
 
 	@Override

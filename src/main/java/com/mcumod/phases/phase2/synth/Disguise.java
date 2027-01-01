@@ -10,6 +10,7 @@ import com.mcumod.core.progression.SyntheticBody;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.ByteBuf;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -45,6 +46,8 @@ public final class Disguise extends PlayerAbility {
 
 	public static final AbilityId ID = AbilityId.mcu("disguise");
 	public static final int MAX_NAME = 16;
+	/** As many names as are kept. */
+	public static final int KEPT = 4;
 	/** Ticks between two questions of the same player: each may be one to Mojang's servers. */
 	private static final int REST = 30;
 	private static final Map<UUID, Integer> ASKED = new HashMap<>();
@@ -192,9 +195,15 @@ public final class Disguise extends PlayerAbility {
 
 	public static void wear(ServerPlayer player, GameProfile looks) {
 		player.setAttached(McuAttachments.DISGUISE, ResolvableProfile.createResolved(looks));
+		player.setAttached(McuAttachments.DISGUISE_NAMES, SynthRules.remembered(names(player), looks.name(), KEPT));
 		announce(player);
 		shimmer(player);
 		tell(player, Component.translatable("message.mcu.disguise_on", looks.name()));
+	}
+
+	/** Those they took the looks of, the last one first. */
+	public static List<String> names(Player player) {
+		return player.getAttachedOrElse(McuAttachments.DISGUISE_NAMES, List.of());
 	}
 
 	/** Their own looks again, whatever body they are in. */

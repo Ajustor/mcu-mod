@@ -205,12 +205,12 @@ mirror                      480   38  finished  mystic   -
 mirror:living               300   27  finished  mystic   -
 astral                      300   18  finished  mystic   -
 stones                      300   27  finished  mystic   -
-synth                       480   78  finished  mystic   -
+synth                       480   79  finished  mystic   -
 synth:stone                 300   32  finished  mystic   -
 synth:gems                  300   32  finished  mystic   -
-synth:cradle                300   29  finished  mystic   -
+synth:cradle                300   30  finished  mystic   -
 synth:life                  420   49  finished  mystic   -
-synth:bodies                420   36  finished  mystic   -
+synth:bodies                420   41  finished  mystic   -
 synth:infinite              420   42  finished  mystic   -
 synth:infinite_look           -    -  -         local    -  # pictures only, to be looked at
 gauntlet                    300   34  finished  mystic   -

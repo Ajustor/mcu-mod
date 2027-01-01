@@ -107,8 +107,8 @@ public final class NeuralLink {
 				player.sendOverlayMessage(Component.translatable("message.mcu.cradle_guarded"));
 				return false;
 			}
-			// Whoever is in one of their bodies can reach the others from anywhere.
-			if (SyntheticBody.is(player)) {
+			// The link reaches them from anywhere, awake or empty; so does whoever is in one of them.
+			if (SyntheticBody.is(player) || !SynthBodies.known(player).isEmpty()) {
 				SynthBodies.open(player);
 				return true;
 			}
