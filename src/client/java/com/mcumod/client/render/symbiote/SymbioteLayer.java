@@ -1,19 +1,15 @@
 package com.mcumod.client.render.symbiote;
 
-import com.mcumod.McuMod;
 import com.mcumod.client.render.McuRenderData;
+import com.mcumod.phases.symbiote.Strain;
 import com.mcumod.phases.symbiote.Symbiote;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -24,28 +20,31 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /** The symbiote over whoever it lives on, whatever they wear: it runs from the chest to the ends of the body, and back. */
 public class SymbioteLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	/** How far it has spread, 0 to 1. */
 	public static final RenderStateDataKey<Float> SPREAD = RenderStateDataKey.create(() -> "mcu:symbiote");
-	private static final ModelLayerLocation BODY = new ModelLayerLocation(McuMod.id("symbiote"), "main");
-	private static final Identifier SKIN = McuMod.id("textures/entity/symbiote/venom.png"), WAVE = McuMod.id("textures/entity/symbiote/wave.png");
+	private static final RenderStateDataKey<Strain> STRAIN = RenderStateDataKey.create(() -> "mcu:symbiote_strain");
 	/** Of all the way, in a tick. */
-	private static final float PACE = 1f / 16;
+	private static final float PACE = 1f / 20;
+	/** Until then it runs over the body; from there on its flesh swells; and last its jaw closes on the face. */
+	private static final float RUNS = 0.6f, SWELLS = 0.45f, CLOSES = 0.8f;
 
 	private static final Map<Player, float[]> SPREADS = new WeakHashMap<>();
-	private static HumanoidModel<AvatarRenderState> hand;
+	/** In the order of {@link Strain#ALL}. */
+	private static final Skin[] HANDS = new Skin[Strain.ALL.size()];
 
-	private final HumanoidModel<AvatarRenderState> model;
+	private final Map<Strain, Skin> bodies = new HashMap<>();
 
-	/** Wider over plates: nothing of them comes through. */
-	private static final class Skin extends HumanoidModel<AvatarRenderState> {
+	/** Wider over plates as long as they are there: nothing of them comes through. */
+	private static final class Skin extends SymbioteBody<AvatarRenderState> {
 
 		Skin(ModelPart root) {
 			super(root);
@@ -54,6 +53,10 @@ public class SymbioteLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		@Override
 		public void setupAnim(AvatarRenderState state) {
 			super.setupAnim(state);
+			float spread = state.getDataOrDefault(SPREAD, 0f);
+			SymbioteGestures.Frame gesture = state.getDataOrDefault(SymbioteGestures.FRAME, SymbioteGestures.Frame.NONE);
+			float closes = 1 - Mth.clamp((spread - CLOSES) / (1 - CLOSES), 0f, 1f);
+			live(swell(spread), Math.max(closes, gesture.jaw()), gesture.blade(), 0, state.ageInTicks);
 			if (!state.headEquipment.isEmpty()) widen(head, 1.16f, 1.08f);
 			if (!state.chestEquipment.isEmpty()) {
 				widen(body, 1.08f, 1.01f);
@@ -75,12 +78,19 @@ public class SymbioteLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	public SymbioteLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, EntityRendererProvider.Context context) {
 		super(parent);
-		model = new Skin(context.bakeLayer(BODY));
-		hand = new HumanoidModel<>(context.bakeLayer(BODY));
+		for (Strain strain : Strain.ALL) {
+			bodies.put(strain, new Skin(context.bakeLayer(SymbioteBody.layer(strain))));
+			HANDS[Strain.ALL.indexOf(strain)] = new Skin(context.bakeLayer(SymbioteBody.layer(strain)));
+		}
+	}
+
+	private static float swell(float spread) {
+		return Mth.clamp((spread - SWELLS) / (1 - SWELLS), 0f, 1f);
 	}
 
 	public static void register() {
-		ModelLayerRegistry.registerModelLayer(BODY, () -> LayerDefinition.create(PlayerModel.createMesh(new CubeDeformation(1.08f), false), 64, 64));
+		Strain.ALL.forEach(SymbioteBody::register);
+		SymbioteGestures.register();
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			for (Player player : level.players()) {
 				boolean covers = Symbiote.form(player).isSeen();
@@ -103,29 +113,71 @@ public class SymbioteLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	/** Said of each figure before it is drawn. */
 	public static void extract(Avatar one, AvatarRenderState state, float partial) {
-		state.setData(SPREAD, one instanceof Player player ? spread(player, partial) : 0f);
+		boolean there = one instanceof Player && !McuRenderData.isGhost(state);
+		state.setData(SPREAD, there ? spread((Player) one, partial) : 0f);
+		state.setData(STRAIN, there ? Symbiote.strain(one) : Strain.VENOM);
+		state.setData(SymbioteGestures.FRAME, there ? SymbioteGestures.frame(one, partial) : SymbioteGestures.Frame.NONE);
 	}
 
-	private static RenderType type() {
-		return RenderTypes.entityCutoutDissolve(SKIN, WAVE);
+	/** Once all has been said of them: under a body that is whole, nothing of what they wear is to be drawn but what hangs from their back. */
+	public static void hide(AvatarRenderState state) {
+		SymbioteGestures.Frame gesture = state.getDataOrDefault(SymbioteGestures.FRAME, SymbioteGestures.Frame.NONE);
+		if (gesture != SymbioteGestures.Frame.NONE && Math.max(Math.max(gesture.blade(), gesture.lash()), Math.max(gesture.shield(), gesture.devour())) > 0) state.rightHandItemState.clear(); // the hand does something else
+		if (!isWhole(state)) return;
+		state.headEquipment = state.legsEquipment = state.feetEquipment = ItemStack.EMPTY;
+		if (!state.chestEquipment.has(DataComponents.GLIDER)) state.chestEquipment = ItemStack.EMPTY;
+		state.heldOnHead.clear();
+		state.wornHeadType = null;
+		state.wornHeadProfile = null;
+		state.headItem.clear();
+		state.showHat = state.showJacket = state.showLeftSleeve = state.showRightSleeve = state.showLeftPants = state.showRightPants = false;
+		state.setData(McuRenderData.IRON_MAN, false);
+		state.setData(McuRenderData.REACTOR, 0);
+		state.setData(McuRenderData.SUIT_REACTOR, null);
+		state.setData(McuRenderData.MASK, false);
+		state.setData(McuRenderData.GLASSES, false);
+		state.setData(McuRenderData.HORNS, false);
+		state.setData(McuRenderData.ANTLERS, false);
+		state.setData(McuRenderData.TROPHY, null);
+		state.setData(McuRenderData.PLATES, null);
+		state.setData(McuRenderData.LIMBS, null);
+		state.setData(McuRenderData.NANO_TOOL, null);
+		state.setData(McuRenderData.NANO_BOOST, 0f);
+		state.setData(McuRenderData.NANO_JETS, 0f);
+	}
+
+	/** Nothing of whoever is inside is seen any more. */
+	public static boolean isWhole(AvatarRenderState state) {
+		return !state.isInvisible && state.getDataOrDefault(SPREAD, 0f) >= 1f;
+	}
+
+	private static RenderType type(Strain strain, float spread) {
+		return spread >= RUNS ? RenderTypes.entityCutout(SymbioteBody.texture(strain, "")) : RenderTypes.entityCutoutDissolve(SymbioteBody.texture(strain, ""), SymbioteBody.texture(strain, "_wave"));
 	}
 
 	private static int reach(float spread) {
-		return Math.min(254, Math.round(255 * spread)) << 24 | 0xFFFFFF;
+		return spread >= RUNS ? 0xFFFFFFFF : Math.min(254, Math.round(255 * spread / RUNS)) << 24 | 0xFFFFFF;
 	}
 
 	@Override
 	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
 		float spread = state.getDataOrDefault(SPREAD, 0f);
-		if (state.isInvisible || spread <= 0f || McuRenderData.isGhost(state)) return;
-		collector.order(4).submitModel(model, state, pose, type(), light, LivingEntityRenderer.getOverlayCoords(state, 0f), reach(spread), null, state.outlineColor);
+		if (state.isInvisible || spread <= 0f) return;
+		Strain strain = state.getDataOrDefault(STRAIN, Strain.VENOM);
+		collector.order(4).submitModel(bodies.get(strain), state, pose, type(strain, spread), light, LivingEntityRenderer.getOverlayCoords(state, 0f), reach(spread), null, state.outlineColor);
 	}
 
 	/** First person: around the arm already posed by the game. */
-	public static void renderHand(PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right, float spread) {
+	public static void renderHand(Player player, PoseStack pose, SubmitNodeCollector collector, int light, ModelPart arm, boolean right, float partial) {
+		float spread = spread(player, partial);
+		Strain strain = Symbiote.strain(player);
+		Skin hand = HANDS[Strain.ALL.indexOf(strain)];
 		if (hand == null || spread <= 0f) return;
+		SymbioteGestures.Frame gesture = SymbioteGestures.frame(player, partial);
+		hand.live(swell(spread), 0, gesture.blade(), 0, player.tickCount + partial);
 		ModelPart sleeve = right ? hand.rightArm : hand.leftArm;
 		sleeve.loadPose(arm.storePose());
-		collector.order(4).submitModelPart(sleeve, pose, type(), light, OverlayTexture.NO_OVERLAY, null, reach(spread), 0);
+		sleeve.xScale = sleeve.zScale = 0.8f; // so near the eyes, all of its flesh would hide half of what they see
+		collector.order(4).submitModelPart(sleeve, pose, type(strain, spread), light, OverlayTexture.NO_OVERLAY, null, reach(spread), 0);
 	}
 }

@@ -13,7 +13,7 @@ Le symbiote actuel est une texture sur le corps du joueur et quelques bonus pass
 - Ajouter une souche (une armure symbiotique, plus tard) ne demande pas de réécrire ce système.
 
 ## Hors de ce chantier
-- Les armures symbiotiques elles-mêmes.
+- Les armures symbiotiques elles-mêmes. Ce sera celle de Superior Iron Man (décision de l'auteur, 1er janvier 2027) : une armure à part, pas un symbiote par-dessus une Mark.
 - Jouer Carnage : il reste un boss.
 - Une voie, des niveaux ou un arbre de compétences pour le symbiote : il reste un compagnon.
 
@@ -34,6 +34,7 @@ Le symbiote actuel est une texture sur le corps du joueur et quelques bonus pass
 - Il ne sort plus seul au combat. Attaqué sans l'avoir sorti, il le réclame dans le chat, de temps en temps.
 - Affamé, il peut encore sortir seul pour chasser. Il paraît alors quelques secondes, **sans prendre les touches** (proposé).
 - Il rentre seul quand sa faim tombe à zéro, à la mort, en spectateur ou en projection astrale.
+- Impossible de le sortir dans une armure d'Iron Man, même incomplète (décision de l'auteur, 1er janvier 2027) ; en enfiler une le fait rentrer. U y ouvre le casque, sans s'accroupir. Les costumes ne gênent pas.
 - Impossible de le sortir pendant une capacité maintenue, pendant l'enfilage d'une armure, ou tant que le feu ou le son l'étourdit. Un message dit pourquoi.
 - En rejoignant un joueur, il sort une fois pour se montrer, sans prendre les touches, et un message indique U.
 
@@ -68,23 +69,23 @@ Payés avec la faim (sur 100). Nombres proposés, à régler en jeu. Dégâts r�
 - Première personne : avant-bras et griffes, et chaque pouvoir part de la main visible.
 
 **Par-dessus le reste**
-- Une fois le corps recouvert, costume et armure dessous ne sont plus dessinés ; pendant l'étalement, la peau passe par-dessus.
+- Une fois le corps recouvert, le costume dessous n'est plus dessiné ; pendant l'étalement, la peau passe par-dessus.
 - Hulk : le corps suit sa taille. Bras d'Octopus, ailes et cape : ils restent visibles.
-- L'armure portée garde sa protection et son vol (double espace) ; seules ses touches sont prises.
+- Le costume porté garde sa protection ; seules ses touches sont prises.
 
 ## Construction
 - **Souche** (`Strain`) : identifiant, modèle, textures, couleurs, pouvoirs par touche. Venom et Carnage pour commencer. `SymbioteBond` retient la souche ; une ancienne partie sans ce champ donne Venom.
 - **État** : l'attachement booléen `COVERS` devient un état à trois valeurs, envoyé à tous : rentré, paraît seul, sorti. Seul « sorti » prend les touches.
 - **Touches** : `InputRouter` reçoit une prise de contrôle, consultée par `resolve` avant tout le reste, accroupi compris. Elle n'écrit rien dans `HeroProgress`. L'écran K montre et modifie toujours les touches du héros ; la barre en jeu montre celles du symbiote.
 - **Pouvoirs** : des `PlayerAbility` sans voie ni ressource ; ils lisent la faim (déjà connue du client de l'hôte) et la dépensent sur le serveur. Les nombres sont dans `SymbioteRules`, testés sans le jeu.
-- **Modèles** : écrits dans `tools/`, comme le Hulk et les armures (`suit_models/*.json`), avec une mâchoire et une langue mobiles. Textures par `gen_symbiote.py`.
+- **Modèles** : écrits dans `tools/`, comme le Hulk et les armures (`suit_models/*.json`), avec une mâchoire et une langue mobiles. Textures par `symbiote_bodies.py`.
 - **Tentacules** (`Tendril`) : une chaîne effilée entre deux points, calculée par chaque client à partir du geste et de sa cible. Sans classe du jeu, testée à part. Elle sert à Venom, à Carnage et à la masse.
 - **Pour les armures, plus tard** : une souche ne suppose ni l'œuf ni la faim dans son apparence ; rien d'autre n'est préparé d'avance.
 - Une décision ancienne prévoyait les symbiotes sur `MovingMatter` : elle sert à répartir des nanites entre les pièces d'une armure. Elle ne sert pas ici et redeviendra utile aux armures symbiotiques (proposé).
 
 ## Vérifier
 - **Sans le jeu** : nombres et seuils de faim ; prise de contrôle des touches, réglages retrouvés à l'identique ; forme des tentacules ; lecture d'une ancienne partie.
-- **Scènes** : `symbiote` mise à jour (il ne sort plus seul), `symbiote:powers` (chaque pouvoir, ses limites, les faiblesses en plein pouvoir), `symbiote:look` (sortie, pouvoirs, Carnage, masse ; nu, en costume, en Mark, en Hulk ; première et troisième personne).
+- **Scènes** : `symbiote` mise à jour (il ne sort plus seul), `symbiote:powers` (chaque pouvoir, ses limites, les faiblesses en plein pouvoir), `symbiote:look` (sortie, pouvoirs, Carnage, masse ; nu, en costume, en Hulk ; refus dans une Mark ; première et troisième personne).
 - **À deux** : `duo:symbiote`, ce que l'autre voit et les dégâts entre joueurs.
 - Scènes de touches et de casque déjà existantes à rejouer.
 - Captures et films montrés à l'auteur avant la publication.

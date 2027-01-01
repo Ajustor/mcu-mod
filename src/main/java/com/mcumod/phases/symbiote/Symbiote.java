@@ -6,6 +6,8 @@ import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.core.suit.SuitEquipMode;
+import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase2.entity.SuitCarrier;
 import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
@@ -26,6 +28,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
@@ -69,6 +72,13 @@ public final class Symbiote {
 
 	public static Strain strain(LivingEntity one) {
 		return Strain.byId(one.getAttachedOrElse(SymbioteAttachments.STRAIN, Strain.VENOM.id()));
+	}
+
+	/** In an armour of Iron Man, whole or in part, or one like it: there is no room for a symbiote over it. Costumes, put on by hand, are in nobody's way. On both sides. */
+	public static boolean isArmoured(Player player) {
+		for (EquipmentSlot slot : EquipmentSlot.values())
+			if (slot.isArmor() && player.getItemBySlot(slot).getItem() instanceof MarkSuitPieceItem worn && worn.suit().equipMode() != SuitEquipMode.MANUAL) return true;
+		return false;
 	}
 
 	/** How full it is, -1 without one. In the game of its host as well, to the nearest percent. */
@@ -153,7 +163,7 @@ public final class Symbiote {
 		Mood mood = mood(player);
 		if (!mood.out) {
 			long now = player.level().getGameTime();
-			String why = bond.food() <= 0 ? "empty" : !SymbioteRules.mayComeOut(bond.food(), now, mood.stunned) ? "stunned" : isBusy(player) ? "busy" : null;
+			String why = isArmoured(player) ? "armour" : bond.food() <= 0 ? "empty" : !SymbioteRules.mayComeOut(bond.food(), now, mood.stunned) ? "stunned" : isBusy(player) ? "busy" : null;
 			if (why != null) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.symbiote." + why));
 				return;
@@ -203,7 +213,7 @@ public final class Symbiote {
 		if (!bond.strain().equals(player.getAttached(SymbioteAttachments.STRAIN))) player.setAttached(SymbioteAttachments.STRAIN, bond.strain());
 		Mood mood = mood(player);
 		long now = player.level().getGameTime();
-		if (!player.isAlive() || player.isSpectator() || Astral.is(player) || !SymbioteRules.mayComeOut(bond.food(), now, mood.stunned)) {
+		if (!player.isAlive() || player.isSpectator() || Astral.is(player) || isArmoured(player) || !SymbioteRules.mayComeOut(bond.food(), now, mood.stunned)) {
 			mood.out = false;
 			mood.shown = 0;
 		}

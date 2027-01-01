@@ -50,6 +50,7 @@ final class SymbioteTexts {
 		add("message.mcu.symbiote.stunned", "The symbiote is still hurt: it will not come out yet", "Le symbiote a encore mal : il ne sortira pas tout de suite");
 		add("message.mcu.symbiote.empty", "The symbiote is too weak to come out: feed it", "Le symbiote est trop faible pour sortir : nourrissez-le");
 		add("message.mcu.symbiote.busy", "Not while you are doing something else", "Pas pendant que vous faites autre chose");
+		add("message.mcu.symbiote.armour", "It cannot come out over an Iron Man armour", "Il ne peut pas sortir par-dessus une armure d'Iron Man");
 		add("message.mcu.symbiote.strong", "Still too strong to be eaten: weaken it first", "Encore trop fort pour être dévoré : affaiblissez-le d'abord");
 		skill("symbiote_claws", "Claws", "Griffes", "Two blows of its claws, then a blade that reaches further", "Deux coups de griffes, puis une lame qui porte plus loin");
 		skill("symbiote_lash", "Tendril", "Tentacule", "Brings back whoever it seizes; takes you to a wall, or to somebody too heavy to come. Costs 3 food.", "Ramène qui il saisit ; vous tire vers un mur, ou vers qui est trop lourd pour venir. Coûte 3 de faim.");

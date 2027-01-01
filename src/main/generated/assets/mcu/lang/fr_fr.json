@@ -2398,6 +2398,7 @@
   "message.mcu.suit_ward.stays": "%s a quitté %s et n'a pas de station libre : elle monte la garde en %s %s %s",
   "message.mcu.svartalfheim_caught": "Heimdall vous a vu tomber : vous revoilà sur la cendre",
   "message.mcu.swayed": "%s combat pour vous pendant une minute",
+  "message.mcu.symbiote.armour": "Il ne peut pas sortir par-dessus une armure d'Iron Man",
   "message.mcu.symbiote.busy": "Pas pendant que vous faites autre chose",
   "message.mcu.symbiote.empty": "Le symbiote est trop faible pour sortir : nourrissez-le",
   "message.mcu.symbiote.key": "%s : faire sortir ou rentrer le symbiote. Accroupi : votre casque.",

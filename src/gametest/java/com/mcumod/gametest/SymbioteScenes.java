@@ -175,7 +175,7 @@ final class SymbioteScenes extends HydraFights {
 		server(p -> {
 			com.mcumod.core.progression.HeroPowers.grantPath(p, "chaos");
 			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroPowers.progress(p).assign(ActionSlot.PRIMARY, "mcu:chaos_grasp"));
-			dress(p, com.mcumod.phases.phase1.item.Phase1Suits.MARK_III);
+			dress(p, com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN);
 		});
 		ctx.waitTicks(5); // on purpose: the game of the player has to know
 		String before = keys();
@@ -223,10 +223,10 @@ final class SymbioteScenes extends HydraFights {
 		for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) if (slot.isArmor()) p.setItemSlot(slot, ItemStack.EMPTY);
 	}
 
-	/** Over whatever they wear: a costume, then plates. */
+	/** Over the costumes they wear. */
 	private void over() {
 		view(CameraType.THIRD_PERSON_FRONT, 180, 8);
-		for (com.mcumod.core.suit.SuitDefinition suit : List.of(com.mcumod.phases.phase1.item.Costumes.SCARLET_WITCH, com.mcumod.phases.phase1.item.Phase1Suits.MARK_III)) {
+		for (com.mcumod.core.suit.SuitDefinition suit : List.of(com.mcumod.phases.phase1.item.Costumes.SCARLET_WITCH, com.mcumod.phases.phase3.item.Phase3Suits.SPIDER_MAN)) {
 			server(p -> dress(p, suit));
 			call(true);
 			check("it covers " + suit.id() + " too", covers());

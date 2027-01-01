@@ -1,6 +1,7 @@
 package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.render.symbiote.SymbioteLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
@@ -74,7 +75,7 @@ public class HulkLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 	@Override
 	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
 		float bulk = bulk(state);
-		if (state.isInvisible || bulk <= 0f) return;
+		if (state.isInvisible || bulk <= 0f || SymbioteLayer.isWhole(state)) return;
 		int overlay = LivingEntityRenderer.getOverlayCoords(state, 0f);
 		if (bulk < SKIN) {
 			int alpha = (int) (230 * bulk / SKIN);

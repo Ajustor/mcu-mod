@@ -23,6 +23,7 @@ public abstract class HumanoidModelMixin {
 	private void mcu$gestures(HumanoidRenderState state, CallbackInfo ci) {
 		if (state instanceof AvatarRenderState) GunHold.apply((HumanoidModel<?>) (Object) this, state);
 		if (state instanceof AvatarRenderState avatar) BodyAnim.apply((HumanoidModel<?>) (Object) this, avatar);
+		if (state instanceof AvatarRenderState) com.mcumod.client.render.symbiote.SymbioteGestures.pose((HumanoidModel<?>) (Object) this, state);
 		CasePose.Frame suitcase = state.getData(McuRenderData.SUITCASE);
 		if (suitcase != null && state instanceof AvatarRenderState avatar) CasePose.apply((HumanoidModel<?>) (Object) this, avatar, suitcase);
 		PlatformStep.Frame platform = state.getData(McuRenderData.PLATFORM);

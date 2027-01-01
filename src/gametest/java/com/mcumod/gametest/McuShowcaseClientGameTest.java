@@ -285,7 +285,11 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 			return;
 		}
 		if ("symbiote".equals(Played.scene())) {
-			SymbioteScenes.play(ctx);
+			switch (Played.part("")) {
+				case "powers" -> SymbiotePowerScenes.play(ctx);
+				case "look" -> SymbioteLookScenes.play(ctx);
+				default -> SymbioteScenes.play(ctx);
+			}
 			return;
 		}
 		if ("chaos".equals(Played.scene())) {

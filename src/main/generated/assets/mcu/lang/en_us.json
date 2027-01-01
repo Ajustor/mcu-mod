@@ -2398,6 +2398,7 @@
   "message.mcu.suit_ward.stays": "%s has left %s and has no free station: it stands guard at %s %s %s",
   "message.mcu.svartalfheim_caught": "Heimdall saw you fall: you are back on the ash",
   "message.mcu.swayed": "%s fights for you for a minute",
+  "message.mcu.symbiote.armour": "It cannot come out over an Iron Man armour",
   "message.mcu.symbiote.busy": "Not while you are doing something else",
   "message.mcu.symbiote.empty": "The symbiote is too weak to come out: feed it",
   "message.mcu.symbiote.key": "%s: lets the symbiote out, or back in. Crouching: your helmet.",

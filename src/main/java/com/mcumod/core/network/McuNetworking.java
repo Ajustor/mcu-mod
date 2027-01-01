@@ -130,8 +130,10 @@ public final class McuNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(ToggleHelmetPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			if (!player.isAlive() || player.isSpectator()) return;
-			if (Symbiote.lives(player) && !player.isShiftKeyDown()) Symbiote.toggle(player); // whoever shares their body crouches for what they wear on their head
+			boolean calls = Symbiote.lives(player) && !player.isShiftKeyDown(); // whoever shares their body crouches for what they wear on their head
+			if (calls && !Symbiote.isArmoured(player)) Symbiote.toggle(player); // in an armour it cannot come out: the key is that of the helmet again
 			else if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
+			else if (calls) Symbiote.toggle(player); // says why
 			else if (!com.mcumod.phases.skull.RedFace.toggle(player)) player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ThrowWeaponPayload.TYPE, (payload, context) -> {

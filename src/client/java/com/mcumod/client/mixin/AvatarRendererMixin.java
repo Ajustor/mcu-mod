@@ -145,6 +145,7 @@ public abstract class AvatarRendererMixin {
 		ResourcePool pool = powered ? entity.getAttachedOrElse(McuAttachments.RESOURCES, null) : null;
 		state.setData(McuRenderData.ARC_RATIO, !powered ? null : pool == null ? (Float) 1f : (Float) pool.ratio(ResourceType.ARC_ENERGY));
 		state.setData(McuRenderData.HEAT_RATIO, !powered ? null : pool == null ? (Float) 0f : (Float) pool.ratio(ResourceType.OVERHEAT));
+		com.mcumod.client.render.symbiote.SymbioteLayer.hide(state);
 	}
 
 	/** Leans into the flight, around the waist. */
@@ -214,8 +215,7 @@ public abstract class AvatarRendererMixin {
 		if (mcu$isGreen(player)) HulkLayer.renderHand(pose, collector, light, arm, arm == model.rightArm);
 		com.mcumod.client.render.winter.MetalArmLayer.renderHand(player, pose, collector, light, arm, arm == model.rightArm);
 		SuitArmorRenderer.renderHand(player, pose, collector, light, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
-		com.mcumod.client.render.symbiote.SymbioteLayer.renderHand(pose, collector, light, arm, arm == model.rightArm,
-				com.mcumod.client.render.symbiote.SymbioteLayer.spread(player, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)));
+		com.mcumod.client.render.symbiote.SymbioteLayer.renderHand(player, pose, collector, light, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 		OwnWeapons.drawn(pose, arm, arm == model.rightArm, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 	}
 }

@@ -1,25 +1,25 @@
 package com.mcumod.client.render.symbiote;
 
 import com.mcumod.McuMod;
+import com.mcumod.client.render.SuitModelLoader;
 import com.mcumod.phases.story.entity.Trooper;
 import com.mcumod.phases.symbiote.Carnage;
+import com.mcumod.phases.symbiote.Strain;
 import com.mcumod.phases.symbiote.SymbioteEntities;
 import com.mcumod.phases.symbiote.SymbioteMass;
+import com.mcumod.phases.symbiote.Tendril;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
@@ -28,36 +28,26 @@ import net.minecraft.util.Mth;
 /** What waits in the black rock, and Carnage. */
 public final class SymbioteRenderers {
 
-	private static final ModelLayerLocation MASS = new ModelLayerLocation(McuMod.id("symbiote_mass"), "main"), CARNAGE = new ModelLayerLocation(McuMod.id("carnage"), "main");
-	private static final Identifier BLACK = McuMod.id("textures/entity/symbiote/venom.png"), RED = McuMod.id("textures/entity/symbiote/carnage.png");
+	private static final ModelLayerLocation MASS = new ModelLayerLocation(McuMod.id("symbiote_mass"), "main");
+	private static final Identifier BLACK = McuMod.id("textures/entity/symbiote/symbiote_mass.png"), RED = SymbioteBody.texture(Strain.CARNAGE, "");
 
 	private SymbioteRenderers() {
 	}
 
 	public static void register() {
-		ModelLayerRegistry.registerModelLayer(MASS, SymbioteRenderers::drops);
-		ModelLayerRegistry.registerModelLayer(CARNAGE, () -> LayerDefinition.create(PlayerModel.createMesh(new CubeDeformation(0.2f), false), 64, 64));
+		ModelLayerRegistry.registerModelLayer(MASS, () -> SuitModelLoader.loadMoving("symbiote_mass"));
 		EntityRendererRegistry.register(SymbioteEntities.MASS, MassRenderer::new);
 		EntityRendererRegistry.register(SymbioteEntities.CARNAGE, CarnageRenderer::new);
 	}
 
-	/** Lumps of it, cut out of its skin. */
-	private static LayerDefinition drops() {
-		MeshDefinition mesh = new MeshDefinition();
-		float[][] lumps = {{0, 0, 9, 4, 9}, {2.5f, 1.5f, 5, 4, 5}, {-4, 1, 5, 3, 5}, {4, 2, 4, 2, 4}, {-1, -4, 6, 3, 4}};
-		for (int i = 0; i < lumps.length; i++) {
-			float[] l = lumps[i];
-			mesh.getRoot().addOrReplaceChild("lump" + i, CubeListBuilder.create().texOffs(16, 16).addBox(-l[2] / 2, -l[3], -l[4] / 2, l[2], l[3], l[4]), PartPose.offset(l[0], 24 - (i == 1 ? 2.5f : 0), l[1]));
-		}
-		return LayerDefinition.create(mesh, 64, 64);
-	}
-
 	private static final class MassModel extends EntityModel<LivingEntityRenderState> {
-		private final ModelPart[] lumps = new ModelPart[5];
+		private final ModelPart[] lumps = new ModelPart[6];
+		final ModelPart[] roots = new ModelPart[4];
 
 		MassModel(ModelPart root) {
 			super(root);
-			for (int i = 0; i < lumps.length; i++) lumps[i] = root.getChild("lump" + i);
+			for (int i = 0; i < lumps.length; i++) lumps[i] = root.getChild("lump_" + i);
+			for (int i = 0; i < roots.length; i++) roots[i] = root.getChild("tendril_" + i);
 		}
 
 		@Override
@@ -71,9 +61,35 @@ public final class SymbioteRenderers {
 		}
 	}
 
+	/** Arms of its own that feel the air around it. */
+	private static final class Feelers<S extends LivingEntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
+		private final Strain strain;
+		private final ModelPart[] roots;
+		private final float length, thick;
+
+		Feelers(RenderLayerParent<S, M> parent, Strain strain, ModelPart[] roots, float length, float thick) {
+			super(parent);
+			this.strain = strain;
+			this.roots = roots;
+			this.length = length;
+			this.thick = thick;
+		}
+
+		@Override
+		public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
+			if (state.isInvisible || state.deathTime > 0) return;
+			for (int i = 0; i < roots.length; i++) {
+				Tendril arm = new Tendril(); // drawn later than this, and there may be several of them
+				SymbioteGestures.wave(arm, roots[i], length * (0.8f + 0.1f * i), state.ageInTicks, i);
+				SymbioteGestures.tendril(pose, collector, light, strain, arm, thick);
+			}
+		}
+	}
+
 	private static final class MassRenderer extends MobRenderer<SymbioteMass, LivingEntityRenderState, MassModel> {
 		MassRenderer(EntityRendererProvider.Context context) {
 			super(context, new MassModel(context.bakeLayer(MASS)), 0.4f);
+			addLayer(new Feelers<>(this, Strain.VENOM, getModel().roots, 0.5f, 0.035f));
 		}
 
 		@Override
@@ -92,9 +108,12 @@ public final class SymbioteRenderers {
 		float time;
 	}
 
-	private static final class CarnageModel extends HumanoidModel<CarnageState> {
+	private static final class CarnageModel extends SymbioteBody<CarnageState> {
+		final ModelPart[] backs = new ModelPart[4];
+
 		CarnageModel(ModelPart root) {
 			super(root);
+			for (int i = 0; i < backs.length; i++) backs[i] = body.getChild("back_" + i);
 		}
 
 		@Override
@@ -124,12 +143,18 @@ public final class SymbioteRenderers {
 				}
 				default -> { }
 			}
+			SymbioteGestures.pose(this, state);
+			boolean strikes = state.action != Trooper.NONE;
+			float open = state.action == Trooper.DAZED || state.action == Trooper.AWAKEN ? 1 : strikes ? 0.9f * in : 0.28f + 0.1f * shake * 20;
+			float cuts = state.action == Trooper.THROW || state.action == Trooper.WIND_UP || state.action == Trooper.LUNGE ? in : 0;
+			live(1, Mth.clamp(open, 0f, 1f), cuts, state.action == Trooper.LUNGE ? 1 : 0, state.ageInTicks);
 		}
 	}
 
 	private static final class CarnageRenderer extends HumanoidMobRenderer<Carnage, CarnageState, CarnageModel> {
 		CarnageRenderer(EntityRendererProvider.Context context) {
-			super(context, new CarnageModel(context.bakeLayer(CARNAGE)), 0.5f);
+			super(context, new CarnageModel(context.bakeLayer(SymbioteBody.layer(Strain.CARNAGE))), 0.5f);
+			addLayer(new Feelers<>(this, Strain.CARNAGE, getModel().backs, 0.95f, 0.05f));
 		}
 
 		@Override
@@ -142,6 +167,7 @@ public final class SymbioteRenderers {
 			super.extractRenderState(one, state, partial);
 			state.action = one.action();
 			state.time = one.actionTime() + partial;
+			state.setData(SymbioteGestures.FRAME, SymbioteGestures.frame(one, partial));
 		}
 
 		@Override
