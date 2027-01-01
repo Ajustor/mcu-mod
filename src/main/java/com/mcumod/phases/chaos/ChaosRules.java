@@ -91,9 +91,15 @@ public final class ChaosRules {
 		return held <= AWAKENS && held % PAIN_EVERY == 0;
 	}
 
-	/** One tick of gliding. @param wanted where the keys say, flat, at most of length one */
+	/** What the air leaves of a speed in one tick, along the ground and downwards, and what weight adds: the game has them both pass before one is asked again. */
+	private static final double AIR = 0.91, FALL = 0.98, WEIGHT = 0.08;
+
+	/** One tick of gliding, from the speed the game left. @param wanted where the keys say, flat, at most of length one */
 	public static double[] glide(double x, double y, double z, double wantedX, double wantedZ, boolean dives) {
 		double sinks = dives ? DIVES : SINKS;
+		x /= AIR;
+		z /= AIR;
+		y = y / FALL + WEIGHT;
 		return new double[]{x + (wantedX * PACE - x) * 0.14, y > -sinks ? Math.max(-sinks, y - 0.05) : y + (-sinks - y) * 0.3, z + (wantedZ * PACE - z) * 0.14};
 	}
 }

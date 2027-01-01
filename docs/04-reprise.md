@@ -66,6 +66,8 @@
 | War Machine (`warmachine`) ([notes](plans/2026-12-28-war-machine-faucon.md)) | codé (1.13.0) |
 | Hawkeye : arc à flèches chercheuses, carquois, Clint Barton sur le toit des avant-postes (scènes `hawkeye:powers`, `hawkeye:outpost`) ([plan](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) | codé (1.13.1) |
 | Atelier de JARVIS : stock des coffres et des réseaux, fabrication en chaîne ([plan](plans/2027-01-01-jarvis-stockage.md) ; scènes `storage:*`) | codé (1.13.2) |
+| Wanda : voie `chaos`, éveil dans un laboratoire d'HYDRA, costume (scènes `chaos`, duo `chaos`) ([plan](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) | codé (1.13.3) |
+| Ordres de JARVIS avec un petit modèle local ([plan](plans/2027-01-01-jarvis-petit-modele.md) ; scènes `mind`, `mind:real`) | codé (1.13.3) |
 
 ## 2. Prochaines étapes
 
@@ -89,6 +91,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.13.0 : War Machine ([notes](plans/2026-12-28-war-machine-faucon.md)) | `feat/1.13.0` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.0.md`](notes/1.13.0.md) |
 | 1.13.1 : Hawkeye ([plan](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) | `feat/1.13.1` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.1.md`](notes/1.13.1.md) |
 | 1.13.2 : l'atelier de JARVIS ([plan](plans/2027-01-01-jarvis-stockage.md)) | `feat/1.13.2` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.2.md`](notes/1.13.2.md) |
+| 1.13.3 : Wanda ([plan](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) et les ordres de JARVIS ([plan](plans/2027-01-01-jarvis-petit-modele.md)) | `feat/1.13.3` | Codée, en essai. Notes : [`notes/1.13.3.md`](notes/1.13.3.md) |
 | 1.15 : un panneau de pouvoirs par Pierre, pour tous, puis Ultron Infini ([plan](plans/2027-01-01-ultron-infini.md)) | | Plan accepté |
 | Plus tard : le multivers, la plus grosse mise à jour du mod (fin du même plan) | | À préparer |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |

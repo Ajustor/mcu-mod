@@ -536,6 +536,12 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Vol** (`GlideRules`, pur et testé ; `FalconFlight`) : 2,1 blocs par tic au sprint, un demi de plus en piqué ; au-dessus du sprint de la Mark 85, sous sa poussée. Pas de vol stationnaire.
 - **Redwing** (`Redwing`, `RedwingPowers`), ailes en bouclier (`WingShield`), piqué (`WingRam`), ami rattrapé (`WingCatch`). Flammes et traînées par `BeamRenderer.jet`, jamais devant la caméra. Scènes `falcon:flight`, `falcon:powers`, `falcon:film`.
 
+**Wanda** (voie `chaos`, `phases/chaos`, scènes `chaos`, duo `chaos`)
+- **Éveil** (`Awakening`) : le serveur cherche chaque seconde une radio `HYDRA_LABORATORY` à moins de 24 blocs de qui tient le sceptre plein, et le dit à son client (`ChaosAttachments.CALLED`). Le clic droit maintenu de `StoneVesselItem` n'existe que là. 120 tics, 15 points de dégâts en tout.
+- **Chiffres** dans `ChaosRules`, pur et testé. `Grasp` tient et lance (un joueur : 30 tics) ; `Ward` arrête tout ce qui a un endroit d'où venir, contre du mana ; `Dread` fait fuir (`isAfraid`, lu par `LivingEntityMixin.canAttack`) ou retourne par `MindControl.bend`.
+- **Planer** (`ChaosGlide`) : le client bouge le joueur, le serveur compte le mana et annule la chute. Jamais pour qui peut déjà voler.
+- **Sorcière rouge** : jauge `chaos_rising`, qui monte à chaque sort (`ChaosPath.stir`) et éclate à 100. Elle ne tue jamais celle qui la porte.
+
 **Mark 45** (`Mark45Weapons`)
 - *Fléchettes guidées* (G) : huit, partagées entre les ennemis jusqu'à 26 blocs tout autour, trois au plus pour chacun, sans explosion. Seuls comptent les monstres, les joueurs, et la cible visée.
 - *Rayon convergent* (maintenu) : de plus en plus fort sur la même cible, triplé au bout de deux secondes.

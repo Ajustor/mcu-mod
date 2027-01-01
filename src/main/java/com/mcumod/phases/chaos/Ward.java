@@ -30,7 +30,7 @@ public final class Ward {
 
 	/** Whether that blow stops there. What comes from nowhere goes through: hunger, a fall, the void. */
 	static boolean stops(LivingEntity victim, DamageSource source, float amount) {
-		if (!(victim.level() instanceof ServerLevel level) || amount <= 0 || source.getSourcePosition() == null || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+		if (!(victim.level() instanceof ServerLevel level) || amount <= 0 || source.getSourcePosition() == null && !source.is(DamageTypeTags.IS_EXPLOSION) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 		for (ServerPlayer one : level.players()) {
 			if (!holds(one) || source.getEntity() == one) continue;
 			boolean own = one == victim;
@@ -39,7 +39,7 @@ public final class Ward {
 			float cost = ChaosRules.shieldCost(amount);
 			if (!pool.canAfford(ResourceType.MYSTIC_MANA, cost)) continue;
 			one.setAttached(McuAttachments.RESOURCES, pool.add(ResourceType.MYSTIC_MANA, -cost));
-			Vec3 middle = victim.getBoundingBox().getCenter(), way = source.getSourcePosition().subtract(middle);
+			Vec3 middle = victim.getBoundingBox().getCenter(), from = source.getSourcePosition(), way = from == null ? Vec3.ZERO : from.subtract(middle);
 			ChaosFx.show(level, ChaosFx.Kind.WARD, one, null, middle, middle.add(way.lengthSqr() < 1e-3 ? Vec3.ZERO : way.normalize().scale(1.3)), own ? 1 : 0.6);
 			level.playSound(null, victim.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 1f, 0.6f);
 			return true;

@@ -96,15 +96,26 @@ class ChaosPathTest {
 		assertTrue(pain < 18 && pain > 10, "" + pain);
 	}
 
+	/** What the game does to a speed once it has moved somebody by it. */
+	private static double[] air(double[] v) {
+		return new double[]{v[0] * 0.91, (v[1] - 0.08) * 0.98, v[2] * 0.91};
+	}
+
 	@Test
 	void oneSinksSlowlyAndNeverClimbs() {
 		double[] v = {0, -1.5, 0};
-		for (int i = 0; i < 60; i++) v = ChaosRules.glide(v[0], v[1], v[2], 0, 1, false);
+		for (int i = 0; i < 60; i++) {
+			double[] left = air(v);
+			v = ChaosRules.glide(left[0], left[1], left[2], 0, 1, false);
+		}
 		assertEquals(-ChaosRules.SINKS, v[1], 0.01);
 		assertEquals(ChaosRules.PACE, v[2], 0.01);
-		double up = ChaosRules.glide(0, 0.4, 0, 0, 0, false)[1];
+		double up = ChaosRules.glide(0, (0.4 - 0.08) * 0.98, 0, 0, 0, false)[1];
 		assertTrue(up < 0.4, "a leap dies away");
-		for (int i = 0; i < 40; i++) v = ChaosRules.glide(v[0], v[1], v[2], 0, 0, true);
+		for (int i = 0; i < 40; i++) {
+			double[] left = air(v);
+			v = ChaosRules.glide(left[0], left[1], left[2], 0, 0, true);
+		}
 		assertEquals(-ChaosRules.DIVES, v[1], 0.01);
 		assertEquals(0, v[2], 0.01);
 	}

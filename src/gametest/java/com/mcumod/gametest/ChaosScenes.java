@@ -76,10 +76,15 @@ final class ChaosScenes extends HydraFights {
 		build("hydra_laboratory", LAB);
 		BlockPos machine = new BlockPos(LAB, high, 0).offset(Post.HYDRA_LABORATORY.at);
 		put(LAB + 0.5, high - 12, 8.5);
-		within(60, p -> !p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(60)).isEmpty());
-		server(p -> p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(80)).forEach(Entity::discard));
+		server(p -> p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.RESISTANCE, 2000, 4)));
 		command("gamemode survival @a");
-		face(Vec3.atCenterOf(machine));
+		within(100, p -> p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(60)).size() == 7);
+		server(p -> {
+			p.level().getEntitiesOfClass(HydraAgent.class, new AABB(p.blockPosition()).inflate(80)).forEach(Entity::discard);
+			p.removeAllEffects();
+		});
+		command("gamemode survival @a");
+		face(Vec3.atCenterOf(machine).add(0, 3, 0)); // a machine at hand is used first
 		check("in a laboratory it answers", soon(60, this::called));
 		server(p -> p.setHealth(p.getMaxHealth()));
 		ctx.getInput().holdKey(options -> options.keyUse);
@@ -115,7 +120,7 @@ final class ChaosScenes extends HydraFights {
 	// ------------------------------------------------------------------------------------------------ tools
 
 	private void husk(double x, double z, String more) {
-		command("summon minecraft:husk " + x + " " + y + " " + z + " {PersistenceRequired:1b,Rotation:[0f,0f],Health:200f,attributes:[{id:\"minecraft:max_health\",base:200},{id:\"minecraft:armor\",base:0}]" + more + "}");
+		command("summon minecraft:husk " + x + " " + y + " " + z + " {PersistenceRequired:1b,Rotation:[0f,0f],Health:140f,attributes:[{id:\"minecraft:max_health\",base:140},{id:\"minecraft:armor\",base:0}]" + more + "}");
 	}
 
 	private void none() {
@@ -128,11 +133,11 @@ final class ChaosScenes extends HydraFights {
 	}
 
 	private float lost(double x) {
-		return sp.getServer().computeOnServer(s -> (float) husks(s.getPlayerList().getPlayers().getFirst()).stream().filter(h -> Math.abs(h.getX() - x) < 0.6).mapToDouble(h -> 200 - h.getHealth()).sum());
+		return sp.getServer().computeOnServer(s -> (float) husks(s.getPlayerList().getPlayers().getFirst()).stream().filter(h -> Math.abs(h.getX() - x) < 0.6).mapToDouble(h -> 140 - h.getHealth()).sum());
 	}
 
 	private float lost() {
-		return sp.getServer().computeOnServer(s -> (float) husks(s.getPlayerList().getPlayers().getFirst()).stream().mapToDouble(h -> 200 - h.getHealth()).sum());
+		return sp.getServer().computeOnServer(s -> (float) husks(s.getPlayerList().getPlayers().getFirst()).stream().mapToDouble(h -> 140 - h.getHealth()).sum());
 	}
 
 	private void ready() {
@@ -150,6 +155,11 @@ final class ChaosScenes extends HydraFights {
 
 	private float chaos() {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getAttachedOrCreate(McuAttachments.RESOURCES).get(ChaosPath.CHAOS));
+	}
+
+	/** What is left of her own life. */
+	private float own() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getHealth());
 	}
 
 	/** The trunk, and one way if it is named. */
@@ -266,7 +276,7 @@ final class ChaosScenes extends HydraFights {
 		ctx.getInput().holdKey(options -> options.keyShift);
 		check("down to the ground", soon(100, () -> test(p -> p.onGround())));
 		ctx.getInput().releaseKey(options -> options.keyShift);
-		check("which ends it, without a scratch", soon(10, () -> !glides()) && health() > 19.5f);
+		check("which ends it, without a scratch", soon(10, () -> !glides()) && own() > 19.5f);
 
 		command("tp @a 60.5 " + (y + 5) + " 0.5 180 0");
 		leap();
@@ -295,12 +305,12 @@ final class ChaosScenes extends HydraFights {
 		Film film = Film.start(ctx, "shield").roll(2);
 		ctx.getInput().holdKey(Keys.UTILITY);
 		film.roll(10);
-		float before = mana(), whole = health();
+		float before = mana(), whole = own();
 		command("summon minecraft:arrow 60.5 " + (y + 1.2) + " 6.5 {Motion:[0.0,0.1,-1.6],damage:4.0}");
 		film.roll(8);
 		shot("c06_shield");
 		film.roll(4);
-		check("an arrow from behind stops there (" + health() + " of " + whole + ")", health() == whole);
+		check("an arrow from behind stops there (" + own() + " of " + whole + ")", own() == whole);
 		server(p -> p.hurtServer(p.level(), p.damageSources().explosion(null, null), 6));
 		server(p -> p.level().explode(null, p.getX() + 2, p.getY(), p.getZ(), 2, net.minecraft.world.level.Level.ExplosionInteraction.NONE));
 		film.roll(14).stop();
@@ -309,13 +319,13 @@ final class ChaosScenes extends HydraFights {
 		check("each costs magic (" + cost + ")", cost > 2 * ChaosRules.PER_BLOW);
 		shot("c07_from_inside");
 		server(p -> p.hurtServer(p.level(), p.damageSources().starve(), 2));
-		check("hunger goes through", health() < whole);
+		check("hunger goes through", own() < whole);
 		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.waitTicks(25);
-		float had = health();
+		float had = own();
 		server(p -> p.level().explode(null, p.getX() + 2, p.getY(), p.getZ(), 2, net.minecraft.world.level.Level.ExplosionInteraction.NONE));
 		ctx.waitTicks(3);
-		check("let go, nothing stops anything (" + had + ", " + health() + ")", health() < had);
+		check("let go, nothing stops anything (" + had + ", " + own() + ")", own() < had);
 	}
 
 	private void dread() {
@@ -385,11 +395,11 @@ final class ChaosScenes extends HydraFights {
 
 		husk(60.5, -3.5, ",NoAI:1b");
 		ctx.waitTicks(4);
-		chaosAt(97);
 		ready();
-		float whole = health();
+		float whole = own();
 		FixedCamera.place(ctx, new Vec3(67.5, y + 4, 6.5), new Vec3(60.5, y + 1, 0), 70);
 		film = Film.start(ctx, "escape").roll(2);
+		chaosAt(99);
 		ctx.getInput().holdKey(Keys.PRIMARY);
 		film.roll(2);
 		ctx.getInput().releaseKey(Keys.PRIMARY);
@@ -398,18 +408,18 @@ final class ChaosScenes extends HydraFights {
 		film.roll(14).stop();
 		FixedCamera.leave(ctx);
 		check("too much of it gets away (" + lost() + ")", lost() > ChaosRules.ESCAPE && chaos() < 30);
-		check("and hurts her (" + whole + ", " + health() + ")", health() < whole - 3);
-		chaosAt(97);
+		check("and hurts her (" + whole + ", " + own() + ")", own() < whole - 3);
+		chaosAt(99);
 		ready();
 		server(p -> p.setHealth(3));
 		tap(Keys.PRIMARY, 8);
-		check("without killing her (" + health() + ")", health() > 0 && health() < 3);
+		check("without killing her (" + own() + ")", own() > 0 && own() < 3);
 		learn(ChaosPath.SCARLET);
-		chaosAt(97);
+		chaosAt(99);
 		ready();
-		whole = health();
+		whole = own();
 		tap(Keys.PRIMARY, 8);
-		check("unbound, it no longer does", health() == whole && chaos() < 30);
+		check("unbound, it no longer does", own() == whole && chaos() < 30);
 		none();
 	}
 
@@ -442,7 +452,7 @@ final class ChaosScenes extends HydraFights {
 		shot("c12_aegis");
 		film.roll(20).stop();
 		FixedCamera.leave(ctx);
-		check("the aegis heals her (" + health() + ")", health() > 11);
+		check("the aegis heals her (" + own() + ")", own() > 11);
 		check("and guards her", test(p -> p.hasEffect(MobEffects.ABSORPTION) && p.hasEffect(MobEffects.RESISTANCE)));
 		check("and her wolf", test(p -> p.level().getEntities(EntityTypes.WOLF, e -> true).stream().allMatch(w -> w.getHealth() > 10 && w.hasEffect(MobEffects.RESISTANCE))));
 		server(p -> p.level().getEntities(EntityTypes.WOLF, e -> true).forEach(w -> {
