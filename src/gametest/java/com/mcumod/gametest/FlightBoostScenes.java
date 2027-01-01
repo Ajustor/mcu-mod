@@ -32,6 +32,12 @@ final class FlightBoostScenes extends HeroScenes {
 	}
 
 	static void play(ClientGameTestContext ctx) {
+		if ("pace".equals(Played.part())) {
+			try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed("story")).create()) {
+				new FlightBoostScenes(ctx, sp, 200).pace85();
+			}
+			return;
+		}
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
 			FlightBoostScenes scenes = new FlightBoostScenes(ctx, sp, sp.getServer().computeOnServer(s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0)));
@@ -42,6 +48,88 @@ final class FlightBoostScenes extends HeroScenes {
 			scenes.filmNanites(Phase3Suits.MARK_85);
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
+	}
+
+	private static final int SEEN_FROM = 12, FOR = 220;
+
+	/** What flying as fast as one can costs the game and the server, over land nobody saw and over the same again; and the same speed without a suit. */
+	private void pace85() {
+		command("gamerule spawn_mobs false");
+		command("time set noon");
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(SEEN_FROM);
+			mc.options.broadcastOptions();
+		});
+		sp.getServer().runOnServer(s -> {
+			s.getPlayerList().setViewDistance(SEEN_FROM);
+			s.getPlayerList().setSimulationDistance(SEEN_FROM);
+		});
+		command("gamemode spectator @a");
+		command("tp @a 0.5 200 0.5 180 15");
+		ctx.waitTicks(400);
+		measured("still", false);
+		measured("without a suit, new land", true);
+		command("gamemode survival @a");
+		server(p -> {
+			reset(p);
+			HeroPowers.grantPath(p, "iron_man");
+			dress(p, Phase3Suits.MARK_85);
+			p.setAttached(McuAttachments.ARC_REACTOR, ArcReactor.NANOTECH.ordinal());
+			fill(p);
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+		});
+		for (String land : new String[] {"new land", "the same again"}) {
+			command("tp @a 3000.5 200 0.5 180 0");
+			ctx.waitTicks(200);
+			server(p -> {
+				fill(p);
+				p.getAbilities().flying = true;
+				p.onUpdateAbilities();
+			});
+			ctx.getInput().holdKey(o -> o.keyUp);
+			ctx.getInput().holdKey(o -> o.keySprint);
+			ctx.waitTicks(80);
+			double ahead = measured("Mark 85, " + land, false);
+			check(land + ": the land is there before one is (" + ahead + " chunks ahead)", ahead > 5);
+			ctx.getInput().releaseKey(o -> o.keySprint);
+			ctx.getInput().releaseKey(o -> o.keyUp);
+		}
+		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
+	}
+
+	/** As long as in a real game: a tick does not begin before its time. */
+	private double measured(String what, boolean carried) {
+		long[] frames = new long[FOR], ticks = new long[FOR], ahead = new long[FOR], waiting = new long[FOR];
+		double from = ctx.computeOnClient(mc -> mc.player.getZ());
+		long first = ctx.computeOnClient(mc -> mc.level.getGameTime()), start = System.nanoTime();
+		for (int i = 0; i < FOR; i++) {
+			if (i % 40 == 0 && !carried) server(this::fill);
+			int at = i;
+			ctx.runOnClient(mc -> {
+				if (carried) mc.player.setDeltaMovement(0, 0, -4.5);
+				frames[at] = mc.getFrameTimeNs() / 1000;
+				int x = mc.player.getBlockX() >> 4, z = mc.player.getBlockZ() >> 4, far = 0;
+				while (far < SEEN_FROM && mc.level.getChunkSource().hasChunk(x, z - far - 1)) far++;
+				ahead[at] = far;
+				var compiler = mc.levelRenderer.sectionRenderDispatcher();
+				waiting[at] = compiler == null ? 0 : compiler.getCompileQueueSize();
+			});
+			ticks[at] = sp.getServer().computeOnServer(s -> s.getTickTimesNanos()[Math.floorMod(s.getTickCount() - 1, 100)] / 1000);
+			ctx.waitTicks(1);
+			// What is asked of the game takes ticks of its own: all of them count.
+			long left = (ctx.computeOnClient(mc -> mc.level.getGameTime()) - first) * 50_000_000L - (System.nanoTime() - start);
+			if (left > 0) java.util.concurrent.locks.LockSupport.parkNanos(left);
+		}
+		double covered = Math.abs(ctx.computeOnClient(mc -> mc.player.getZ()) - from) / (ctx.computeOnClient(mc -> mc.level.getGameTime()) - first);
+		McuMod.LOGGER.info("[check] pace | {} | {} blocks a tick, {} ms a tick | frame us {} | server tick us {} | chunks ahead, least {} | sections waiting {}", what, Math.round(covered * 10) / 10.0, (System.nanoTime() - start) / 1_000_000 / Math.max(1, ctx.computeOnClient(mc -> mc.level.getGameTime()) - first), spread(frames), spread(ticks), java.util.Arrays.stream(ahead).min().orElse(0) + ", mean " + Math.round(java.util.Arrays.stream(ahead).average().orElse(0) * 10) / 10.0, spread(waiting));
+		return java.util.Arrays.stream(ahead).average().orElse(0);
+	}
+
+	private static String spread(long[] all) {
+		long[] sorted = all.clone();
+		java.util.Arrays.sort(sorted);
+		return "half " + sorted[sorted.length / 2] + ", 95% " + sorted[sorted.length * 95 / 100] + ", worst " + sorted[sorted.length - 1];
 	}
 
 	private void boosts() {

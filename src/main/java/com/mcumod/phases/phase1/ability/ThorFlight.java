@@ -43,6 +43,7 @@ public final class ThorFlight {
 		// Out of strength he falls with it in hand, and it still lands him. Without it he is on his own.
 		FallGuard.always(player -> FallGuard.isFalling(player) && SOURCE.allowed().test(player));
 		FlightBoost.register();
+		FlightLead.register();
 		ServerTickEvents.END_SERVER_TICK.register(ThorFlight::tick);
 	}
 
