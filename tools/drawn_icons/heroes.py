@@ -8,6 +8,7 @@ import numpy as np
 import falcon
 import hawkeye
 import octopus
+import symbiote
 import wanda
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -662,6 +663,7 @@ def draw():
     octopus.arms(new)
     falcon.icons(new)
     wanda.icons(new)
+    symbiote.icons(new)
     hawkeye.icons(new)
     green_magic(new)
     branches_of_the_panther(new)
