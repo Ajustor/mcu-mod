@@ -754,10 +754,19 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - `SanctumFeature` y installe un maître et son pupitre.
 
 **Planètes et saut** (scène `planets`, `MCU_PART=vormir|nidavellir|titan|morag`)
-- **Plan** : `Planet` (pur) dit où est chacune. Même rayon pour toutes, donc mêmes règles d'`Orbit`. Vormir, Titan et Morag se rejoignent à travers l'air, comme la Terre ; Nidavellir n'a pas d'air, on passe de l'espace à son monde sans changer de place.
+- **Plan** : `Planet` (pur) dit où est chacune. Même rayon pour toutes, donc mêmes règles d'`Orbit`. Vormir, Titan et Morag se rejoignent à travers l'air, comme la Terre ; Nidavellir et Knowhere n'ont pas d'air autour d'eux (`Planet.hasAir`), on passe de l'espace à son monde sans changer de place.
 - **Arriver de n'importe quel côté** : le sol d'un monde est plat et son image dans l'espace est le sommet de la planète. On entre donc d'où l'on vient (`Orbit.enters`), la vitesse vers la planète devient une vitesse vers le bas (`Orbit.down`), et la planète tourne sous le vaisseau entre y 700 et 440, tant qu'elle cache le sol (`Orbit.over`, dessiné par `SpaceView`). Voler droit dans cette tranche fait descendre (`Orbit.sink`), sauf si l'on monte.
 - **Saut** : pilote, touche de sprint maintenue vers une planète à plus de 1100 blocs ; on ressort à 560 blocs d'elle, dans le même monde.
 - **Astéroïdes** : `AsteroidPlan` (pur, testé), un champ au milieu des quatre mondes ; `SpaceGenerator` en fait des blocs, `AsteroidSky` dessine dans le ciel ceux qui sont trop loin. Autour de Nidavellir, ce sont les rochers de son propre monde, aux mêmes places. Un sur six a un filon de vibranium. Le vaisseau freine seul devant un rocher.
+
+**Knowhere** (`phases/phase3/knowhere`, scènes `knowhere:city`, `market`, `ship`, `bounty` et `planets:knowhere`)
+- **Plan** : `KnowherePlan` (pur, testé), une colonne à la fois : le crâne, la rue, la place devant l'œil, la taverne. Le voir sans le jeu : `KNOWHERE_PREVIEW=<dossier>` et `KnowherePlanTest`. De loin, `AsteroidSky.head` le dessine dans le ciel de l'espace, qui n'en a aucun bloc : un monde commencé n'a rien à régénérer (vérifié sur un monde de serveur 1.15.1).
+- **Habitants** : `KnowhereFolk`, un corps et des parties (`FolkLook`, `FolkRenderer`). Ceux qui vendent sont invulnérables et tenus à leur place par `RealmKeeper`, qui prend maintenant n'importe quel `Seat`.
+- **Prix** : `tools/gen_knowhere.py` (`SELLS`, `BUYS`, `RARITIES`), 99 unités au plus. `KnowhereTradesTest` vérifie que rien ne s'achète plus cher qu'il ne se vend et qu'aucune Pierre n'est à vendre. Étal renouvelé chaque jour de jeu.
+- **Vaisseau** : `Benatar.Part`, trois pièces en un seul entier synchronisé ; la soute tombe avec le vaisseau s'il est retiré.
+- **Musique** : `Mixtape`, un air original de 28,8 s qui boucle (`gen_sounds.py`, `mixtape`). Rien n'en est enregistré. `DancingSaplingBlock` ne se réveille que s'il y a de la musique à moins de 9 blocs.
+- **Primes** : `BountyRules` (pur, testé) tire les avis du jour de la graine du monde, les mêmes pour tous ; `Bounties` garde le carnet de chacun (attachement `mcu:bounties`) et fait apparaître le hors-la-loi à 28-50 blocs du chasseur. `Outlaw` ne vise que son chasseur et qui le frappe ; il n'est jamais enregistré et s'en va si le chasseur meurt, part ou s'éloigne de plus de 130 blocs.
+- Habitants et hors-la-loi sont originaux ; les clins d'œil aux Gardiens sont dans les dialogues, la cassette et la pousse.
 
 **Le vide** (`Vacuum`, `Oxygen`, scène `vacuum`)
 - **Qui respire** : à bord ; Mark 50, Mark 85 et Mark 39 complètes, casque fermé ; corps synthétiques ; combinaison ou masque avec de l'oxygène. Sinon 8 s de souffle (1 min 30 s pour un Asgardien), puis des dégâts. On ne peut sortir du vaisseau que si l'on respire dehors.
