@@ -126,6 +126,27 @@ class HelmetFilterTest {
 		assertTrue(change(high, through(high, Helmet.HULKBUSTER, 100, FRAME)) < change(high, through(high, Helmet.SUIT, 100, FRAME)) - 3);
 	}
 
+	/** How much of the sound is at that pitch, 0 to 1, once it has settled. */
+	private static double at(short[] sound, double hertz) {
+		double a = 0, b = 0, all = 0;
+		for (int i = SECOND / 2; i < SECOND; i++) {
+			a += sound[i] * sine(hertz, i);
+			b += sound[i] * Math.cos(2 * Math.PI * hertz * i / SECOND);
+			all += (double) sound[i] * sound[i];
+		}
+		return 2 * (a * a + b * b) / (SECOND / 2.0) / all;
+	}
+
+	/** A machine speaks: each note comes with two others beside it, which no throat makes. */
+	@Test
+	void ultronSoundsLikeAMachine() {
+		short[] note = tone(1000, 0.3), ultron = through(note, Helmet.ULTRON, 100, FRAME), suit = through(note, Helmet.SUIT, 100, FRAME);
+		double beside = at(ultron, 1000 - 70) + at(ultron, 1000 + 70);
+		assertTrue(beside > 0.25 && beside < 0.75, "beside the note: " + beside);
+		assertTrue(at(ultron, 1000) > 0.2, "the note itself, or nobody would be understood: " + at(ultron, 1000));
+		assertTrue(at(suit, 930) + at(suit, 1070) < 0.001);
+	}
+
 	@Test
 	void theSettingIsProgressive() {
 		short[] hum = tone(60, 0.3);

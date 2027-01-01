@@ -67,7 +67,9 @@ public final class HelmetFilter {
 		final Helmet helmet;
 		final int strength;
 		private final Pass low1, low2, high1, high2;
-		private final double drive, ring, even;
+		private final double drive, ring, even, machine, turn;
+		/** Where the hum is, in turns. */
+		private double phase;
 		private final double[] walls;
 		private int at;
 		private double came = NOTHING, went = NOTHING;
@@ -83,7 +85,9 @@ public final class HelmetFilter {
 			high1 = new Pass(false, to, 0.54);
 			high2 = new Pass(false, to, 1.31 + 0.5 * much);
 			drive = 2 * much;
-			ring = 0.45 * much;
+			ring = helmet.ring * much;
+			machine = helmet.machine * much;
+			turn = helmet.hum / RATE;
 			even = Math.sqrt(1 - ring * ring);
 			walls = new double[helmet.echo];
 		}
@@ -95,6 +99,10 @@ public final class HelmetFilter {
 		double pass(double in) {
 			double voice = low2.pass(low1.pass(in));
 			voice = Math.tanh(drive * voice) / drive;
+			if (machine > 0) {
+				voice *= 1 - machine + machine * 1.5 * Math.sin(2 * Math.PI * phase);
+				phase = (phase + turn) % 1;
+			}
 			// Back and forth between the walls: that is the metal.
 			voice = quiet(voice * even + ring * walls[at]);
 			walls[at] = voice;

@@ -5,6 +5,7 @@ import com.mcumod.compat.voicechat.Helmet;
 import com.mcumod.compat.voicechat.HelmetVoices;
 import com.mcumod.core.assist.Assistants;
 import com.mcumod.core.attachment.McuAttachments;
+import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase2.item.Phase2Suits;
 import com.mcumod.phases.phase3.item.Phase3Suits;
@@ -38,8 +39,9 @@ public final class HelmetVoicesClient {
 		HelmetVoices.HERE.wear(worn, ClientSettings.get().suitVoices);
 	}
 
-	/** Null if there is none, if it is open, or if it is but a mask or a bowl of glass. */
+	/** Null if there is none, if it is open, or if it is but a mask or a bowl of glass. In the body of Ultron, one speaks with his voice. */
 	public static Helmet closed(Player player) {
+		if (SyntheticBody.of(player) == SyntheticBody.ULTRON) return Helmet.ULTRON;
 		if (!(player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof MarkSuitPieceItem worn)) return null;
 		// Not run by a reactor, but nanites all the same.
 		boolean spider = worn.suit() == Phase3Suits.IRON_SPIDER && !player.getAttachedOrElse(McuAttachments.HELMET_OPEN, false);
