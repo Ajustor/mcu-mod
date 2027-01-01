@@ -130,18 +130,22 @@ final class SymbioteScenes extends HydraFights {
 	private static float strike(ServerPlayer p) {
 		LivingEntity one = p.level().getEntitiesOfClass(LivingEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.entityTags().contains("mark")).getFirst();
 		one.setHealth(one.getMaxHealth());
-		one.invulnerableTime = 0;
+		one.setInvulnerableTime(0);
 		one.hurtServer(p.level(), p.damageSources().playerAttack(p), 2);
 		return one.getMaxHealth() - one.getHealth();
 	}
 
 	private static float hurt(ServerPlayer p) {
 		p.setHealth(p.getMaxHealth());
-		p.invulnerableTime = 0;
+		p.setInvulnerableTime(0);
 		p.hurtServer(p.level(), p.damageSources().mobAttack(p.level().getEntitiesOfClass(LivingEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e != p).getFirst()), 6);
 		float lost = p.getMaxHealth() - p.getHealth();
 		p.setHealth(p.getMaxHealth());
 		return lost;
+	}
+
+	private float own() {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getHealth());
 	}
 
 	private float food() {
@@ -155,7 +159,7 @@ final class SymbioteScenes extends HydraFights {
 		command("summon minecraft:husk 60.5 " + y + " -2.5 {NoAI:1b,Tags:[\"mark\"]}");
 		server(p -> {
 			LivingEntity one = p.level().getEntitiesOfClass(LivingEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.entityTags().contains("mark")).getFirst();
-			one.invulnerableTime = 0;
+			one.setInvulnerableTime(0);
 			one.hurtServer(p.level(), p.damageSources().playerAttack(p), 500);
 		});
 		check("what they kill feeds it (" + before + ", " + food() + ")", food() > before + 5);
@@ -178,7 +182,7 @@ final class SymbioteScenes extends HydraFights {
 		server(p -> {
 			Symbiote.setFood(p, 80, 0);
 			p.setHealth(p.getMaxHealth());
-			p.invulnerableTime = 0;
+			p.setInvulnerableTime(0);
 			p.hurtServer(p.level(), p.damageSources().inFire(), 4);
 		});
 		check("fire hurts both of them (" + own() + ")", own() < 20 - 4.5f);
@@ -189,7 +193,7 @@ final class SymbioteScenes extends HydraFights {
 		});
 		ctx.waitTicks(SymbioteRules.BURNT + 10); // on purpose: until it may come out again
 		server(p -> {
-			p.invulnerableTime = 0;
+			p.setInvulnerableTime(0);
 			p.hurtServer(p.level(), p.damageSources().mobAttack(p), 1);
 		});
 		ring();
