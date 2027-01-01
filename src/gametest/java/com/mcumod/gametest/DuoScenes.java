@@ -7572,6 +7572,7 @@ final class DuoScenes {
 			place(STEVE, "minecraft:overworld", "60.5 -60 18.5 180 0");
 			server("effect give @a minecraft:resistance infinite 3 true");
 			check("whole to begin with", until(60, () -> bare() == 0));
+			server("kill @e[type=minecraft:item]"); // the only thing on the ground will be what he tears off
 			server("execute as Tony at Tony run mcu rivals call whiplash");
 		}
 		check("he comes, for both", until(400, () -> whiplash() > 0));
@@ -7598,8 +7599,14 @@ final class DuoScenes {
 			server("execute at @e[type=minecraft:item,limit=1] run tp Steve ~ ~ ~");
 		}
 		pause(60); // on purpose: long enough to pick anything up
-		check("Steve stands on it and does not get it", pieces() == 1 || host);
-		if (!host) shot("b_not_for_him");
+		if (!host) {
+			check("Steve stands on it", ctx.computeOnClient(mc -> {
+				for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity lies && lies.distanceTo(mc.player) < 1) return true;
+				return false;
+			}));
+			check("and does not get it", pieces() == 1);
+			shot("b_not_for_him");
+		}
 		meet("not_his");
 		if (host) {
 			server("execute at @e[type=minecraft:item,limit=1] run tp Tony ~ ~ ~");
