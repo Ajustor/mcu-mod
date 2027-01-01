@@ -183,7 +183,7 @@ spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
 ant                         420   21  -         heroes   -
 panther                     300   26  finished  heroes   -
-start                       300   75  -         heroes,alone -  # what a game says that nobody has set up yet
+start                       600   75  -         heroes,alone -  # what a game says that nobody has set up yet
 renounce                    600   92  finished  heroes   -
 skills                      300    6  -         heroes   -
 skills:keys                 300   24  finished  heroes,alone -  # writes in the options file
