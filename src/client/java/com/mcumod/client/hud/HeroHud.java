@@ -30,6 +30,8 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase1.item.ThorWeaponItem;
 import com.mcumod.phases.phase2.ability.AgentAbilities;
 import com.mcumod.phases.stark.ward.Lent;
+import com.mcumod.phases.symbiote.SymbioteAttachments;
+import com.mcumod.phases.symbiote.SymbioteRules;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -105,6 +107,7 @@ public final class HeroHud {
 			bar(g, x, y, ratio, color);
 			y -= 6;
 		}
+		if (player.getAttached(SymbioteAttachments.FOOD) instanceof Integer food) bar(g, x, y, food / SymbioteRules.FULL, food < SymbioteRules.STARVING ? 0xFFFF4A3D : food < SymbioteRules.HUNGRY ? 0xFFFFB347 : 0xFFB9C2D6);
 		abilityBar(g, mc.font, player);
 	}
 

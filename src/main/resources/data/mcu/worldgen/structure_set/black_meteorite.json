@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 853568503,
+    "separation": 4,
+    "spacing": 12,
+    "exclusion_zone": {
+      "other_set": "minecraft:woodland_mansions",
+      "chunk_count": 6
+    }
+  },
+  "structures": [
+    {
+      "structure": "mcu:black_meteorite",
+      "weight": 1
+    }
+  ]
+}

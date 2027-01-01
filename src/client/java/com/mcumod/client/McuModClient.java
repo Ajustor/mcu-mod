@@ -113,6 +113,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.loki.LokiPathClient.register();
 		com.mcumod.client.render.chaos.ChaosClient.register();
 		com.mcumod.client.render.symbiote.SymbioteLayer.register();
+		com.mcumod.client.render.symbiote.SymbioteRenderers.register();
 		com.mcumod.client.render.skull.SkullClient.register();
 		com.mcumod.client.render.ParticleAcceleratorRenderer.register();
 		com.mcumod.client.render.WorkshopRenderer.register();

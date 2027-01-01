@@ -116,4 +116,6 @@ tag = OUT.parent / "tags" / "worldgen" / "biome" / "has_structure" / "wakanda.js
 tag.write_text(json.dumps({"values": ["#minecraft:is_savanna"]}, indent=2) + "\n", encoding="utf-8")
 write("structure", "wakanda", {"type": "mcu:wakanda", "biomes": "#mcu:has_structure/wakanda", "spawn_overrides": {"monster": {"bounding_box": "full", "spawns": []}}, "step": "surface_structures"})
 write("structure_set", "wakanda", {"placement": {"type": "minecraft:random_spread", "salt": zlib.crc32(b"wakanda") % 2 ** 31, "separation": 12, "spacing": 20}, "structures": [{"structure": "mcu:wakanda", "weight": 1}]})
+# The symbiotes: no other place of this mod stands in those woods.
+structure("black_meteorite", 12, ["dark_forest", "pale_garden"], laid=True, away_from="woodland_mansions")
 print("worldgen written to", OUT)

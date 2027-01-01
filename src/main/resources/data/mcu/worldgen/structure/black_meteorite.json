@@ -1,0 +1,9 @@
+{
+  "type": "mcu:laid",
+  "biomes": "#mcu:has_structure/black_meteorite",
+  "feature": "mcu:black_meteorite",
+  "spawn_overrides": {},
+  "step": "top_layer_modification",
+  "spacing": 12,
+  "separation": 4
+}

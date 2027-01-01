@@ -9,6 +9,7 @@ ea0681654526d9d4768db1abc5433311ed15f968 data/mcu/advancement/asgardian.json
 faf08d893bb8f4f25ebeb7aa0c97c90ad81b02d3 data/mcu/advancement/base_dome.json
 04fd915c2b5b43e0c4aa978b12afbeda10213a3e data/mcu/advancement/black_panther.json
 6e68977d407e5e23c0ef2a22624a834854be328a data/mcu/advancement/captain_america.json
+2e20034376f179120b4221b8eb2b2d967b604c45 data/mcu/advancement/carnage.json
 bec2258f3cf0e07765ee3ead3c89df19271849f5 data/mcu/advancement/cloak_of_levitation.json
 7543e690fef3917643fba9149d978a1f293c1366 data/mcu/advancement/dark_breach.json
 15c036889d68b0de4dadf078dc547a7e680a8166 data/mcu/advancement/dormammu.json
@@ -75,6 +76,7 @@ adf0bb017665742e82b71666a6b8d0dcc11d69ca data/mcu/advancement/spider_man.json
 296e9bb164f06721d21f6c195accba350e1953bb data/mcu/advancement/stolen_pages.json
 78b1b069068610db537fcd3642b35b1153c92313 data/mcu/advancement/stormbreaker.json
 509f81539b5080fe3921341c4e6809a107c92f99 data/mcu/advancement/svartalfheim.json
+230ed7b901ac7a1ef35046e40024b76b234036f3 data/mcu/advancement/symbiote.json
 49d5b53f30b43701bdec9804b92a96668070db32 data/mcu/advancement/tesseract.json
 8db1ae488818e70f3aa2e1c1eea785a6083d4762 data/mcu/advancement/thanos.json
 4353019659477eb39f2458966a1bd234568d6462 data/mcu/advancement/titan.json

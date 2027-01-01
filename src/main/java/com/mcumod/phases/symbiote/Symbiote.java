@@ -1,6 +1,10 @@
 package com.mcumod.phases.symbiote;
 
+import com.mcumod.McuMod;
+import com.mcumod.core.alert.Alert;
+import com.mcumod.core.alert.Alerts;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.story.world.Garrison;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,14 +16,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Somebody who lives on a player, whatever hero they are: comes out when they fight, eats what they kill, talks, and cannot stand fire or bells. */
@@ -47,6 +54,18 @@ public final class Symbiote {
 		return one.getAttachedOrElse(SymbioteAttachments.COVERS, false);
 	}
 
+	/** How full it is, -1 without one. */
+	public static float food(Player player) {
+		SymbioteBond bond = player.getAttached(SymbioteAttachments.BOND);
+		return bond == null ? -1 : bond.food();
+	}
+
+	/** For the scenes and the commands. */
+	public static void setFood(ServerPlayer player, float food, int greedy) {
+		if (lives(player)) player.setAttached(SymbioteAttachments.BOND, new SymbioteBond(food, greedy));
+		show(player);
+	}
+
 	private static Mood mood(Player player) {
 		return MOODS.computeIfAbsent(player.getUUID(), id -> new Mood());
 	}
@@ -69,7 +88,13 @@ public final class Symbiote {
 		mood(player).blow = player.level().getGameTime(); // it is seen over them at once
 		show(player);
 		say(player, "joins");
+		honour(player, "symbiote");
 		return true;
+	}
+
+	static void honour(ServerPlayer player, String what) {
+		var advancement = player.level().getServer().getAdvancements().get(McuMod.id(what));
+		if (advancement != null) for (String left : player.getAdvancements().getOrStartProgress(advancement).getRemainingCriteria()) player.getAdvancements().award(advancement, left);
 	}
 
 	public static void leave(ServerPlayer player) {
@@ -151,8 +176,25 @@ public final class Symbiote {
 		mood.ate = player.level().getGameTime();
 		int greedy = SymbioteRules.isTooMuch(bond.food(), meal) ? bond.greedy() + 1 : bond.greedy();
 		player.setAttached(SymbioteAttachments.BOND, new SymbioteBond(SymbioteRules.eat(bond.food(), meal), greedy));
+		if (greedy >= SymbioteRules.GREEDY && birth(player)) player.setAttached(SymbioteAttachments.BOND, new SymbioteBond(SymbioteRules.HUNGRY, 0));
 		if (greedy == SymbioteRules.GREEDY / 2 && greedy > bond.greedy()) say(player, "full");
 		show(player);
+	}
+
+	/** One meal too many: what it had too much of goes away on its own legs. @return false where there is no room, or no evil */
+	private static boolean birth(ServerPlayer player) {
+		ServerLevel level = player.level();
+		if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
+		Vec3 at = Garrison.spot(level, player.position(), 4, 8, 6);
+		Carnage child = at == null ? null : SymbioteEntities.CARNAGE.create(level, EntitySpawnReason.TRIGGERED);
+		if (child == null) return false;
+		child.snapTo(at.x, at.y, at.z, 0, 0);
+		child.setHomeTo(BlockPos.containing(at), 40);
+		level.addFreshEntity(child);
+		child.awaken();
+		say(player, "birth");
+		Alerts.around(level, at, 40, new Alert(Component.translatable("alert.mcu.carnage_1"), Component.translatable("alert.mcu.carnage_1.text"), 0xC81E24, SoundEvents.WARDEN_EMERGE, 100));
+		return true;
 	}
 
 	static void killed(ServerPlayer player, LivingEntity victim) {
@@ -192,6 +234,7 @@ public final class Symbiote {
 
 	/** A bell, or a note: it draws back. Bells again and again tear it off. */
 	public static void noise(ServerLevel level, BlockPos at, boolean bell) {
+		for (Carnage one : level.getEntitiesOfClass(Carnage.class, new AABB(at).inflate(HEARS))) if (bell) one.stun();
 		for (ServerPlayer player : level.players()) {
 			if (!lives(player) || !player.isAlive() || player.position().distanceTo(Vec3.atCenterOf(at)) > HEARS) continue;
 			Mood mood = mood(player);

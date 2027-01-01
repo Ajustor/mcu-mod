@@ -29,6 +29,7 @@ class SiteTest {
 	void nearlyAllThatIsDrawnFindsItsLand() {
 		for (LandSurvey.Asked asked : List.of(new LandSurvey.Asked("mjolnir_crater", "mjolnir_crater", new MjolnirCraterFeature()), new LandSurvey.Asked("tesseract_shrine", "tesseract_shrine", new TesseractShrineFeature()),
 				new LandSurvey.Asked("sanctum", "sanctum", new SanctumFeature()), new LandSurvey.Asked("vibranium_meteorite", "vibranium_meteorite", new VibraniumMeteoriteFeature()),
+				new LandSurvey.Asked("black_meteorite", "black_meteorite", new com.mcumod.phases.symbiote.BlackMeteoriteFeature()),
 				new LandSurvey.Asked("hydra_base", "hydra_base", new HydraBaseFeature()))) {
 			for (long seed : LandSurvey.SEEDS) {
 				LandSurvey.Answer answer = new LandSurvey(seed).ask(asked, 40);
