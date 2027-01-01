@@ -398,7 +398,7 @@ final class SynthScenes extends HeroScenes {
 		});
 		check("awake, he is known too", until(60, () -> test(p -> com.mcumod.phases.phase2.synth.SynthBodies.known(p).size() == 2)));
 		go(awake);
-		ctx.waitTicks(20);
+		ctx.waitTicks(20); // on purpose: nothing is to happen
 		check("without the link one stays oneself", test(p -> !SyntheticBody.is(p)));
 		server(p -> Gear.set(p, GearSlot.TEMPLE, tuned(p.getUUID())));
 		ctx.waitTicks(5);
