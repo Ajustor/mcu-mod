@@ -58,6 +58,7 @@ Demandé par l'auteur le 1er janvier 2027 : **un vrai gameplay de synthézoïde*
 - **Se déplacer autrement** : vol sans élan, atterrissage en impact, traversée des murs pour Vision ; Ultron passe d'un corps à l'autre.
 - **Le monde réagit** : les golems et les drones le prennent pour un des leurs, les villageois fuient Ultron et se méfient de Vision sans son apparence humaine.
 - **Mourir** : Vision détruit, l'esprit rentre dans le vrai corps. Ultron, lui, **saute dans un autre de ses drones** s'il en reste un à portée.
+- **Le vrai corps mort, on reste dans le corps synthétique** (décidé par l'auteur ; déjà le cas, `OwnBody.LOST` dans `SynthMind`). Le retour n'est plus possible, mais on peut toujours passer dans un autre corps fabriqué. Si le dernier corps est détruit, on meurt pour de bon et l'on réapparaît humain, avec ses voies.
 - **Ce qu'on laisse** : pas d'armure, pas de Mjolnir pour Ultron, et le vrai corps reste à protéger.
 
 ## Vision sans sa Pierre
