@@ -59,4 +59,10 @@ class RivalRulesTest {
 		assertFalse(past.isDueForRevenge(Long.MAX_VALUE), "one day it is over");
 		assertEquals(past, Rivalry.CODEC.parse(JsonOps.INSTANCE, Rivalry.CODEC.encodeStart(JsonOps.INSTANCE, past).getOrThrow()).getOrThrow());
 	}
+
+	@Test
+	void goesForTheOneHeCameForMostOfTheTime() {
+		assertTrue(RivalRules.minds(0));
+		assertEquals(300, java.util.stream.IntStream.range(0, 400).filter(RivalRules::minds).count());
+	}
 }

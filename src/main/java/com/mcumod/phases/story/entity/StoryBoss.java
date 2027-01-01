@@ -207,11 +207,17 @@ public abstract class StoryBoss extends Trooper implements Enemy {
 		LivingEntity old = getTarget();
 		if (action() != NONE && fits(old)) return old;
 		if (old instanceof Player && fits(old) && rest > 1) return old;
-		LivingEntity one = players.stream().filter(this::fits).min(Comparator.comparingDouble(p -> distanceToSqr(p) * (0.4 + random.nextDouble()))).orElse(null);
+		LivingEntity one = players.stream().filter(p -> fits(p) && isAfter(p)).findFirst().orElse(null);
+		if (one == null) one = players.stream().filter(this::fits).min(Comparator.comparingDouble(p -> distanceToSqr(p) * (0.4 + random.nextDouble()))).orElse(null);
 		if (one == null && fits(getLastHurtByMob())) one = getLastHurtByMob();
 		if (one == null && fits(old)) one = old;
 		setTarget(one);
 		return one;
+	}
+
+	/** Somebody he goes for before whoever is nearest. */
+	protected boolean isAfter(ServerPlayer player) {
+		return false;
 	}
 
 	private boolean fits(LivingEntity one) {

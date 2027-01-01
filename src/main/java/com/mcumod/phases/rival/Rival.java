@@ -69,6 +69,12 @@ public abstract class Rival extends StoryBoss {
 		setHealth((float) most);
 	}
 
+	/** The one he came for, three quarters of the time: a friend may help, and draws him away for a moment only. */
+	@Override
+	protected boolean isAfter(ServerPlayer player) {
+		return player.getUUID().equals(prey) && RivalRules.minds(tickCount);
+	}
+
 	public UUID prey() {
 		return prey;
 	}

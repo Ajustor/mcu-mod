@@ -33,6 +33,11 @@ public final class RivalRules {
 		return base * (0.7 + 0.02 * Math.clamp(level, 1, 35)) * (1 + 0.1 * revenges) * (1 + 0.6 * Math.max(0, players - 1));
 	}
 
+	/** Whether he has only the one he came for in mind: fifteen seconds of every twenty. */
+	public static boolean minds(int ticks) {
+		return ticks % 400 < 300;
+	}
+
 	/** What his blows are worth, of what is written. */
 	public static float strength(int level, int revenges) {
 		return 0.8f + 0.012f * Math.clamp(level, 1, 35) + 0.06f * revenges;
