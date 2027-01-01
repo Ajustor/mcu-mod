@@ -3,6 +3,10 @@ package com.mcumod.gametest;
 import com.mcumod.McuMod;
 import com.mcumod.assistant.Suits;
 import com.mcumod.client.hud.SuitWheel;
+import com.mcumod.client.input.McuKeyMappings;
+import com.mcumod.core.abilities.ActionSlot;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
@@ -42,6 +46,7 @@ final class WheelScenes extends HeroScenes {
 			ctx.getInput().moveCursor(3, 0); // the game takes no notice of the first one
 			ctx.waitTicks(2);
 			scenes.picked();
+			scenes.repeated();
 			scenes.favourite();
 			McuMod.LOGGER.info("[check] finished, {} failure(s)", scenes.failures);
 		}
@@ -131,6 +136,20 @@ final class WheelScenes extends HeroScenes {
 		ctx.getInput().releaseKey(Keys.SLOT_5);
 		ctx.waitTicks(40); // on purpose: a suit that must not come has had the time to
 		check("let go of in the middle: nothing", test(p -> Suits.worn(p) == null));
+	}
+
+	/** What a real keyboard does with a key that is held: one press more every now and then, from a quarter of a second on. */
+	private void repeated() {
+		ready();
+		ctx.getInput().holdKey(Keys.SLOT_5);
+		for (int i = 0; i < 60; i++) {
+			ctx.waitTicks(1);
+			if (i >= 2) ctx.runOnClient(mc -> KeyMapping.click(KeyMappingHelper.getBoundKeyOf(McuKeyMappings.key(ActionSlot.SLOT_5))));
+		}
+		check("held for long on a keyboard that repeats itself: it is open, and nothing was called", open() && test(p -> Suits.worn(p) == null));
+		point(Phase3Suits.MARK_85);
+		ctx.getInput().releaseKey(Keys.SLOT_5);
+		check("and the one that is picked comes", until(100, () -> on(Phase3Suits.MARK_85)));
 	}
 
 	private void favourite() {

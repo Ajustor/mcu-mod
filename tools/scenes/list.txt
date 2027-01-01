@@ -115,8 +115,8 @@ ring:look                   300    2  finished  stark    -
 line:place                  300   24  finished  stark    -
 octopus:look                420   41  finished  heroes   -
 octopus:path                600  102  finished  heroes   -
-hawkeye:powers              480   25  finished  heroes   -
-hawkeye:outpost             480   20  finished  story    -
+hawkeye:powers              480   29  finished  heroes   -
+hawkeye:outpost             480   31  finished  story    -
 falcon:flight               480   30  finished  heroes   -
 falcon:powers               480   20  finished  heroes   -
 rogers                      600   30  finished  story    -
@@ -297,7 +297,7 @@ nidavellir                  360   19  finished  space    -
 ship                        300   26  finished  space    -
 farer                       420   22  finished  space    -
 farer:others                300    4  finished  space    -
-suitwheel                   300   20  finished  iron     -
+suitwheel                   300   22  finished  iron     -
 planets:vormir              300   13  finished  space    -
 planets:nidavellir          300   13  finished  space    -
 planets:titan               300   13  finished  space    -
