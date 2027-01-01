@@ -17,7 +17,9 @@ import net.minecraft.world.phys.Vec3;
 /** A symbiote without anybody: it lies still until somebody comes near who has none, then jumps on them. Only fire hurts it. */
 public class SymbioteMass extends Mob {
 
-	private static final double SEES = 5, TOUCHES = 1.4;
+	/** From how far it feels somebody come. */
+	public static final double SEES = 5;
+	private static final double TOUCHES = 1.4;
 	private int rest;
 
 	public SymbioteMass(EntityType<? extends SymbioteMass> type, Level level) {

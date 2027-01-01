@@ -271,7 +271,7 @@ final class SymbiotePowerScenes extends HydraFights {
 			mc.gui.setScreen(null);
 		});
 		check("back from death", soon(100, () -> test(p -> p.isAlive())));
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: nothing of it is to come back
 		check("it still lives on them, under the skin, and their keys are theirs", test(Symbiote::lives) && !test(p -> Symbiote.form(p).isSeen())
 				&& sp.getServer().computeOnServer(s -> Reserve.now(s.getPlayerList().getPlayers().getFirst(), ActionSlot.PRIMARY)).isEmpty());
 		check("nothing weighs on them", of(p -> p.getAttributeValue(Attributes.MOVEMENT_SPEED)) == speed && !channelling());

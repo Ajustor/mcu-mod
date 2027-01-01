@@ -175,6 +175,7 @@ public class SymbioteLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		if (hand == null || spread <= 0f) return;
 		SymbioteGestures.Frame gesture = SymbioteGestures.frame(player, partial);
 		hand.live(swell(spread), 0, gesture.blade(), 0, player.tickCount + partial);
+		hand.rightBlade.yRot = 1.1f; // its flat to their eyes, not its edge
 		ModelPart sleeve = right ? hand.rightArm : hand.leftArm;
 		sleeve.loadPose(arm.storePose());
 		sleeve.xScale = sleeve.zScale = 0.8f; // so near the eyes, all of its flesh would hide half of what they see

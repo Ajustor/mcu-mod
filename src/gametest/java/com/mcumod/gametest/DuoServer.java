@@ -262,6 +262,13 @@ public final class DuoServer implements DedicatedServerModInitializer {
 			heal(p);
 			return;
 		}
+		if (path.equals("symbiote")) {
+			p.setAttached(McuAttachments.COOLDOWNS, com.mcumod.core.abilities.CooldownTracker.EMPTY);
+			com.mcumod.phases.symbiote.Symbiote.join(p);
+			com.mcumod.phases.symbiote.Symbiote.setFood(p, 60, 0);
+			heal(p);
+			return;
+		}
 		if (path.equals("winter")) {
 			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroProgress.NEW);
 			HeroPowers.inject(p, com.mcumod.core.progression.Serum.WINTER);

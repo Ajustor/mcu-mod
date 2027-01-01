@@ -145,6 +145,7 @@ final class DuoScenes {
 		else if ("loki".equals(System.getenv("MCU_DUO_STORY"))) loki();
 		else if ("lokipath".equals(System.getenv("MCU_DUO_STORY"))) lokiPath();
 		else if ("chaos".equals(System.getenv("MCU_DUO_STORY"))) chaos();
+		else if ("symbiote".equals(System.getenv("MCU_DUO_STORY"))) symbiote();
 		else if ("skull".equals(System.getenv("MCU_DUO_STORY"))) skull();
 		else if ("rivalry".equals(System.getenv("MCU_DUO_STORY"))) rivalry();
 		else if ("winter".equals(System.getenv("MCU_DUO_STORY"))) winter();
@@ -1950,6 +1951,103 @@ final class DuoScenes {
 		}
 		meet("done");
 		if (!host) leave();
+	}
+
+	/** Tony has a symbiote: what Steve sees of it, and what it does to him. */
+	private void symbiote() {
+		if (host) {
+			server("gamerule spawn_mobs false");
+			server("kill @e[type=minecraft:slime]");
+		}
+		bitten("symbiote_out");
+		near("out");
+		if (host) tap(Keys.HELMET);
+		check("both see it come out", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.symbiote.Symbiote.isOut(host ? mc.player : other(mc)))));
+		pause(24);
+		shot("a_out");
+		if (host) tap(Keys.PRIMARY);
+		else {
+			check("its claws hurt another player (" + pendingHealth + ", " + health() + ")", until(60, () -> health() < pendingHealth));
+			check("half as much as anybody else", Math.abs(pendingHealth - health() - 3) < 0.3);
+		}
+		meet("clawed");
+
+		bitten("symbiote_lash");
+		double far = ctx.computeOnClient(mc -> mc.player.distanceTo(other(mc)));
+		if (host) tap(Keys.SECONDARY);
+		else shot("b_lash");
+		check("the tendril brings them close, for both (" + far + ")", until(50, () -> ctx.computeOnClient(mc -> mc.player.distanceTo(other(mc))) < far - 1 || ctx.computeOnClient(mc -> mc.player.distanceTo(other(mc))) < 3));
+		meet("lashed");
+
+		bitten("symbiote_shield");
+		if (host) ctx.getInput().holdKey(Keys.UTILITY);
+		check("both know of the shield", until(40, () -> ctx.computeOnClient(mc -> com.mcumod.phases.symbiote.SymbiotePowers.shields(host ? mc.player : other(mc)))));
+		pause(8);
+		shot("c_shield");
+		meet("shielded");
+		if (host) ctx.getInput().releaseKey(Keys.UTILITY);
+
+		bitten("symbiote_devour");
+		near("devour");
+		if (host) {
+			server("damage Steve 10 minecraft:generic");
+			pause(15);
+			float food = ctx.computeOnClient(mc -> com.mcumod.phases.symbiote.Symbiote.food(mc.player));
+			meet("weak");
+			tap(Keys.SLOT_5);
+			pause(15);
+			float now = ctx.computeOnClient(mc -> com.mcumod.phases.symbiote.Symbiote.food(mc.player));
+			check("another player is no meal (" + food + ", " + now + ")", now <= food);
+		} else {
+			pause(15);
+			float before = health();
+			meet("weak");
+			check("bitten, not eaten (" + before + ", " + health() + ")", until(40, () -> health() < before) && Math.abs(before - health() - 3) < 0.6);
+		}
+		meet("bitten");
+
+		bitten("symbiote_friends");
+		if (host) {
+			server("team add pals");
+			server("team modify pals friendlyFire false");
+			server("team join pals @a");
+			pause(10);
+			tap(Keys.SECONDARY);
+			pause(30);
+			tap(Keys.PRIMARY);
+		}
+		pause(host ? 10 : 60);
+		if (!host) check("a friend is neither pulled nor hurt", health() == pendingHealth);
+		meet("spared");
+		if (host) {
+			server("team remove pals");
+			pause(20); // what is still to be said to the server is said
+			leave();
+			ctx.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
+			ctx.waitTicks(20);
+			connect();
+			check("back, it is under the skin", until(100, () -> ctx.computeOnClient(mc -> mc.player != null && !com.mcumod.phases.symbiote.Symbiote.form(mc.player).isSeen() && com.mcumod.phases.symbiote.Symbiote.food(mc.player) > 0)));
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
+	/** Steve within reach of its claws. */
+	private void near(String when) {
+		if (host) place(STEVE, "minecraft:overworld", "60.5 -60 -1.9 0 0");
+		check("they stand close", until(60, () -> ctx.computeOnClient(mc -> mc.player.distanceTo(other(mc))) < 3));
+		pause(5);
+		meet("near_" + when);
+	}
+
+	/** Each at their place, and its symbiote out. */
+	private void bitten(String name) {
+		round(name, "symbiote", "none");
+		if (host && !ctx.computeOnClient(mc -> com.mcumod.phases.symbiote.Symbiote.isOut(mc.player)) && !name.equals("symbiote_out")) {
+			tap(Keys.HELMET);
+			pause(24);
+		}
+		meet(name + "_ready");
 	}
 
 	/** Looks up or down, without turning. */

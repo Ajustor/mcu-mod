@@ -35,9 +35,9 @@ final class Lash {
 		HOLDS.clear();
 	}
 
-	/** Whoever must not be seized: friends, and those a contract sets free. */
+	/** Whoever must not be seized: pets, comrades, and those a contract sets free. Of players, those one may not fight are already out of reach, see {@link Combat#canHit}. */
 	static boolean spares(ServerPlayer player, LivingEntity one) {
-		return Combat.isFriend(player, one) || one instanceof Captive;
+		return !(one instanceof Player) && Combat.isFriend(player, one) || one instanceof Captive;
 	}
 
 	static boolean isGreat(LivingEntity one) {

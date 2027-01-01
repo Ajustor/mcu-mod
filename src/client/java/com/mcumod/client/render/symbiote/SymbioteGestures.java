@@ -315,9 +315,10 @@ public final class SymbioteGestures {
 				.setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
 	}
 
-	/** For a body that has some of its own, in its model: the units of a model, and up is down. */
-	static void wave(Tendril arm, ModelPart root, float length, float time, int seed) {
+	/** For a body that has some of its own, in its model: the units of a model, and up is down. @param drawn which way something draws them, or null */
+	static void wave(Tendril arm, ModelPart root, float length, float time, int seed, Vector3f drawn) {
 		Vector3f from = new Vector3f(root.x / 16, root.y / 16, root.z / 16), way = new Vector3f(from.x * 2.2f, -0.75f, from.z * 2.2f).normalize();
+		if (drawn != null) way.lerp(drawn, 0.75f).normalize();
 		float sway = 0.35f * Mth.sin(time * 0.09f + seed * 1.9f), nod = 0.3f * Mth.cos(time * 0.07f + seed * 2.7f);
 		arm.shape(from, way, new Vector3f(from).add((way.x + sway) * length, way.y * length, (way.z + nod) * length), 1, time, seed);
 	}

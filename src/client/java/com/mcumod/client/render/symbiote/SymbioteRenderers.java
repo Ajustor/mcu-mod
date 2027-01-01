@@ -24,6 +24,9 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /** What waits in the black rock, and Carnage. */
 public final class SymbioteRenderers {
@@ -40,7 +43,14 @@ public final class SymbioteRenderers {
 		EntityRendererRegistry.register(SymbioteEntities.CARNAGE, CarnageRenderer::new);
 	}
 
-	private static final class MassModel extends EntityModel<LivingEntityRenderState> {
+	private static final class MassState extends LivingEntityRenderState {
+		/** Which way somebody is who comes near, in its model; null without anybody. */
+		Vector3f prey;
+		/** How fast it rises or falls, 0 on the ground. */
+		float leaps;
+	}
+
+	private static final class MassModel extends EntityModel<MassState> {
 		private final ModelPart[] lumps = new ModelPart[6];
 		final ModelPart[] roots = new ModelPart[4];
 
@@ -51,12 +61,13 @@ public final class SymbioteRenderers {
 		}
 
 		@Override
-		public void setupAnim(LivingEntityRenderState state) {
+		public void setupAnim(MassState state) {
 			super.setupAnim(state);
+			float tall = 1 + 1.6f * state.leaps;
 			for (int i = 0; i < lumps.length; i++) {
 				float breath = Mth.sin(state.ageInTicks * 0.12f + i * 1.7f) * 0.14f;
-				lumps[i].yScale = 1 + breath;
-				lumps[i].xScale = lumps[i].zScale = 1 - breath * 0.6f;
+				lumps[i].yScale = (1 + breath) * tall;
+				lumps[i].xScale = lumps[i].zScale = (1 - breath * 0.6f) / Mth.sqrt(tall);
 			}
 		}
 	}
@@ -80,25 +91,34 @@ public final class SymbioteRenderers {
 			if (state.isInvisible || state.deathTime > 0) return;
 			for (int i = 0; i < roots.length; i++) {
 				Tendril arm = new Tendril(); // drawn later than this, and there may be several of them
-				SymbioteGestures.wave(arm, roots[i], length * (0.8f + 0.1f * i), state.ageInTicks, i);
+				SymbioteGestures.wave(arm, roots[i], length * (0.8f + 0.1f * i), state.ageInTicks, i, state instanceof MassState mass ? mass.prey : null);
 				SymbioteGestures.tendril(pose, collector, light, strain, arm, thick);
 			}
 		}
 	}
 
-	private static final class MassRenderer extends MobRenderer<SymbioteMass, LivingEntityRenderState, MassModel> {
+	private static final class MassRenderer extends MobRenderer<SymbioteMass, MassState, MassModel> {
 		MassRenderer(EntityRendererProvider.Context context) {
 			super(context, new MassModel(context.bakeLayer(MASS)), 0.4f);
 			addLayer(new Feelers<>(this, Strain.VENOM, getModel().roots, 0.5f, 0.035f));
 		}
 
 		@Override
-		public LivingEntityRenderState createRenderState() {
-			return new LivingEntityRenderState();
+		public MassState createRenderState() {
+			return new MassState();
 		}
 
 		@Override
-		public Identifier getTextureLocation(LivingEntityRenderState state) {
+		public void extractRenderState(SymbioteMass one, MassState state, float partial) {
+			super.extractRenderState(one, state, partial);
+			state.leaps = one.onGround() ? 0 : (float) Math.min(0.4, Math.abs(one.getDeltaMovement().y));
+			Player near = one.level().getNearestPlayer(one, SymbioteMass.SEES);
+			Vec3 way = near == null || near.isSpectator() ? null : near.getBoundingBox().getCenter().subtract(one.position()).normalize().yRot((state.bodyRot - 180) * Mth.DEG_TO_RAD);
+			state.prey = way == null ? null : new Vector3f((float) -way.x, (float) -way.y, (float) way.z);
+		}
+
+		@Override
+		public Identifier getTextureLocation(MassState state) {
 			return BLACK;
 		}
 	}

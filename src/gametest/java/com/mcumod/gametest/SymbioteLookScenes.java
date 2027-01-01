@@ -42,6 +42,55 @@ final class SymbioteLookScenes extends HydraFights {
 		gestures(CameraType.FIRST_PERSON, "own");
 		arms();
 		hulk();
+		carnage();
+		mass();
+	}
+
+	private void carnage() {
+		call(false);
+		command("kill @e[type=!player]");
+		server(p -> {
+			com.mcumod.phases.phase1.ability.HulkAbilities.calm(p);
+			p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 4000, 4));
+			p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, 4000, 0));
+			p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		});
+		command("difficulty normal");
+		ctx.waitTicks(40);
+		command("summon mcu:carnage 60.5 " + y + " -11.5");
+		view(CameraType.FIRST_PERSON, 180, 0);
+		ctx.waitTicks(2);
+		shot("l30_carnage");
+		Film film = Film.start(ctx, "carnage");
+		for (int i = 0; i < 24; i++) {
+			look();
+			film.roll(10);
+			if (i % 2 == 1) shot("l31_carnage_" + i / 2);
+		}
+		film.stop();
+		command("kill @e[type=!player]");
+		command("difficulty peaceful");
+		command("effect clear @a");
+	}
+
+	private void look() {
+		server(p -> p.level().getEntitiesOfClass(com.mcumod.phases.symbiote.Carnage.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(30)).stream().findFirst()
+				.ifPresent(one -> p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, one.getBoundingBox().getCenter())));
+	}
+
+	private void mass() {
+		server(Symbiote::leave);
+		ctx.waitTicks(40);
+		command("gamemode creative @a");
+		command("summon mcu:symbiote_mass 60.5 " + y + " -3");
+		view(CameraType.FIRST_PERSON, 180, 30);
+		ctx.waitTicks(20);
+		shot("l40_mass_feels");
+		command("gamemode survival @a");
+		Film film = Film.start(ctx, "mass").roll(7);
+		shot("l41_mass_leaps");
+		film.until(80, () -> test(Symbiote::lives)).roll(10).stop();
+		check("it still gets whoever comes near", test(Symbiote::lives));
 	}
 
 	/** What hangs from their back stays: it uses it too. */
@@ -94,8 +143,7 @@ final class SymbioteLookScenes extends HydraFights {
 		shot("l05_over_" + suit.id());
 		check("and not after", state(s -> s.chestEquipment.isEmpty() && s.headEquipment.isEmpty() && s.getData(McuRenderData.PLATES) == null));
 		call(false);
-		ctx.waitTicks(26);
-		check("it is seen again once they are back", state(s -> !s.chestEquipment.isEmpty() && !s.headEquipment.isEmpty()));
+		check("it is seen again once they are back", soon(40, () -> state(s -> !s.chestEquipment.isEmpty() && !s.headEquipment.isEmpty() && s.getDataOrDefault(SymbioteLayer.SPREAD, 0f) == 0)));
 		bare();
 	}
 
@@ -112,11 +160,10 @@ final class SymbioteLookScenes extends HydraFights {
 		check("nor over a part of it", !test(p -> Symbiote.form(p).isSeen()));
 		bare();
 		call(true);
-		ctx.waitTicks(24);
-		check("bare, it does", test(Symbiote::isOut));
+		check("bare, it does", soon(20, () -> test(Symbiote::isOut)));
+		ctx.waitTicks(20); // on purpose: whole, for the picture
 		server(p -> dress(p, suit));
-		ctx.waitTicks(3);
-		check("and it goes in when that armour comes over them", !test(p -> Symbiote.form(p).isSeen()));
+		check("and it goes in when that armour comes over them", soon(10, () -> !test(p -> Symbiote.form(p).isSeen())));
 		shot("l06_never_over_" + suit.id());
 		bare();
 	}

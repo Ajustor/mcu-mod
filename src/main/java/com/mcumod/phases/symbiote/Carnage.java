@@ -25,6 +25,8 @@ import net.minecraft.world.phys.Vec3;
 public class Carnage extends StoryBoss {
 
 	private static final int CLAWS = 14, SPIKES = 24, CHARGE = 18, LASH = 20, STUNNED = 70;
+	/** Ticks that arm takes to get there, see {@link SymbioteFx.Kind#LASH}. */
+	private static final int GROWS = 4;
 	private int stunned;
 
 	public Carnage(EntityType<? extends Carnage> type, Level level) {
@@ -80,6 +82,7 @@ public class Carnage extends StoryBoss {
 		stunned = STUNNED;
 		rest = restNow();
 		act(DAZED);
+		if (level() instanceof ServerLevel here) SymbioteFx.show(here, SymbioteFx.Kind.LET_GO, this, 6);
 		playSound(SoundEvents.RAVAGER_STUNNED, 1.2f, 1.3f);
 	}
 
@@ -145,10 +148,8 @@ public class Carnage extends StoryBoss {
 		if (clock < SPIKES) return;
 		playSound(SoundEvents.TRIDENT_THROW.value(), 1.3f, 0.5f);
 		double reach = second ? 6.5 : 5.5;
-		for (int i = 0; i < 24; i++) {
-			double turn = Math.PI * 2 * i / 24;
-			for (double far = 1; far < reach; far += 0.5) level.sendParticles(new DustParticleOptions(light(), 1.3f), getX() + Math.cos(turn) * far, getY() + 0.9, getZ() + Math.sin(turn) * far, 1, 0, 0, 0, 0);
-		}
+		Vec3 middle = getBoundingBox().getCenter();
+		SymbioteFx.show(level, SymbioteFx.Kind.SPIKES, this, null, middle, middle.add(reach, 0, 0), 14);
 		for (LivingEntity one : Combat.inRadius(this, position(), reach)) wound(level, one, 9, 1);
 		end();
 	}
@@ -156,13 +157,9 @@ public class Carnage extends StoryBoss {
 	/** An arm that grows out to somebody far away and pulls them in. */
 	private void lash(ServerLevel level, LivingEntity target) {
 		sight(target, LASH);
+		Vec3 from = position().add(0, 1.4, 0), to = aim.add(0, 1, 0), way = to.subtract(from);
+		if (clock == LASH - GROWS) SymbioteFx.show(level, SymbioteFx.Kind.LASH, this, null, from, to, GROWS + 6); // where they stood: one may step aside
 		if (clock < LASH) return;
-		Vec3 from = position().add(0, 1.4, 0), to = aim.add(0, 1, 0);
-		Vec3 way = to.subtract(from);
-		for (double far = 0.5; far < way.length(); far += 0.35) {
-			Vec3 at = from.add(way.normalize().scale(far));
-			level.sendParticles(new DustParticleOptions(light(), 1.5f), at.x, at.y, at.z, 1, 0, 0, 0, 0);
-		}
 		playSound(SoundEvents.FISHING_BOBBER_THROW, 1.3f, 0.4f);
 		if (target.position().distanceTo(aim) < 1.6 && hasLineOfSight(target) && target.hurtServer(level, damageSources().mobAttack(this), 6)) {
 			Combat.knock(target, position().subtract(target.position()), Math.min(1.8, way.length() * 0.16), 0.35);

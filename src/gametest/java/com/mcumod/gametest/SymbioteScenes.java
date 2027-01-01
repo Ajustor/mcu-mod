@@ -183,7 +183,7 @@ final class SymbioteScenes extends HydraFights {
 		call(true);
 		check("out, it has all five keys (" + keys() + ")", out() && keys().equals("symbiote_claws symbiote_lash symbiote_shield symbiote_spikes symbiote_devour "));
 		ctx.getInput().holdKey(Keys.SNEAK);
-		ctx.waitTicks(3);
+		ctx.waitTicks(3); // on purpose: they would have changed by then
 		check("crouching as well", !keys().contains("chaos") && keys().contains("symbiote_claws"));
 		tap(Keys.HELMET, 3);
 		check("crouching, that key opens the helmet", soon(20, () -> test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false))));
