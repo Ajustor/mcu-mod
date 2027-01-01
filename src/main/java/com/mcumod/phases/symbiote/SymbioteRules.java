@@ -25,6 +25,35 @@ public final class SymbioteRules {
 	/** Tolls of a bell, close together, that tear it off; and the ticks they have to be in. */
 	public static final int TOLLS = 3, TOLLING = 200;
 
+	/** Two blows of its claws, then its blade, as long as each comes soon after the one before. */
+	public static final float CLAW = 6, BLADE = 10;
+	public static final int CHAIN = 20, CLAWS_REST = 8;
+	static final double CLAW_REACH = 3.5, CLAW_WIDE = 50, BLADE_REACH = 5, BLADE_WIDE = 70;
+
+	/** An arm that grows out to somebody, or to something one can be pulled to. Ticks it may pull. */
+	public static final float LASH_DAMAGE = 4, LASH_COST = 3;
+	public static final int LASH_REST = 30, LASH_LASTS = 30;
+	public static final double LASH_REACH = 16;
+	static final double LASH_SPEED = 1.1, LASH_BREAKS = 24, LASH_NEAR = 2;
+	/** Ticks after it during which its host does not fall hard. */
+	static final int LASH_SOFT = 40;
+
+	/** Held in front: what goes through it, and what it costs in a second. */
+	public static final float SHIELD_LEFT = 0.3f, SHIELD_COST = 1.5f;
+	public static final int SHIELD_REST = 20;
+	static final double SHIELD_SLOW = -0.4;
+
+	/** Out of the whole body. */
+	public static final float SPIKE = 10, SPIKES_COST = 15;
+	public static final int SPIKES_REST = 200;
+	public static final double SPIKES_REACH = 5;
+
+	/** Somebody who has less than that share of their health is eaten whole. */
+	static final float DEVOUR_UNDER = 0.3f;
+	public static final float DEVOUR_HEALS = 6, DEVOUR_HURTS = 6;
+	public static final int DEVOUR_REST = 100;
+	static final double DEVOUR_REACH = 3;
+
 	private SymbioteRules() {
 	}
 
@@ -64,6 +93,33 @@ public final class SymbioteRules {
 	/** Whether it can come out, or stay out: there is strength left in it, and nothing has just hurt it. */
 	public static boolean mayComeOut(float food, long now, long stunnedUntil) {
 		return food > 0 && now >= stunnedUntil;
+	}
+
+	/** Whether it has the strength for that. Starving, it only does what costs nothing: enough to feed. */
+	public static boolean mayUse(float food, float cost) {
+		return cost <= 0 || food >= STARVING && food >= cost;
+	}
+
+	/** Which blow comes next, 0 and 1 the claws, 2 the blade. Starving it has none. */
+	public static int strike(int before, long ticksSince, boolean starving) {
+		int next = ticksSince > CHAIN ? 0 : (before + 1) % 3;
+		return next == 2 && starving ? 0 : next;
+	}
+
+	/** Less than 80 degrees to either side of where they look. */
+	public static boolean isInFront(double lookX, double lookZ, double toX, double toZ) {
+		double both = Math.hypot(lookX, lookZ) * Math.hypot(toX, toZ);
+		return both < 1e-6 || (lookX * toX + lookZ * toZ) / both > 0.1737;
+	}
+
+	/** Whether it eats them whole. @param spared one of the great, or a player */
+	public static boolean devours(float health, float most, boolean spared) {
+		return !spared && health < most * DEVOUR_UNDER;
+	}
+
+	/** What a blow does to them: half to a player. */
+	static float against(float damage, boolean player) {
+		return player ? damage / 2 : damage;
 	}
 
 	/** Whether it does something by itself: only when it starves, and not too often. */

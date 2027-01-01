@@ -2,6 +2,7 @@ package com.mcumod.client.datagen;
 
 import static com.mcumod.client.datagen.McuTranslations.add;
 import static com.mcumod.client.datagen.McuTranslations.advancement;
+import static com.mcumod.client.datagen.McuTranslations.skill;
 
 /** What a symbiote says, and what is said of it. */
 final class SymbioteTexts {
@@ -49,6 +50,12 @@ final class SymbioteTexts {
 		add("message.mcu.symbiote.stunned", "The symbiote is still hurt: it will not come out yet", "Le symbiote a encore mal : il ne sortira pas tout de suite");
 		add("message.mcu.symbiote.empty", "The symbiote is too weak to come out: feed it", "Le symbiote est trop faible pour sortir : nourrissez-le");
 		add("message.mcu.symbiote.busy", "Not while you are doing something else", "Pas pendant que vous faites autre chose");
+		add("message.mcu.symbiote.strong", "Still too strong to be eaten: weaken it first", "Encore trop fort pour être dévoré : affaiblissez-le d'abord");
+		skill("symbiote_claws", "Claws", "Griffes", "Two blows of its claws, then a blade that reaches further", "Deux coups de griffes, puis une lame qui porte plus loin");
+		skill("symbiote_lash", "Tendril", "Tentacule", "Brings back whoever it seizes; takes you to a wall, or to somebody too heavy to come. Costs 3 food.", "Ramène qui il saisit ; vous tire vers un mur, ou vers qui est trop lourd pour venir. Coûte 3 de faim.");
+		skill("symbiote_shield", "Living Shield", "Bouclier de matière", "Hold: 70% less damage from the front, and no shot goes through. Costs 1.5 food per second.", "Maintenir : 70 % de dégâts en moins de face, et aucun tir ne passe. Coûte 1,5 de faim par seconde.");
+		skill("symbiote_spikes", "Eruption", "Éruption", "Spikes burst out of the whole body, 5 blocks around. Costs 15 food.", "Des pointes jaillissent de tout le corps, à 5 blocs à la ronde. Coûte 15 de faim.");
+		skill("symbiote_devour", "Devour", "Dévorer", "Eats whole an enemy with less than 30% of its health: it feeds the symbiote and heals you", "Avale un ennemi à moins de 30 % de sa vie : cela nourrit le symbiote et vous soigne");
 		add("alert.mcu.carnage_1", "Carnage is born", "Carnage est né");
 		add("alert.mcu.carnage_1.text", "Fed too much, the symbiote had a child. Fire and bells hurt him.", "Trop nourri, le symbiote a eu un enfant. Le feu et les cloches lui font mal.");
 		add("alert.mcu.carnage_2", "Carnage goes wild", "Carnage se déchaîne");

@@ -20,7 +20,7 @@ public record Strain(String id, int colour, int shine, Map<ActionSlot, AbilityId
 			ActionSlot.ULTIMATE, AbilityId.mcu("symbiote_spikes"), ActionSlot.SLOT_5, AbilityId.mcu("symbiote_devour")));
 	public static final Strain CARNAGE = new Strain("carnage", 0x60080E, 0xD62C28, Map.of());
 
-	private static final List<Strain> ALL = List.of(VENOM, CARNAGE);
+	public static final List<Strain> ALL = List.of(VENOM, CARNAGE);
 
 	/** Venom for a name nobody knows any more. */
 	public static Strain byId(String id) {

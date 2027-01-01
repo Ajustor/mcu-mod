@@ -58,4 +58,36 @@ class SymbioteRulesTest {
 		assertFalse(SymbioteRules.decides(5, 10));
 		assertTrue(SymbioteRules.decides(5, SymbioteRules.DECIDES));
 	}
+
+	@Test
+	void theThirdBlowInARowIsTheBlade() {
+		assertEquals(1, SymbioteRules.strike(0, 5, false));
+		assertEquals(2, SymbioteRules.strike(1, 5, false));
+		assertEquals(0, SymbioteRules.strike(2, 5, false));
+		assertEquals(0, SymbioteRules.strike(1, SymbioteRules.CHAIN + 1, false));
+		assertEquals(0, SymbioteRules.strike(1, 5, true));
+	}
+
+	@Test
+	void starvingItOnlyDoesWhatCostsNothing() {
+		assertTrue(SymbioteRules.mayUse(11, 0));
+		assertFalse(SymbioteRules.mayUse(11, SymbioteRules.LASH_COST));
+		assertFalse(SymbioteRules.mayUse(14, SymbioteRules.SPIKES_COST));
+		assertTrue(SymbioteRules.mayUse(15, SymbioteRules.SPIKES_COST));
+	}
+
+	@Test
+	void theShieldIsInFront() {
+		assertTrue(SymbioteRules.isInFront(0, 1, 0, 1));
+		assertTrue(SymbioteRules.isInFront(0, 2, 1, 1));
+		assertFalse(SymbioteRules.isInFront(0, 1, 0, -1));
+		assertFalse(SymbioteRules.isInFront(0, 1, 1, 0));
+	}
+
+	@Test
+	void itDevoursWhatIsWeakAndNoneOfTheGreat() {
+		assertTrue(SymbioteRules.devours(5, 20, false));
+		assertFalse(SymbioteRules.devours(6, 20, false));
+		assertFalse(SymbioteRules.devours(1, 20, true));
+	}
 }

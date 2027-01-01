@@ -43,7 +43,8 @@ public final class Symbiote {
 	/** What is forgotten when they leave. */
 	private static final class Mood {
 		long shown, stunned, tolled, ate, called;
-		int tolls, quiet;
+		int tolls, quiet, strike = 2;
+		long struck, soft;
 		boolean asked, out;
 	}
 
@@ -74,6 +75,21 @@ public final class Symbiote {
 	public static float food(Player player) {
 		SymbioteBond bond = player.getAttached(SymbioteAttachments.BOND);
 		return bond != null ? bond.food() : player.getAttachedOrElse(SymbioteAttachments.FOOD, -1);
+	}
+
+	/** Which blow this one is, see {@link SymbioteRules#strike}. */
+	static int strikes(ServerPlayer player) {
+		Mood mood = mood(player);
+		long now = player.level().getGameTime();
+		mood.strike = SymbioteRules.strike(mood.strike, now - mood.struck, food(player) < SymbioteRules.STARVING);
+		mood.struck = now;
+		return mood.strike;
+	}
+
+	/** Pulled through the air, they do not fall hard for a while. */
+	static void soften(ServerPlayer player) {
+		mood(player).soft = player.level().getGameTime() + SymbioteRules.LASH_SOFT;
+		player.resetFallDistance();
 	}
 
 	/** What a power takes out of it. */
@@ -206,6 +222,7 @@ public final class Symbiote {
 	/** Whatever they were doing with it ends with it. Nothing else can be going on: it does not come out over a power of theirs. */
 	private static void letGo(ServerPlayer player) {
 		McuCore.PIPELINE.channels().end(new ServerPlayerCaster(player));
+		Lash.end(player);
 	}
 
 	/** It speaks to whoever it lives on, and to nobody else. One of three ways to say the same. */
@@ -216,8 +233,13 @@ public final class Symbiote {
 	// ------------------------------------------------------------------------------------------------ living together
 
 	static void tick(ServerPlayer player, boolean second) {
+		SymbiotePowers.weigh(player);
 		SymbioteBond bond = player.getAttached(SymbioteAttachments.BOND);
 		if (bond == null) return;
+		if (player.level().getGameTime() < mood(player).soft) {
+			player.resetFallDistance();
+			if (player.onGround() && !Lash.pulls(player)) mood(player).soft = 0;
+		}
 		if (second && player.isAlive() && !player.isCreative() && !player.isSpectator()) {
 			Mood mood = mood(player);
 			float food = SymbioteRules.hunger(bond.food(), isOut(player));
@@ -297,7 +319,7 @@ public final class Symbiote {
 	public static float blow(LivingEntity victim, DamageSource source, float damage) {
 		if (source.getEntity() instanceof ServerPlayer host && source.getDirectEntity() == host && source.is(DamageTypes.PLAYER_ATTACK) && host != victim
 				&& player(host) instanceof SymbioteBond bond) {
-			if (isOut(host) && host.getMainHandItem().isEmpty()) damage += SymbioteRules.claws(bond.food()) * (victim instanceof Player ? 0.5f : 1);
+			if (isOut(host) && !Combat.isBurning() && host.getMainHandItem().isEmpty()) damage += SymbioteRules.claws(bond.food()) * (victim instanceof Player ? 0.5f : 1);
 		}
 		if (!(victim instanceof ServerPlayer host) || !(player(host) instanceof SymbioteBond bond) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return damage;
 		boolean fire = source.is(DamageTypeTags.IS_FIRE), sound = source.is(DamageTypes.SONIC_BOOM);
@@ -313,7 +335,7 @@ public final class Symbiote {
 			mood.called = now;
 			say(host, "calls");
 		}
-		return damage * SymbioteRules.left(out, bond.food());
+		return damage * (SymbiotePowers.guards(host, source) ? SymbioteRules.SHIELD_LEFT : SymbioteRules.left(out, bond.food()));
 	}
 
 	private static SymbioteBond player(ServerPlayer player) {
