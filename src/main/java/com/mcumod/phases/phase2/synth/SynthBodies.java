@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -131,14 +130,14 @@ public final class SynthBodies extends SavedData {
 		ServerPlayNetworking.registerGlobalReceiver(Dress.TYPE, (dress, context) -> dress(context.player(), dress.look()));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : List.copyOf(JOURNEYS.keySet())) travel(server, player, JOURNEYS.get(player));
+			// Their body destroyed and no way out found: also after they left the game and came back. As often as it takes, for nothing hurts whoever has only just come.
+			for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
+				if (!player.hasAttached(McuAttachments.BODY_DESTROYED) || JOURNEYS.containsKey(player) || !player.isAlive()) continue;
+				if (!SyntheticBody.is(player)) player.removeAttached(McuAttachments.BODY_DESTROYED);
+				else if (!flee(player)) SynthMind.perish(player);
+			}
 		});
 		Leaving.listen(JOURNEYS::remove);
-		// Whoever left the game with their body destroyed goes on from there.
-		ServerPlayerEvents.JOIN.register(player -> {
-			if (!player.hasAttached(McuAttachments.BODY_DESTROYED)) return;
-			if (!SyntheticBody.is(player)) player.removeAttached(McuAttachments.BODY_DESTROYED);
-			else if (!flee(player)) SynthMind.perish(player);
-		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> JOURNEYS.clear());
 	}
 
@@ -180,8 +179,9 @@ public final class SynthBodies extends SavedData {
 
 	// ------------------------------------------------------------------------------------------------ going there
 
+	/** On their way, or about to be: there is nothing left of the body of theirs that was destroyed. */
 	static boolean isTravelling(ServerPlayer player) {
-		return JOURNEYS.containsKey(player);
+		return JOURNEYS.containsKey(player) || player.hasAttached(McuAttachments.BODY_DESTROYED);
 	}
 
 	/** Asked by a client: only from one of their bodies into another of theirs. */

@@ -96,7 +96,7 @@ public final class SynthMind {
 	/** @return why not, or null */
 	static String obstacle(ServerPlayer player) {
 		OwnBody own = player.getAttached(McuAttachments.OWN_BODY);
-		if (own != null && own.isReturning()) return "message.mcu.synth_already";
+		if (own != null && own.isReturning() || SynthBodies.isTravelling(player)) return "message.mcu.synth_already";
 		if (HulkAbilities.isHulk(player)) return "message.mcu.synth_hulk";
 		if (player.isPassenger() || !player.onGround()) return "message.mcu.synth_stand";
 		if (MirrorDimension.isMirror(player.level())) return "message.mcu.not_here";

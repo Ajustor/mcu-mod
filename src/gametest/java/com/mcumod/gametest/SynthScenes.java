@@ -277,6 +277,28 @@ final class SynthScenes extends HeroScenes {
 		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayerByName(DOLL) instanceof ServerPlayer one ? what.apply(one) : null);
 	}
 
+	private void comeBack() {
+		sp.getServer().runOnServer(s -> {
+			// What the game does before anybody is in, and a doll does not: what was kept of them is read.
+			var kept = s.getPlayerList().loadPlayerData(Doll.id(DOLL)).orElseThrow();
+			ServerPlayer one = Doll.connect(s, DOLL);
+			one.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, s.registryAccess(), kept));
+		});
+	}
+
+	/** Dies, and is gone before anything comes of it. @param meanwhile what they try in between */
+	private void dieAndLeave(java.util.function.Consumer<ServerPlayer> meanwhile) {
+		sp.getServer().runOnServer(s -> {
+			ServerPlayer one = s.getPlayerList().getPlayerByName(DOLL);
+			Doll.takes(one, List.of()); // in the game for good: nothing hurts anybody before that
+			one.hurtServer(one.level(), one.damageSources().genericKill(), Float.MAX_VALUE);
+			meanwhile.accept(one);
+			one.connection.disconnect(net.minecraft.network.chat.Component.literal("out"));
+		});
+		check("destroyed, they leave at once", until(200, () -> doll(p -> true) == null));
+		ctx.waitTicks(10);
+	}
+
 	/** Their body destroyed, they leave the game before their mind is anywhere else: that saves neither them nor the body. */
 	private void cutOff() {
 		sp.getServer().runOnServer(s -> {
@@ -288,23 +310,28 @@ final class SynthScenes extends HeroScenes {
 			Synthezoid.create(one.level(), SyntheticBody.ULTRON, new net.minecraft.world.phys.Vec3(86.5, y, 3.5), 180, one).guard();
 		});
 		check("somebody else, in Vision, with a body aside", until(60, () -> Boolean.TRUE.equals(doll(p -> SyntheticBody.of(p) == SyntheticBody.VISION && com.mcumod.phases.phase2.synth.SynthBodies.known(p).size() == 1))));
-		sp.getServer().runOnServer(s -> {
-			ServerPlayer one = s.getPlayerList().getPlayerByName(DOLL);
-			Doll.takes(one, List.of()); // in the game for good: nothing hurts anybody before that
-			one.hurtServer(one.level(), one.damageSources().genericKill(), Float.MAX_VALUE);
-			one.connection.disconnect(net.minecraft.network.chat.Component.literal("out"));
-		});
-		check("destroyed, they leave at once", until(200, () -> doll(p -> true) == null));
-		ctx.waitTicks(10);
-		sp.getServer().runOnServer(s -> {
-			// What the game does before anybody is in, and a doll does not: what was kept of them is read.
-			var kept = s.getPlayerList().loadPlayerData(Doll.id(DOLL)).orElseThrow();
-			ServerPlayer one = Doll.connect(s, DOLL);
-			one.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, s.registryAccess(), kept));
-			net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.JOIN.invoker().onJoin(one);
-		});
+		boolean[] entered = {false};
+		dieAndLeave(one -> entered[0] = SynthMind.enter(one, one.level().getEntities(Phase2Entities.SYNTHEZOID, body -> body.belongsTo(one)).getFirst()));
+		check("nor do they walk into another one meanwhile, and keep this one", !entered[0]);
+		comeBack();
 		check("back, they go on in the other body", until(200, () -> Boolean.TRUE.equals(doll(p -> p.isAlive() && SyntheticBody.of(p) == SyntheticBody.ULTRON && !p.hasAttached(McuAttachments.BODY_DESTROYED)))));
 		check("and the one destroyed left its stone", test(p -> p.level().getEntities(EntityTypes.ITEM, e -> e.getItem().is(Phase2Items.MIND_STONE)).size() == 1));
+		// The same with one body aside, which is destroyed while they are away.
+		sp.getServer().runOnServer(s -> {
+			ServerPlayer one = s.getPlayerList().getPlayerByName(DOLL);
+			one.setHealth(20);
+			Synthezoid.create(one.level(), SyntheticBody.ULTRON, new net.minecraft.world.phys.Vec3(90.5, y, 3.5), 180, one).guard();
+		});
+		check("another body aside", until(60, () -> Boolean.TRUE.equals(doll(p -> com.mcumod.phases.phase2.synth.SynthBodies.known(p).size() == 1))));
+		ctx.waitTicks(25); // on purpose: a second blow as hard does nothing right after the first
+		dieAndLeave(one -> { });
+		command("kill @e[type=mcu:synthezoid]");
+		ctx.waitTicks(30);
+		comeBack();
+		ctx.waitTicks(40);
+		check("nothing hurts whoever has only just come", Boolean.TRUE.equals(doll(p -> p.isAlive() && p.hasAttached(McuAttachments.BODY_DESTROYED))));
+		sp.getServer().runOnServer(s -> Doll.takes(s.getPlayerList().getPlayerByName(DOLL), List.of()));
+		check("once there, they die of it: a human again", until(60, () -> Boolean.TRUE.equals(doll(p -> !p.isAlive() && !SyntheticBody.is(p) && !p.hasAttached(McuAttachments.BODY_DESTROYED)))));
 		sp.getServer().runOnServer(s -> s.getPlayerList().getPlayerByName(DOLL).connection.disconnect(net.minecraft.network.chat.Component.literal("out")));
 		ctx.waitTicks(10);
 		command("kill @e[type=!player]");
