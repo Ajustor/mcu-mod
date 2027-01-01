@@ -147,7 +147,7 @@ public final class Hawkeye {
 
 	/** The agents and the heroes one fights along with. */
 	private static boolean isComrade(Player player, Entity one) {
-		return one instanceof Trooper soldier && !(one instanceof Enemy) && !Sides.areFoes(soldier, player);
+		return Sides.areComrades(one, player) || one instanceof Trooper soldier && !(one instanceof Enemy) && !Sides.areFoes(soldier, player);
 	}
 
 	/** What the client shows: whom the next arrow is for, or null. */
