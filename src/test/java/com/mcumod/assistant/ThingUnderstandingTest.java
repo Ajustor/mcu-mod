@@ -16,7 +16,7 @@ class ThingUnderstandingTest {
 	}
 
 	private static final Names FRENCH = names("piston", "Piston", "sticky_piston", "Piston collant", "iron_ingot", "Lingot de fer", "raw_iron", "Fer brut", "iron_block", "Bloc de fer", "iron_door", "Porte en fer", "torch", "Torche", "redstone_torch", "Torche de redstone",
-			"oak_planks", "Planches de chêne", "birch_planks", "Planches de bouleau", "gold_ingot", "Lingot d'or", "diamond_pickaxe", "Pioche en diamant", "chest", "Coffre", "glass", "Verre", "oxygen_bottle", "Bouteille d'oxygène", "redstone", "Poudre de redstone"),
+			"oak_planks", "Planches de chêne", "birch_planks", "Planches de bouleau", "gold_ingot", "Lingot d'or", "diamond_pickaxe", "Pioche en diamant", "chest", "Coffre", "chest_minecart", "Wagonnet de stockage avec coffre", "glass", "Verre", "oxygen_bottle", "Bouteille d'oxygène", "redstone", "Poudre de redstone"),
 			ENGLISH = names("piston", "Piston", "sticky_piston", "Sticky Piston", "iron_ingot", "Iron Ingot", "raw_iron", "Raw Iron", "iron_block", "Block of Iron", "torch", "Torch", "oak_planks", "Oak Planks", "birch_planks", "Birch Planks", "glass", "Glass");
 
 	private static void makes(boolean french, String sentence, int count, String... ids) {
@@ -39,6 +39,8 @@ class ThingUnderstandingTest {
 		makes(true, "fabrique 1200 torches", 1200, "torch");
 		makes(true, "construis une pioche en diamant", 1, "diamond_pickaxe");
 		makes(true, "cuis dix lingots de fer", 10, "iron_ingot");
+		makes(true, "fabrique deux coffres", 2, "chest");
+		makes(true, "fabrique deux pistons avec ce qu'il y a dans le coffre", 2, "piston");
 		makes(false, "make sixteen pistons", 16, "piston");
 		makes(false, "could you craft me a sticky piston, please?", 1, "sticky_piston");
 		makes(false, "craft two hundred and ten torches", 210, "torch");
@@ -55,7 +57,7 @@ class ThingUnderstandingTest {
 
 	@Test
 	void whatIsLeft() {
-		for (String sentence : List.of("combien de fer il me reste ?", "combien il reste de fer", "combien de fer dans le réseau ?", "il nous reste du fer ?")) {
+		for (String sentence : List.of("combien de fer il me reste ?", "combien il reste de fer", "combien de fer dans le réseau ?", "combien de fer dans le coffre ?", "il nous reste du fer ?")) {
 			Asked asked = ThingUnderstanding.read(sentence, true, FRENCH);
 			assertFalse(asked.make(), sentence);
 			assertEquals(List.of("iron_block", "iron_door", "iron_ingot", "raw_iron"), asked.ids().stream().sorted().toList(), sentence);

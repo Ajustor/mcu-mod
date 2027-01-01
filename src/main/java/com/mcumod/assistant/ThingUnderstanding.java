@@ -104,17 +104,22 @@ public final class ThingUnderstanding {
 		if (!asks && !makes || asks && BaseUnderstanding.isOrder(sentence, french)) return null;
 		int count = 0;
 		boolean piles = false;
-		List<String> rest = new ArrayList<>();
+		List<String> rest = new ArrayList<>(), whole = new ArrayList<>(); // along with "chest", which is a place or a thing
 		for (int i = 0; i < words.size(); i++) {
 			String word = words.get(i);
 			if (makes && rest.isEmpty() && count == 0 && !BaseUnderstanding.isSmall(word) && number(words, i, french) instanceof Numbers.Found number) {
 				count = number.value();
 				i += number.length() - 1;
 			} else if (has(PILES, word)) piles = true;
-			else if (!BaseUnderstanding.isSmall(word) && !has(makes ? make : left, word) && !has(along, word) && !word.equals("unk")) rest.add(word);
+			else if (!BaseUnderstanding.isSmall(word) && !has(makes ? make : left, word) && !word.equals("unk")) {
+				if (!has(along, word)) rest.add(word);
+				if (!has(along, word) || names.all.contains(single(word))) whole.add(word);
+			}
 		}
-		if (rest.isEmpty()) return null;
-		List<String> found = names.find(rest, makes);
+		if (whole.isEmpty()) return null;
+		List<String> found = names.find(whole, makes);
+		if (found.isEmpty() && !rest.isEmpty()) found = names.find(rest, makes);
+		if (rest.isEmpty()) rest = whole;
 		return new Asked(makes, Math.max(1, count) * (piles ? PILE : 1), found, String.join(" ", rest));
 	}
 

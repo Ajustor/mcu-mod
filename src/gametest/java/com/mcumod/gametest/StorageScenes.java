@@ -294,7 +294,8 @@ final class StorageScenes extends HeroScenes {
 
 	private void beforeStopping() {
 		fill(Items.RAW_IRON, 8, Items.COAL, 4, Items.STICK, 8);
-		expect("make two iron pickaxes", "2 × Iron Pickaxe");
+		expect("make two iron pickaxes", "Shall I"); // over a minute
+		expect("yes", "2 × Iron Pickaxe");
 		check("the ore cooks", until(300, () -> level(l -> in(l, furnace).getOrDefault(Items.IRON_INGOT, 0) + in(l, chest).getOrDefault(Items.IRON_INGOT, 0)) >= 1));
 		check("not over yet", !idle());
 	}
