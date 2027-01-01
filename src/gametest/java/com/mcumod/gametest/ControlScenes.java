@@ -371,7 +371,7 @@ final class ControlScenes extends HeroScenes {
 				 "loadout": ["", "", "mcu:shield_throw_basic", "mcu:mjolnir_throw", "mcu:hover_assist"]}""")).getOrThrow()));
 		hands(hammer, null);
 		view(CameraType.THIRD_PERSON_BACK, 180, 3);
-		check("no dead key left of an old save: the fifth is back to what comes with it (" + now(ActionSlot.SLOT_5) + ")", now(ActionSlot.SLOT_5).equals("heimdall_call")
+		check("no dead key left of an old save: the fifth is free again (" + now(ActionSlot.SLOT_5) + "), and what comes with the hammer has the sixth", now(ActionSlot.SLOT_5).isEmpty() && now(ActionSlot.SLOT_6).equals("heimdall_call")
 				&& test(p -> HeroPowers.progress(p).assigned(ActionSlot.SLOT_5).isEmpty() && HeroPowers.progress(p).assigned(ActionSlot.UTILITY).isEmpty()));
 		tap(Keys.SLOT_5, 4);
 		tap(Keys.ULTIMATE, 12);

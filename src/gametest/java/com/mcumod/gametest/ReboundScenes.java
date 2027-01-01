@@ -54,6 +54,7 @@ final class ReboundScenes extends HeroScenes {
 		put(Keys.UTILITY, InputConstants.KEY_M);
 		put(Keys.ULTIMATE, InputConstants.KEY_F7);
 		put(Keys.SLOT_5, InputConstants.KEY_F9);
+		put(Keys.SLOT_6, InputConstants.KEY_F10);
 		put(Keys.SKILLS, InputConstants.KEY_F8);
 		put(Keys.GEAR, InputConstants.KEY_PAGEUP);
 		put(Keys.HELMET, InputConstants.KEY_PAGEDOWN);

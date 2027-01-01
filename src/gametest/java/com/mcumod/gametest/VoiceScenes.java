@@ -65,7 +65,9 @@ final class VoiceScenes extends HeroScenes {
 		wear(null);
 		check("bare again: as it is", until(false));
 		server(p -> p.setAttached(McuAttachments.SYNTHETIC, com.mcumod.core.progression.SyntheticBody.VISION));
-		check("in the body of Vision: as it is", stays(false));
+		ctx.waitFor(mc -> com.mcumod.core.progression.SyntheticBody.of(mc.player) == com.mcumod.core.progression.SyntheticBody.VISION, 200);
+		ctx.waitTicks(2);
+		check("in the body of Vision: as it is", !changed());
 		server(p -> p.setAttached(McuAttachments.SYNTHETIC, com.mcumod.core.progression.SyntheticBody.ULTRON));
 		check("in that of Ultron: changed, bare head or not", until(true));
 		short[] ultron = settled();

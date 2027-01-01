@@ -8529,9 +8529,9 @@ final class DuoScenes {
 	private void lifeBars() {
 		quiet();
 		if (host) server("gamerule natural_health_regeneration false");
-		for (int left : new int[]{31, 9}) {
+		for (int left : new int[]{23, 9}) {
 			round("health" + left, "mark10", "mark10");
-			check("both have forty points", until(60, () -> bar()[1] == 40));
+			check("both have what the Mark X lends", until(60, () -> bar()[1] == 29));
 			meet("wound" + left);
 			if (host) server("mcutest health Steve " + left);
 			if (!host) {
@@ -8539,7 +8539,7 @@ final class DuoScenes {
 				pause(15);
 				leave();
 				connect();
-				check("back with as much (" + left + ")", until(60, () -> bar()[1] == 40 && bar()[0] == left));
+				check("back with as much (" + left + ")", until(60, () -> bar()[1] == 29 && bar()[0] == left));
 				pause(15);
 				check("and it stays so: " + bar()[0], bar()[0] == left);
 			}

@@ -178,7 +178,7 @@ class HeroScenes {
 		float hp = health();
 		tap(Keys.UTILITY, 6);
 		check("the third key fires", health() < hp);
-		check("and the first takes what had no key of its own", now(ActionSlot.PRIMARY).equals("hand_lasers"));
+		check("and the first is free: everything else has a key", now(ActionSlot.PRIMARY).isEmpty() && now(ActionSlot.SLOT_6).equals("hand_lasers"));
 		ctx.runOnClient(mc -> {
 			for (var key : mc.options.keyMappings) {
 				if (key.getName().startsWith("key.mcu.")) continue;
@@ -195,8 +195,8 @@ class HeroScenes {
 		ctx.waitTicks(3);
 		drag(ActionSlot.PRIMARY, ActionSlot.SECONDARY);
 		check("dragged onto a used key, both are exchanged", does(ActionSlot.SECONDARY, "repulsor_shot") && does(ActionSlot.PRIMARY, "micro_missiles"));
-		drag(ActionSlot.UTILITY, ActionSlot.PRIMARY);
-		check("a weapon of the suit that is no skill moves too", does(ActionSlot.PRIMARY, "hand_lasers") && does(ActionSlot.UTILITY, "micro_missiles"));
+		drag(ActionSlot.SLOT_6, ActionSlot.PRIMARY);
+		check("a weapon of the suit that is no skill moves too", does(ActionSlot.PRIMARY, "hand_lasers") && does(ActionSlot.SLOT_6, "micro_missiles"));
 		shot("50d_rearranged");
 		undress(); // to have a key that does nothing
 		click(s -> s.centre(ActionSlot.ULTIMATE), InputConstants.MOUSE_BUTTON_LEFT);
@@ -207,7 +207,7 @@ class HeroScenes {
 		click(s -> s.centre(ActionSlot.ULTIMATE), InputConstants.MOUSE_BUTTON_RIGHT);
 		click(s -> s.centre(ActionSlot.PRIMARY), InputConstants.MOUSE_BUTTON_RIGHT);
 		ctx.waitTicks(4);
-		check("right-click gives the keys back to the suit", does(ActionSlot.PRIMARY, "repulsor_shot") && does(ActionSlot.UTILITY, "hand_lasers")
+		check("right-click gives the keys back to the suit", does(ActionSlot.PRIMARY, "repulsor_shot") && does(ActionSlot.SLOT_6, "hand_lasers")
 				&& does(ActionSlot.SECONDARY, "micro_missiles"));
 
 		// The Mark VII has no flamethrower: the choice is kept, and told apart.
@@ -218,13 +218,13 @@ class HeroScenes {
 		shot("50e_needs_another_suit");
 		check("the suit keeps the key meanwhile", on(ActionSlot.SECONDARY, "flamethrower") && does(ActionSlot.SECONDARY, "micro_missiles"));
 		click(s -> s.centre("flamethrower"), InputConstants.MOUSE_BUTTON_LEFT);
-		click(s -> s.centre(ActionSlot.UTILITY), InputConstants.MOUSE_BUTTON_LEFT);
+		click(s -> s.centre(ActionSlot.SLOT_6), InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(4);
-		check("another key falls back on what had none", on(ActionSlot.UTILITY, "flamethrower") && does(ActionSlot.UTILITY, "hand_lasers"));
+		check("another key falls back on what had none", on(ActionSlot.SLOT_6, "flamethrower") && does(ActionSlot.SLOT_6, "hand_lasers"));
 		server(p -> dress(p, Phase1Suits.MARK_I));
 		ctx.waitTicks(5);
-		check("with a Mark I it works", does(ActionSlot.UTILITY, "flamethrower"));
+		check("with a Mark I it works", does(ActionSlot.SLOT_6, "flamethrower"));
 
 		// A bought skill of another hero takes a key of the suit, which gets its own in return, or finds room on the side.
 		server(p -> {
