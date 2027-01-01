@@ -176,6 +176,22 @@ final class GauntletScenes extends HeroScenes {
 		clickSnap();
 		ctx.waitTicks(5);
 		check("without the six, a click does nothing", !snapping());
+		server(p -> {
+			InfinityGauntletItem.put(p.getMainHandItem(), GauntletStones.EMPTY);
+			p.getInventory().setItem(20, new ItemStack(InfinityStone.TIME.bare()));
+		});
+		calm();
+		ctx.waitTicks(4);
+		openStones();
+		pointAt(InfinityStone.TIME.ordinal());
+		shot("g5e_wheel_carried");
+		check("one that is carried waits for the key to come up", set() == 0);
+		ctx.getInput().releaseKey(Keys.UTILITY);
+		check("let go of over it: it is set in the empty gauntlet, and in use", until(20, () -> uses(InfinityStone.TIME)) && set() == 1 << InfinityStone.TIME.ordinal());
+		check("and no longer in the bag", test(p -> !InfinityStone.carriesBare(p)));
+		server(p -> InfinityGauntletItem.put(p.getMainHandItem(), GauntletStones.EMPTY.with(0).with(3)));
+		calm();
+		ctx.waitTicks(4);
 		// Whatever a client asks for.
 		server(p -> {
 			GauntletAbilities.pick(p, InfinityStone.SOUL.ordinal());
@@ -184,7 +200,7 @@ final class GauntletScenes extends HeroScenes {
 			GauntletAbilities.pick(p, 99);
 		});
 		ctx.waitTicks(2);
-		check("nor does the server believe a client", !snapping() && uses(InfinityStone.POWER));
+		check("nor does the server believe a client", !snapping() && uses(InfinityStone.POWER) && set() == 0b1001);
 	}
 
 	private void powers() {

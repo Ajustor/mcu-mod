@@ -543,6 +543,7 @@ final class McuTranslations {
 		item("mark50_left_glove", "Mark L Left gauntlet", "Gant gauche Mark L");
 		item("mark50_shares", "Mark L Chestplate Parts", "Parties du plastron Mark L");
 		add("screen.mcu.stone_wheel.pick", "Let go over a stone: it is the one in use", "Relâcher sur une Pierre : elle devient active");
+		add("screen.mcu.stone_wheel.set", "%s: let go to set it", "%s : relâcher pour la sertir");
 		add("screen.mcu.stone_wheel.missing", "%s: not set", "%s : pas sertie");
 		add("screen.mcu.stone_wheel.snap", "Click: snap", "Clic : claquer");
 		add("screen.mcu.suit_wheel.none", "No suit answers", "Aucune armure ne répond");

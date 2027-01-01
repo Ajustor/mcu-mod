@@ -18,6 +18,7 @@ import com.mcumod.phases.phase2.astral.Astral;
 import com.mcumod.phases.phase1.ability.TesseractBlink;
 import com.mcumod.phases.phase2.ability.SpacePortal;
 import com.mcumod.phases.phase2.ability.StoneAbilities;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
@@ -93,7 +94,8 @@ public final class GauntletAbilities {
 	/** What each key does with the gauntlet on, or null. */
 	public static AbilityId of(Player player, ActionSlot slot) {
 		InfinityStone stone = InfinityGauntletItem.selected(player);
-		if (stone == null) return null;
+		// An empty gauntlet has its wheel too, as soon as there is a stone to set from there.
+		if (stone == null) return slot == ActionSlot.UTILITY && !InfinityGauntletItem.worn(player).isEmpty() && InfinityStone.carriesBare(player) ? NEXT_STONE : null;
 		return switch (slot) {
 			case PRIMARY -> switch (stone) {
 				case SPACE -> TesseractBlink.ID;
@@ -288,7 +290,7 @@ public final class GauntletAbilities {
 		player.sendOverlayMessage(InfinityStone.values()[stones.selected()].title());
 	}
 
-	/** What was chosen on the wheel: one of the stones, or what the six do together. The server trusts nothing but the wish. */
+	/** What was chosen on the wheel: one of the stones, which is set first if they only carry it, or what the six do together. The server trusts nothing but the wish. */
 	public static CastResult pick(ServerPlayer player, int wish) {
 		ItemStack worn = InfinityGauntletItem.worn(player);
 		if (worn.isEmpty() || !player.isAlive() || player.isSpectator() || Astral.is(player)) return CastResult.PREREQUISITE_FAILED;
@@ -301,6 +303,14 @@ public final class GauntletAbilities {
 		if (McuCore.INPUT_ROUTER.isTaken(caster)) return CastResult.PREREQUISITE_FAILED;
 		if (wish == StonePickPayload.SNAP) return McuCore.PIPELINE.cast(SNAP, new AbilityContext(caster, ActionSlot.SLOT_8, AbilitySource.RELIC, 1));
 		GauntletStones stones = InfinityGauntletItem.stones(worn);
+		if (wish >= 0 && wish < GauntletStones.STONES && !stones.has(wish)) {
+			ItemStack carried = NanoGauntlet.carried(player, InfinityStone.values()[wish]);
+			if (carried.isEmpty()) return CastResult.PREREQUISITE_FAILED;
+			carried.shrink(1);
+			use(player, worn, stones.with(wish));
+			player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5f, 0.7f);
+			return CastResult.SUCCESS;
+		}
 		if (stones.select(wish) != stones) {
 			use(player, worn, stones.select(wish));
 			caster.emitCastEvent(NEXT_STONE, ActionSlot.UTILITY);

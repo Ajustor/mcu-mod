@@ -2774,6 +2774,7 @@
   "screen.mcu.stone_set": "Sertie",
   "screen.mcu.stone_wheel.missing": "%s : pas sertie",
   "screen.mcu.stone_wheel.pick": "Relâcher sur une Pierre : elle devient active",
+  "screen.mcu.stone_wheel.set": "%s : relâcher pour la sertir",
   "screen.mcu.stone_wheel.snap": "Clic : claquer",
   "screen.mcu.suit_parts": "Mark XLII",
   "screen.mcu.suit_parts_hint": "Clic ou 1 à 8 : appeler ou renvoyer une partie",

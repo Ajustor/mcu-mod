@@ -2774,6 +2774,7 @@
   "screen.mcu.stone_set": "Set",
   "screen.mcu.stone_wheel.missing": "%s: not set",
   "screen.mcu.stone_wheel.pick": "Let go over a stone: it is the one in use",
+  "screen.mcu.stone_wheel.set": "%s: let go to set it",
   "screen.mcu.stone_wheel.snap": "Click: snap",
   "screen.mcu.suit_parts": "Mark XLII",
   "screen.mcu.suit_parts_hint": "Click or 1-8: call a part, or send it off",
