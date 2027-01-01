@@ -107,7 +107,8 @@ public record SuitTraits(float flySpeed, float drain, boolean steady, double wal
 
 	/** Said by the server alone. */
 	public static void askToOpen(Player player) {
-		if (player instanceof ServerPlayer one) one.sendOverlayMessage(Component.translatable("message.mcu.helmet_eat", Component.keybind("key.mcu.helmet")));
+		if (player instanceof ServerPlayer one) one.sendOverlayMessage(Component.translatable("message.mcu.helmet_eat",
+				com.mcumod.phases.symbiote.Symbiote.lives(player) ? Component.keybind("key.sneak").append(" + ").append(Component.keybind("key.mcu.helmet")) : Component.keybind("key.mcu.helmet")));
 	}
 
 	/** One breathes under water in it: whole and closed, from the Mark VI on, or airtight. */

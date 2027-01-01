@@ -45,11 +45,11 @@ class SymbioteRulesTest {
 	}
 
 	@Test
-	void itComesOutForAFightOnly() {
-		assertFalse(SymbioteRules.covers(1000, 0, 0));
-		assertTrue(SymbioteRules.covers(1000, 990, 0));
-		assertFalse(SymbioteRules.covers(1000, 990, 1100));
-		assertFalse(SymbioteRules.covers(1000 + SymbioteRules.STAYS, 1000, 0));
+	void itComesOutUnlessStunnedOrEmpty() {
+		assertTrue(SymbioteRules.mayComeOut(50, 100, 0));
+		assertFalse(SymbioteRules.mayComeOut(0, 100, 0));
+		assertFalse(SymbioteRules.mayComeOut(50, 100, 101));
+		assertTrue(SymbioteRules.mayComeOut(50, 101, 101));
 	}
 
 	@Test

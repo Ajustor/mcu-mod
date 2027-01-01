@@ -1,9 +1,15 @@
 package com.mcumod.phases.symbiote;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.McuCore;
+import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.phase2.astral.Astral;
+import com.mcumod.phases.phase2.entity.SuitCarrier;
+import com.mcumod.phases.stark.platform.SuitPlatformBlockEntity;
+import com.mcumod.phases.stark.platform.SuitRingBlockEntity;
 import com.mcumod.phases.story.world.Garrison;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -29,16 +35,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Somebody who lives on a player, whatever hero they are: comes out when they fight, eats what they kill, talks, and cannot stand fire or bells. */
+/** Somebody who lives on a player, whatever hero they are: comes out when it is called, eats what they kill, talks, and cannot stand fire or bells. */
 public final class Symbiote {
 
 	private static final double HEARS = 12, GRABS = 6;
 
 	/** What is forgotten when they leave. */
 	private static final class Mood {
-		long blow, stunned, tolled, ate;
+		long shown, stunned, tolled, ate, called;
 		int tolls, quiet;
-		boolean asked;
+		boolean asked, out;
 	}
 
 	private static final Map<UUID, Mood> MOODS = new HashMap<>();
@@ -50,19 +56,37 @@ public final class Symbiote {
 		return player.hasAttached(SymbioteAttachments.BOND);
 	}
 
-	public static boolean covers(LivingEntity one) {
-		return one.getAttachedOrElse(SymbioteAttachments.COVERS, false);
+	/** Known of anybody, on both sides. */
+	public static SymbioteForm form(LivingEntity one) {
+		return one.getAttachedOrElse(SymbioteAttachments.FORM, SymbioteForm.HIDDEN);
 	}
 
-	/** How full it is, -1 without one. */
+	/** It was called, and has the keys. */
+	public static boolean isOut(Player player) {
+		return form(player) == SymbioteForm.OUT;
+	}
+
+	public static Strain strain(LivingEntity one) {
+		return Strain.byId(one.getAttachedOrElse(SymbioteAttachments.STRAIN, Strain.VENOM.id()));
+	}
+
+	/** How full it is, -1 without one. In the game of its host as well, to the nearest percent. */
 	public static float food(Player player) {
 		SymbioteBond bond = player.getAttached(SymbioteAttachments.BOND);
-		return bond == null ? -1 : bond.food();
+		return bond != null ? bond.food() : player.getAttachedOrElse(SymbioteAttachments.FOOD, -1);
+	}
+
+	/** What a power takes out of it. */
+	static void spend(ServerPlayer player, float food) {
+		SymbioteBond bond = player.getAttached(SymbioteAttachments.BOND);
+		if (bond == null || food <= 0) return;
+		player.setAttached(SymbioteAttachments.BOND, bond.with(Math.max(0, bond.food() - food), bond.greedy()));
+		show(player);
 	}
 
 	/** For the scenes and the commands. */
 	public static void setFood(ServerPlayer player, float food, int greedy) {
-		if (lives(player)) player.setAttached(SymbioteAttachments.BOND, new SymbioteBond(food, greedy));
+		if (player(player) instanceof SymbioteBond bond) player.setAttached(SymbioteAttachments.BOND, bond.with(food, greedy));
 		show(player);
 	}
 
@@ -85,9 +109,10 @@ public final class Symbiote {
 		if (lives(player)) return false;
 		player.setAttached(SymbioteAttachments.BOND, SymbioteBond.fresh());
 		forget(player.getUUID());
-		mood(player).blow = player.level().getGameTime(); // it is seen over them at once
+		mood(player).shown = player.level().getGameTime() + SymbioteRules.SHOWS; // it is seen over them at once
 		show(player);
 		say(player, "joins");
+		player.sendSystemMessage(Component.translatable("message.mcu.symbiote.key", Component.keybind("key.mcu.helmet")));
 		honour(player, "symbiote");
 		return true;
 	}
@@ -105,22 +130,82 @@ public final class Symbiote {
 		show(player);
 	}
 
+	/** Out if it was in, in if it was out. Says why when nothing comes of it. */
+	public static void toggle(ServerPlayer player) {
+		SymbioteBond bond = player.getAttached(SymbioteAttachments.BOND);
+		if (bond == null || !player.isAlive() || player.isSpectator() || Astral.is(player)) return;
+		Mood mood = mood(player);
+		if (!mood.out) {
+			long now = player.level().getGameTime();
+			String why = bond.food() <= 0 ? "empty" : !SymbioteRules.mayComeOut(bond.food(), now, mood.stunned) ? "stunned" : isBusy(player) ? "busy" : null;
+			if (why != null) {
+				player.sendOverlayMessage(Component.translatable("message.mcu.symbiote." + why));
+				return;
+			}
+		}
+		mood.out = !mood.out;
+		mood.shown = 0;
+		show(player);
+	}
+
+	/** Their hands are full: a power of theirs goes on, or a suit closes on them. */
+	private static boolean isBusy(ServerPlayer player) {
+		if (McuCore.PIPELINE.channels().isChanneling(new ServerPlayerCaster(player)) || SuitCarrier.isPlaying(player)) return true;
+		for (BlockPos pos : BlockPos.betweenClosed(player.blockPosition().offset(-1, -1, -1), player.blockPosition().offset(1, 1, 1))) {
+			switch (player.level().getBlockEntity(pos)) {
+				case SuitPlatformBlockEntity platform when platform.isBusy() && platform.wearer() == player -> {
+					return true;
+				}
+				case SuitRingBlockEntity ring when ring.isBusy() && ring.wearer() == player -> {
+					return true;
+				}
+				case null, default -> { }
+			}
+		}
+		return false;
+	}
+
+	/** They leave the game: it will be under their skin when they come back. */
+	static void left(ServerPlayer player) {
+		Mood mood = MOODS.get(player.getUUID());
+		if (mood == null) return;
+		mood.out = false;
+		mood.shown = 0;
+	}
+
 	/** What the screens know follows what is true. */
 	private static void show(ServerPlayer player) {
 		SymbioteBond bond = player.getAttached(SymbioteAttachments.BOND);
 		if (bond == null) {
 			player.removeAttached(SymbioteAttachments.FOOD);
-			player.removeAttached(SymbioteAttachments.COVERS);
+			player.removeAttached(SymbioteAttachments.STRAIN);
+			turn(player, SymbioteForm.HIDDEN);
 			return;
 		}
 		int food = Math.round(bond.food());
 		if (player.getAttachedOrElse(SymbioteAttachments.FOOD, -1) != food) player.setAttached(SymbioteAttachments.FOOD, food);
+		if (!bond.strain().equals(player.getAttached(SymbioteAttachments.STRAIN))) player.setAttached(SymbioteAttachments.STRAIN, bond.strain());
 		Mood mood = mood(player);
-		boolean covers = player.isAlive() && !player.isSpectator() && SymbioteRules.covers(player.level().getGameTime(), mood.blow, mood.stunned);
-		if (covers == covers(player)) return;
-		if (covers) player.setAttached(SymbioteAttachments.COVERS, true);
-		else player.removeAttached(SymbioteAttachments.COVERS);
-		player.level().playSound(null, player.blockPosition(), SoundEvents.SLIME_SQUISH, player.getSoundSource(), 0.7f, covers ? 0.6f : 0.8f);
+		long now = player.level().getGameTime();
+		if (!player.isAlive() || player.isSpectator() || Astral.is(player) || !SymbioteRules.mayComeOut(bond.food(), now, mood.stunned)) {
+			mood.out = false;
+			mood.shown = 0;
+		}
+		turn(player, mood.out ? SymbioteForm.OUT : now < mood.shown ? SymbioteForm.SHOWING : SymbioteForm.HIDDEN);
+	}
+
+	private static void turn(ServerPlayer player, SymbioteForm form) {
+		SymbioteForm before = form(player);
+		if (form == before) return;
+		if (before == SymbioteForm.OUT) letGo(player);
+		if (form == SymbioteForm.HIDDEN) player.removeAttached(SymbioteAttachments.FORM);
+		else player.setAttached(SymbioteAttachments.FORM, form);
+		if (form.isSeen() != before.isSeen()) player.level().playSound(null, player.blockPosition(), SoundEvents.SLIME_SQUISH, player.getSoundSource(), 0.7f, form.isSeen() ? 0.6f : 0.8f);
+	}
+
+	/** Whatever they were doing with it ends with it. Nothing else can be going on: it does not come out over a power of theirs. */
+	private static void letGo(ServerPlayer player) {
+		McuCore.PIPELINE.channels().end(new ServerPlayerCaster(player));
 	}
 
 	/** It speaks to whoever it lives on, and to nobody else. One of three ways to say the same. */
@@ -135,9 +220,9 @@ public final class Symbiote {
 		if (bond == null) return;
 		if (second && player.isAlive() && !player.isCreative() && !player.isSpectator()) {
 			Mood mood = mood(player);
-			float food = SymbioteRules.hunger(bond.food(), covers(player));
+			float food = SymbioteRules.hunger(bond.food(), isOut(player));
 			int greedy = bond.greedy() > 0 && player.level().getGameTime() - mood.ate > SymbioteRules.DIGESTS * 20L ? 0 : bond.greedy();
-			player.setAttached(SymbioteAttachments.BOND, new SymbioteBond(food, greedy));
+			player.setAttached(SymbioteAttachments.BOND, bond.with(food, greedy));
 			if (food >= SymbioteRules.HUNGRY) mood.asked = false;
 			else if (!mood.asked) {
 				mood.asked = true;
@@ -155,7 +240,7 @@ public final class Symbiote {
 		LivingEntity prey = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(GRABS),
 				e -> e.isAlive() && isPrey(e) && Combat.canHit(player, e) && player.hasLineOfSight(e)).stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
 		if (prey == null) return false;
-		mood(player).blow = level.getGameTime();
+		mood(player).shown = level.getGameTime() + SymbioteRules.SHOWS;
 		say(player, "decides");
 		Combat.knock(prey, player.position().subtract(prey.position()), 0.9, 0.3);
 		prey.hurtServer(level, player.damageSources().playerAttack(player), 8);
@@ -175,8 +260,8 @@ public final class Symbiote {
 		Mood mood = mood(player);
 		mood.ate = player.level().getGameTime();
 		int greedy = SymbioteRules.isTooMuch(bond.food(), meal) ? bond.greedy() + 1 : bond.greedy();
-		player.setAttached(SymbioteAttachments.BOND, new SymbioteBond(SymbioteRules.eat(bond.food(), meal), greedy));
-		if (greedy >= SymbioteRules.GREEDY && birth(player)) player.setAttached(SymbioteAttachments.BOND, new SymbioteBond(SymbioteRules.HUNGRY, 0));
+		player.setAttached(SymbioteAttachments.BOND, bond.with(SymbioteRules.eat(bond.food(), meal), greedy));
+		if (greedy >= SymbioteRules.GREEDY && birth(player)) player.setAttached(SymbioteAttachments.BOND, bond.with(SymbioteRules.HUNGRY, 0));
 		if (greedy == SymbioteRules.GREEDY / 2 && greedy > bond.greedy()) say(player, "full");
 		show(player);
 	}
@@ -212,8 +297,7 @@ public final class Symbiote {
 	public static float blow(LivingEntity victim, DamageSource source, float damage) {
 		if (source.getEntity() instanceof ServerPlayer host && source.getDirectEntity() == host && source.is(DamageTypes.PLAYER_ATTACK) && host != victim
 				&& player(host) instanceof SymbioteBond bond) {
-			mood(host).blow = host.level().getGameTime();
-			if (covers(host) && host.getMainHandItem().isEmpty()) damage += SymbioteRules.claws(bond.food()) * (victim instanceof Player ? 0.5f : 1);
+			if (isOut(host) && host.getMainHandItem().isEmpty()) damage += SymbioteRules.claws(bond.food()) * (victim instanceof Player ? 0.5f : 1);
 		}
 		if (!(victim instanceof ServerPlayer host) || !(player(host) instanceof SymbioteBond bond) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return damage;
 		boolean fire = source.is(DamageTypeTags.IS_FIRE), sound = source.is(DamageTypes.SONIC_BOOM);
@@ -224,8 +308,12 @@ public final class Symbiote {
 			mood.stunned = Math.max(mood.stunned, now + (fire ? SymbioteRules.BURNT : SymbioteRules.STUNNED));
 			return damage * SymbioteRules.weakness(fire, sound);
 		}
-		if (source.getEntity() != null) mood.blow = now;
-		return damage * SymbioteRules.left(covers(host), bond.food());
+		boolean out = isOut(host);
+		if (source.getEntity() != null && !out && now - mood.called > SymbioteRules.DECIDES * 20L && SymbioteRules.mayComeOut(bond.food(), now, mood.stunned)) {
+			mood.called = now;
+			say(host, "calls");
+		}
+		return damage * SymbioteRules.left(out, bond.food());
 	}
 
 	private static SymbioteBond player(ServerPlayer player) {

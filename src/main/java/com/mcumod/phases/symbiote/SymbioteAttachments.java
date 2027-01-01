@@ -10,8 +10,11 @@ import net.minecraft.network.codec.ByteBufCodecs;
 public final class SymbioteAttachments {
 
 	static final AttachmentType<SymbioteBond> BOND = AttachmentRegistry.create(McuMod.id("symbiote"), b -> b.persistent(SymbioteBond.CODEC).copyOnDeath());
-	/** It is over its host now. */
-	public static final AttachmentType<Boolean> COVERS = AttachmentRegistry.create(McuMod.id("symbiote_covers"), b -> b.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+	/** How much of it is seen now. Absent: nothing. */
+	public static final AttachmentType<SymbioteForm> FORM = AttachmentRegistry.create(McuMod.id("symbiote_form"),
+			b -> b.syncWith(ByteBufCodecs.VAR_INT.map(SymbioteForm::byOrdinal, SymbioteForm::ordinal), AttachmentSyncPredicate.all()));
+	/** Which kind it is. Absent without one. */
+	public static final AttachmentType<String> STRAIN = AttachmentRegistry.create(McuMod.id("symbiote_strain"), b -> b.syncWith(ByteBufCodecs.STRING_UTF8, AttachmentSyncPredicate.all()));
 	/** How full it is, in percent: for its host only. Absent without one. */
 	public static final AttachmentType<Integer> FOOD = AttachmentRegistry.create(McuMod.id("symbiote_food"), b -> b.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
 

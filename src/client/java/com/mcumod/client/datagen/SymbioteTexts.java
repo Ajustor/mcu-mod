@@ -27,6 +27,9 @@ final class SymbioteTexts {
 		says("hungry", "We are hungry. Meat, or something that runs.", "Nous avons faim. De la viande, ou quelque chose qui court.",
 				"When do we eat?", "On mange quand ?",
 				"Feed us. Or we will help ourselves.", "Nourris-nous. Ou nous nous servirons.");
+		says("calls", "Let us out. We would make short work of them.", "Laisse-nous sortir. Ils ne feraient pas long feu.",
+				"They hit us! Call us!", "Ils nous frappent ! Appelle-nous !",
+				"Why do we stay under? Let us fight.", "Pourquoi rester dessous ? Laisse-nous nous battre.");
 		says("decides", "You were too slow. We took it.", "Tu étais trop lent. Nous l'avons pris.",
 				"That one. Now.", "Celui-là. Maintenant.",
 				"Do not look. It will be quick.", "Ne regarde pas. Ce sera rapide.");
@@ -42,6 +45,10 @@ final class SymbioteTexts {
 		says("birth", "We told you it was too much. He is not like us.", "Nous t'avions dit que c'était trop. Il n'est pas comme nous.",
 				"Our child. We have to kill it.", "Notre enfant. Il faut le tuer.",
 				"The red one. Ring a bell, quick!", "Le rouge. Une cloche, vite !");
+		add("message.mcu.symbiote.key", "%s: lets the symbiote out, or back in. Crouching: your helmet.", "%s : faire sortir ou rentrer le symbiote. Accroupi : votre casque.");
+		add("message.mcu.symbiote.stunned", "The symbiote is still hurt: it will not come out yet", "Le symbiote a encore mal : il ne sortira pas tout de suite");
+		add("message.mcu.symbiote.empty", "The symbiote is too weak to come out: feed it", "Le symbiote est trop faible pour sortir : nourrissez-le");
+		add("message.mcu.symbiote.busy", "Not while you are doing something else", "Pas pendant que vous faites autre chose");
 		add("alert.mcu.carnage_1", "Carnage is born", "Carnage est né");
 		add("alert.mcu.carnage_1.text", "Fed too much, the symbiote had a child. Fire and bells hurt him.", "Trop nourri, le symbiote a eu un enfant. Le feu et les cloches lui font mal.");
 		add("alert.mcu.carnage_2", "Carnage goes wild", "Carnage se déchaîne");

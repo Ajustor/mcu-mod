@@ -12,8 +12,8 @@ public final class SymbioteRules {
 	public static final float HUNGRY = 35, STARVING = 12;
 	/** Lost in a second: at rest (a little over half an hour for all of it), and while it covers somebody. */
 	static final float RESTING = 0.05f, COVERING = 0.25f;
-	/** Ticks it stays out after the last blow, given or taken. */
-	public static final int STAYS = 160;
+	/** Ticks it is seen when it comes over somebody by itself. */
+	public static final int SHOWS = 60;
 	/** Ticks it cannot come out again after a sound that hurt it, and after fire. */
 	public static final int STUNNED = 200, BURNT = 100;
 	/** Seconds at least between two things it decides by itself. */
@@ -61,9 +61,9 @@ public final class SymbioteRules {
 		return sound ? 1.75f : fire ? 1.5f : 1;
 	}
 
-	/** Whether it comes out: somebody fights, and nothing has just hurt it. */
-	public static boolean covers(long now, long lastBlow, long stunnedUntil) {
-		return now >= stunnedUntil && lastBlow > 0 && now - lastBlow < STAYS;
+	/** Whether it can come out, or stay out: there is strength left in it, and nothing has just hurt it. */
+	public static boolean mayComeOut(float food, long now, long stunnedUntil) {
+		return food > 0 && now >= stunnedUntil;
 	}
 
 	/** Whether it does something by itself: only when it starves, and not too often. */

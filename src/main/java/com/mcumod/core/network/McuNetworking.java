@@ -29,6 +29,7 @@ import com.mcumod.phases.phase2.ability.ModularSuit;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.gear.Gear;
+import com.mcumod.phases.symbiote.Symbiote;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.phases.phase3.ability.WallCrawl;
@@ -129,7 +130,8 @@ public final class McuNetworking {
 		ServerPlayNetworking.registerGlobalReceiver(ToggleHelmetPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			if (!player.isAlive() || player.isSpectator()) return;
-			if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
+			if (Symbiote.lives(player) && !player.isShiftKeyDown()) Symbiote.toggle(player); // whoever shares their body crouches for what they wear on their head
+			else if (SuitTraits.toggleHelmet(player)) new ServerPlayerCaster(player).emitCastEvent(SuitWeapons.OPEN_HELMET, ActionSlot.SLOT_8);
 			else if (!com.mcumod.phases.skull.RedFace.toggle(player)) player.sendOverlayMessage(Component.translatable("message.mcu.no_helmet"));
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ThrowWeaponPayload.TYPE, (payload, context) -> {

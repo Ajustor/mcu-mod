@@ -1,6 +1,8 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.core.abilities.ActionSlot;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.phases.symbiote.Carnage;
 import com.mcumod.phases.symbiote.Symbiote;
 import com.mcumod.phases.symbiote.SymbioteEntities;
@@ -40,7 +42,27 @@ final class SymbioteScenes extends HydraFights {
 	}
 
 	private boolean covers() {
-		return test(p -> Symbiote.covers(p));
+		return test(p -> Symbiote.form(p).isSeen());
+	}
+
+	private boolean out() {
+		return test(Symbiote::isOut);
+	}
+
+	/** With the key, as a player does; then waits for it. */
+	private void call(boolean out) {
+		if (out() == out) return;
+		tap(Keys.HELMET, 2);
+		soon(20, () -> out() == out);
+	}
+
+	/** What each of the five keys does, for the server. */
+	private String keys() {
+		return sp.getServer().computeOnServer(s -> {
+			StringBuilder all = new StringBuilder();
+			for (ActionSlot slot : ActionSlot.keys()) all.append(Reserve.now(s.getPlayerList().getPlayers().getFirst(), slot)).append(' ');
+			return all.toString();
+		});
 	}
 
 	private <T extends Entity> List<T> near(ServerPlayer p, Class<T> type) {
@@ -104,6 +126,7 @@ final class SymbioteScenes extends HydraFights {
 		check("it jumps on who comes near", soon(100, this::lives));
 		check("and is nowhere else any more", test(p -> near(p, SymbioteMass.class).isEmpty()));
 		check("it covers them at once", covers());
+		check("without taking their keys", !out() && !keys().contains("symbiote"));
 		if (!lives()) server(Symbiote::join); // the rest has something to say all the same
 	}
 
@@ -111,19 +134,23 @@ final class SymbioteScenes extends HydraFights {
 		command("tp @a 60.5 " + y + " 0.5 180 0");
 		settle();
 		server(p -> p.setHealth(p.getMaxHealth()));
-		check("at rest it draws back", soon(SymbioteRules.STAYS + 60, () -> !covers()));
+		check("then it goes under their skin", soon(SymbioteRules.SHOWS + 60, () -> !covers()));
 		shot("s03_rest");
 		view(CameraType.THIRD_PERSON_FRONT, 180, 8);
-		Film film = Film.start(ctx, "covers").roll(4);
-		server(p -> p.hurtServer(p.level(), p.damageSources().mobAttack(p), 1));
 		command("summon minecraft:husk 60.5 " + y + " -2.5 {NoAI:1b,Tags:[\"mark\"]}");
 		float[] bare = new float[1];
 		server(p -> {
+			p.hurtServer(p.level(), p.damageSources().mobAttack(near(p, net.minecraft.world.entity.monster.zombie.Husk.class).getFirst()), 1);
 			p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			bare[0] = strike(p);
 		});
+		ctx.waitTicks(10); // on purpose: it has the time to come out, and does not
+		check("a fight alone does not bring it out", !covers());
+		calls();
+		Film film = Film.start(ctx, "covers").roll(4);
+		call(true);
 		film.roll(40).stop();
-		check("a blow brings it out", covers());
+		check("its key does", out() && covers());
 		shot("s04_covered");
 		ctx.waitTicks(10);
 		float[] clawed = new float[1];
@@ -143,21 +170,70 @@ final class SymbioteScenes extends HydraFights {
 		command("kill @e[tag=mark]");
 	}
 
+	/** Out and in with one key, whatever they chose for the others. */
+	private void calls() {
+		server(p -> {
+			com.mcumod.core.progression.HeroPowers.grantPath(p, "chaos");
+			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroPowers.progress(p).assign(ActionSlot.PRIMARY, "mcu:chaos_grasp"));
+			dress(p, com.mcumod.phases.phase1.item.Phase1Suits.MARK_III);
+		});
+		ctx.waitTicks(5); // on purpose: the game of the player has to know
+		String before = keys();
+		check("they have powers of their own (" + before + ")", before.contains("chaos_grasp"));
+		call(true);
+		check("out, it has all five keys (" + keys() + ")", out() && keys().equals("symbiote_claws symbiote_lash symbiote_shield symbiote_spikes symbiote_devour "));
+		ctx.getInput().holdKey(Keys.SNEAK);
+		ctx.waitTicks(3);
+		check("crouching as well", !keys().contains("chaos") && keys().contains("symbiote_claws"));
+		tap(Keys.HELMET, 3);
+		check("crouching, that key opens the helmet", soon(20, () -> test(p -> p.getAttachedOrElse(McuAttachments.HELMET_OPEN, false))));
+		check("and leaves it out", out());
+		tap(Keys.HELMET, 3);
+		ctx.getInput().releaseKey(Keys.SNEAK);
+		ctx.waitTicks(3);
+		ring();
+		check("a bell sends it in, and the keys are theirs again (" + keys() + ")", soon(10, () -> !out()) && keys().equals(before));
+		tap(Keys.HELMET, 2);
+		ctx.waitTicks(5); // on purpose: nothing is to happen
+		check("it does not come out while it hurts", !out());
+		ctx.waitTicks(SymbioteRules.STUNNED + 5); // on purpose: until it may
+		server(p -> Symbiote.setFood(p, 0, 0));
+		tap(Keys.HELMET, 2);
+		ctx.waitTicks(5); // on purpose: nothing is to happen
+		check("nor with nothing in its belly", !out());
+		server(p -> Symbiote.setFood(p, 60, 0));
+		server(p -> {
+			bare(p);
+			p.setAttached(McuAttachments.HERO_PROGRESS, com.mcumod.core.progression.HeroPowers.progress(p).assign(ActionSlot.PRIMARY, "mcu:chaos_shield"));
+			maxOut(p, "chaos");
+			fill(p);
+		});
+		ctx.waitTicks(5); // on purpose: the game of the player has to know
+		ctx.getInput().holdKey(Keys.PRIMARY);
+		check("they hold a power of theirs", soon(20, this::channelling));
+		tap(Keys.HELMET, 2);
+		ctx.waitTicks(5); // on purpose: nothing is to happen
+		check("it does not come out over it", !out() && channelling());
+		ctx.getInput().releaseKey(Keys.PRIMARY);
+		soon(20, () -> !channelling());
+		command("mcu renounce chaos");
+	}
+
+	private static void bare(ServerPlayer p) {
+		for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) if (slot.isArmor()) p.setItemSlot(slot, ItemStack.EMPTY);
+	}
+
 	/** Over whatever they wear: a costume, then plates. */
 	private void over() {
 		view(CameraType.THIRD_PERSON_FRONT, 180, 8);
 		for (com.mcumod.core.suit.SuitDefinition suit : List.of(com.mcumod.phases.phase1.item.Costumes.SCARLET_WITCH, com.mcumod.phases.phase1.item.Phase1Suits.MARK_III)) {
-			server(p -> {
-				dress(p, suit);
-				p.hurtServer(p.level(), p.damageSources().mobAttack(p), 1);
-			});
-			check("it covers " + suit.id() + " too", soon(10, this::covers));
+			server(p -> dress(p, suit));
+			call(true);
+			check("it covers " + suit.id() + " too", covers());
 			ctx.waitTicks(40); // on purpose: until it has run all over
 			shot("s04_over_" + suit.id());
 		}
-		server(p -> {
-			for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) if (slot.isArmor()) p.setItemSlot(slot, ItemStack.EMPTY);
-		});
+		server(SymbioteScenes::bare);
 		view(CameraType.FIRST_PERSON, 180, 0);
 	}
 
@@ -214,8 +290,9 @@ final class SymbioteScenes extends HydraFights {
 	}
 
 	private void weak() {
+		server(p -> Symbiote.setFood(p, 80, 0));
+		call(true);
 		server(p -> {
-			Symbiote.setFood(p, 80, 0);
 			p.setHealth(p.getMaxHealth());
 			p.setInvulnerableTime(0);
 			p.hurtServer(p.level(), p.damageSources().inFire(), 4);
@@ -227,10 +304,8 @@ final class SymbioteScenes extends HydraFights {
 			p.setHealth(p.getMaxHealth());
 		});
 		ctx.waitTicks(SymbioteRules.BURNT + 10); // on purpose: until it may come out again
-		server(p -> {
-			p.setInvulnerableTime(0);
-			p.hurtServer(p.level(), p.damageSources().mobAttack(p), 1);
-		});
+		call(true);
+		check("then it comes back", out());
 		ring();
 		check("one toll only silences it", soon(5, () -> !covers()) && lives());
 	}

@@ -83,7 +83,7 @@ public class SymbioteLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		ModelLayerRegistry.registerModelLayer(BODY, () -> LayerDefinition.create(PlayerModel.createMesh(new CubeDeformation(1.08f), false), 64, 64));
 		ClientTickEvents.END_LEVEL_TICK.register(level -> {
 			for (Player player : level.players()) {
-				boolean covers = Symbiote.covers(player);
+				boolean covers = Symbiote.form(player).isSeen();
 				float[] spread = SPREADS.get(player);
 				if (spread == null) {
 					if (!covers) continue;
