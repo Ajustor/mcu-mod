@@ -16,6 +16,8 @@ public final class KnowhereEntities {
 	public static final EntityType<KnowhereFolk> FOLK = register("knowhere_folk",
 			EntityType.Builder.<KnowhereFolk>of(KnowhereFolk::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10));
 
+	public static final EntityType<Outlaw> OUTLAW = register("outlaw", EntityType.Builder.<Outlaw>of(Outlaw::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.74f).clientTrackingRange(10));
+
 	private KnowhereEntities() {
 	}
 
@@ -25,6 +27,7 @@ public final class KnowhereEntities {
 	}
 
 	static void bootstrap() {
+		FabricDefaultAttributeRegistry.register(OUTLAW, Outlaw.attributes());
 		FabricDefaultAttributeRegistry.register(FOLK, KnowhereFolk.attributes());
 	}
 }

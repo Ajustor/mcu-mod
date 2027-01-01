@@ -328,6 +328,7 @@ planets:knowhere            300   13  finished  space    -
 knowhere:city               300    3  finished  space    -
 knowhere:market             300   31  finished  space    -
 knowhere:ship               300    8  finished  space    -
+knowhere:bounty             400   27  finished  space    -
 titan                       540   27  finished  space    -
 morag:land                  480    9  finished  space    -
 morag:temple                420   27  finished  space    -

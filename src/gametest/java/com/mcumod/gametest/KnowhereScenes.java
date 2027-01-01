@@ -1,6 +1,7 @@
 package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase3.knowhere.Bounties;
 import com.mcumod.phases.phase3.knowhere.DancingSaplingBlock;
 import com.mcumod.phases.phase3.knowhere.Knowhere;
 import com.mcumod.phases.phase3.knowhere.KnowhereEntities;
@@ -8,6 +9,7 @@ import com.mcumod.phases.phase3.knowhere.KnowhereFolk;
 import com.mcumod.phases.phase3.knowhere.KnowhereItems;
 import com.mcumod.phases.phase3.knowhere.KnowherePlan;
 import com.mcumod.phases.phase3.knowhere.Mixtape;
+import com.mcumod.phases.phase3.knowhere.Outlaw;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
@@ -30,6 +32,7 @@ final class KnowhereScenes extends HeroScenes {
 			case "city" -> city();
 			case "market" -> market();
 			case "ship" -> ship();
+			case "bounty" -> bounty();
 			default -> throw new IllegalArgumentException(Played.part(""));
 		}
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
@@ -209,5 +212,97 @@ final class KnowhereScenes extends HeroScenes {
 
 	private float hull() {
 		return ships().isEmpty() ? 0 : ships().getFirst().hull();
+	}
+
+	/** In front of the board, and the real key on it. */
+	private void board() {
+		there(KnowherePlan.BOARD_X + 0.5, G, KnowherePlan.BOARD_Z + 3, 180, 0);
+		ctx.waitTicks(20);
+		ctx.getInput().pressKey(options -> options.keyUse);
+		check("the board opens", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.BountyScreen)));
+	}
+
+	private void press(String key) {
+		press(key, 0);
+	}
+
+	private void press(String key, int skip) {
+		ctx.runOnClient(mc -> mc.gui.screen().children().stream().filter(one -> one instanceof net.minecraft.client.gui.components.Button button && button.active
+				&& button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text && text.getKey().equals(key)).skip(skip).findFirst()
+				.ifPresent(one -> ((net.minecraft.client.gui.components.Button) one).onPress(new net.minecraft.client.input.MouseButtonInfo(0, 0))));
+	}
+
+	private void bounty() {
+		board();
+		shot("b1_board");
+		press("screen.mcu.bounty_take", 1);
+		check("taken on", until(40, () -> test(p -> Bounties.taken(p) != null)));
+		ctx.waitTicks(5);
+		shot("b2_taken");
+		ctx.setScreen(() -> null);
+		check("the second one: it has two with it", test(p -> Bounties.taken(p).tier() == 1));
+		String world = sp.getServer().computeOnServer(s -> Bounties.taken(s.getPlayerList().getPlayers().getFirst()).planet().world);
+		// Where one arrives there: whatever the planet, above its ground.
+		command("effect give @a minecraft:resistance infinite 255 true"); // lands from high up, and is shot at
+		command("execute in " + world + " run spreadplayers 0 150 0 30 false @a");
+		check("the outlaw is near", until(600, () -> test(p -> Bounties.found(p) != null)));
+		check("with two others", until(40, () -> outlaws() == 3));
+		check("neither on top of one, nor out of reach", test(p -> p.distanceTo(Bounties.found(p)) > 15 && p.distanceTo(Bounties.found(p)) < 70));
+		ctx.waitTicks(45);
+		shot("b3_way");
+		server(p -> {
+			Outlaw one = Bounties.found(p);
+			net.minecraft.world.phys.Vec3 at = one.position();
+			p.teleportTo(p.level(), at.x + 6, at.y + 1, at.z, java.util.Set.of(), 90, 5, false);
+		});
+		check("it goes for its hunter", until(200, () -> test(p -> Bounties.found(p) != null && Bounties.found(p).getTarget() == p)));
+		ctx.runOnClient(mc -> {
+			for (var one : mc.level.entitiesForRendering()) if (one instanceof Outlaw outlaw && outlaw.hasCustomName()) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, one.getEyePosition());
+		});
+		ctx.waitTicks(3);
+		shot("b4_fight");
+		server(p -> Bounties.found(p).hurtServer(p.level(), p.damageSources().playerAttack(p), 1000));
+		check("it is down", until(40, () -> test(p -> Bounties.book(p).slain())));
+		check("the others run", until(60, () -> outlaws() == 0));
+		ctx.waitTicks(60); // on purpose: nobody comes back once it is settled
+		check("and nobody comes back", outlaws() == 0);
+		board();
+		ctx.waitTicks(5);
+		shot("b5_claim");
+		press("screen.mcu.bounty_claim");
+		check("paid", until(40, () -> test(p -> p.getInventory().countItem(KnowhereItems.UNITS) == 48 && Bounties.taken(p) == null)));
+		ctx.waitTicks(5);
+		shot("b6_paid");
+		ctx.setScreen(() -> null);
+		elsewhere(0);
+		elsewhere(0); // the one that is left: the first was settled
+		check("the three of the day are settled", test(p -> p.getInventory().countItem(KnowhereItems.UNITS) == 24 + 48 + 96));
+	}
+
+	/** The same on another planet, without looking. */
+	private void elsewhere(int skip) {
+		board();
+		press("screen.mcu.bounty_take", skip);
+		check("taken on", until(40, () -> test(p -> Bounties.taken(p) != null)));
+		ctx.setScreen(() -> null);
+		String world = sp.getServer().computeOnServer(s -> Bounties.taken(s.getPlayerList().getPlayers().getFirst()).planet().world);
+		command("execute in " + world + " run spreadplayers 0 150 0 30 false @a");
+		check("there on " + world + " too", until(600, () -> test(p -> Bounties.found(p) != null)));
+		ctx.waitTicks(20);
+		shot("c_" + world.substring(4));
+		server(p -> Bounties.found(p).hurtServer(p.level(), p.damageSources().playerAttack(p), 1000));
+		check("down", until(40, () -> test(p -> Bounties.book(p).slain())));
+		board();
+		press("screen.mcu.bounty_claim");
+		check("and paid", until(40, () -> test(p -> Bounties.taken(p) == null)));
+		ctx.setScreen(() -> null);
+	}
+
+	private int outlaws() {
+		return sp.getServer().computeOnServer(s -> {
+			int count = 0;
+			for (var level : s.getAllLevels()) count += level.getEntities(KnowhereEntities.OUTLAW, one -> one.isAlive()).size();
+			return count;
+		});
 	}
 }

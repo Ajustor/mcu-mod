@@ -25,6 +25,7 @@ final class KnowhereTexts {
 		add("message.mcu.knowhere_caught", "A tug hooked you before the void did, and set you down on the square", "Un remorqueur vous a attrapé avant le vide, et reposé sur la place");
 		goods();
 		folk();
+		bounties();
 		block("bounty_board", "Bounty Board", "Tableau des primes");
 	}
 
@@ -72,5 +73,36 @@ final class KnowhereTexts {
 				{"Somebody paid twelve thousand units for a tape. Twelve thousand. For a tape.", "Quelqu'un a payé douze mille unités pour une cassette. Douze mille. Pour une cassette."},
 				{"No stones here, friend. The last one who sold one took half the block with him.", "Pas de Pierre ici, l'ami. Le dernier qui en a vendu une a emporté la moitié du quartier avec lui."}};
 		for (int i = 0; i < lines.length; i++) add("message.mcu.knowhere.drifter." + i, lines[i][0], lines[i][1]);
+	}
+
+	private static void bounties() {
+		add("entity.mcu.outlaw", "Outlaw", "Hors-la-loi");
+		add("screen.mcu.bounties", "Wanted", "Avis de recherche");
+		add("screen.mcu.bounty_danger", "Danger", "Danger");
+		add("screen.mcu.bounty_reward", "%s units", "%s unités");
+		add("screen.mcu.bounty_take", "Take it on", "Accepter");
+		add("screen.mcu.bounty_taken", "Yours", "En cours");
+		add("screen.mcu.bounty_done", "Settled", "Réglé");
+		add("screen.mcu.bounty_abandon", "Give up", "Abandonner");
+		add("screen.mcu.bounty_claim", "Collect", "Encaisser");
+		add("screen.mcu.bounty_none", "One bounty at a time. New faces every day.", "Une prime à la fois. De nouvelles têtes chaque jour.");
+		add("screen.mcu.bounty_hunt", "%s hides on %s. Get there: they will not be far.", "%s se cache sur %s. Allez-y : vous ne serez pas loin.");
+		add("screen.mcu.bounty_slain", "%s will not bother anyone on %s any more. Your pay is waiting.", "%s n'ennuiera plus personne sur %s. Votre prime vous attend.");
+		add("message.mcu.bounty_near", "%s is around here", "%s est dans les parages");
+		add("message.mcu.bounty_way", "%s: %s blocks, %s", "%s : %s blocs, %s");
+		add("message.mcu.bounty_fell", "%s is down: collect the bounty at the board of Knowhere", "%s est hors d'état de nuire : encaissez la prime au tableau de Knowhere");
+		add("direction.mcu.north", "north", "nord");
+		add("direction.mcu.south", "south", "sud");
+		add("direction.mcu.east", "east", "est");
+		add("direction.mcu.west", "west", "ouest");
+		String[] names = {"Vark the Crooked", "Vark le Tordu", "Sister Ossel", "Sœur Ossel", "Drumm Two-Teeth", "Drumm Deux-Dents", "The Quiet Ilbi", "Ilbi la Discrète", "Karsh Nine-Fingers", "Karsh Neuf-Doigts",
+				"Old Mother Tesk", "La vieille Tesk", "Pol the Borrower", "Pol l'Emprunteur", "Captain Rhuun", "Capitaine Rhuun", "Zeb of the Wells", "Zeb des Puits", "The Tailor of Xan", "Le Tailleur de Xan",
+				"Yorra Half-Moon", "Yorra Demi-Lune", "Brother Ninth", "Frère Neuvième"};
+		for (int i = 0; i < names.length; i += 2) add("bounty.mcu.name." + i / 2, names[i], names[i + 1]);
+		String[] crimes = {"Sold the same ship eleven times.", "A vendu onze fois le même vaisseau.", "Robbed a convoy of medicine.", "A pillé un convoi de remèdes.",
+				"Left a crew behind on a moon.", "A abandonné un équipage sur une lune.", "Stole batteries worth a fortune. Denies it, laughing.", "A volé des batteries hors de prix. Nie, en riant.",
+				"Burnt down a tavern over a song.", "A brûlé une taverne pour une chanson.", "Deals in people.", "Fait commerce de gens.", "Forged the seal of an empire.", "A contrefait le sceau d'un empire.",
+				"Owes everyone here money.", "Doit de l'argent à tout le monde ici."};
+		for (int i = 0; i < crimes.length; i += 2) add("bounty.mcu.crime." + i / 2, crimes[i], crimes[i + 1]);
 	}
 }

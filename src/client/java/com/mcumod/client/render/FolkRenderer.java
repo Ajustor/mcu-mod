@@ -5,6 +5,8 @@ import com.mcumod.phases.phase3.knowhere.FolkLook;
 import com.mcumod.phases.phase3.knowhere.FolkLook.Part;
 import com.mcumod.phases.phase3.knowhere.KnowhereEntities;
 import com.mcumod.phases.phase3.knowhere.KnowhereFolk;
+import com.mcumod.phases.phase3.knowhere.Outlaw;
+import com.mcumod.phases.story.entity.Trooper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.EnumMap;
 import java.util.Map;
@@ -104,6 +106,7 @@ public class FolkRenderer<T extends Mob> extends HumanoidMobRenderer<T, FolkRend
 	public static void register() {
 		ModelLayerRegistry.registerModelLayer(LAYER, Model::layer);
 		EntityRendererRegistry.register(KnowhereEntities.FOLK, context -> new FolkRenderer<>(context, KnowhereFolk::look, one -> false));
+		EntityRendererRegistry.register(KnowhereEntities.OUTLAW, context -> new FolkRenderer<>(context, Outlaw::look, one -> one.action() != Trooper.NONE || one.isAggressive()));
 	}
 
 	@Override

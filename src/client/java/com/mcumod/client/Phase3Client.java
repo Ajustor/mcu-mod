@@ -61,6 +61,7 @@ final class Phase3Client {
 		EntityRendererRegistry.register(Phase3Entities.BENATAR, BenatarRenderer::new);
 		AsgardianRenderer.register();
 		com.mcumod.client.render.FolkRenderer.register();
+		com.mcumod.client.gui.BountyScreen.register();
 		OutworldRenderer.register();
 		Phase3Fx.register();
 	}

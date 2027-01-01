@@ -35,6 +35,7 @@ public final class Knowhere {
 		KnowhereEntities.bootstrap();
 		KEEPER.register();
 		Mixtape.register();
+		Bounties.register();
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, McuMod.id("knowhere"), KnowhereGenerator.CODEC);
 	}
 
