@@ -93,7 +93,8 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.13.2 : l'atelier de JARVIS ([plan](plans/2027-01-01-jarvis-stockage.md)) | `feat/1.13.2` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.2.md`](notes/1.13.2.md) |
 | 1.13.3 : Wanda ([plan](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) et les ordres de JARVIS ([plan](plans/2027-01-01-jarvis-petit-modele.md)) | `feat/1.13.3` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.3.md`](notes/1.13.3.md) |
 | 1.13.4 : les symbiotes ([plan](plans/2027-01-01-wanda-hawkeye-symbiotes.md)) | `feat/1.13.4` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.4.md`](notes/1.13.4.md) |
-| 1.13.5 : le corps et les pouvoirs des symbiotes ([conception](plans/2027-01-01-symbiotes-corps-et-pouvoirs.md), [plan](plans/2027-01-01-symbiotes-realisation.md)) | `feat/1.13.5` | Codée, **pas publiée** : images à montrer à l'auteur d'abord. Notes : [`notes/1.13.5.md`](notes/1.13.5.md) |
+| 1.13.5 : le corps et les pouvoirs des symbiotes ([conception](plans/2027-01-01-symbiotes-corps-et-pouvoirs.md), [plan](plans/2027-01-01-symbiotes-realisation.md)) | `feat/1.13.5` | Publiée le 1er janvier 2027. Notes : [`notes/1.13.5.md`](notes/1.13.5.md) |
+| 1.13.6 : sixième touche, armures moins solides, pierres de la Mark 85 | `feat/1.13.6` | Codée. Notes : [`notes/1.13.6.md`](notes/1.13.6.md) |
 | 1.15 : un panneau de pouvoirs par Pierre, pour tous, puis Ultron Infini ([plan](plans/2027-01-01-ultron-infini.md)) | | Plan accepté |
 | Plus tard : le multivers, la plus grosse mise à jour du mod (fin du même plan) | | À préparer |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |
@@ -129,6 +130,7 @@ Plan décidé avec l'auteur : [`plans/2026-12-25-voyage-spatial.md`](plans/2026-
 ## 3. Décisions à respecter
 
 - **Commandes** : vol par double espace, jamais par une touche ; lancer du marteau, de la hache ou du bouclier avec accroupi + clic gauche, jamais par une touche ; G ne fait que rappeler l'arme de Thor ; **U** pour le casque ; **B** reste libre sur toutes les armures (accroupi + B : parties de la Mark 42 ou 50).
+- **Solidité des armures** (1er janvier 2027) : on ne doit pas s'y sentir immortel. Aucune ne dépasse de beaucoup 20 points d'armure ni 3 de robustesse par pièce : au-delà, le jeu arrête 80 % de tout, même des plus gros coups. Repère, des coups de 12 : netherite 67, Mark III 72, Mark 50 et 85 environ 110, Hulkbuster 200.
 - **Compétences** : l'écran ne montre que les voies que l'on possède. L'équipement d'une armure ne demande aucun point.
 - **Pouvoir de départ** : Iron Man commence avec le réacteur et la Mark I complète, déjà portée ; à lui de construire la suite, Mark II d’abord. Une seule fois, et seulement au départ : qui devient Iron Man plus tard, ou renonce puis revient, n’a pas d’armure offerte. Les autres commencent avec pouvoirs et équipement.
 - **Pouvoirs incompatibles** (`PathConflicts`) : Hulk exclut le réacteur, les deux sérums, Thor, Spider-Man, Black Panther, Loki et Docteur Octopus ; Thor exclut le réacteur ; Spider-Man exclut Black Panther et Docteur Octopus. Arts mystiques, S.H.I.E.L.D. et Ant-Man vont avec tout. Le nouveau pouvoir est refusé et l'objet n'est pas consommé ; `/mcu path` fait au contraire la place.
@@ -238,7 +240,7 @@ Jusqu'à vingt scènes, chacune a sa machine et son jeu. Au-delà, les machines 
 - `tp` vers un nombre entier vise le milieu du bloc : donner les décimales.
 - Ce qui se mesure par image se compte en ticks écoulés : ici une image peut en durer cinq.
 - Les attaques envoient moins d'ennemis à un serveur lent : `SteadyServer` retire cette différence. À deux joueurs, `DuoPace` fait avancer le serveur et les deux jeux au même pas.
-- Une scène appuie sur la touche d'une action (`key(ActionSlot.SLOT_5)`, `options.keyShift`), pas sur une lettre. Ce qui est en réserve (places 6 à 8) se met d'abord sur une touche : `Reserve.key(ctx, ActionSlot.SLOT_8)`.
+- Une scène appuie sur la touche d'une action (`key(ActionSlot.SLOT_5)`, `options.keyShift`), pas sur une lettre. Ce qui est en réserve (places 7 et 8) se met d'abord sur une touche : `Reserve.key(ctx, ActionSlot.SLOT_8)`.
 - Avant de l'inscrire : `REPEAT=5`, cinq sur cinq.
 
 ### Avant une version

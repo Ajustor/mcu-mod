@@ -266,7 +266,7 @@ Ajouter un paquet : un record `CustomPacketPayload` + `StreamCodec` dans `core/n
 ## 7. Phase 1 : voies et compétences
 
 Voies : `iron_man` (Réacteur Arc), `soldier` (sérum), `thor` (soulever Mjolnir), `hulk` (sérum gamma). Chaque capacité lancée ou monstre tué
-donne de l'expérience ; un niveau = un point à dépenser dans l'écran **K**. Cinq touches : R G V Z B (réassignables).
+donne de l'expérience ; un niveau = un point à dépenser dans l'écran **K**. Six touches : R G V Z B H (réassignables ; `ActionSlot.keys()`, les places 7 et 8 sont en réserve).
 
 **Touches et réserve** (`ActionSlot`, `InputRouter`) : les places 6 à 8 de l'énumération restent (leurs ordinaux voyagent et sont dans les sauvegardes), mais comme **réserve** : on y offre, rien ne s'y presse (`ActionSlot.keys()`, `reserve()`, `isKey()`).
 - *Remplissage* : une touche sans rien prend la première capacité en réserve qui n'est sur aucune autre, dans l'ordre B, V, Z, G, R (les moins disputées d'abord). Cela ne dépend que de ce qui est offert et assigné, jamais des recharges, de l'énergie, d'accroupi ni de ce qui peut servir à l'instant : même résultat chez le client et le serveur, sans clignoter. Deux capacités à la même place de réserve y sont toutes les deux.
@@ -544,7 +544,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 
 **Symbiotes** (`phases/symbiote`, scènes `symbiote`, `symbiote:powers`, `symbiote:look`, `duo:symbiote`)
 - Un compagnon, pas une voie : `SymbioteBond` (faim, repas de trop, souche) est gardé avec le joueur et survit à la mort. `SymbioteAttachments.FORM` (`SymbioteForm` : caché, se montre, sorti) et `STRAIN` sont connus de tous, `FOOD` de son hôte seul. Les nombres sont dans `SymbioteRules`.
-- **Sorti**, il prend les touches par `InputRouter.takeOver` : ce que l'on a choisi dans le menu n'est pas touché et revient quand il rentre. `Strain` dit ce que fait chaque touche ; une souche de plus n'est qu'une ligne et un corps.
+- **Sorti**, il prend toutes les touches par `InputRouter.takeOver`, même celle dont il ne fait rien : ce que l'on a choisi dans le menu n'est pas touché et revient quand il rentre. `Strain` dit ce que fait chaque touche ; une souche de plus n'est qu'une ligne et un corps.
 - Il ne sort pas dans une armure d'Iron Man (`Symbiote.isArmoured` : toute pièce qui ne se met pas à la main comme un costume), et rentre si l'on en enfile une. Accroupi, U reste la touche du casque ; dans une armure, toujours.
 - `SymbiotePowers` paie avec la faim, sans voie ni jauge de héros. `Lash` tient les tentacules côté serveur. `SymbioteFx` dit à tous ce qu'il faut dessiner ; `Tendril` en donne la forme, la même sur chaque écran.
 - `Symbiote.blow` passe par `LivingEntityMixin` pour les deux sens ; les cloches et les blocs musicaux par `LoudBlocksMixin`, les repas par `ConsumableMixin`.
