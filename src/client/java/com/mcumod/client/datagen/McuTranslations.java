@@ -132,6 +132,7 @@ final class McuTranslations {
 		add("message.mcu.nano_gauntlet_empty", "No stone is set in the suit", "Aucune pierre n'est sertie dans l'armure");
 		add("message.mcu.nano_gauntlet_arm", "The right arm and gauntlet of the suit are missing", "Il manque le bras et le gant droits de l'armure");
 		add("tooltip.mcu.suit_stones", "Infinity Stones: %s/%s", "Pierres de l'Infini : %s/%s");
+		add("tooltip.mcu.suit_stones_out", "Right click in the inventory: take one out", "Clic droit dans l'inventaire : en retirer une");
 		add("screen.mcu.suit_stones", "Infinity Stones", "Pierres de l'Infini");
 		add("screen.mcu.suit_stones_hint", "Click or 1-6: set a stone, or take it out", "Clic ou 1 à 6 : sertir ou retirer une pierre");
 		add("screen.mcu.suit_stones_key", "%s: make the gauntlet", "%s : former le gant");

@@ -221,7 +221,41 @@ final class Mark85Scenes extends HydraFights {
 		});
 	}
 
+	/** What is under the hand after a right click with nothing in it on that place of the bag. */
+	private ItemStack clicked(ServerPlayer p, int place) {
+		int slot = java.util.stream.IntStream.range(0, p.inventoryMenu.slots.size()).filter(i -> p.inventoryMenu.slots.get(i).container == p.getInventory() && p.inventoryMenu.slots.get(i).getContainerSlot() == place).findFirst().orElseThrow();
+		p.inventoryMenu.setCarried(ItemStack.EMPTY);
+		p.inventoryMenu.clicked(slot, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+		ItemStack out = p.inventoryMenu.getCarried().copy();
+		p.inventoryMenu.setCarried(ItemStack.EMPTY);
+		return out;
+	}
+
+	/** Left in the suit by somebody who cannot wear it any more: they live on in a synthetic body, or have another path. */
+	private void forgotten() {
+		server(p -> {
+			reset(p);
+			p.getInventory().clearContent();
+			p.setAttached(McuAttachments.HERO_PROFILE, com.mcumod.core.attachment.HeroProfile.NONE);
+			List<ItemStack> pieces = new ArrayList<>();
+			for (SuitPiece piece : SuitPiece.values()) pieces.add(new ItemStack(Phase1Items.piece(Phase3Suits.MARK_85, piece)));
+			com.mcumod.phases.phase2.stone.InfinityGauntletItem.put(pieces.get(SuitPiece.CHEST.ordinal()), com.mcumod.phases.phase2.stone.GauntletStones.of(0b101));
+			p.getInventory().setItem(9, pieces.get(SuitPiece.CHEST.ordinal()).copy());
+			ItemStack housing = new ItemStack(Phase3Items.MARK_85_HOUSING);
+			housing.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(pieces));
+			p.getInventory().setItem(10, housing);
+		});
+		for (int place : new int[] {9, 10}) {
+			String in = place == 9 ? "the breastplate" : "the housing";
+			check("no Iron Man: a right click takes one out of " + in, test(p -> clicked(p, place).is(InfinityStone.SPACE.bare()) && UniqueStones.in(p.getInventory().getItem(place)).equals(java.util.Set.of(InfinityStone.REALITY))));
+			check("and then the other", test(p -> clicked(p, place).is(InfinityStone.REALITY.bare()) && UniqueStones.in(p.getInventory().getItem(place)).isEmpty()));
+		}
+		check("the suit is whole in its housing", test(p -> com.mcumod.phases.phase2.item.SuitCarrierItem.contents(p.getInventory().getItem(10)).size() == SuitPiece.values().length));
+		server(p -> p.getInventory().clearContent());
+	}
+
 	private void stones() {
+		forgotten();
 		command("gamemode survival @a");
 		command("gamerule send_command_feedback false");
 		housed(null);

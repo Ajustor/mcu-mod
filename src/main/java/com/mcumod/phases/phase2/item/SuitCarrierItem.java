@@ -1,5 +1,8 @@
 package com.mcumod.phases.phase2.item;
 
+import com.mcumod.phases.phase2.stone.GauntletStones;
+import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.ability.NanoSuit;
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.suit.CaseSequence;
@@ -25,17 +28,24 @@ import com.mcumod.phases.stark.ward.Gifts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 /**
@@ -91,6 +101,20 @@ public class SuitCarrierItem extends Item {
 		if (!worn.isEmpty()) return worn;
 		return player.getInventory().getNonEquipmentItems().stream()
 				.filter(s -> s.getItem() instanceof SuitCarrierItem && which.test(s)).findFirst().orElse(ItemStack.EMPTY);
+	}
+
+	@Override
+	public boolean overrideOtherStackedOnMe(ItemStack mine, ItemStack held, Slot slot, ClickAction click, Player player, SlotAccess hand) {
+		return NanoGauntlet.click(mine, held, slot, click, player, hand);
+	}
+
+	/** What is left in the suit folded in there would be forgotten otherwise. */
+	@Override
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+		int stones = contents(stack).stream().mapToInt(piece -> Integer.bitCount(InfinityGauntletItem.stones(piece).set())).sum();
+		if (stones == 0) return;
+		lines.accept(Component.translatable("tooltip.mcu.suit_stones", stones, GauntletStones.STONES).withStyle(ChatFormatting.GOLD));
+		lines.accept(Component.translatable("tooltip.mcu.suit_stones_out").withStyle(ChatFormatting.GRAY));
 	}
 
 	@Override

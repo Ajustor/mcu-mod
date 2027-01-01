@@ -6,6 +6,7 @@ import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.hela.HelaItems;
 import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
+import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import com.mcumod.phases.phase3.space.Oxygen;
 import com.mcumod.phases.stark.SuitReactor;
 import com.mcumod.phases.wakanda.item.VibraniumWeave;
@@ -52,9 +53,10 @@ public class MarkSuitPieceItem extends Item {
 		return suit.equipMode();
 	}
 
-	/** A space suit or a mask in the inventory: a right click with a bottle plugs it in, one with nothing takes one out. The same for the reactor of a chestplate. */
+	/** A space suit or a mask in the inventory: a right click with a bottle plugs it in, one with nothing takes one out. The same for the reactor of a chestplate, and first for its stones. */
 	@Override
 	public boolean overrideOtherStackedOnMe(ItemStack mine, ItemStack held, Slot slot, ClickAction click, Player player, SlotAccess hand) {
+		if (NanoGauntlet.click(mine, held, slot, click, player, hand)) return true;
 		if (SuitReactor.click(mine, held, slot, click, player, hand)) return true;
 		if (click != ClickAction.SECONDARY || Oxygen.room(mine) == 0 || !slot.allowModification(player)) return false;
 		if (!Oxygen.click(mine, held, hand)) return false;
@@ -77,6 +79,7 @@ public class MarkSuitPieceItem extends Item {
 		SuitReactor.describe(stack, lines);
 		GauntletStones stones = InfinityGauntletItem.stones(stack);
 		if (!stones.isEmpty()) lines.accept(Component.translatable("tooltip.mcu.suit_stones", Integer.bitCount(stones.set()), GauntletStones.STONES).withStyle(ChatFormatting.GOLD));
+		if (!stones.isEmpty()) lines.accept(Component.translatable("tooltip.mcu.suit_stones_out").withStyle(ChatFormatting.GRAY));
 		if (stack.is(HelaItems.headdress())) lines.accept(Component.translatable("tooltip.mcu.hela_helmet").withStyle(ChatFormatting.GRAY));
 		if (Oxygen.room(stack) == 0) return;
 		lines.accept(Component.translatable("tooltip.mcu.oxygen_tanks", Oxygen.tanks(stack).size(), Oxygen.room(stack), Oxygen.percent(stack)).withStyle(ChatFormatting.AQUA));
