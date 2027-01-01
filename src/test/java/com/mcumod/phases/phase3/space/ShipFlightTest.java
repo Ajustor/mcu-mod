@@ -17,6 +17,18 @@ class ShipFlightTest {
 	private static final Motion STILL = new Motion(0, 0, 0);
 
 	@Test
+	void aBetterEngineOnlyMakesItFasterAhead() {
+		ShipFlight.Motion plain = new ShipFlight.Motion(0, 0, 0), better = plain, back = plain;
+		for (int t = 0; t < 400; t++) {
+			plain = ShipFlight.fly(plain, 0, 0, 1, 0, false, false, true);
+			better = ShipFlight.fly(better, 0, 0, 1, 0, false, false, true, ShipFlight.ENGINE);
+			back = ShipFlight.fly(back, 0, 0, -1, 0, false, false, true, ShipFlight.ENGINE);
+		}
+		assertEquals(plain.z() * ShipFlight.ENGINE, better.z(), 1e-3);
+		assertEquals(-ShipFlight.REVERSE, back.z(), 1e-3);
+	}
+
+	@Test
 	void goesWhereThePilotLooks() {
 		Motion south = fly(STILL, 200, 0, 0, 1, 0, false);
 		assertEquals(ShipFlight.CRUISE, south.z(), 0.01);

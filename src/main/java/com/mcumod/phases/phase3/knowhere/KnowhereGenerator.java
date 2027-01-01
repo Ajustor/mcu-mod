@@ -76,6 +76,7 @@ public final class KnowhereGenerator extends FlatLevelSource {
 				case LANTERN -> Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
 				case BOARD -> KnowhereBlocks.BOARD.defaultBlockState();
 				case CASE -> Blocks.STAINED_GLASS.pick(DyeColor.LIGHT_BLUE).defaultBlockState();
+				case SAPLING -> KnowhereBlocks.SAPLING.defaultBlockState();
 				case TABLE -> Blocks.SPRUCE_FENCE.defaultBlockState();
 			};
 		}

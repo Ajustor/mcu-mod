@@ -1,0 +1,13 @@
+{
+ "gives": {
+  "count": 16,
+  "id": "mcu:salvaged_plate"
+ },
+ "max_uses": 12,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 3,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

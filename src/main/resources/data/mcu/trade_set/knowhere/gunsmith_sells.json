@@ -1,0 +1,5 @@
+{
+ "amount": 5,
+ "random_sequence": "mcu:trade_set/knowhere/gunsmith_sells",
+ "trades": "#mcu:knowhere/gunsmith_sells"
+}

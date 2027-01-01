@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:tesseract_cell"
+ },
+ "max_uses": 8,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 9,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

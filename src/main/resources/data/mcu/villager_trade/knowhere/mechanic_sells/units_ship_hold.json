@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:ship_hold"
+ },
+ "max_uses": 2,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 45,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

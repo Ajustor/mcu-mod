@@ -1,0 +1,5 @@
+{
+ "amount": 2,
+ "random_sequence": "mcu:trade_set/knowhere/barkeep_buys",
+ "trades": "#mcu:knowhere/barkeep_buys"
+}

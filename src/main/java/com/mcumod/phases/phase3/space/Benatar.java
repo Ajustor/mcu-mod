@@ -5,6 +5,7 @@ import com.mcumod.core.abilities.ServerPlayerCaster;
 import com.mcumod.core.combat.FallGuard;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
+import com.mcumod.phases.phase3.knowhere.KnowhereItems;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -29,7 +30,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
@@ -66,7 +72,32 @@ public class Benatar extends Entity {
 	/** Going through the jump points of the galaxy. */
 	private static final EntityDataAccessor<Boolean> JUMPING = SynchedEntityData.defineId(Benatar.class, EntityDataSerializers.BOOLEAN);
 
-	public static final float MAX_HULL = 300f;
+	/** What the mechanics of Knowhere fit in it, each once and for good. */
+	public enum Part {
+		/** Half as much hull again, and more. */
+		PLATING,
+		/** A third faster, in the air and in space. */
+		ENGINE,
+		/** Twenty-seven slots, opened by a crouched click on the ship. */
+		HOLD;
+
+		private int bit() {
+			return 1 << ordinal();
+		}
+	}
+
+	private static final EntityDataAccessor<Integer> PARTS = SynchedEntityData.defineId(Benatar.class, EntityDataSerializers.INT);
+	private static final int ROOM = 27;
+
+	/** What is carried in it. */
+	private final SimpleContainer hold = new SimpleContainer(ROOM) {
+		@Override
+		public boolean stillValid(Player player) {
+			return !isRemoved() && player.distanceToSqr(Benatar.this) < 64;
+		}
+	};
+
+	public static final float MAX_HULL = 300f, PLATED_HULL = 500f;
 	/** What one titanium ingot mends. */
 	private static final float PATCH = 60f;
 	private static final double PETS = 6;
@@ -105,7 +136,7 @@ public class Benatar extends Entity {
 	/** Ticks: when a jump comes out, and when the next one can start. */
 	private static final int JUMP_OUT = 45, JUMP_AGAIN = 100;
 	/** How far it may go between two ticks of a server that is late: a second of flight in space. */
-	public static final double FARTHEST = ShipFlight.SPACE_CRUISE * 20;
+	public static final double FARTHEST = ShipFlight.SPACE_CRUISE * ShipFlight.ENGINE * 20;
 
 	public Benatar(EntityType<? extends Benatar> type, Level level) {
 		super(type, level);
@@ -137,6 +168,27 @@ public class Benatar extends Entity {
 		return false;
 	}
 
+	public boolean has(Part part) {
+		return (entityData.get(PARTS) & part.bit()) != 0;
+	}
+
+	/** False when it has it already. */
+	public boolean fit(Part part) {
+		if (has(part)) return false;
+		entityData.set(PARTS, entityData.get(PARTS) | part.bit());
+		if (part == Part.PLATING) entityData.set(HULL, hull() + PLATED_HULL - MAX_HULL);
+		return true;
+	}
+
+	/** What is in its hold. */
+	public SimpleContainer carried() {
+		return hold;
+	}
+
+	public float maxHull() {
+		return has(Part.PLATING) ? PLATED_HULL : MAX_HULL;
+	}
+
 	public boolean isWreck() {
 		return entityData.get(WRECK);
 	}
@@ -158,6 +210,7 @@ public class Benatar extends Entity {
 		builder.define(HULL, MAX_HULL);
 		builder.define(WRECK, false);
 		builder.define(JUMPING, false);
+		builder.define(PARTS, 0);
 	}
 
 	// ------------------------------------------------------------------ flight
@@ -262,7 +315,7 @@ public class Benatar extends Entity {
 			if (getControllingPassenger() instanceof Player pilot) {
 				setYRot(ShipFlight.turn(getYRot(), pilot.getYRot()));
 				setXRot(ShipFlight.pitch(getXRot(), pilot.getXRot(), Math.hypot(v.x, v.z)));
-				next = ShipFlight.fly(now, getYRot(), pilot.getXRot(), pilot.zza, pilot.xxa, pilot.isJumping(), onGround(), Space.isSpace(level()));
+				next = ShipFlight.fly(now, getYRot(), pilot.getXRot(), pilot.zza, pilot.xxa, pilot.isJumping(), onGround(), Space.isSpace(level()), has(Part.ENGINE) ? ShipFlight.ENGINE : 1);
 				next = Space.steer(level(), position(), next, pilot.zza > 0 && !pilot.isJumping() && pilot.getXRot() > -10);
 				if (level().isClientSide()) next = wary(next);
 			} else {
@@ -398,6 +451,7 @@ public class Benatar extends Entity {
 		rollO = ship.rollO;
 		seated.addAll(ship.seated);
 		entityData.set(HULL, ship.hull());
+		entityData.set(PARTS, ship.entityData.get(PARTS));
 	}
 
 	/** Client: takes its place until the server shows it. */
@@ -487,18 +541,36 @@ public class Benatar extends Entity {
 
 	@Override
 	public InteractionResult interact(Player player, InteractionHand hand, Vec3 at) {
-		if (player.isSecondaryUseActive() || hasPassenger(player)) return InteractionResult.PASS;
+		if (hasPassenger(player)) return InteractionResult.PASS;
+		if (player.isSecondaryUseActive()) {
+			if (!has(Part.HOLD)) return InteractionResult.PASS;
+			if (player instanceof ServerPlayer) player.openMenu(new SimpleMenuProvider((id, inventory, who) -> ChestMenu.threeRows(id, inventory, hold), Component.translatable("container.mcu.ship_hold")));
+			return InteractionResult.SUCCESS;
+		}
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
 		ItemStack held = player.getItemInHand(hand);
+		Part part = partOf(held);
 		if (isWreck()) repair(server);
-		else if (hull() < MAX_HULL && held.is(Phase1Items.TITANIUM_INGOT)) {
+		else if (part != null) {
+			if (!fit(part)) server.sendOverlayMessage(Component.translatable("message.mcu.ship_has_it"));
+			else {
+				server.sendOverlayMessage(Component.translatable("message.mcu.ship_fitted", held.getItemName()));
+				held.consume(1, player);
+				level().playSound(null, blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 1f, 0.8f);
+			}
+		}
+		else if (hull() < maxHull() && held.is(Phase1Items.TITANIUM_INGOT)) {
 			held.consume(1, player);
-			entityData.set(HULL, Math.min(MAX_HULL, hull() + PATCH));
+			entityData.set(HULL, Math.min(maxHull(), hull() + PATCH));
 			level().playSound(null, blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6f, 1.3f);
 			tellHull(server);
 		} else if (tooBig(player)) server.sendOverlayMessage(Component.translatable("message.mcu.ship_too_big"));
 		else board(server);
 		return InteractionResult.SUCCESS;
+	}
+
+	private static Part partOf(ItemStack held) {
+		return held.is(KnowhereItems.SHIP_PLATING) ? Part.PLATING : held.is(KnowhereItems.SHIP_ENGINE) ? Part.ENGINE : held.is(KnowhereItems.SHIP_HOLD) ? Part.HOLD : null;
 	}
 
 	private void board(ServerPlayer player) {
@@ -626,7 +698,7 @@ public class Benatar extends Entity {
 			needed.forEach((item, count) -> take(player, item, count));
 		}
 		entityData.set(WRECK, false);
-		entityData.set(HULL, MAX_HULL);
+		entityData.set(HULL, maxHull());
 		ServerLevel level = (ServerLevel) level();
 		level.playSound(null, blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1f, 0.8f);
 		level.playSound(null, blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.8f, 0.9f);
@@ -645,7 +717,7 @@ public class Benatar extends Entity {
 	}
 
 	private void tellHull(ServerPlayer player) {
-		player.sendOverlayMessage(Component.translatable("message.mcu.ship_hull", Mth.ceil(hull() / MAX_HULL * 100)));
+		player.sendOverlayMessage(Component.translatable("message.mcu.ship_hull", Mth.ceil(hull() / maxHull() * 100)));
 	}
 
 	@Override
@@ -654,6 +726,7 @@ public class Benatar extends Entity {
 		if (isRemoved() || isInvulnerableToBase(source) || by != null && hasPassenger(by)) return false;
 		if (by instanceof Player player && player.isCreative() && player.isShiftKeyDown()) {
 			ejectPassengers();
+			if (level() instanceof ServerLevel here) Containers.dropContents(here, this, hold);
 			discard(); // the only way to be rid of it
 			return true;
 		}
@@ -697,6 +770,9 @@ public class Benatar extends Entity {
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
+		entityData.set(PARTS, input.getIntOr("parts", 0));
+		hold.clearContent();
+		ContainerHelper.loadAllItems(input.childOrEmpty("hold"), hold.getItems());
 		entityData.set(HULL, input.getFloatOr("hull", MAX_HULL));
 		entityData.set(WRECK, input.getBooleanOr("wreck", false));
 		fresh = input.getBooleanOr("fresh", false);
@@ -705,6 +781,8 @@ public class Benatar extends Entity {
 
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putInt("parts", entityData.get(PARTS));
+		ContainerHelper.saveAllItems(output.child("hold"), hold.getItems());
 		output.putFloat("hull", hull());
 		output.putBoolean("wreck", isWreck());
 		output.putBoolean("fresh", fresh);

@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:units"
+ },
+ "max_uses": 16,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 24,
+  "id": "minecraft:wheat"
+ },
+ "xp": 0
+}

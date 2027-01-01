@@ -75,6 +75,12 @@ class KnowherePlanTest {
 		}
 	}
 
+	@Test
+	void passersByHaveRoomToo() {
+		Set<Long> seen = walked();
+		for (int[] at : KnowherePlan.passers()) assertTrue(seen.contains(key(at[0], G, at[1])), at[0] + " " + at[1]);
+	}
+
 	/** Nobody falls out of the city: every step in it has walls or the ledge of an eye. */
 	@Test
 	void theWholeOfItIsWithinTheWorldOneEnters() {

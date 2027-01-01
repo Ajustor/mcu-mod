@@ -1,0 +1,13 @@
+{
+ "gives": {
+  "count": 2,
+  "id": "minecraft:netherite_scrap"
+ },
+ "max_uses": 2,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 60,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

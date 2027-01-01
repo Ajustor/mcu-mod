@@ -1,0 +1,13 @@
+{
+ "gives": {
+  "count": 32,
+  "id": "minecraft:arrow"
+ },
+ "max_uses": 6,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 6,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

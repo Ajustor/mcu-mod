@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "minecraft:enchanted_golden_apple"
+ },
+ "max_uses": 1,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 99,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

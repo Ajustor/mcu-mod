@@ -1,10 +1,15 @@
 package com.mcumod.phases.phase3.knowhere;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.phase3.knowhere.KnowhereFolk.Post;
+import com.mcumod.phases.phase3.knowhere.KnowhereFolk.Role;
+import com.mcumod.phases.phase3.realm.RealmKeeper;
+import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
@@ -16,11 +21,20 @@ public final class Knowhere {
 	/** Facing the street. */
 	static final float NORTH = 180f;
 
+	private static final RealmKeeper KEEPER = new RealmKeeper(KEY, ARRIVAL, NORTH, () -> KnowhereBlocks.DECK.defaultBlockState(), "message.mcu.knowhere_caught",
+			Arrays.stream(KnowherePlan.Place.values()).map(one -> new Post(Role.valueOf(one.name()), new BlockPos(one.x, KnowherePlan.GROUND, one.z), 0, one.yaw)).toList(),
+			KnowherePlan.passers().stream().map(at -> new Post(Role.DRIFTER, new BlockPos(at[0], KnowherePlan.GROUND, at[1]), 10, at[0] * 53f)).toList(),
+			(level, at) -> level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1, at.z, 30, 0.4, 0.8, 0.4, 0.05));
+
 	private Knowhere() {
 	}
 
 	public static void register() {
 		KnowhereBlocks.bootstrap();
+		KnowhereItems.bootstrap();
+		KnowhereEntities.bootstrap();
+		KEEPER.register();
+		Mixtape.register();
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, McuMod.id("knowhere"), KnowhereGenerator.CODEC);
 	}
 

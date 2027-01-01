@@ -1,0 +1,10 @@
+{
+ "values": [
+  "mcu:knowhere/mechanic_sells/units_ship_plating",
+  "mcu:knowhere/mechanic_sells/units_ship_engine",
+  "mcu:knowhere/mechanic_sells/units_ship_hold",
+  "mcu:knowhere/mechanic_sells/units_advanced_circuit",
+  "mcu:knowhere/mechanic_sells/units_salvaged_plate",
+  "mcu:knowhere/mechanic_sells/units_dock_plate"
+ ]
+}

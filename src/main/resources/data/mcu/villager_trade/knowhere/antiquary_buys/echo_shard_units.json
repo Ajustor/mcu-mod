@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "count": 6,
+  "id": "mcu:units"
+ },
+ "max_uses": 6,
+ "reputation_discount": 0.0,
+ "wants": {
+  "id": "minecraft:echo_shard"
+ },
+ "xp": 0
+}

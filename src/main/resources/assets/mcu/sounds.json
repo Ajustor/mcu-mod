@@ -169,5 +169,11 @@
     "sounds": [
       "mcu:korath_charge"
     ]
+  },
+  "mixtape": {
+    "subtitle": "subtitles.mcu.mixtape",
+    "sounds": [
+      "mcu:mixtape"
+    ]
   }
 }

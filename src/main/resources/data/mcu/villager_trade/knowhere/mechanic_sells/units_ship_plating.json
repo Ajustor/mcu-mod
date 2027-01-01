@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:ship_plating"
+ },
+ "max_uses": 2,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 60,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

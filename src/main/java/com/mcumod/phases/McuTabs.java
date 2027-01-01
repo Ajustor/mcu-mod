@@ -63,7 +63,7 @@ public final class McuTabs {
 			// The others: Vision and Ultron, Hela, Thanos and his own, the Guardians in space
 			List.of("vibranium_body", "neural_link", "ultron_body", "ultron_core", "hela_helmet", "necrosword"),
 			suits("thanos"), List.of("thanos_blade", "proxima_spear"),
-			suits("space_suit"), List.of("space_mask_helmet", "oxygen_tank"),
+			suits("space_suit"), List.of("space_mask_helmet", "oxygen_tank"), List.of("ship_plating", "ship_engine", "ship_hold", "units", "quad_blaster", "cassette_player", "dancing_sapling", "orloni_skewer", "nebula_brew"),
 			// What the rivals of the heroes leave
 			List.of("trophy_crossbones_helmet", "trophy_whiplash_helmet", "trophy_mordo_helmet", "trophy_abomination_helmet", "trophy_killmonger_helmet"),
 			// The Infinity Stones, each before what holds it, and the Gauntlet

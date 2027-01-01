@@ -4,6 +4,8 @@ package com.mcumod.phases.phase3.space;
 public final class ShipFlight {
 
 	public static final double CRUISE = 1.8, SPACE_CRUISE = 3.2, REVERSE = 0.35, STRAFE = 0.45, LIFT = 0.5;
+	/** How many times as fast with a better engine. */
+	public static final double ENGINE = 1.35;
 	/** Share of the way to the asked speed covered each tick: slow to get going, quicker to stop. */
 	private static final double THRUST = 0.045, BRAKE = 0.1, GRIP = 0.16;
 	/** Share of what is left before land that has yet to come that it may cover in one tick: it stops short of it without a jolt. */
@@ -39,8 +41,13 @@ public final class ShipFlight {
 	 * @param left    1, 0 or -1
 	 */
 	public static Motion fly(Motion now, float yaw, float pitch, float forward, float left, boolean up, boolean grounded, boolean space) {
+		return fly(now, yaw, pitch, forward, left, up, grounded, space, 1);
+	}
+
+	/** @param engine how many times as fast as any other */
+	public static Motion fly(Motion now, float yaw, float pitch, float forward, float left, boolean up, boolean grounded, boolean space, double engine) {
 		double a = Math.toRadians(yaw), p = Math.toRadians(pitch);
-		double along = forward > 0 ? cruise(space) : forward < 0 ? -REVERSE : 0, side = Math.signum(left) * STRAFE;
+		double along = forward > 0 ? cruise(space) * engine : forward < 0 ? -REVERSE : 0, side = Math.signum(left) * STRAFE;
 		double x = -Math.sin(a) * Math.cos(p) * along + Math.cos(a) * side;
 		double y = -Math.sin(p) * along + (up ? LIFT : 0);
 		double z = Math.cos(a) * Math.cos(p) * along + Math.sin(a) * side;

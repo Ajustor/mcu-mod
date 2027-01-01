@@ -1,0 +1,13 @@
+{
+ "gives": {
+  "count": 3,
+  "id": "mcu:units"
+ },
+ "max_uses": 16,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 4,
+  "id": "mcu:titanium_ingot"
+ },
+ "xp": 0
+}

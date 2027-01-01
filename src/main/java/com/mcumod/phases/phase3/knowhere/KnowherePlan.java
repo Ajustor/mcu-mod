@@ -3,6 +3,8 @@ package com.mcumod.phases.phase3.knowhere;
 import static com.mcumod.phases.phase3.space.AsteroidPlan.hash;
 import static com.mcumod.phases.phase3.space.AsteroidPlan.noise;
 
+import java.util.List;
+
 /**
  * Knowhere: the severed head of a being as old as the stars, adrift in space, and the free port dug into it. Ships come in through its eyes, which look
  * south. The same in every world; pure, so that it can be walked through by tests.
@@ -13,7 +15,7 @@ public final class KnowherePlan {
 	public enum Mat {
 		AIR(0x0A0A12), BONE(0x8F8071), WORN(0x6B5D55), MARROW(0xF0A83C), DECK(0x3C3F46), PAVING(0x57504C), LINE(0xE8C24A), LAMP(0xFFD88A), NEON(0xE070D8), COOL(0x66D8E8),
 		RUST(0x9A5A3C), PATINA(0x4F8F7C), SHEET(0x6E737C), CLAY(0x6A4634), GLASS(0x3A5A66), POST(0x4A3A2C), COUNTER(0x7A5A38), RED(0xB03A30), BLUE(0x3A62B0), GREEN(0x4C8C3A),
-		PURPLE(0x8040A8), BARREL(0x6E5030), CHAIN(0x30343C), LANTERN(0xFFC870), BOARD(0xC8A870), CASE(0xA8D0D8), TABLE(0x6A4A30);
+		PURPLE(0x8040A8), BARREL(0x6E5030), CHAIN(0x30343C), LANTERN(0xFFC870), BOARD(0xC8A870), CASE(0xA8D0D8), TABLE(0x6A4A30), SAPLING(0x4F9A3A);
 
 		public final int colour;
 
@@ -51,6 +53,11 @@ public final class KnowherePlan {
 	private static final int TAVERN_FRONT = -34, TAVERN_BACK = -51, TAVERN_SIDE = 12, TAVERN_HIGH = 7;
 
 	private KnowherePlan() {
+	}
+
+	/** Where passers-by are at home: along the street, on the square, in the tavern. */
+	public static List<int[]> passers() {
+		return List.of(new int[]{3, 2}, new int[]{-3, -9}, new int[]{4, -22}, new int[]{-4, -28}, new int[]{-12, 16}, new int[]{13, 20}, new int[]{7, -40}, new int[]{-7, -44});
 	}
 
 	/** Nothing at all in that column. */
@@ -199,6 +206,7 @@ public final class KnowherePlan {
 		}
 		if (up == TAVERN_HIGH - 1 && ax % 5 == 0 && Math.floorMod(z, 5) == 2) return Mat.LAMP;
 		if (z == -46 && ax <= 6 && up == 0) return Mat.COUNTER;
+		if (z == -46 && x == 4 && up == 1) return Mat.SAPLING;
 		if (z == TAVERN_BACK + 1 && ax <= 8) return up == 0 || up == 2 ? Mat.BARREL : up == 1 && ax % 4 == 0 ? Mat.COOL : Mat.AIR;
 		return up == 0 && (ax == 5 || ax == 9) && (z == -38 || z == -42) ? Mat.TABLE : Mat.AIR;
 	}

@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:oxygen_tank"
+ },
+ "max_uses": 8,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 7,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:units"
+ },
+ "max_uses": 16,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 12,
+  "id": "minecraft:iron_ingot"
+ },
+ "xp": 0
+}

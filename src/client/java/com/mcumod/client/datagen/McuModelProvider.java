@@ -48,7 +48,9 @@ import com.mcumod.phases.phase2.morag.LightRuneBlock;
 import com.mcumod.phases.phase2.morag.MoragBlocks;
 import com.mcumod.phases.phase3.asgard.AsgardBlocks;
 import com.mcumod.phases.phase3.asgard.RainbowBridgeBlock;
+import com.mcumod.phases.phase3.knowhere.DancingSaplingBlock;
 import com.mcumod.phases.phase3.knowhere.KnowhereBlocks;
+import com.mcumod.phases.phase3.knowhere.KnowhereItems;
 import com.mcumod.phases.phase3.nidavellir.NidavellirBlocks;
 import com.mcumod.phases.phase3.space.OxygenCompressorBlock;
 import com.mcumod.phases.phase3.space.SpaceBlocks;
@@ -144,6 +146,8 @@ public class McuModelProvider extends FabricModelProvider {
 		// tools/gen_knowhere.py
 		KnowhereBlocks.all().forEach(block -> existing(blocks, block));
 		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(KnowhereBlocks.BOARD, BlockModelGenerators.plainVariant(McuMod.id("block/bounty_board"))));
+		blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(KnowhereBlocks.SAPLING).with(PropertyDispatch.initial(DancingSaplingBlock.STEP)
+				.generate(step -> BlockModelGenerators.plainVariant(McuMod.id("block/dancing_sapling_" + step)))));
 		// tools/gen_nidavellir.py
 		NidavellirBlocks.all().forEach(block -> existing(blocks, block));
 		for (Block block : List.of(NidavellirBlocks.STAR_HEART, NidavellirBlocks.STAR_CRUST, NidavellirBlocks.IRIS, NidavellirBlocks.HANDLE)) existing(blocks, block);
@@ -376,6 +380,11 @@ public class McuModelProvider extends FabricModelProvider {
 		for (Item gun : List.of(StoryItems.HYDRA_RIFLE, StoryItems.HYDRA_CANNON, StoryItems.HYDRA_PISTOL, StoryItems.SHIELD_PISTOL, StoryItems.SKULL_PISTOL, StoryItems.LOKI_DAGGER)) items.itemModelOutput.accept(gun,
 				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(gun).getPath())));
 		for (Item flat : List.of(StoryItems.TESSERACT_CELL, StoryItems.FURY_PAGER, StoryItems.HYDRA_INSIGNIA)) items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
+		// tools/gen_knowhere.py
+		items.itemModelOutput.accept(KnowhereItems.QUAD_BLASTER, ItemModelUtils.plainModel(McuMod.id("item/quad_blaster")));
+		items.itemModelOutput.accept(KnowhereBlocks.SAPLING.asItem(), ItemModelUtils.plainModel(McuMod.id("block/dancing_sapling_0")));
+		for (Item flat : List.of(KnowhereItems.UNITS, KnowhereItems.SHIP_PLATING, KnowhereItems.SHIP_ENGINE, KnowhereItems.SHIP_HOLD, KnowhereItems.ORLONI_SKEWER, KnowhereItems.NEBULA_BREW, KnowhereItems.CASSETTE_PLAYER))
+			items.generateFlatItem(flat, ModelTemplates.FLAT_ITEM);
 		// tools/gen_invasion.py
 		for (Item solid : List.of(InvasionItems.CHITAURI_RIFLE, InvasionItems.CHITAURI_LANCE, InvasionItems.LEVIATHAN_TROPHY)) items.itemModelOutput.accept(solid,
 				ItemModelUtils.plainModel(McuMod.id("item/" + BuiltInRegistries.ITEM.getKey(solid).getPath())));

@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "minecraft:saddle"
+ },
+ "max_uses": 1,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 30,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "minecraft:trident"
+ },
+ "max_uses": 1,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 50,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

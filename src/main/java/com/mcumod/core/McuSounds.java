@@ -49,6 +49,9 @@ public final class McuSounds {
 	public static final SoundEvent KORATH_SHOT = add("korath_shot");
 	public static final SoundEvent KORATH_CHARGE = add("korath_charge");
 
+	/** An old song on a tape, {@code Mixtape.LASTS} ticks long and made to go round. */
+	public static final SoundEvent MIXTAPE = add("mixtape");
+
 	private McuSounds() {
 	}
 

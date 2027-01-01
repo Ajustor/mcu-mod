@@ -1,0 +1,12 @@
+{
+ "gives": {
+  "id": "mcu:cassette_player"
+ },
+ "max_uses": 1,
+ "reputation_discount": 0.0,
+ "wants": {
+  "count": 28,
+  "id": "mcu:units"
+ },
+ "xp": 0
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "step=0": {
+      "model": "mcu:block/dancing_sapling_0"
+    },
+    "step=1": {
+      "model": "mcu:block/dancing_sapling_1"
+    },
+    "step=2": {
+      "model": "mcu:block/dancing_sapling_2"
+    },
+    "step=3": {
+      "model": "mcu:block/dancing_sapling_3"
+    },
+    "step=4": {
+      "model": "mcu:block/dancing_sapling_4"
+    }
+  }
+}

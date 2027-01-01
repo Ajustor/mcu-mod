@@ -43,6 +43,7 @@ public class McuBlockLootProvider extends FabricBlockLootSubProvider {
 		AsgardBlocks.all().forEach(this::dropSelf);
 		NidavellirBlocks.all().forEach(this::dropSelf);
 		KnowhereBlocks.all().forEach(this::dropSelf);
+		dropSelf(KnowhereBlocks.SAPLING);
 		VormirBlocks.all().forEach(this::dropSelf);
 		WakandaBlocks.all().forEach(this::dropSelf);
 		dropSelf(BaseDomes.GENERATOR);

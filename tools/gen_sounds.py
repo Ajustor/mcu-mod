@@ -400,6 +400,49 @@ def korath_charge(rng, v):
     return room(mix(n, (0, 0.6, band(hum * beats * up, 120, 4200)), (0, 0.18, swept(rng, n, 900, 5200, 1.0) * up)), rng, 0.3, 0.15)
 
 
+def mixtape(rng, v):
+    """An old song nobody knows the name of: bass, drums, a guitar that scratches, an organ. Twelve bars at a hundred beats a minute, and round again."""
+    beat, bars = 0.6, 12
+    total = bars * 4 * beat
+    note = lambda n: 440 * 2 ** ((n - 69) / 12)
+    chords = [(45, (57, 60, 64, 67)), (45, (57, 60, 64, 67)), (50, (57, 60, 62, 66)), (50, (57, 60, 62, 66)), (45, (57, 60, 64, 67)), (45, (57, 60, 64, 67)),
+              (41, (57, 60, 64, 65)), (43, (55, 59, 62, 65)), (48, (55, 59, 60, 64)), (47, (57, 59, 62, 65)), (52, (56, 59, 62, 64)), (52, (56, 59, 62, 68))]
+    layers = []
+
+    def put(at, gain, x):
+        layers.append((at * beat, gain, x))
+    kick = tone(glide(130, 45, 0.22, 0.4)) * env(len(time(0.22)), 0.002, 0.18)
+    snare = noise(rng, 0.2, 900, 8000) * env(len(time(0.2)), 0.001, 0.13) + 0.5 * tone(190, 0.2) * env(len(time(0.2)), 0.001, 0.08)
+    hat = noise(rng, 0.06, 6000, 11000) * env(len(time(0.06)), 0.0005, 0.035)
+    clap = noise(rng, 0.16, 1100, 5000) * env(len(time(0.16)), 0.004, 0.1)
+    for bar, (root, chord) in enumerate(chords):
+        b = bar * 4
+        for k in (0, 1.75, 2.5):
+            put(b + k, 0.95, kick)
+        for k in (1, 3):
+            put(b + k, 0.5, snare)
+            put(b + k, 0.3, clap)
+        for k in range(8):
+            put(b + k / 2 + (0.06 if k % 2 else 0), 0.2 if k % 2 else 0.13, hat)
+        for k, step, long in ((0, 0, 0.7), (0.75, 0, 0.2), (1.5, 12, 0.3), (2, 7, 0.4), (2.75, 10, 0.25), (3.25, 12, 0.25), (3.5, 7, 0.4)):
+            x = band(tone(note(root - 12 + step), long * beat + 0.06, "saw"), 40, 620)
+            put(b + k, 0.75, x * env(len(x), 0.006, long * beat * 2.4))
+        for k in (0.5, 1.25, 2.5, 3.25):                # the guitar, damped
+            x = sum(tone(note(n + 12), 0.16, "square") for n in chord[1:]) / 3
+            put(b + k, 0.2, band(x, 500, 4200) * env(len(x), 0.002, 0.1))
+        pad = sum(tone(note(n) * (1 + 0.004 * np.sin(2 * np.pi * 5.5 * time(4 * beat)))) for n in chord) / 4
+        put(b, 0.17, pad * points(4 * beat, (0, 0), (0.08, 1), (2.1, 0.8), (2.4, 0)))
+    tune = [(0, 76, 1), (1, 74, .5), (1.5, 72, 1), (2.5, 69, 1.5), (5, 72, .5), (5.5, 74, .5), (6, 76, 1.5), (8, 78, 1), (9, 76, .5), (9.5, 74, 1), (10.5, 72, 1.5), (13, 69, .5), (13.5, 72, .5), (14, 74, 1.5),
+            (16, 76, 1), (17, 79, .5), (17.5, 76, 1), (18.5, 74, 1.5), (21, 72, .5), (21.5, 74, .5), (22, 76, 1.5), (24, 77, 1.5), (25.5, 76, .5), (26, 72, 1.5), (28, 74, 1.5), (29.5, 71, .5), (30, 67, 1.5),
+            (32, 72, 1), (33, 76, 1), (34, 79, 1.5), (36, 77, 1), (37, 74, 1), (38, 71, 1.5), (40, 76, 1), (41, 80, 1), (42, 83, 2), (44, 80, 1), (45, 76, 1), (46, 74, .5), (46.5, 71, 1)]
+    for at, n, long in tune:
+        s = long * beat + 0.1
+        x = tone(note(n) * (1 + 0.006 * np.sin(2 * np.pi * 6 * time(s)) * np.minimum(time(s) / 0.25, 1)), shape="square")
+        put(at, 0.3, band(x, 300, 3800) * points(s, (0, 0), (0.02, 1), (s - 0.1, 0.75), (s, 0)))
+    x = band(mix(total, *layers), 60, 8500)
+    return drive(x / np.abs(x).max(), 1.7)               # a small loudspeaker, a worn tape
+
+
 #   name: (maker, variants, loudness, what it is)
 SOUNDS = {
     "repulsor": (repulsor, 3, -17), "unibeam": (unibeam, 1, -15), "helmet": (helmet, 1, -20), "thrusters": (thrusters, 1, -22),
@@ -414,8 +457,9 @@ SOUNDS = {
     "svartalf_wind": (svartalf_wind, 1, -30),
     "dark_ship": (dark_ship, 1, -17), "dark_matter": (dark_matter, 1, -18),
     "korath_ship": (korath_ship, 1, -16), "korath_shot": (korath_shot, 3, -18), "korath_charge": (korath_charge, 1, -22),
+    "mixtape": (mixtape, 1, -21),
 }
-LOOPS = {"thrusters", "hammer_spin", "svartalf_wind"}
+LOOPS = {"mixtape", "thrusters", "hammer_spin", "svartalf_wind"}
 
 
 def level(x, loud, loop):

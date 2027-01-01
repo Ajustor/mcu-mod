@@ -27,6 +27,8 @@ public final class KnowhereBlocks {
 	public static final Block RUST = item(block("rusty_salvaged_plate", Block::new, metal(MapColor.TERRACOTTA_ORANGE)));
 	public static final Block BOARD = block("bounty_board", Block::new, eternal(MapColor.WOOD).noOcclusion());
 
+	public static final Block SAPLING = item(block("dancing_sapling", DancingSaplingBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.4f).noOcclusion().sound(SoundType.CHERRY_SAPLING)));
+
 	private KnowhereBlocks() {
 	}
 
