@@ -16,6 +16,8 @@
 		"BreathMixin",
 		"RainMixin",
 		"ConsumableMixin",
+		"LoudBlocksMixin$Bell",
+		"LoudBlocksMixin$Note",
 		"AboardMixin",
 		"ShoulderMixin",
 		"CraftingMenuMixin",
