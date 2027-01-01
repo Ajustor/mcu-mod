@@ -31,6 +31,11 @@ Règles déjà connues : cinq emplacements de capacités, aucune nouvelle touche
 3. **Captain Marvel** : une voie gagnée tard, avec un moteur à vitesse lumière ; voler dans l'espace sans vaisseau, absorber l'énergie des autres.
 4. **Une planète de plus** par version, jamais deux.
 
+**À examiner en 1.14** (demandé par l'auteur le 1er janvier 2027) : à pleine vitesse, l'affichage a du mal à suivre. On ne sait pas encore si c'est le client ou le serveur.
+- Mesurer avant de corriger, au même endroit et à la même vitesse : images par seconde et durée d'une image côté client, durée d'un tick côté serveur, et retard des chunks (envoyés par le serveur, puis construits par le client).
+- Comparer : vol normal et poussée maximale (`FlightBoost`), armure et Benatar, terrain déjà créé et terrain neuf, mod seul et modpack habituel (Sodium, Voxy, Lithium).
+- Ensuite seulement, choisir le remède selon le coupable.
+
 ## Décidé par l'auteur
 1. L'ordre : Hawkeye, Wanda, les symbiotes.
 2. Hawkeye est un équipement de la voie `agent`.
