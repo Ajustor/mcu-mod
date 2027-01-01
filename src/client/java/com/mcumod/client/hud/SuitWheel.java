@@ -34,7 +34,7 @@ import net.minecraft.world.item.ItemStack;
 public final class SuitWheel {
 
 	/** Ticks the key is held before it opens, and before the server is asked what is in it. */
-	private static final int OPENS = 5, ASKS = 2;
+	private static final int OPENS = 4, ASKS = 1;
 	/** Of the ring, and how far from the middle the mouse has to go to point at something. */
 	private static final int INNER = 34, OUTER = 88, DEAD = 14;
 	private static final int GOLD = 0xFFE4C078;
@@ -64,7 +64,9 @@ public final class SuitWheel {
 		return !player.isShiftKeyDown() && Suits.worn(player) == null && !Lent.wears(player);
 	}
 
+	/** A key that is held is pressed again and again by the system, after a while: that is no new press. */
 	public static void press(ActionSlot key) {
+		if (slot == key) return;
 		if (slot != null && !open) tap();
 		close();
 		slot = key;
