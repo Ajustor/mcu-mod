@@ -73,6 +73,16 @@ public final class Dread {
 		RUNNING.put(mob, from.position());
 	}
 
+	/** The farthest of a few places: one alone may be two steps aside. */
+	private static Vec3 away(PathfinderMob walker, Vec3 from) {
+		Vec3 best = null;
+		for (int i = 0; i < 6; i++) {
+			Vec3 to = DefaultRandomPos.getPosAway(walker, 14, 6, from);
+			if (to != null && (best == null || to.distanceToSqr(from) > best.distanceToSqr(from))) best = to;
+		}
+		return best;
+	}
+
 	static void tick() {
 		RUNNING.entrySet().removeIf(one -> {
 			Mob mob = one.getKey();
@@ -81,7 +91,7 @@ public final class Dread {
 				return true;
 			}
 			if (mob instanceof PathfinderMob walker && (mob.getNavigation().isDone() || mob.tickCount % 20 == 0)) {
-				Vec3 to = DefaultRandomPos.getPosAway(walker, 14, 6, one.getValue());
+				Vec3 to = away(walker, one.getValue());
 				if (to != null) mob.getNavigation().moveTo(to.x, to.y, to.z, 1.4);
 			}
 			return false;

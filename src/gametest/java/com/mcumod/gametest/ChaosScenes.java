@@ -1,5 +1,6 @@
 package com.mcumod.gametest;
 
+import com.mcumod.McuMod;
 import com.mcumod.client.render.chaos.ChaosClient;
 import com.mcumod.core.abilities.CooldownTracker;
 import com.mcumod.core.abilities.ResourceType;
@@ -356,7 +357,7 @@ final class ChaosScenes extends HydraFights {
 		check("and none is after her", soon(20, () -> test(p -> husks(p).stream().noneMatch(h -> h.getTarget() == p))));
 		film.roll(50).stop();
 		FixedCamera.leave(ctx);
-		check("who is afraid is far (" + test(p -> true) + ")", test(p -> husks(p).stream().filter(Dread::isAfraid).allMatch(h -> h.distanceTo(p) > 8)));
+		check("who is afraid is far", test(p -> husks(p).stream().filter(Dread::isAfraid).peek(h -> McuMod.LOGGER.info("[check] runs at {} blocks", h.distanceTo(p))).allMatch(h -> h.distanceTo(p) > 8)));
 		check("the others fight each other (" + lost() + ")", soon(70, () -> lost() > 2));
 		check("it passes", soon(160, () -> test(p -> husks(p).stream().noneMatch(Dread::isAfraid))));
 		command("kill @e[type=minecraft:iron_golem]");
