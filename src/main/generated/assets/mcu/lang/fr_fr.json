@@ -2221,7 +2221,7 @@
   "message.mcu.hulkbuster_waits": "Elle vous attend : clic droit pour remonter",
   "message.mcu.hunted": "Black Panther vous traque",
   "message.mcu.iced": "Du givre ! Les propulseurs lâchent",
-  "message.mcu.infinite_born": "L'Hexarque : Ultron, dans le corps fait pour Vision. V tenu : sertissez les Pierres d'Infinité que vous portez, et choisissez l'active. Accroupi : vos propres pouvoirs, et V retire une Pierre",
+  "message.mcu.infinite_born": "L'Hexarque : Ultron, dans le corps fait pour Vision. V tenu : sertissez les Pierres d'Infinité que vous portez, et choisissez l'active. Accroupi : vos propres pouvoirs, et V retire une Pierre. U : votre masque",
   "message.mcu.infinite_cut": "Quelqu'un d'autre est dans votre tête : vos Pierres ne vous entendent plus pendant une minute",
   "message.mcu.infinite_empty": "Aucune Pierre d'Infinité sur vous",
   "message.mcu.infinite_out": "%s n'est plus en vous",

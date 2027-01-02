@@ -1375,6 +1375,15 @@ final class SynthScenes extends HeroScenes {
 		check("nor does any of them burn him", ownHealth() > 40);
 
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
+		ctx.runOnClient(mc -> mc.options.fov().set(45));
+		ctx.waitTicks(5);
+		shot("i1b_masked");
+		ctx.getInput().pressKey(InputConstants.KEY_U);
+		check("the key of the helmet raises his mask", until(40, () -> ctx.computeOnClient(mc -> Infinite.unmasked(mc.player) == 1)));
+		shot("i1c_unmasked");
+		ctx.getInput().pressKey(InputConstants.KEY_U);
+		check("and lowers it", until(40, () -> ctx.computeOnClient(mc -> Infinite.unmasked(mc.player) == 0)));
+		ctx.runOnClient(mc -> mc.options.fov().set(70));
 		view(CameraType.FIRST_PERSON, 180, 0);
 		pick(InfinityStone.POWER);
 		check("the one chosen is in use", does(ActionSlot.PRIMARY, com.mcumod.phases.phase2.ability.StoneAbilities.POWER_BLAST));

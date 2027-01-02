@@ -2221,7 +2221,7 @@
   "message.mcu.hulkbuster_waits": "It waits for you: right-click to climb back in",
   "message.mcu.hunted": "Black Panther is hunting you",
   "message.mcu.iced": "Ice! The thrusters cut out",
-  "message.mcu.infinite_born": "The Hexarch: Ultron, in the body made for Vision. Hold V: set the Infinity Stones you carry, and choose the one in use. Crouch: your own powers, and V takes a stone out",
+  "message.mcu.infinite_born": "The Hexarch: Ultron, in the body made for Vision. Hold V: set the Infinity Stones you carry, and choose the one in use. Crouch: your own powers, and V takes a stone out. U: your mask",
   "message.mcu.infinite_cut": "Something else is in your head: your stones no longer hear you for a minute",
   "message.mcu.infinite_empty": "No Infinity Stone on you",
   "message.mcu.infinite_out": "%s is out of you",

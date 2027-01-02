@@ -19,6 +19,8 @@ public final class McuRenderData {
 	public static final RenderStateDataKey<Boolean> HULK = RenderStateDataKey.create(() -> "mcu:hulk");
 	/** The synthetic body their mind is in, 0 for their own. */
 	public static final RenderStateDataKey<Integer> SYNTHETIC = RenderStateDataKey.create(() -> "mcu:synthetic");
+	/** The stones in the chest of the Hexarch, and his mask: see {@code InfiniteBody#of}. */
+	public static final RenderStateDataKey<Integer> INFINITE = RenderStateDataKey.create(() -> "mcu:infinite");
 	/** Which of the colours of Vision, and whether the stone is missing: see {@code SynthezoidRenderer#skin}. */
 	public static final RenderStateDataKey<Integer> SYNTH_LOOK = RenderStateDataKey.create(() -> "mcu:synth_look");
 	/** The stones to be seen in the body of Vision, one bit each. */

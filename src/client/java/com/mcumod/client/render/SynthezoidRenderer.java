@@ -103,7 +103,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 
 		@Override
 		public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
-			if (state.isInvisible || McuRenderData.isGhost(state) || kind.applyAsInt(state) != SyntheticBody.VISION && kind.applyAsInt(state) != SyntheticBody.INFINITE || !state.chestEquipment.isEmpty()) return;
+			if (state.isInvisible || McuRenderData.isGhost(state) || kind.applyAsInt(state) != SyntheticBody.VISION || !state.chestEquipment.isEmpty()) return;
 			collector.submitModel(model, state, pose, RenderTypes.entityCutout(CAPES[state.getDataOrDefault(McuRenderData.SYNTH_LOOK, 0) % CAPES.length]), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
 		}
 	}
@@ -112,18 +112,20 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 		super(context, new HumanoidModel<>(context.bakeLayer(BODY)), 0.5f);
 		addLayer(new Cape<>(this, context, state -> state.kind));
 		addLayer(new OutfitBody<>(this, context, state -> state.kind));
+		addLayer(new InfiniteBody<>(this, context, state -> state.kind));
 		addLayer(new StonesLayer<>(this));
 		addLayer(new UltronBody<>(this, context, state -> state.kind));
 	}
 
 	/** What the plain body wears, which may be nothing: see {@link UltronBody}. */
 	public static Identifier skin(int kind, HumanoidRenderState state) {
-		return UltronBody.shows(kind, state) || OutfitBody.shows(kind, state) ? UltronBody.NO_SKIN : skin(kind, state.getDataOrDefault(McuRenderData.SYNTH_LOOK, 0));
+		return UltronBody.shows(kind, state) || OutfitBody.shows(kind, state) || InfiniteBody.shows(kind, state) ? UltronBody.NO_SKIN : skin(kind, state.getDataOrDefault(McuRenderData.SYNTH_LOOK, 0));
 	}
 
 	public static void register() {
 		UltronBody.register();
 		OutfitBody.register();
+		InfiniteBody.register();
 		ModelLayerRegistry.registerModelLayer(BODY, () -> LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0f), 64, 64));
 		ModelLayerRegistry.registerModelLayer(CAPE, CapeModel::layer);
 		EntityRendererRegistry.register(Phase2Entities.SYNTHEZOID, SynthezoidRenderer::new);
@@ -148,6 +150,7 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 		state.kind = synth.kind();
 		state.setData(McuRenderData.SYNTH_LOOK, Mth.clamp(synth.look(), 0, CAPES.length - 1) + ((synth.stones() & 1 << InfinityStone.MIND.ordinal()) == 0 ? CAPES.length : 0));
 		state.setData(McuRenderData.SYNTH_STONES, state.kind == SyntheticBody.VISION ? synth.stones() : 0);
+		state.setData(McuRenderData.INFINITE, state.kind == SyntheticBody.INFINITE ? InfiniteBody.of(synth.stones()) : 0);
 		state.setData(McuRenderData.GHOST, synth.isPhasing());
 	}
 

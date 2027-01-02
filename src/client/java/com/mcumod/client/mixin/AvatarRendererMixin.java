@@ -72,6 +72,7 @@ public abstract class AvatarRendererMixin {
 		state.setData(McuRenderData.GHOST, Ghosts.isGhost(entity) || entity instanceof Player weightless && SynthAbilities.isWeightless(weightless));
 		state.setData(McuRenderData.SYNTHETIC, entity instanceof Player masked && Disguise.of(masked) != null ? SyntheticBody.HUMAN : SyntheticBody.of(entity));
 		state.setData(McuRenderData.SYNTH_LOOK, SynthezoidRenderer.look(entity));
+		state.setData(McuRenderData.INFINITE, com.mcumod.client.render.InfiniteBody.of(entity));
 		boolean astral = entity instanceof Player spirit && Astral.is(spirit);
 		state.setData(McuRenderData.SYNTH_STONES, astral ? 0 : com.mcumod.client.render.StonesLayer.seen(entity));
 		state.setData(McuRenderData.ASTRAL, astral);
@@ -198,7 +199,7 @@ public abstract class AvatarRendererMixin {
 	/** Those of a sculpted body, unless something covers them. */
 	@Unique
 	private static boolean mcu$hasHisArms(LocalPlayer player) {
-		return (SyntheticBody.of(player) == SyntheticBody.ULTRON || com.mcumod.client.render.OutfitBody.hasArms(player)) && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
+		return (SyntheticBody.of(player) == SyntheticBody.ULTRON || com.mcumod.client.render.OutfitBody.hasArms(player) || com.mcumod.client.render.InfiniteBody.hasArms(player)) && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
 	}
 
 	@Unique
@@ -215,6 +216,7 @@ public abstract class AvatarRendererMixin {
 		PlayerModel model = ((AvatarRenderer<?>) (Object) this).getModel();
 		if (mcu$hasHisArms(player)) {
 			if (SyntheticBody.of(player) == SyntheticBody.ULTRON) UltronBody.renderHand(pose, collector, light, arm, arm == model.rightArm);
+			else if (com.mcumod.client.render.InfiniteBody.hasArms(player)) com.mcumod.client.render.InfiniteBody.renderHand(player, pose, collector, light, arm, arm == model.rightArm);
 			else com.mcumod.client.render.OutfitBody.renderHand(player, pose, collector, light, arm, arm == model.rightArm);
 		}
 		if (mcu$isGreen(player)) HulkLayer.renderHand(pose, collector, light, arm, arm == model.rightArm);

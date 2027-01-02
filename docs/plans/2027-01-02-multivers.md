@@ -1,6 +1,6 @@
 # Le multivers
 
-Demandé par l'auteur le 2 janvier 2027. **Plan à valider : rien n'est commencé.**
+Demandé par l'auteur le 2 janvier 2027. **Plan validé.**
 
 ## Ce que l'auteur a demandé
 - Des failles s'ouvrent.
@@ -26,11 +26,11 @@ Un univers jamais ouvert n'existe pas sur le disque, et ses dimensions vides ne 
 3. **1.16.2, des univers différents** : ce que chacun a vécu (les drones d'Ultron ont gagné, Thanos a gagné, Asgard en fête).
 4. **1.16.3, le final** : l'Ultron Infini d'un autre univers, à plusieurs, à travers ces décors.
 
-## À trancher par l'auteur
-1. Trois univers en tout, le nôtre compris, ou le nôtre et trois autres ?
-2. Une Pierre prise ailleurs marche-t-elle chez nous ? Proposé : elle est inerte hors de son univers, sinon on aurait trois Gants complets.
-3. L'inventaire suit-il le joueur ? Proposé : oui, avec son niveau et ses pouvoirs.
-4. Ce que la machine consomme. Proposé : beaucoup d'énergie à l'ouverture, puis peu pour rester ouverte ; sans énergie, le portail se ferme.
+## Décidé par l'auteur (2 janvier 2027)
+1. **Trois univers en tout**, le nôtre compris.
+2. Les Pierres d'un autre univers **marchent aussi chez nous, mais pas pour le claquement de doigts** : il demande six Pierres du même univers, dans cet univers.
+3. On garde son inventaire, son niveau et ses pouvoirs en passant.
+4. La machine prend beaucoup d'énergie à l'ouverture, puis peu pour rester ouverte ; sans énergie, le portail se ferme.
 
-## Avant, à part
+## Avant, à part (1.15.6)
 Ultron Infini (`tools/hexarch_body.py`) redessiné dans l'esprit de la tenue de Captain Marvel : des couleurs et une coupe proches, des détails à nous.

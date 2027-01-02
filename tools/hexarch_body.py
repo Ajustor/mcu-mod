@@ -2,7 +2,7 @@
 our own for a synthezoid, Ivory and Dusk: the same frame, other plates, a face with two eyes, one setting.
 
 Outputs: suit_models/{hexarch,ivory,dusk}.json, textures/entity/synth/<name>{,_light,_gem_0..5,_edge_0..5}.png. What the stones bring (petals on the shoulders,
-blades along the forearms, the broken ring) are moving parts, which the game shows or not.
+blades along the forearms) are moving parts, which the game shows or not.
 Usage: python tools/hexarch_body.py            -> build/hexarch.png too, each stage from four sides
 """
 import json
@@ -230,16 +230,6 @@ def moving():
     fin = panel(WIRE, sides=line(BRASS, (0, 0.4), (2.5, 0.9)) + line(FRAME, (1.2, 1), (1.2, 7)))
     keen = panel(EDGE)
     blades = [Box("_", -0.25, -3, -1, 0.5, 7, 2.5, fin), Box("_", -0.25, -5, 0.6, 0.5, 9, 0.5, keen, rot=(-9, 0, 0)), Box("_", -0.5, 1, -1.6, 1, 2, 1.5, panel(BRASS, around=line(shade(BRASS, 0.5), (0, 1), (2, 1))))]
-    # Five sides of a hexagon: the one below is missing.
-    ring, r = [], 7.0
-    bar = panel(BRASS, around=line(shade(BRASS, 0.5), (0, 0.5), (7, 0.5)), front=[rect(FRAME, 1, 0.3, 6, 0.7)])
-    for k in range(5):
-        a = math.radians(-90 + 60 * (k - 2))
-        ring.append(Box("_", r * 0.88 * math.cos(a) - 3.5, r * 0.88 * math.sin(a) - 0.5, -0.5, 7, 1, 1, bar, rot=(0, 0, math.degrees(a) + 90)))
-    for k in range(6):
-        a = math.radians(-90 + 60 * k + 30)
-        if k not in (2, 3):
-            ring.append(Box("_", r * math.cos(a) - 0.75, r * math.sin(a) - 0.75, -0.75, 1.5, 1.5, 1.5, panel(PEARL, front=[hexagon(EDGE, 0.75, 0.75, 0.5)], back=[hexagon(EDGE, 0.75, 0.75, 0.5)]), rot=(0, 0, math.degrees(a))))
     visor = [Box("_", -3.5, -0.3, -4.0, 7, 7.5, 1, mask()), Box("_", -1, -0.1, -4.6, 2, 2, 1, setting(1))]
     for side in (-1, 1):
         visor.append(Box("_", 3.3 * side - 0.25, 2.2, -3.6, 0.5, 3.5, 2, panel(PEARL, sides=inlaid((0, 0.5), (2, 1.2)) + line(D, (0, 2.6), (2, 2.2)))))
@@ -251,7 +241,7 @@ def moving():
         drawn = weave + line(BRASS, (0.35, 0), (0.35, long), w=0.12) + line(BRASS, (wide - 0.35, 0), (wide - 0.35, long), w=0.12) + [hexagon(BRASS, wide / 2, long - 1.3, 0.85), hexagon(FRAME, wide / 2, long - 1.3, 0.5)]
         return Box("_", -wide / 2, 0, -0.25, wide, long, 0.5, panel(cloth, front=drawn, back=drawn))
     tails = m.both("tail", "body", (-2.05, 10, 2.5), [tail(3.5, 11)]) + m.both("flap", "body", (-4.2, 10.2, 0.6), [tail(3, 8)])
-    return [m.Moving("mask", "head", (0, -7.5, -0.3), visor)] + tails + m.both("petals", "arm", (0, -2, 0), petals) + m.both("blade", "arm", (-3.6, 6, 1), blades) + [m.Moving("ring", "head", (0, -4.5, 5), ring)]
+    return [m.Moving("mask", "head", (0, -7.5, -0.3), visor)] + tails + m.both("petals", "arm", (0, -2, 0), petals) + m.both("blade", "arm", (-3.6, 6, 1), blades)
 
 
 def publish(name):
@@ -287,7 +277,7 @@ def publish(name):
 
 
 def main():
-    m.sheet(Path("build") / "hexarch.png", *[publish(name) for name in LOOKS if name != "hexarch" or "hexarch" in sys.argv])        # the Hexarch: not in the game for now, that form keeps the body it is in
+    m.sheet(Path("build") / "hexarch.png", *[publish(name) for name in LOOKS])
 
 
 if __name__ == "__main__":

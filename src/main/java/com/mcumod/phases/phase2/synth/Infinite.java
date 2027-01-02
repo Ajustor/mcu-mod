@@ -41,7 +41,7 @@ public final class Infinite {
 
 	/** How long an arrow in the eye keeps him from his stones; and how long the world rests before it is told again. In ticks. */
 	public static final int CUT = 1200, AGAIN = 12000, SKY = 200;
-	private static final float STRONGER = 1.5f;
+	private static final float STRONGER = 1.5f, MASK = 8;
 	private static final double FARTHER = 1.25;
 
 	/** Who let go of the way back at once: that was for the stone. */
@@ -117,6 +117,23 @@ public final class Infinite {
 		};
 	}
 
+	/** How far his mask is raised, from 0 to 1. */
+	public static float unmasked(LivingEntity one) {
+		long since = one.getAttachedOrElse(McuAttachments.UNMASKED, 0L);
+		float done = Math.clamp((one.level().getGameTime() - Math.abs(since)) / MASK, 0f, 1f);
+		return since > 0 ? done : since == 0 ? 0 : 1 - done;
+	}
+
+	/** By the key of any helmet. @return whether he has one */
+	public static boolean toggleMask(ServerPlayer player) {
+		if (!is(player)) return false;
+		long now = Math.max(1, player.level().getGameTime());
+		boolean up = player.getAttachedOrElse(McuAttachments.UNMASKED, 0L) <= 0;
+		player.setAttached(McuAttachments.UNMASKED, up ? now : -now);
+		player.level().playSound(null, player.blockPosition(), up ? SoundEvents.PISTON_EXTEND : SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.4f, 1.9f);
+		return true;
+	}
+
 	// ------------------------------------------------------------------------------------------------ his stones
 
 	static void tap(ServerPlayer player) {
@@ -132,6 +149,7 @@ public final class Infinite {
 	/** An arrow goes on working: the mind was hit, not that body. */
 	static void leave(ServerPlayer player) {
 		player.removeAttached(McuAttachments.INFINITE_STONES);
+		player.removeAttached(McuAttachments.UNMASKED);
 	}
 
 	/** Whatever changes in his chest goes by here. */

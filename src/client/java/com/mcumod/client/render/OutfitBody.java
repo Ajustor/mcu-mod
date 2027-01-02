@@ -40,7 +40,7 @@ public final class OutfitBody<S extends HumanoidRenderState, M extends HumanoidM
 
 		/** Null for a body that is not one of them. @param look see {@link SynthezoidRenderer#look} */
 		static Look of(int kind, int look) {
-			if (kind != SyntheticBody.VISION && kind != SyntheticBody.INFINITE) return null;
+			if (kind != SyntheticBody.VISION) return null;
 			return switch (look % SynthezoidRenderer.LOOKS) {
 				case SynthBodies.IVORY -> IVORY;
 				case SynthBodies.DUSK -> DUSK;

@@ -98,13 +98,14 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.14.0 : la roue des Pierres, trois panneaux, Vision sans sa Pierre, armures offertes ([plan](plans/2027-01-01-pierres-1.14.0.md)) | `feat/1.14.0` | Publiée le 1er janvier 2027. Notes : [`notes/1.14.0.md`](notes/1.14.0.md) |
 | 1.14.1 : la Réalité, le Temps et l'Âme ; l'esprit éveille Vision au berceau, le lien neuronal se porte | `feat/1.14.1` | Publiée |
 | 1.14.2 : vivre en synthézoïde, arbres de Vision et d'Ultron, corps de rechange, tenues, serveur JARVIS en direct ([plan](plans/2027-01-01-ultron-infini.md)) | `feat/1.14.2` | Publiée |
-| 1.14.3 : l'Hexarque (Ultron dans le corps de Vision, les six Pierres en lui) et la flèche parasite, dessins et noms propres au mod. Joué (`synth:infinite`). L'Hexarque garde l'apparence du corps de Vision : son dessin (`tools/hexarch_body.py`, commit 6f850bf8) ne plaît pas à l'auteur et n'est pas dans le jeu. Tenues Ivoire et Crépuscule sculptées ; les synthézoïdes voient l'affichage des lunettes | `feat/1.14.3` | Publiée |
+| 1.14.3 : l'Hexarque (Ultron dans le corps de Vision, les six Pierres en lui) et la flèche parasite, dessins et noms propres au mod. Joué (`synth:infinite`). Son dessin d'alors ne plaisait pas à l'auteur : refait en 1.15.6. Tenues Ivoire et Crépuscule sculptées ; les synthézoïdes voient l'affichage des lunettes | `feat/1.14.3` | Publiée |
 | 1.15.0 : vivre dans la Dimension Miroir (lit, vraie mort, portails à l'intérieur, combats entre joueurs) ; les synthézoïdes dans l'espace sont testés (`mirror:living`, `farer:synth`). Vision absorbe les six Pierres, affichées ou masquées (`synth:gems`) ; Vision et Ultron volent vite ; lien neuronal vers tout synthézoïde depuis son vrai corps (`synth:bodies`) ; pseudos retenus (`synth`) | `feat/1.15.0` | Publiée |
 | 1.15.1 : Gant, Mark 85 et boîtier maniés comme une sacoche dans l'inventaire, même sans pouvoir porter l'armure (`mark85:stones`) | `feat/1.15.1` | Publiée |
 | 1.15.2 : Knowhere (étals en unités, pièces du vaisseau, taverne, primes), et l'arrivée sur une planète de n'importe quel côté | `feat/1.15.2` | Publiée |
 | 1.15.3 : l'équipage, quatre personnages originaux rencontrés à la taverne, chacun rejoint après sa mission ; ils cèdent leur place aux joueurs, suivent ou gardent à terre, et se retrouvent au port s'ils tombent | `feat/1.15.3` | Publiée |
 | 1.15.4 : la voie de Captain Marvel, gagnée en survivant à un moteur à vitesse lumière ; voler dans l'espace sans vaisseau, absorber l'énergie | `feat/1.15.4` | Publiée |
 | 1.15.5 : la tenue de Captain Marvel en bleu, rouge et or, sans diadème | `feat/1.15.5` | Publiée |
+| 1.15.6 : l'Hexarque a son propre corps, argent et or, yeux rouges, Pierres sur le torse, masque qui se lève (U) | `feat/1.15.6` | En chantier |
 | 1.16.x : le multivers ([plan](plans/2027-01-02-multivers.md)), la plus grosse mise à jour du mod | | À préparer |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |
 
