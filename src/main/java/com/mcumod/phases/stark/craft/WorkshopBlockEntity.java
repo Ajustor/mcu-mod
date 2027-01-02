@@ -395,12 +395,9 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 		here.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 	}
 
-	/** To whoever clicks on it: what it does, or what it still needs. */
-	Component tells(ServerLevel here) {
-		if (wanted != null) return held == Held.NOTHING ? Component.translatable("message.mcu.workshop.making", new ItemStack(wanted).getHoverName(), made(), total) : Component.translatable("message.mcu.workshop.held_" + held.name().toLowerCase(java.util.Locale.ROOT));
-		if (!StarkPower.workshopRuns(false, power.amount)) return MachineBuffer.noneWords();
-		if (stock(here).isNone()) return Component.translatable("message.mcu.workshop.no_chest");
-		return Component.translatable("message.mcu.workshop.ready", machines(here, base).size());
+	/** Enough of it to start. */
+	boolean hasCurrent() {
+		return StarkPower.workshopRuns(held != Held.CURRENT, power.amount);
 	}
 
 	// ------------------------------------------------------------------------------------------------ saved, and shown

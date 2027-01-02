@@ -190,7 +190,14 @@ final class StarkTexts {
 		add("message.mcu.workshop.held_full", "No room left in the chests", "Plus de place dans les coffres");
 		add("message.mcu.workshop.held_fuel", "A furnace has nothing to burn", "Un four n'a plus rien à brûler");
 		add("message.mcu.workshop.no_chest", "Put it against a chest or a storage network", "Collez-le contre un coffre ou un réseau de stockage");
-		add("message.mcu.workshop.ready", "Ready. Machines around it: %s. Ask the assistant of the base", "Prêt. Machines autour : %s. Demandez à l'assistant de la base");
+		add("message.mcu.workshop.busy", "It is still making something else", "Il fabrique encore autre chose");
+		add("message.mcu.workshop.theirs", "This workshop obeys somebody else's base", "Cet atelier obéit à la base de quelqu'un d'autre");
+		add("screen.mcu.workshop.seek", "Search...", "Chercher...");
+		add("screen.mcu.workshop.nothing", "Nothing of that name can be made", "Rien de ce nom ne se fabrique");
+		add("screen.mcu.workshop.choose", "Choose what to make. It takes what is needed out of the chests around it, and makes what goes into it too", "Choisissez quoi fabriquer. L'atelier prend ce qu'il faut dans les coffres autour, et fabrique aussi les pièces intermédiaires");
+		add("screen.mcu.workshop.takes", "About %s s", "Environ %s s");
+		add("screen.mcu.workshop.missing", "Something is missing", "Il manque quelque chose");
+		add("screen.mcu.workshop.most", "%s at most", "%s au plus");
 		add("tooltip.mcu.jarvis_server", "The assistant of a base: it knows whatever is on its Power Cables, and needs current itself", "L'assistant d'une base : il connaît tout ce qui est sur ses câbles électriques, et il lui faut du courant");
 		add("tooltip.mcu.jarvis_speaker", "Hears and speaks for a JARVIS server, 12 blocks around. Joined by the block it is fixed to", "Écoute et parle pour un serveur JARVIS, 12 blocs autour. Branchée par le bloc sur lequel elle est fixée");
 		add("tooltip.mcu.jarvis_relay", "Gives a redstone signal when a JARVIS server is told to. Joined by the block it is fixed to", "Émet un signal de redstone à la demande d'un serveur JARVIS. Branché par le bloc sur lequel il est fixé");

@@ -30,11 +30,13 @@ Les corps en attente et leur liste, les trois tenues de Vision dont celle de *Vi
 
 ## Comment (proposé)
 ### 1.17.0 : le serveur, les corps, les nanorobots
+
+**Avant de coder : discuter avec l'auteur des capacités de l'essaim** (sa demande, 2 janvier 2027). Ce qui suit à leur sujet n'est qu'une proposition.
 - **L'apparence** : le corps vide garde déjà sa tenue et son nom. Il doit garder aussi le visage humain emprunté (`Disguise`, abandonné aujourd'hui dans `SynthMind.possess` et `human`) et les Pierres cachées (`STONES_HIDDEN`), et les rendre à qui y revient.
 - **Le serveur** : le serveur JARVIS de la base reçoit l'esprit. De là, on choisit un corps dans la liste (`SynthBodies`), on en change ou on y revient. Un corps détruit ramène au serveur au lieu de tuer. Le corps humain dort, comme aujourd'hui.
 - **Le corps de Jocasta** : modèle à part, parti de celui d'Ultron (taille et épaules plus fines, plaques moins nombreuses, tête à elle), au choix quand on prépare un corps. Le choix ne change que l'apparence.
 - **Les nanorobots** : une cuve en produit avec du vibranium et de l'énergie ; un corps en porte une réserve.
-- **Le corps de nanorobots** : n'importe quel corps synthétique se défait en nuage (un trou d'un bloc, un coup évité) et se reforme. Il forme une lame, un bouclier, des bras en plus, se répare sur sa réserve et en reprend sur le métal. La foudre disperse le nuage. **En nuage, aucun effet sur la voix** (demande de l'auteur, 2 janvier 2027) : dans le chat vocal, on entend la voix naturelle du joueur, même depuis le corps d'Ultron (`Helmet.ULTRON`) ou avec un casque fermé ; l'effet revient quand le corps se reforme. À vérifier dans `HelmetScenes`.
+- **Le corps de nanorobots** : n'importe quel corps synthétique se défait en nuage (un trou d'un bloc, un coup évité) et se reforme. Il forme une lame, un bouclier, des bras en plus, se répare sur sa réserve et en reprend sur le métal. La foudre disperse le nuage. **Aucun effet sur la voix avec un corps de nanorobots** (demande de l'auteur, 2 janvier 2027) : dans le chat vocal, on entend la voix naturelle du joueur, en nuage **comme une fois le corps reconstitué**, même avec l'apparence d'Ultron (`Helmet.ULTRON`). À vérifier dans `HelmetScenes`.
 - **La taille** : de tout petit à géant, au choix. Petit, on rend des nanorobots à la réserve ; grand, on en immobilise, et il en faut pour tenir. Pas assez de place : on ne grandit pas.
 - **L'essaim** retourne un monstre contre les autres, jamais un joueur.
 

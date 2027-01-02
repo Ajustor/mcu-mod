@@ -4,12 +4,14 @@ import com.mcumod.McuMod;
 import com.mcumod.client.assistant.AssistantHud;
 import com.mcumod.client.assistant.JarvisBase;
 import com.mcumod.client.config.ModLanguage;
+import com.mcumod.client.gui.jarvis.WorkshopScreen;
 import com.mcumod.phases.stark.StarkBlocks;
 import com.mcumod.phases.stark.craft.WorkshopBlockEntity;
 import com.mcumod.phases.stark.jarvis.DeviceKind;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlock;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -55,6 +57,7 @@ final class StorageScenes extends HeroScenes {
 			switch (part) {
 				case "orders" -> scenes.orders();
 				case "trouble" -> scenes.trouble();
+				case "screen" -> scenes.screen();
 				case "toms" -> scenes.toms();
 				case "save" -> scenes.beforeStopping();
 				case "film" -> scenes.film();
@@ -233,6 +236,79 @@ final class StorageScenes extends HeroScenes {
 		expect("fabrique deux sticks", "tout de suite");
 		told("terminé et rangé", 200);
 		ctx.runOnClient(mc -> ModLanguage.choose("en_us"));
+	}
+
+	/** The same orders, pointed at. */
+	private void screen() {
+		fill(Items.OAK_LOG, 12, Items.COBBLESTONE, 192, Items.RAW_IRON, 20, Items.REDSTONE, 20, Items.COAL, 5);
+		click();
+		check("its screen opens", until(60, () -> shown(one -> true)));
+		ctx.runOnClient(mc -> mc.gui.toastManager().clear());
+		shot("s0_workshop");
+		check("it makes a good deal (" + read(one -> one.found().size()) + ")", shown(one -> one.found().size() > 500 && !one.found().contains(Items.BEDROCK)));
+		type("piston");
+		check("found by name", shown(one -> one.found().equals(List.of(Items.PISTON, Items.STICKY_PISTON))));
+		point(one -> one.choose(Items.PISTON));
+		point(one -> one.count(2));
+		check("what two take: " + read(one -> one.view().order()), until(60, () -> shown(one -> one.view().order().count() == 2 && one.view().order().isPossible() && one.view().order().rows().size() >= 4)));
+		shot("s1_workshop_possible");
+		check("nothing is taken for a look", idle() && has(Items.OAK_LOG) == 12);
+		point(one -> one.count(64));
+		check("too many: what is missing, and how many it could make: " + read(one -> one.view().order()), until(60, () -> shown(one -> one.view().order().count() == 64 && !one.view().order().isPossible() && one.view().order().most() > 2)));
+		shot("s2_workshop_missing");
+		point(WorkshopScreen::press);
+		ctx.waitTicks(10); // on purpose: nothing is to happen
+		check("and it does not begin", idle());
+		point(one -> one.count(2));
+		until(60, () -> shown(one -> one.view().order().count() == 2));
+		point(WorkshopScreen::press);
+		check("it works, and the screen says so", until(60, () -> shown(one -> one.view().work().isBusy() && one.view().work().item() == Items.PISTON)));
+		shot("s3_workshop_works");
+		point(WorkshopScreen::press);
+		check("stopped from there", until(60, this::idle) && until(60, () -> shown(one -> !one.view().work().isBusy())));
+		point(one -> one.choose(Items.STICK));
+		point(one -> one.count(4));
+		until(60, () -> shown(one -> one.view().order().item() == Items.STICK && one.view().order().count() == 4));
+		point(WorkshopScreen::press);
+		check("something else, to the end", until(300, () -> has(Items.STICK) >= 4) && until(600, this::idle)); // what was in the furnace comes out first
+
+		// Only what the server allows.
+		server(p -> com.mcumod.phases.stark.craft.ShopPayloads.heard(p, new com.mcumod.phases.stark.craft.ShopPayloads.Wish(shop, 1, Items.BEDROCK, 1)));
+		server(p -> com.mcumod.phases.stark.craft.ShopPayloads.heard(p, new com.mcumod.phases.stark.craft.ShopPayloads.Wish(shop, 9, Items.STICK, 1)));
+		check("nothing that nobody crafts, no act that is not one", idle());
+		server(p -> p.connection.teleport(64.5, y, 14.5, 180, 25));
+		check("gone away: it closes", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
+		server(p -> com.mcumod.phases.stark.craft.ShopPayloads.heard(p, new com.mcumod.phases.stark.craft.ShopPayloads.Wish(shop, 1, Items.STICK, 1)));
+		check("nor from so far", idle());
+		server(p -> p.connection.teleport(64.5, y, 4.5, 180, 25));
+		ctx.waitTicks(10); // on purpose: the game follows
+		// Without a base.
+		set(server, "air");
+		click();
+		check("without a base too", until(60, () -> shown(one -> true)));
+		set(shop, "air");
+		check("broken while open: it closes", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
+	}
+
+	private <T> T read(Function<WorkshopScreen, T> what) {
+		return ctx.computeOnClient(mc -> mc.gui.screen() instanceof WorkshopScreen screen ? what.apply(screen) : null);
+	}
+
+	private boolean shown(java.util.function.Predicate<WorkshopScreen> what) {
+		return ctx.computeOnClient(mc -> mc.gui.screen() instanceof WorkshopScreen screen && what.test(screen));
+	}
+
+	private void point(java.util.function.Consumer<WorkshopScreen> what) {
+		ctx.waitTicks(5); // on purpose: the server listens to one wish in four ticks
+		ctx.runOnClient(mc -> what.accept((WorkshopScreen) mc.gui.screen()));
+	}
+
+	private void type(String text) {
+		point(one -> one.seek(text));
+	}
+
+	private void click() {
+		server(p -> p.gameMode.useItemOn(p, p.level(), ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(shop), Direction.UP, shop, false)));
 	}
 
 	private void trouble() {

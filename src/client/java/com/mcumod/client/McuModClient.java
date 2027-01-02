@@ -73,6 +73,7 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.PodStationRenderer.register();
 		com.mcumod.client.render.ProductionLineRenderer.register();
 		com.mcumod.client.gui.jarvis.LineScreen.register();
+		com.mcumod.client.gui.jarvis.WorkshopScreen.register();
 		BlockEntityRendererRegistry.register(StarkBlocks.STATION_ENTITY, SuitStationRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.THROWN_SHIELD, ThrownShieldRenderer::new);
 		EntityRendererRegistry.register(Phase1Entities.THROWN_MJOLNIR, ThrownMjolnirRenderer::new);

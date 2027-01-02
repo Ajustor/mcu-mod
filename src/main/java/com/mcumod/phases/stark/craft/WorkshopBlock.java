@@ -25,7 +25,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Where the assistant of a base makes things, out of the chests and with the machines that touch it. It is on the cables of the base, and told what to do by voice. */
+/** Where the assistant of a base makes things, out of the chests and with the machines that touch it. It is on the cables of the base, and told what to do by voice, or on its screen. */
 public class WorkshopBlock extends BaseEntityBlock {
 
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -66,7 +66,7 @@ public class WorkshopBlock extends BaseEntityBlock {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!(level.getBlockEntity(pos) instanceof WorkshopBlockEntity shop)) return InteractionResult.PASS;
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
-		server.sendOverlayMessage(shop.tells((ServerLevel) level));
+		ShopPayloads.open(server, shop);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 }

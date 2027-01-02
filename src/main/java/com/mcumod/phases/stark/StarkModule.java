@@ -39,6 +39,7 @@ public final class StarkModule {
 		CrouchClick.register(StarkBlocks.LINE, stack -> false);
 		ProductionLineBlock.register();
 		LinePayloads.register();
+		com.mcumod.phases.stark.craft.ShopPayloads.register();
 		MachineBuffer.register(StarkBlocks.ACCELERATOR_ENTITY);
 		MachineBuffer.register(StarkBlocks.WORKSHOP_ENTITY);
 		MachineBuffer.register(SpaceBlocks.COMPRESSOR_ENTITY);

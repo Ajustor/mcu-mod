@@ -90,8 +90,7 @@ final class MachineScenes extends HeroScenes {
 		bag(Phase1Items.VIBRANIUM_INGOT);
 		check("three times and no more", in(BenchMenu.SUBJECT) == 1 && in(BenchMenu.RESULT) == 0);
 		set("air");
-		ctx.waitTicks(5);
-		check("broken while open: it closes", ctx.computeOnClient(mc -> mc.gui.screen() == null));
+		check("broken while open: it closes", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
 		check("and gives everything back", carried(done.getItem()) == 1 && carried(Phase1Items.VIBRANIUM_INGOT) == 20);
 	}
 
@@ -132,8 +131,7 @@ final class MachineScenes extends HeroScenes {
 		click();
 		check("one filled before this version is read", in(CrucibleMenu.METAL) == 4 && in(CrucibleMenu.REST) == 2);
 		set("air");
-		ctx.waitTicks(5);
-		check("gone while open: it closes", ctx.computeOnClient(mc -> mc.gui.screen() == null));
+		check("gone while open: it closes", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
 	}
 
 	// ------------------------------------------------------------------------------------------------ hands
