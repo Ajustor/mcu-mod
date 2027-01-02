@@ -26,6 +26,7 @@ Les corps en attente et leur liste, les trois tenues de Vision dont celle de *Vi
 
 11. **Un corps féminin au choix** : celui de Jocasta, fait à partir du corps d'Ultron du mod (`UltronBody`), affiné et allégé. Ce n'est pas qu'une alliée : tout joueur synthézoïde peut le fabriquer et l'habiter, avec les mêmes capacités que les autres corps.
 12. **Les dessins suivent ses consignes** : couleurs et coupe reconnaissables, proches du personnage, détails propres au mod ; rendu montré avant de publier. Repère : la tenue cosmique de la 1.15.5.
+13. **Sans fil** : capteurs, caméras, coffres, cuves et machines se relient aussi au serveur sans câble, pour ne pas multiplier les contraintes.
 
 ## Comment (proposé)
 ### 1.17.0 : le serveur, les corps, les nanorobots
@@ -47,6 +48,8 @@ Les corps en attente et leur liste, les trois tenues de Vision dont celle de *Vi
 - **La cuve** branchée : on y prépare un corps depuis le pupitre (modèle, apparence, nom), avec ce que contiennent les coffres. Prêt, il s'ajoute à la liste.
 - **La salle privée** : on y choisit de mourir. Demande confirmée par un geste tenu. L'esprit quitte la machine et l'on réapparaît humain, avec ses voies ; les corps restent là où ils sont. Réservée à l'hôte, jamais à un invité.
 - JARVIS, FRIDAY et EDITH y ont un visage ; le grenier d'Ultron s'y ouvre.
+
+- **Le sans-fil** : chaque appareil se relie au serveur par câble, ou à distance avec un lien posé une fois (clic sur le serveur, puis sur l'appareil), dans la portée d'un émetteur alimenté. Le lien porte les ordres et les mesures, pas le courant : les machines gardent leur alimentation. L'écran du serveur liste les appareils des deux sortes ; les câbles déjà posés marchent comme avant. À prévoir dès la 1.17.0 pour la cuve.
 
 ### 1.17.2 : les caméras et les télévisions
 - La caméra se pose, s'oriente, porte un nom et se branche au réseau. La télévision, d'un bloc ou en mur, choisit sa caméra.
