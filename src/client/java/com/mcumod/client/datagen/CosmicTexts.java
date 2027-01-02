@@ -25,7 +25,6 @@ final class CosmicTexts {
 		add("message.mcu.cosmic.given", "%s shares their light with you", "%s partage sa lumière avec vous");
 		advancement("cosmic", "Higher, Further", "Plus haut, plus loin", "Survive the burst of a light-speed engine", "Survivez à l'explosion d'un moteur à vitesse lumière");
 
-		item("cosmic_helmet", "Star Diadem", "Diadème d'astre");
 		item("cosmic_chestplate", "Star Jacket", "Veste d'astre");
 		item("cosmic_leggings", "Star Trousers", "Pantalon d'astre");
 		item("cosmic_boots", "Star Boots", "Bottes d'astre");

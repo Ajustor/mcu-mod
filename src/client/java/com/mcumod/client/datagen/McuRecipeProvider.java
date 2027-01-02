@@ -396,9 +396,9 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 							.define('#', StarkItems.ADVANCED_CIRCUIT).define('V', Phase1Items.VIBRANIUM_INGOT).define('K', black).define('T', Phase1Items.TITANIUM_INGOT).define('P', strong));
 					piece(Costumes.SCARLET_WITCH, pieces[i], Items.AMETHYST_SHARD, b -> b.pattern(" A ").pattern("RPR").pattern("KRK")
 							.define('A', Items.AMETHYST_SHARD).define('R', red).define('K', black).define('P', base));
+					if (i == 0) continue; // bare-headed
 					piece(Costumes.COSMIC, pieces[i], Phase3Items.URU_INGOT, b -> b.pattern(" G ").pattern("BPB").pattern("KAK")
 							.define('G', Items.GLOWSTONE_DUST).define('B', blue).define('K', black).define('A', Items.GOLD_INGOT).define('P', base));
-					if (i == 0) continue; // bare-headed
 					piece(Costumes.MYSTIC_ROBES, pieces[i], Phase2Items.SLING_RING, b -> b.pattern(" A ").pattern("BPB").pattern(" G ")
 							.define('A', Items.AMETHYST_SHARD).define('B', blue).define('P', base).define('G', Items.GOLD_INGOT));
 					piece(Costumes.SHIELD_SUIT, pieces[i], Phase2Items.SHIELD_BADGE, b -> b.pattern(" T ").pattern("KPK").pattern(" C ")

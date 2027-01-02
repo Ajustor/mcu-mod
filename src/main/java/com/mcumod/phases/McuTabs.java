@@ -61,7 +61,7 @@ public final class McuTabs {
 			// Wanda
 			suits("scarlet_witch"),
 			// Captain Marvel
-			List.of("light_engine"), suits("cosmic"),
+			List.of("light_engine", "cosmic_chestplate", "cosmic_leggings", "cosmic_boots"),
 			// The others: Vision and Ultron, Hela, Thanos and his own, the Guardians in space
 			List.of("vibranium_body", "neural_link", "ultron_body", "ultron_core", "hela_helmet", "necrosword"),
 			suits("thanos"), List.of("thanos_blade", "proxima_spear"),

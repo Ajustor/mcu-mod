@@ -1959,21 +1959,11 @@ def scarlet_witch():
 
 def cosmic():
     """The star in the body: navy cloth under a red yoke that comes down to a point on the chest, piped with gold; a sun of light at that point;
-    red gloves and boots, a red sash knotted on the hip, and a thin circlet on the hair. The drawing is ours."""
+    red gloves and boots, and a red sash knotted on the hip. Bare-headed. The drawing is ours."""
     navy, night, red, metal_, amber = colours("cosmic", "navy", "night", "red", "metal", "amber")
     glow = EYE_STAR
     c, n, r = cloth(navy, 141, 0.05), cloth(night, 142, 0.05), cloth(red, 143, 0.05)
     dc, dr, lr = shade(navy, 0.62), shade(red, 0.62), shade(red, 1.18)
-
-    @fine
-    def band(face, x, y, w, h):
-        b, a, wide = y / (PX * SCALE), x / (PX * SCALE), w / (PX * SCALE)
-        dip = 0.45 * max(0, 1 - abs(a - wide / 2) / 1.4) if face == "front" else 0
-        if face in ("top", "bottom") or b < 1.5 + dip or b > 2.05 + dip * 1.6:
-            return CLEAR
-        return metal_
-    band.metal = True
-    head = [Box("head", -4, -8, -4, 8, 8, 8, band, grow=0.45), Box("head", -0.5, -6.6, -4.9, 1, 1, 0.5, panel(metal_, front=[("disc", glow, 0.5, 0.5, 0.32)]))]
 
     def yoke(low, point):
         """The red of the shoulders, down to a point in the middle, and the two lines of gold under it."""
@@ -2019,7 +2009,7 @@ def cosmic():
     boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(shaft, 5.6, shade(night, 0.7)), grow=(0.4, 0.02, 0.4)),
              Box("leg", -2.5, 5, -2.5, 5, 1, 5, panel(red, around=[("line", metal_, 0, 0.14, 5, 0.14, 0.14)], front=[("poly", metal_, [(1.7, 0), (3.3, 0), (2.5, 1)])]), grow=0.05),
              Box("leg", -2, 10.5, -3, 4, 1.5, 1.5, r, grow=(0.28, 0, 0))]
-    return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
+    return {"chest": chest + arms, "legs": legs, "feet": boots}
 
 
 def loki():

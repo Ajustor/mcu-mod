@@ -41,6 +41,13 @@ final class CosmicScenes extends HydraFights {
 		command("tp @a 60.5 " + y + " 0.5 180 0");
 		settle();
 		server(p -> dress(p, Costumes.COSMIC));
+		check("a diadem of 1.15.4 comes back as gold", test(p -> {
+			var saved = new net.minecraft.nbt.CompoundTag();
+			saved.putString("id", "mcu:cosmic_helmet");
+			saved.putInt("count", 1);
+			return net.minecraft.world.item.ItemStack.CODEC.parse(p.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), saved).result()
+					.filter(stack -> stack.is(net.minecraft.world.item.Items.GOLD_INGOT)).isPresent();
+		}));
 		blast();
 		absorb();
 		learn(null);

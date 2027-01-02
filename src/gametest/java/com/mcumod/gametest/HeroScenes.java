@@ -912,7 +912,7 @@ class HeroScenes {
 
 	static void dress(ServerPlayer p, com.mcumod.core.suit.SuitDefinition suit) {
 		p.setAttached(McuAttachments.SUIT_LOCK, new SuitLock(0b1111));
-		for (SuitPiece piece : SuitPiece.values()) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(suit, piece)));
+		for (SuitPiece piece : SuitPiece.values()) if (suit.pieces().contains(piece)) p.setItemSlot(ArmorGantryBlockEntity.slotOf(piece), new ItemStack(Phase1Items.piece(suit, piece)));
 	}
 
 	void refill() {
