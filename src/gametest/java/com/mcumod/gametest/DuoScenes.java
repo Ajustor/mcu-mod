@@ -1696,6 +1696,11 @@ final class DuoScenes {
 			pause(40);
 			breach("build");
 			breach("touch Tony");
+			check("its screen opens", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.BreacherScreen)));
+			ctx.runOnClient(mc -> {
+				net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.multiverse.BreacherPayload.Wish(new net.minecraft.core.BlockPos(60, -60, -10), com.mcumod.phases.multiverse.BreacherPayload.Wish.SWITCH));
+				if (mc.gui.screen() != null) mc.gui.screen().onClose();
+			});
 			check("it opens", breached("tell", 0, "true"));
 		}
 		meet("open");

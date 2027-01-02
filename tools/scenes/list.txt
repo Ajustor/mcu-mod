@@ -395,7 +395,7 @@ duo:asgard                  360   19  -         duo      -
 duo:snap                    720   17  -         duo      -
 duo:ship                    420   20  -         duo      -
 duo:crew                    420    8  -         duo      -
-duo:universes               480   23  -         duo      -
+duo:universes               480   24  -         duo      -
 duo:space                   480   38  -         duo      -
 duo:void                    420   26  -         duo      -
 duo:story                   480   35  -         duo      -
