@@ -35,9 +35,13 @@ Les corps en attente et leur liste, les trois tenues de Vision dont celle de *Vi
 - il **vole librement**, et **plus vite qu'un corps** ;
 - on passe **facilement** du mode essaim au mode corps, et retour : une seule commande ;
 - on peut **laisser un morceau** de l'essaim quelque part ;
-- il est **presque invisible**, sauf accroupi : il se regroupe alors en une masse, un nuage dense et bien visible.
+- il est **presque invisible**, sauf accroupi : il se regroupe alors en une masse, un nuage dense et bien visible ;
+- le **morceau laissé** sert à **voir à travers lui** et à **s'y reformer** ;
+- regroupé, l'essaim **blesse la cible qu'il entoure** : dégâts légers mais continus.
 
-Encore à trancher avec lui : si l'essaim blesse en entourant une cible, et ce que fait le morceau laissé (voir, garder un lieu, s'y reformer). Le reste de ce qui suit à ce sujet n'est qu'une proposition.
+Le **claquement de doigts garde ses dix minutes de repos**, seul de tous les pouvoirs des Pierres (confirmé par l'auteur).
+
+Le **corps féminin** est un modèle original : son nom, sa silhouette et ses couleurs à lui. Rendus montrés à l'auteur avant de publier.
 - **L'apparence** : le corps vide garde déjà sa tenue et son nom. Il doit garder aussi le visage humain emprunté (`Disguise`, abandonné aujourd'hui dans `SynthMind.possess` et `human`) et les Pierres cachées (`STONES_HIDDEN`), et les rendre à qui y revient.
 - **Le serveur** : le serveur JARVIS de la base reçoit l'esprit. De là, on choisit un corps dans la liste (`SynthBodies`), on en change ou on y revient. Un corps détruit ramène au serveur au lieu de tuer. Le corps humain dort, comme aujourd'hui.
 - **Le corps de Jocasta** : modèle à part, parti de celui d'Ultron (taille et épaules plus fines, plaques moins nombreuses, tête à elle), au choix quand on prépare un corps. Le choix ne change que l'apparence.
