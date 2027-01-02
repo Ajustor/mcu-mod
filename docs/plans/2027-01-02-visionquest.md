@@ -1,6 +1,6 @@
 # 1.17 : *VisionQuest*, les nanorobots et le corps qui en est fait
 
-Demandé par l'auteur le 2 janvier 2027 : le contenu de la série, avec les nanorobots et le corps fait de nanorobots. **Proposition : rien n'est codé, rien n'est encore validé.**
+Demandé par l'auteur le 2 janvier 2027 : le contenu de la série, avec les nanorobots et le corps fait de nanorobots. **Validé par l'auteur le même jour, avec ses compléments ; rien n'est codé.**
 
 ## Dans la série (octobre-novembre 2026, huit épisodes)
 D'après des récapitulatifs, pas la série elle-même. Aucun ne décrit l'aspect des nanorobots ni celui du corps d'Ultron : à regarder sur des images avant de dessiner.
@@ -12,25 +12,35 @@ D'après des récapitulatifs, pas la série elle-même. Aucun ne décrit l'aspec
 ## Ce que le mod a déjà
 Les corps en attente et leur liste, les trois tenues de Vision dont celle de *VisionQuest*, l'esprit d'Ultron qui reste dans le corps de Vision (1.16.0), les nanorobots des Mark 50 et 85, les contrats et les chasseurs de primes.
 
-## Proposition
-### 1.17.0 : les nanorobots et le corps
-1. **Les nanorobots** : un objet, fabriqué à l'atelier avec du vibranium et un circuit Stark, qu'on garde dans une **cuve** qui en produit avec de l'énergie.
-2. **Le corps de nanorobots** : on envoie l'esprit d'Ultron dans une cuve pleine ; le nuage monte et prend forme. Un troisième corps, avec son arbre et sa réserve de nanorobots à la place de la vie qui se répare au fer.
-   - **Se défaire en nuage** : passer par une ouverture d'un bloc, échapper aux coups, se reformer plus loin.
-   - **Former** une lame, un bouclier, des bras en plus.
-   - **Se refaire** : il se répare seul tant qu'il lui reste des nanorobots, et en reprend sur le métal et les machines vaincues.
-   - **Son point faible** : foudre et impulsion électrique dispersent le nuage ; la réserve vide, le corps tombe.
-3. **L'essaim** : envoyé sur un monstre, il le retourne contre les autres. Jamais un joueur.
+## Décidé par l'auteur
+1. **Un vrai gameplay de machine** : le joueur se stocke dans un **serveur**, et se sert des corps qu'il veut pour se déplacer dans le monde.
+2. **Tout joueur synthézoïde peut devenir des nanorobots**, Vision comme Ultron.
+3. **Changer de taille à volonté** : plus on est grand, plus cela prend de nanorobots.
+4. **La maison** est une dimension propre à chaque joueur, sans monstre, aménageable. Il peut y inviter d'autres joueurs. Son corps reste inerte pendant qu'il y est.
+5. **Un corps de Vision qu'on quitte garde l'apparence définie.**
 
-### 1.17.1 : Jocasta et Paladin
-Jocasta, alliée qu'on réveille au berceau, qui soigne et répare les corps. Paladin, chasseur de primes armé, qui vient pour Vision ou Ultron ; son contrat.
+## Comment (proposé)
+### 1.17.0 : le serveur, les corps, les nanorobots
+- **L'apparence** : le corps vide garde déjà sa tenue et son nom. Il doit garder aussi le visage humain emprunté (`Disguise`, abandonné aujourd'hui dans `SynthMind.possess` et `human`) et les Pierres cachées (`STONES_HIDDEN`), et les rendre à qui y revient.
+- **Le serveur** : le serveur JARVIS de la base reçoit l'esprit. De là, on choisit un corps dans la liste (`SynthBodies`), on en change ou on y revient. Un corps détruit ramène au serveur au lieu de tuer. Le corps humain dort, comme aujourd'hui.
+- **Les nanorobots** : une cuve en produit avec du vibranium et de l'énergie ; un corps en porte une réserve.
+- **Le corps de nanorobots** : n'importe quel corps synthétique se défait en nuage (un trou d'un bloc, un coup évité) et se reforme. Il forme une lame, un bouclier, des bras en plus, se répare sur sa réserve et en reprend sur le métal. La foudre disperse le nuage.
+- **La taille** : de tout petit à géant, au choix. Petit, on rend des nanorobots à la réserve ; grand, on en immobilise, et il en faut pour tenir. Pas assez de place : on ne grandit pas.
+- **L'essaim** retourne un monstre contre les autres, jamais un joueur.
 
-### 1.17.2 : la maison dans l'esprit de Vision
-Une petite dimension où l'on entre en méditant dans le corps de Vision : les IA y ont un visage, le grenier d'Ultron s'y ouvre. C'est là qu'on l'affronte, ou qu'on le libère.
+### 1.17.1 : la maison
+- On y entre depuis un corps synthétique ou depuis le serveur ; stocké sans corps, c'est là qu'on est. Sa porte donne la liste des corps.
+- Une dimension par joueur, créée à la première visite (le mod sait ouvrir des mondes en jeu depuis la 1.16.0). Une maison de départ, qu'on modifie librement ; aucun monstre.
+- L'inventaire suit le joueur, comme quand on change de corps.
+- L'invité accepte, et son propre corps reste inerte aussi. Il ne casse et ne pose que si l'hôte le permet.
+- Un corps inerte peut être attaqué : on est prévenu, et on peut en revenir aussitôt.
+- JARVIS, FRIDAY et EDITH y ont un visage ; le grenier d'Ultron s'y ouvre.
+
+### 1.17.2 : Jocasta et Paladin
+Jocasta, alliée qu'on réveille au berceau, qui répare les corps. Paladin, chasseur de primes, vient pour qui est synthézoïde ; son contrat.
 
 ### 1.17.3 : le nuage
-Le manoir de Horton et l'événement final : le nuage couvre le ciel, on l'arrête à plusieurs, et Ultron s'y forme un corps, en boss.
+Le manoir de Horton, le ciel couvert de nanorobots, et Ultron qui s'y forme un corps, en boss à plusieurs.
 
 ## À décider par l'auteur
-1. Le corps de nanorobots est-il réservé à l'esprit d'Ultron, ou Vision peut-il aussi l'habiter ?
-2. Les quatre versions et leur ordre.
+Le serveur détruit ou sans courant, alors qu'on n'a plus de corps humain. Proposé : sans courant, les corps marchent toujours mais on ne peut plus en changer ; serveur détruit et dernier corps perdu, c'est la vraie mort, et l'on réapparaît humain.

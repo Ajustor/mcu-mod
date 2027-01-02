@@ -107,7 +107,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.15.5 : la tenue de Captain Marvel en bleu, rouge et or, sans diadème | `feat/1.15.5` | Publiée |
 | 1.15.6 : l'Hexarque a son propre corps, argent et or, yeux rouges, Pierres sur le torse, masque qui se lève (U) | `feat/1.15.6` | Publiée |
 | 1.16.x : le multivers ([plan](plans/2027-01-02-multivers.md)), la plus grosse mise à jour du mod | | En chantier |
-| 1.17.x : *VisionQuest*, les nanorobots et le corps qui en est fait ([plan](plans/2027-01-02-visionquest.md)) | | Proposé |
+| 1.17.x : *VisionQuest*, les nanorobots et le corps qui en est fait ([plan](plans/2027-01-02-visionquest.md)) | | Validé, après la 1.16 |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |
 
 `feat/combos` (combos d'équipe) puis `feat/pouvoirs` (Docteur Octopus, Loki, sérum de Crâne Rouge) sont réunies dans `feat/1.11.0` avant la publication : rien n'est publié séparément. Toutes touchent les textes, `list.txt`, `paths.txt` et `DuoScenes` : à chaque réunion, régénérer (`./gradlew runDatagen`) et rejouer `sides`, `contracts:rival` et `duo:rivals`.
