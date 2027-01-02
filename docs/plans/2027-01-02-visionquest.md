@@ -18,6 +18,11 @@ Les corps en attente et leur liste, les trois tenues de Vision dont celle de *Vi
 3. **Changer de taille à volonté** : plus on est grand, plus cela prend de nanorobots.
 4. **La maison** est une dimension propre à chaque joueur, sans monstre, aménageable. Il peut y inviter d'autres joueurs. Son corps reste inerte pendant qu'il y est.
 5. **Un corps de Vision qu'on quitte garde l'apparence définie.**
+6. **La maison est le cœur du serveur** : la dimension personnelle est l'intérieur de la machine, et on y commande tout ce qui y est branché.
+7. **Des caméras** se posent dans le monde réel, et des **télévisions** dans la maison montrent en temps réel ce qu'elles voient.
+8. **Depuis la maison** : lancer des fabrications, se servir des coffres branchés, et préparer un corps dans une **cuve** branchée.
+9. **Une salle privée** où l'on peut choisir de mourir, pour se réincarner en humain.
+10. **Le serveur en panne** : sans courant, les corps marchent toujours, mais on ne peut plus en changer. Serveur détruit et dernier corps perdu : la vraie mort, et l'on réapparaît humain.
 
 ## Comment (proposé)
 ### 1.17.0 : le serveur, les corps, les nanorobots
@@ -28,19 +33,24 @@ Les corps en attente et leur liste, les trois tenues de Vision dont celle de *Vi
 - **La taille** : de tout petit à géant, au choix. Petit, on rend des nanorobots à la réserve ; grand, on en immobilise, et il en faut pour tenir. Pas assez de place : on ne grandit pas.
 - **L'essaim** retourne un monstre contre les autres, jamais un joueur.
 
-### 1.17.1 : la maison
+### 1.17.1 : la maison, cœur du serveur
 - On y entre depuis un corps synthétique ou depuis le serveur ; stocké sans corps, c'est là qu'on est. Sa porte donne la liste des corps.
 - Une dimension par joueur, créée à la première visite (le mod sait ouvrir des mondes en jeu depuis la 1.16.0). Une maison de départ, qu'on modifie librement ; aucun monstre.
 - L'inventaire suit le joueur, comme quand on change de corps.
-- L'invité accepte, et son propre corps reste inerte aussi. Il ne casse et ne pose que si l'hôte le permet.
+- L'invité accepte, et son propre corps reste inerte aussi. Il ne casse et ne pose que si l'hôte le permet ; il ne commande rien de la base sans être autorisé sur le serveur.
 - Un corps inerte peut être attaqué : on est prévenu, et on peut en revenir aussitôt.
+- **Le pupitre** : les coffres et les fabrications du réseau Stark, avec les règles du serveur JARVIS (`BaseCrafts`, coffres branchés) ; ce qui est débranché ou sans courant y est éteint.
+- **La cuve** branchée : on y prépare un corps depuis le pupitre (modèle, apparence, nom), avec ce que contiennent les coffres. Prêt, il s'ajoute à la liste.
+- **La salle privée** : on y choisit de mourir. Demande confirmée par un geste tenu. L'esprit quitte la machine et l'on réapparaît humain, avec ses voies ; les corps restent là où ils sont. Réservée à l'hôte, jamais à un invité.
 - JARVIS, FRIDAY et EDITH y ont un visage ; le grenier d'Ultron s'y ouvre.
 
-### 1.17.2 : Jocasta et Paladin
+### 1.17.2 : les caméras et les télévisions
+- La caméra se pose, s'oriente, porte un nom et se branche au réseau. La télévision, d'un bloc ou en mur, choisit sa caméra.
+- L'image est le vrai monde, rendu comme à travers un portail (le mod sait déjà montrer une autre dimension en direct). À mesurer d'abord : plusieurs écrans allumés coûtent cher, donc une image moins fréquente au loin et un nombre limité d'écrans vivants à la fois.
+- Seuls ceux que l'hôte a laissés entrer voient ses écrans.
+
+### 1.17.3 : Jocasta et Paladin
 Jocasta, alliée qu'on réveille au berceau, qui répare les corps. Paladin, chasseur de primes, vient pour qui est synthézoïde ; son contrat.
 
-### 1.17.3 : le nuage
+### 1.17.4 : le nuage
 Le manoir de Horton, le ciel couvert de nanorobots, et Ultron qui s'y forme un corps, en boss à plusieurs.
-
-## À décider par l'auteur
-Le serveur détruit ou sans courant, alors qu'on n'a plus de corps humain. Proposé : sans courant, les corps marchent toujours mais on ne peut plus en changer ; serveur détruit et dernier corps perdu, c'est la vraie mort, et l'on réapparaît humain.
