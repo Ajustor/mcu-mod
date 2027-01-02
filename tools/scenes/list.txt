@@ -215,7 +215,7 @@ synth:bodies                420   41  finished  mystic   -
 synth:infinite              420   44  finished  mystic   -
 synth:infinite_look           -    -  -         local    -  # pictures only, to be looked at
 gauntlet                    300   34  finished  mystic   -
-gauntlet:panels             300   21  finished  mystic   -
+gauntlet:panels             300   23  finished  mystic   -
 gauntlet:latter             300   25  finished  mystic   -
 flat                        300   18  finished  mystic   -
 unique                      300   13  finished  mystic   -

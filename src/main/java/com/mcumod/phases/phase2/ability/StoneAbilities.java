@@ -110,12 +110,13 @@ public final class StoneAbilities {
 		return hit.isEmpty() ? null : hit.getFirst();
 	}
 
+	/** A stone never has to rest: what it does to the body is the only limit. */
 	private abstract static class Stone extends PlayerAbility {
 		private final InfinityStone stone;
 		private final float strain;
 
-		Stone(AbilityId id, InfinityStone stone, float strain, int cooldown) {
-			super(id, null, AbilityCost.free(cooldown));
+		Stone(AbilityId id, InfinityStone stone, float strain) {
+			super(id, null, AbilityCost.FREE);
 			this.stone = stone;
 			this.strain = strain;
 		}
@@ -139,7 +140,7 @@ public final class StoneAbilities {
 	/** Power Stone: a purple wave that tears through everything ahead. */
 	private static final class PowerBlast extends Stone {
 		PowerBlast() {
-			super(POWER_BLAST, InfinityStone.POWER, 38f, 30);
+			super(POWER_BLAST, InfinityStone.POWER, 38f);
 		}
 
 		@Override
@@ -155,7 +156,7 @@ public final class StoneAbilities {
 	/** Reality Stone (Aether): solid ground stops being a certainty for enemies around. */
 	private static final class RealityWarp extends Stone {
 		RealityWarp() {
-			super(REALITY_WARP, InfinityStone.REALITY, 34f, 80);
+			super(REALITY_WARP, InfinityStone.REALITY, 34f);
 		}
 
 		@Override
@@ -172,7 +173,7 @@ public final class StoneAbilities {
 	/** Mind Stone: whoever one looks at fights at one's side for a minute. */
 	private static final class MindSway extends Stone {
 		MindSway() {
-			super(MIND_SWAY, InfinityStone.MIND, 26f, 60);
+			super(MIND_SWAY, InfinityStone.MIND, 26f);
 		}
 
 		@Override
@@ -193,7 +194,7 @@ public final class StoneAbilities {
 	/** Time Stone without the Eye: no spell to tame it, it costs what the others do. */
 	private static final class TimeFreeze extends Stone {
 		TimeFreeze() {
-			super(TIME_FREEZE, InfinityStone.TIME, 42f, 400);
+			super(TIME_FREEZE, InfinityStone.TIME, 42f);
 		}
 
 		@Override
@@ -206,7 +207,7 @@ public final class StoneAbilities {
 	/** Soul Stone: every living soul around shows through walls, on the screen of its bearer alone. */
 	private static final class SoulSight extends Stone {
 		SoulSight() {
-			super(SOUL_SIGHT, InfinityStone.SOUL, 18f, 220);
+			super(SOUL_SIGHT, InfinityStone.SOUL, 18f);
 		}
 
 		@Override

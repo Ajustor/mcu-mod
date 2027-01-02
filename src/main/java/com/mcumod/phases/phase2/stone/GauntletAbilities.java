@@ -148,8 +148,8 @@ public final class GauntletAbilities {
 		private final InfinityStone stone;
 		private final float strain;
 
-		Second(AbilityId id, InfinityStone stone, float strain, int cooldown) {
-			super(id, null, AbilityCost.free(cooldown));
+		Second(AbilityId id, InfinityStone stone, float strain) {
+			super(id, null, AbilityCost.FREE);
 			this.stone = stone;
 			this.strain = strain;
 		}
@@ -173,7 +173,7 @@ public final class GauntletAbilities {
 	/** Every monster around bows. */
 	private static final class MindStorm extends Second {
 		MindStorm() {
-			super(MIND_STORM, InfinityStone.MIND, 44f, 300);
+			super(MIND_STORM, InfinityStone.MIND, 44f);
 		}
 
 		@Override
@@ -195,7 +195,7 @@ public final class GauntletAbilities {
 		private static final List<EntityType<? extends Mob>> HARMLESS = List.of(EntityTypes.CHICKEN, EntityTypes.RABBIT, EntityTypes.PIG, EntityTypes.SHEEP, EntityTypes.FROG);
 
 		RealityShift() {
-			super(REALITY_SHIFT, InfinityStone.REALITY, 40f, 160);
+			super(REALITY_SHIFT, InfinityStone.REALITY, 40f);
 		}
 
 		@Override
@@ -226,7 +226,7 @@ public final class GauntletAbilities {
 
 	private static final class TimeRewind extends Second {
 		TimeRewind() {
-			super(TIME_REWIND, InfinityStone.TIME, 45f, 400);
+			super(TIME_REWIND, InfinityStone.TIME, 45f);
 		}
 
 		@Override
@@ -240,7 +240,7 @@ public final class GauntletAbilities {
 	/** Its soul comes out: what is left suffers, one heals, and the soul fights at one's side for half a minute. */
 	private static final class SoulTear extends Second {
 		SoulTear() {
-			super(SOUL_TEAR, InfinityStone.SOUL, 36f, 160);
+			super(SOUL_TEAR, InfinityStone.SOUL, 36f);
 		}
 
 		@Override

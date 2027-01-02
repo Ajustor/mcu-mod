@@ -64,6 +64,8 @@ public final class StonePanels {
 	private record Dazed(Mob mob, int until) {
 	}
 
+	/** The three each has called last. */
+	private static final Map<ServerPlayer, List<Synthezoid>> LEGIONS = new java.util.WeakHashMap<>();
 	private static final List<Dazed> DAZED = new ArrayList<>();
 	private static final List<Lance> LANCES = new ArrayList<>();
 	private static final List<Pull> PULLS = new ArrayList<>();
@@ -75,13 +77,13 @@ public final class StonePanels {
 
 	static void register(AbilityRegistry registry) {
 		registry.register(new Ray());
-		registry.register(new Once(LEGION, InfinityStone.MIND, 40f, 1400, StonePanels::legion));
-		registry.register(new Once(WAVE, InfinityStone.MIND, 30f, 240, StonePanels::wave));
+		registry.register(new Once(LEGION, InfinityStone.MIND, 40f, StonePanels::legion));
+		registry.register(new Once(WAVE, InfinityStone.MIND, 30f, StonePanels::wave));
 		registry.register(new Throw());
-		registry.register(new Once(IMPACT, InfinityStone.POWER, 32f, 120, StonePanels::impact));
-		registry.register(new Once(GIANT, InfinityStone.POWER, 45f, 1200, StonePanels::giant));
-		registry.register(new Once(PULL, InfinityStone.SPACE, 28f, 160, StonePanels::pull));
-		registry.register(new Once(EXILE, InfinityStone.SPACE, 42f, 300, StonePanels::exile));
+		registry.register(new Once(IMPACT, InfinityStone.POWER, 32f, StonePanels::impact));
+		registry.register(new Once(GIANT, InfinityStone.POWER, 45f, StonePanels::giant));
+		registry.register(new Once(PULL, InfinityStone.SPACE, 28f, StonePanels::pull));
+		registry.register(new Once(EXILE, InfinityStone.SPACE, 42f, StonePanels::exile));
 		ServerTickEvents.END_SERVER_TICK.register(server -> tick(server.getTickCount()));
 		Leaving.listen(StonePanels::forget);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -102,8 +104,8 @@ public final class StonePanels {
 		private final float strain;
 		private final Deed deed;
 
-		Once(AbilityId id, InfinityStone stone, float strain, int cooldown, Deed deed) {
-			super(id, null, AbilityCost.free(cooldown));
+		Once(AbilityId id, InfinityStone stone, float strain, Deed deed) {
+			super(id, null, AbilityCost.FREE);
 			this.stone = stone;
 			this.strain = strain;
 			this.deed = deed;
@@ -141,7 +143,7 @@ public final class StonePanels {
 	/** Held: through everyone in the way, up to the first wall. */
 	private static final class Ray extends PlayerAbility.Channeled {
 		Ray() {
-			super(MIND_RAY, null, AbilityCost.free(60), AbilityCost.FREE, 0, 100);
+			super(MIND_RAY, null, AbilityCost.FREE, AbilityCost.FREE, 0, 100);
 		}
 
 		@Override
@@ -161,12 +163,16 @@ public final class StonePanels {
 	}
 
 	private static boolean legion(ServerPlayer player, ServerLevel level) {
+		// Called again, the former ones leave: three at a time.
+		LEGIONS.getOrDefault(player, List.of()).forEach(Synthezoid::discard);
+		List<Synthezoid> called = new ArrayList<>();
 		for (int i = 0; i < 3; i++) {
 			double a = Math.toRadians(player.getYRot() + 120 + i * 60);
 			Vec3 at = player.position().add(-Math.sin(a) * 2, 1.5, Math.cos(a) * 2);
-			Synthezoid.create(level, Synthezoid.DRONE, at, player.getYRot(), player).lasting(LEGION_TICKS);
+			called.add(Synthezoid.create(level, Synthezoid.DRONE, at, player.getYRot(), player).lasting(LEGION_TICKS));
 			level.sendParticles(new DustParticleOptions(InfinityStone.MIND.color, 1.4f), at.x, at.y + 1, at.z, 30, 0.3, 0.6, 0.3, 0);
 		}
+		LEGIONS.put(player, called);
 		return true;
 	}
 
@@ -185,7 +191,7 @@ public final class StonePanels {
 
 	private static final class Throw extends PlayerAbility.Channeled {
 		Throw() {
-			super(LANCE, null, AbilityCost.free(100), AbilityCost.FREE, LANCE_CHARGE, LANCE_CHARGE + 1);
+			super(LANCE, null, AbilityCost.FREE, AbilityCost.FREE, LANCE_CHARGE, LANCE_CHARGE + 1);
 		}
 
 		@Override

@@ -22,7 +22,7 @@ public final class SpacePortal extends MysticAbilities.Portal {
 	public static final AbilityId PLACES = AbilityId.mcu("space_places");
 
 	public SpacePortal() {
-		super(ID, null, new AbilityCost(ResourceType.STAMINA, 45f, 0f, 60));
+		super(ID, null, new AbilityCost(ResourceType.STAMINA, 45f, 0f, 0));
 	}
 
 	@Override

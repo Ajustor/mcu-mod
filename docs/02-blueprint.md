@@ -381,7 +381,7 @@ B seul appelle tout ce qui manque, ou renvoie tout si rien ne manque. Les partie
 Le jeu n'a que quatre emplacements : torse, bras et gants sont des *parts* du même plastron (`SuitParts`, composant `mcu:suit_parts`), chacune avec son nom, son icône et sa part de protection. Réunies, elles redonnent le plastron d'origine, enchantements et usure compris.
 Une part ne passe dans aucune recette, et deux parts ne fusionnent ni à l'établi, ni à l'enclume, ni à la meule (`IngredientMixin`, `RepairItemRecipeMixin`, `AnvilMenuMixin`, `GrindstoneMenuMixin`). Le répulseur demande un gant (le gauche seul tire de la main gauche), l'unibeam et les missiles le torse, le vol les bottes, le pilotage à distance l'armure entière. Essai : `MCU_SHOWCASE=parts`.
 
-**Surcharge** : une pierre nue remplit la jauge en ~5 s puis explose sur son porteur ; une pierre confinée ne coûte qu'à l'usage, moitié moins à `hulk` et `thor`, rien aux corps synthétiques, que le claquement ne blesse pas non plus.
+**Surcharge** : une pierre nue remplit la jauge en ~5 s puis explose sur son porteur ; une pierre confinée ne coûte qu'à l'usage, sans aucune recharge (seul le claquement a dix minutes de repos ; la Légion n'a que trois sentinelles à la fois), moitié moins à `hulk` et `thor`, rien aux corps synthétiques, que le claquement ne blesse pas non plus.
 
 **Pierres de l'Infini** (`phases/phase2/stone`, scène `stones`)
 - `InfinityStone` : les six, l'objet nu, ce qui la contient. `inHand` vaut aussi pour le Gant. `StoneVesselItem` : l'Œil et le sceptre, avec et sans pierre (deux objets, ceux des anciens mondes restent pleins).

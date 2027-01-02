@@ -82,13 +82,13 @@ public final class LatterPanels {
 
 	static void register(AbilityRegistry registry) {
 		RealityWallBlock.bootstrap();
-		registry.register(new StonePanels.Once(SHARDS, InfinityStone.REALITY, 26f, 50, LatterPanels::shards));
-		registry.register(new StonePanels.Once(WALL, InfinityStone.REALITY, 28f, 240, LatterPanels::wall));
-		registry.register(new StonePanels.Once(DOUBLES, InfinityStone.REALITY, 34f, 500, LatterPanels::doubles));
-		registry.register(new StonePanels.Once(SLOW, InfinityStone.TIME, 20f, 80, LatterPanels::slow));
-		registry.register(new StonePanels.Once(UNDO, InfinityStone.TIME, 40f, 300, LatterPanels::undo));
-		registry.register(new StonePanels.Once(BOND, InfinityStone.SOUL, 32f, 400, LatterPanels::bond));
-		registry.register(new StonePanels.Once(HARVEST, InfinityStone.SOUL, 30f, 300, LatterPanels::harvest));
+		registry.register(new StonePanels.Once(SHARDS, InfinityStone.REALITY, 26f, LatterPanels::shards));
+		registry.register(new StonePanels.Once(WALL, InfinityStone.REALITY, 28f, LatterPanels::wall));
+		registry.register(new StonePanels.Once(DOUBLES, InfinityStone.REALITY, 34f, LatterPanels::doubles));
+		registry.register(new StonePanels.Once(SLOW, InfinityStone.TIME, 20f, LatterPanels::slow));
+		registry.register(new StonePanels.Once(UNDO, InfinityStone.TIME, 40f, LatterPanels::undo));
+		registry.register(new StonePanels.Once(BOND, InfinityStone.SOUL, 32f, LatterPanels::bond));
+		registry.register(new StonePanels.Once(HARVEST, InfinityStone.SOUL, 30f, LatterPanels::harvest));
 		ServerTickEvents.END_SERVER_TICK.register(server -> tick(server.getTickCount()));
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
 			if (victim instanceof ServerPlayer player && taken > 0 && StoneBearer.bears(player, InfinityStone.TIME)) LAST.put(player, new Blow(taken, now(player)));

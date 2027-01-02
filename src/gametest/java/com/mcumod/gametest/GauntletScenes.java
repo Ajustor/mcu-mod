@@ -324,6 +324,18 @@ final class GauntletScenes extends HeroScenes {
 	}
 
 	private void mind() {
+		java.util.List<String> waits = new java.util.ArrayList<>();
+		for (InfinityStone stone : InfinityStone.values()) {
+			wear(stone);
+			server(p -> {
+				for (var slot : com.mcumod.core.abilities.ActionSlot.values()) {
+					var id = GauntletAbilities.of(p, slot);
+					if (id == null || slot == com.mcumod.core.abilities.ActionSlot.UTILITY || slot == com.mcumod.core.abilities.ActionSlot.SLOT_6) continue; // the wheel, the map
+					if (com.mcumod.core.McuCore.ABILITIES.get(id).orElseThrow().cost().cooldownTicks() > 0) waits.add(id.toString());
+				}
+			});
+		}
+		check("no power of a stone has to wait " + waits, waits.isEmpty());
 		ready(InfinityStone.MIND);
 		command("fill 57 " + y + " -12 64 " + (y + 6) + " -10 minecraft:stone");
 		husk(60.5, -4.5, ",NoAI:1b");
@@ -346,6 +358,10 @@ final class GauntletScenes extends HeroScenes {
 		tap(Keys.SLOT_5, 10);
 		shot("p2_legion");
 		check("B: three sentinels", count(Phase2Entities.SYNTHEZOID) == 3);
+		float once = strain();
+		tap(Keys.SLOT_5, 10);
+		check("again at once: three others in their place, and the stone weighs more (" + once + " then " + strain() + ")", count(Phase2Entities.SYNTHEZOID) == 3 && strain() > once + 20);
+		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(com.mcumod.phases.phase2.ability.StoneAbilities.OVERLOAD, -1000)));
 		husk(60.5, -9.5, ",NoAI:1b");
 		check("that fight", until(300, () -> count(EntityTypes.HUSK) == 0));
 		check("and leave after thirty seconds", until(620, () -> count(Phase2Entities.SYNTHEZOID) == 0));

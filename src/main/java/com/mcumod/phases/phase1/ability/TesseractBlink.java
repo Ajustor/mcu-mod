@@ -23,7 +23,7 @@ public final class TesseractBlink extends PlayerAbility {
 	private static final double RANGE = 32;
 
 	public TesseractBlink() {
-		super(ID, null, new AbilityCost(ResourceType.STAMINA, 35f, 0f, 60));
+		super(ID, null, new AbilityCost(ResourceType.STAMINA, 35f, 0f, 0));
 	}
 
 	@Override
