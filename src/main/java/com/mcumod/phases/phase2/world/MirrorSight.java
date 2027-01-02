@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.world;
 
 import com.mcumod.core.network.GhostsPayload;
+import com.mcumod.phases.multiverse.Universes;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -34,8 +35,9 @@ public final class MirrorSight {
 
 	private static void tick(MinecraftServer server) {
 		if (server.getTickCount() % PERIOD != 0) return;
-		ServerLevel mirror = server.getLevel(MirrorDimension.KEY);
-		if (mirror != null) for (ServerPlayer player : List.copyOf(mirror.players())) look(player, server.overworld());
+		for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
+			if (MirrorDimension.isMirror(player.level())) look(player, Universes.get(player.level(), net.minecraft.world.level.Level.OVERWORLD));
+		}
 	}
 
 	private static void look(ServerPlayer viewer, ServerLevel real) {

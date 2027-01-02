@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase3.knowhere;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase3.knowhere.BountyRules.Book;
 import com.mcumod.phases.phase3.knowhere.BountyRules.Notice;
 import com.mcumod.phases.phase3.crew.Crews;
@@ -167,7 +168,7 @@ public final class Bounties {
 		});
 		for (ServerPlayer hunter : server.getPlayerList().getPlayers()) {
 			Notice notice = book(hunter).slain() ? null : taken(hunter);
-			if (notice == null || !Stories.takesPart(hunter) || !Space.world(notice.planet()).equals(hunter.level().dimension())) continue;
+			if (notice == null || !Stories.takesPart(hunter) || !Universes.is(hunter.level(), Space.world(notice.planet()))) continue;
 			Hunt hunt = HUNTS.get(hunter.getUUID());
 			if (hunt == null) {
 				if (!hunter.isPassenger()) appear(hunter, notice);

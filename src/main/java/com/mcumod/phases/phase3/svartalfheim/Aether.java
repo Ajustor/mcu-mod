@@ -1,7 +1,9 @@
 package com.mcumod.phases.phase3.svartalfheim;
 
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.StoneOrigin;
 import com.mcumod.phases.phase2.stone.UniqueStones;
 import com.mcumod.phases.phase2.world.AetherBlocks;
 import com.mcumod.phases.phase3.svartalfheim.AetherRules.Answer;
@@ -76,7 +78,7 @@ public final class Aether {
 
 	/** Whether it is there for whoever comes. */
 	public static boolean waits(ServerLevel level) {
-		return !UniqueStones.isFound(level.getServer(), InfinityStone.REALITY);
+		return !UniqueStones.isFound(level, InfinityStone.REALITY);
 	}
 
 	/** Whether one sees it there: whoever guards it may have it in them. */
@@ -128,7 +130,7 @@ public final class Aether {
 			return;
 		}
 		if (answer == Answer.SEALED && !player.isCreative()) orb.shrink(1);
-		ItemStack given = new ItemStack(answer == Answer.SEALED ? Phase2Items.AETHER_VESSEL : Phase2Items.REALITY_STONE);
+		ItemStack given = StoneOrigin.mark(new ItemStack(answer == Answer.SEALED ? Phase2Items.AETHER_VESSEL : Phase2Items.REALITY_STONE), Universes.of(level));
 		// At once: nobody else may take it in the same second.
 		UniqueStones.saw(level, InfinityStone.REALITY, player.getScoreboardName(), altar);
 		if (player.getMainHandItem().isEmpty()) player.setItemInHand(InteractionHand.MAIN_HAND, given);

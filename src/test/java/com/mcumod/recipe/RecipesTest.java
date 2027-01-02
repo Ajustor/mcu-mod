@@ -111,7 +111,7 @@ class RecipesTest {
 				ADVANCED, all(List.of("particle_accelerator", "regeneration_cradle", "shuri_bench", "jarvis_server", "suit_ring", "pod_station", "production_line"),
 						pieces("mark6", "mark7", "mark8", "mark9", "mark10", "mark39", "mark42", "mark43", "mark44", "spider_man", "ant_man", "wasp", "black_panther"),
 						List.of("mark7_bracelets", "veronica_beacon", "reactor_store", "reactor_coil", "reactor_trickle", "arc_reactor_new_element", "arm_harness", "falcon_wings")),
-				STARK, all(List.of("portal_device", "light_engine"), pieces("war_machine", "mark45", "mark46", "mark47", "mark50", "mark85", "iron_spider"),
+				STARK, all(List.of("portal_device", "light_engine", "universe_breacher"), pieces("war_machine", "mark45", "mark46", "mark47", "mark50", "mark85", "iron_spider"),
 						List.of("nano_housing", "mark85_housing", "neural_link", "ultron_body", "arc_reactor_nanotech")));
 	}
 

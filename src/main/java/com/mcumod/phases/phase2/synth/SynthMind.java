@@ -185,7 +185,7 @@ public final class SynthMind {
 
 	/** Those in the body they are in, one bit each. */
 	private static int stones(ServerPlayer player) {
-		return Infinite.stones(player).set();
+		return Infinite.stones(player).pack();
 	}
 
 	/** The machine they were in stays where it is, as worn as they leave it. */

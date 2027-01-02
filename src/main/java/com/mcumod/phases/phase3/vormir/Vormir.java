@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.portal.PortalMark;
 import com.mcumod.core.portal.Realm;
 import com.mcumod.core.portal.Realms;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase3.entity.Asgardian;
 import com.mcumod.phases.phase3.realm.RealmKeeper;
 import java.util.List;
@@ -40,6 +41,6 @@ public final class Vormir {
 	}
 
 	public static boolean isVormir(Level level) {
-		return level.dimension().equals(KEY);
+		return Universes.is(level, KEY);
 	}
 }

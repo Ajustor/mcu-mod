@@ -43,7 +43,7 @@ public class McuBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 		for (Block block : AsgardBlocks.all()) builder(block == AsgardBlocks.LEAVES ? BlockTags.LEAVES : BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(VormirBlocks.ROCK)).add(key(VormirBlocks.CARVED));
 		builder(BlockTags.MINEABLE_WITH_SHOVEL).add(key(VormirBlocks.SAND));
-		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(com.mcumod.phases.cosmic.LightEngineBlock.ENGINE));
+		builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(com.mcumod.phases.cosmic.LightEngineBlock.ENGINE)).add(key(com.mcumod.phases.multiverse.MultiverseModule.BREACHER));
 		for (Block block : KnowhereBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		for (Block block : NidavellirBlocks.all()) builder(BlockTags.MINEABLE_WITH_PICKAXE).add(key(block));
 		builder(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(ResourceKey.create(Registries.BLOCK, McuMod.id("arc_motor"))); // only with Create

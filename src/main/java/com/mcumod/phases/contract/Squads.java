@@ -3,6 +3,7 @@ package com.mcumod.phases.contract;
 import com.mcumod.McuMod;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
 import com.mcumod.phases.story.Stories;
@@ -75,11 +76,12 @@ public final class Squads {
 
 	static void register() {
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
-			if (level.dimension() == Level.OVERWORLD && level.getGameTime() % PACE == 0) for (Squad squad : all(level)) tick(level, squad);
+			if (Universes.is(level, Level.OVERWORLD) && level.getGameTime() % PACE == 0) for (Squad squad : all(level)) tick(level, squad);
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> {
 			if (victim.level().getServer() == null) return;
-			ServerLevel level = victim.level().getServer().overworld();
+			if (!(victim.level() instanceof ServerLevel here)) return;
+			ServerLevel level = Universes.get(here, Level.OVERWORLD);
 			for (Squad squad : all(level)) {
 				// They have what they came for; or none of them is left.
 				if (victim.getUUID().equals(squad.traitor()) && squad.isHere()) set(level, squad, null);
@@ -105,13 +107,13 @@ public final class Squads {
 
 	/** Whether that one belongs to a squad that is still about. */
 	static boolean has(ServerLevel level, UUID squad, UUID one) {
-		return squad != null && all(level.getServer().overworld()).stream().anyMatch(other -> other.id().equals(squad) && other.people().contains(one));
+		return squad != null && all(Universes.get(level, Level.OVERWORLD)).stream().anyMatch(other -> other.id().equals(squad) && other.people().contains(one));
 	}
 
 	/** They changed sides, by their own choice. Whoever the new one had sent after them is called back: see {@link SquadRules#isWanted}. */
 	public static void betrayed(ServerPlayer player, Side before) {
 		if (!SquadRules.betrays(before, Sides.side(player))) return;
-		ServerLevel level = player.level().getServer().overworld();
+		ServerLevel level = Universes.get(player.level(), Level.OVERWORLD);
 		Squad squad = new Squad(UUID.randomUUID(), player.getUUID(), before, SquadRules.due(level.getGameTime(), level.getRandom().nextDouble()), 0, 0, List.of());
 		set(level, squad, squad);
 	}

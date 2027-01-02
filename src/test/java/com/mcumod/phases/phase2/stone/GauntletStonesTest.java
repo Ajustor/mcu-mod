@@ -71,4 +71,42 @@ class GauntletStonesTest {
 		assertEquals(4, stones.selected());
 		assertEquals(1, stones.back().selected());
 	}
+
+	@Test
+	void eachStoneRemembersItsUniverse() {
+		GauntletStones stones = GauntletStones.EMPTY.with(0, 2).with(3, 1).with(5);
+		assertEquals(2, stones.universe(0));
+		assertEquals(1, stones.universe(3));
+		assertEquals(0, stones.universe(5));
+		assertEquals(0, stones.without(0).universe(0));
+		assertEquals(1, stones.without(0).universe(3));
+		assertEquals(1, stones.select(3).universe(3));
+	}
+
+	@Test
+	void sixOfTheSameUniverseOnly() {
+		GauntletStones here = GauntletStones.EMPTY, mixed = GauntletStones.EMPTY;
+		for (int i = 0; i < GauntletStones.STONES; i++) {
+			here = here.with(i, 1);
+			mixed = mixed.with(i, i == 4 ? 0 : 1);
+		}
+		assertTrue(here.isCompleteFrom(1));
+		assertFalse(here.isCompleteFrom(0));
+		assertTrue(mixed.isComplete());
+		assertFalse(mixed.isCompleteFrom(1));
+		assertFalse(mixed.isCompleteFrom(0));
+		assertTrue(new GauntletStones(GauntletStones.ALL, 0).isCompleteFrom(0), "those of before are ours");
+		assertFalse(here.without(2).isCompleteFrom(1));
+	}
+
+	@Test
+	void packedForABody() {
+		GauntletStones stones = GauntletStones.EMPTY.with(1, 2).with(4);
+		GauntletStones back = GauntletStones.of(stones.pack());
+		assertEquals(stones.set(), back.set());
+		assertEquals(2, back.universe(1));
+		assertEquals(0, back.universe(4));
+		assertEquals(GauntletStones.ALL, GauntletStones.of(GauntletStones.ALL).set(), "a body from before the universes");
+		assertEquals(GauntletStones.EMPTY, GauntletStones.of(0));
+	}
 }

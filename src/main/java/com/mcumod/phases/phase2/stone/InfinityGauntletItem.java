@@ -91,8 +91,8 @@ public class InfinityGauntletItem extends Item {
 			InfinityStone stone = stoneOf(carried);
 			if (stone == null || stones.has(stone.ordinal())) continue;
 			bearer.sendOverlayMessage(Component.translatable("message.mcu.gauntlet_set", carried.getHoverName(), Integer.bitCount(stones.set()) + 1));
+			put(gauntlet, stones.with(stone.ordinal(), StoneOrigin.of(carried)));
 			carried.shrink(1);
-			put(gauntlet, stones.with(stone.ordinal()));
 			level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5f, 0.7f);
 			level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 1.6f);
 			return InteractionResult.SUCCESS_SERVER;

@@ -6,6 +6,7 @@ import com.mcumod.phases.dormammu.DarkGuest;
 import com.mcumod.phases.dormammu.DormammuModule;
 import com.mcumod.phases.dormammu.entity.DarkRift;
 import com.mcumod.phases.dormammu.TimeLoop;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.Stories;
 import java.util.HashMap;
@@ -98,7 +99,7 @@ public final class DarkDimension {
 	}
 
 	public static boolean isDark(Level level) {
-		return level.dimension().equals(KEY);
+		return Universes.is(level, KEY);
 	}
 
 	private static void weigh(LivingEntity one, Holder<Attribute> what, double times) {
@@ -111,21 +112,21 @@ public final class DarkDimension {
 	// ------------------------------------------------------------------------------------------------ in and out
 
 	/** Loads the islet ahead of somebody who is about to come. */
-	public static void prepare(MinecraftServer server) {
-		ServerLevel dark = server.getLevel(KEY);
+	public static void prepare(ServerLevel from) {
+		ServerLevel dark = Universes.get(from, KEY);
 		if (dark != null) dark.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(0, 0), 3);
 	}
 
 	/** Takes them there, and remembers where they come from. */
 	public static boolean enter(ServerPlayer player) {
-		ServerLevel dark = player.level().getServer().getLevel(KEY);
+		ServerLevel dark = Universes.get(player.level(), KEY);
 		if (dark == null) {
 			McuMod.LOGGER.error("Dimension {} is missing", KEY.identifier());
 			return false;
 		}
 		if (isDark(player.level())) return false;
 		// The mirror is the reflection of the world above: that is where one goes back to, at the same place.
-		ResourceKey<Level> from = MirrorDimension.isMirror(player.level()) ? Level.OVERWORLD : player.level().dimension();
+		ResourceKey<Level> from = MirrorDimension.isMirror(player.level()) ? Universes.in(Level.OVERWORLD, Universes.of(player.level())) : player.level().dimension();
 		player.setAttached(DormammuModule.GUEST, new DarkGuest(GlobalPos.of(from, player.blockPosition()), player.getYRot()));
 		player.stopRiding();
 		place(player, dark, start(dark, player));
@@ -169,7 +170,7 @@ public final class DarkDimension {
 		ServerLevel to = guest == null ? null : server.getLevel(guest.from().dimension());
 		BlockPos at = guest == null ? null : guest.from().pos();
 		if (to == null || isDark(to)) {
-			to = server.overworld();
+			to = Universes.get(player.level(), Level.OVERWORLD);
 			BlockPos spawn = to.getRespawnData().pos();
 			at = new BlockPos(spawn.getX(), Math.max(spawn.getY(), surface(to, spawn)), spawn.getZ());
 		}

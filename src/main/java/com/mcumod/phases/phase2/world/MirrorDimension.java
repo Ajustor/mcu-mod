@@ -9,6 +9,7 @@ import com.mcumod.phases.contract.Contracts;
 import com.mcumod.phases.dormammu.dark.DarkDimension;
 import com.mcumod.phases.dormammu.entity.DarkRift;
 import com.mcumod.phases.dormammu.entity.Zealot;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.outriders.entity.Lieutenant;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.ability.MysticTactics;
@@ -95,16 +96,16 @@ public final class MirrorDimension {
 
 	/** Whether a portal may join them: each world keeps to itself, or anybody could walk into the mirror. */
 	public static boolean joins(Level one, Level other) {
-		return isMirror(one) == isMirror(other);
+		return isMirror(one) == isMirror(other) && Universes.of(one) == Universes.of(other);
 	}
 
 	public static boolean isMirror(Level level) {
-		return level.dimension().equals(KEY);
+		return Universes.is(level, KEY);
 	}
 
 	/** Starts loading the mirror while the caster is still drawing the runes. */
 	public static void prepare(ServerPlayer player) {
-		ServerLevel mirror = player.level().getServer().getLevel(KEY);
+		ServerLevel mirror = Universes.get(player.level(), KEY);
 		if (mirror != null && !isMirror(player.level())) {
 			mirror.getChunkSource().addTicketWithRadius(TicketType.PORTAL, player.chunkPosition(), PREPARED);
 		}
@@ -113,12 +114,12 @@ public final class MirrorDimension {
 	/** Takes the caster and the crouching players next to them; whoever holds the prison, the enemies around too. Only the overworld has a reflection. */
 	public static boolean enter(ServerPlayer caster) {
 		ServerLevel real = caster.level();
-		ServerLevel mirror = real.getServer().getLevel(KEY);
+		ServerLevel mirror = Universes.get(real, KEY);
 		if (mirror == null) {
 			McuMod.LOGGER.error("Dimension {} is missing", KEY.identifier());
 			return false;
 		}
-		if (!real.dimension().equals(Level.OVERWORLD)) return false;
+		if (!Universes.is(real, Level.OVERWORLD)) return false;
 		List<LivingEntity> followers = real.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(DRAG_RADIUS), e ->
 				e != caster && e.isAlive() && !e.isPassenger() && (follows(caster, e)
 						|| e instanceof ServerPlayer p && p.isShiftKeyDown() && p.distanceTo(caster) < 4));
@@ -148,8 +149,8 @@ public final class MirrorDimension {
 
 	/** One player alone, through a tear that anybody can use. Only the overworld has a reflection. */
 	public static boolean carry(ServerPlayer player) {
-		ServerLevel mirror = player.level().getServer().getLevel(KEY);
-		if (mirror == null || !player.level().dimension().equals(Level.OVERWORLD)) return false;
+		ServerLevel mirror = Universes.get(player.level(), KEY);
+		if (mirror == null || !Universes.is(player.level(), Level.OVERWORLD)) return false;
 		cross(player, mirror);
 		return true;
 	}
@@ -158,7 +159,7 @@ public final class MirrorDimension {
 	public static void exit(Entity entity) {
 		if (!(entity.level() instanceof ServerLevel mirror) || !isMirror(mirror)) return;
 		Vec3 left = entity.position();
-		cross(entity, mirror.getServer().overworld());
+		cross(entity, Universes.get(mirror, Level.OVERWORLD));
 		if (entity instanceof ServerPlayer) release(mirror, left);
 	}
 
@@ -167,7 +168,7 @@ public final class MirrorDimension {
 		for (Mob mob : mirror.getEntitiesOfClass(Mob.class, AABB.ofSize(left, 2 * GUEST_RADIUS, 800, 2 * GUEST_RADIUS),
 				m -> m.hasAttached(McuAttachments.MIRROR_GUEST))) {
 			if (mirror.players().stream().anyMatch(p -> p.isAlive() && p.distanceTo(mob) < GUEST_RADIUS)) continue;
-			Entity back = cross(mob, mirror.getServer().overworld());
+			Entity back = cross(mob, Universes.get(mirror, Level.OVERWORLD));
 			if (back != null) back.removeAttached(McuAttachments.MIRROR_GUEST);
 		}
 	}

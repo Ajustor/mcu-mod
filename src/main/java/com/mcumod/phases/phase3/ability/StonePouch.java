@@ -8,6 +8,7 @@ import com.mcumod.phases.phase2.item.SuitCarrierItem;
 import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.StoneOrigin;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.stark.ward.Lent;
 import io.netty.buffer.ByteBuf;
@@ -134,14 +135,15 @@ public final class StonePouch {
 			if (click != ClickAction.SECONDARY || stones.isEmpty() || !mayChange(slot, mine, player)) return false;
 			int out = stones.selected();
 			put(slot, mine, stones.without(out));
-			hand.set(new ItemStack(InfinityStone.values()[out].bare()));
+			hand.set(InfinityStone.values()[out].bare(stones.universe(out)));
 			player.playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 0.8f, 0.7f);
 			return true;
 		}
 		for (InfinityStone stone : InfinityStone.values()) {
 			if (!held.is(stone.bare()) || stones.has(stone.ordinal()) || !mayChange(slot, mine, player)) continue;
+			int universe = StoneOrigin.of(held);
 			held.shrink(1);
-			put(slot, mine, stones.with(stone.ordinal()));
+			put(slot, mine, stones.with(stone.ordinal(), universe));
 			player.playSound(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8f, 1.2f);
 			return true;
 		}

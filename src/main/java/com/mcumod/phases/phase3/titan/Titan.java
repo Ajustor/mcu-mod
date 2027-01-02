@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase3.titan;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.multiverse.Universes;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -40,7 +41,7 @@ public final class Titan {
 	}
 
 	public static boolean isTitan(Level level) {
-		return level.dimension().equals(KEY);
+		return Universes.is(level, KEY);
 	}
 
 	private static void weigh(LivingEntity one, Holder<Attribute> what, double times) {

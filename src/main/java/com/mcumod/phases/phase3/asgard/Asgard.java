@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.portal.PortalMark;
 import com.mcumod.core.portal.Realm;
 import com.mcumod.core.portal.Realms;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase3.entity.Asgardian;
 import com.mcumod.phases.phase3.realm.RealmKeeper;
 import com.mcumod.phases.phase3.realm.RealmKeeper.Post;
@@ -59,6 +60,6 @@ public final class Asgard {
 	}
 
 	public static boolean isAsgard(Level level) {
-		return level.dimension().equals(KEY);
+		return Universes.is(level, KEY);
 	}
 }

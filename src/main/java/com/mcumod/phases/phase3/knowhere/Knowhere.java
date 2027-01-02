@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase3.knowhere;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase3.knowhere.KnowhereFolk.Post;
 import com.mcumod.phases.phase3.knowhere.KnowhereFolk.Role;
 import com.mcumod.phases.phase3.realm.RealmKeeper;
@@ -54,6 +55,6 @@ public final class Knowhere {
 	}
 
 	public static boolean isKnowhere(Level level) {
-		return level.dimension().equals(KEY);
+		return Universes.is(level, KEY);
 	}
 }

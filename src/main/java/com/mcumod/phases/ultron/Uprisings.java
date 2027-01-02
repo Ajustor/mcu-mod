@@ -1,6 +1,7 @@
 package com.mcumod.phases.ultron;
 
 import com.mcumod.phases.invasion.Invasions;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
@@ -50,7 +51,7 @@ public final class Uprisings {
 			if (NOW.get(level) == null && level.hasAttached(UltronModule.UPRISING)) NOW.put(level, new Uprising(level, level.getAttached(UltronModule.UPRISING)));
 			if (NOW.get(level) != null) {
 				if (!SokoviaUprising.INSTANCE.tick(level)) NOW.remove(level);
-			} else if (level.dimension() == Level.OVERWORLD && level.getGameTime() % MINUTE == MINUTE / 2) unbidden(level);
+			} else if (Universes.is(level, Level.OVERWORLD) && level.getGameTime() % MINUTE == MINUTE / 2) unbidden(level);
 		});
 	}
 

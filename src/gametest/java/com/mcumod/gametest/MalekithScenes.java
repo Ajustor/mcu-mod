@@ -116,7 +116,7 @@ final class MalekithScenes extends HydraFights {
 	}
 
 	private boolean found() {
-		return test(p -> UniqueStones.isFound(p.level().getServer(), InfinityStone.REALITY));
+		return test(p -> UniqueStones.isFound(p.level(), InfinityStone.REALITY));
 	}
 
 	private boolean done() {

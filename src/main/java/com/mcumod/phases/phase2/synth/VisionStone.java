@@ -11,6 +11,7 @@ import com.mcumod.core.network.StonePickPayload;
 import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.StoneOrigin;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -50,7 +51,7 @@ public final class VisionStone {
 		boolean has = !one.getAttachedOrElse(McuAttachments.STONELESS, false);
 		if (has == own.has(mind)) return own;
 		if (!has) return own.without(mind);
-		return own.isEmpty() ? GauntletStones.of(1 << mind) : new GauntletStones(own.set() | 1 << mind, own.selected(), own.previous());
+		return own.isEmpty() ? GauntletStones.of(1 << mind) : new GauntletStones(own.set() | 1 << mind, own.selected(), own.previous(), own.origins());
 	}
 
 	static void keep(ServerPlayer player, GauntletStones stones) {
@@ -118,8 +119,9 @@ public final class VisionStone {
 	private static boolean set(ServerPlayer player, InfinityStone stone) {
 		ItemStack carried = NanoGauntlet.carried(player, stone);
 		if (carried.isEmpty()) return false;
+		int universe = StoneOrigin.of(carried);
 		carried.shrink(1);
-		keep(player, stones(player).with(stone.ordinal()));
+		keep(player, stones(player).with(stone.ordinal(), universe));
 		player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.4f, 0.7f);
 		return true;
 	}
@@ -182,7 +184,7 @@ public final class VisionStone {
 			}
 			InfinityStone out = InfinityStone.values()[stones.selected()];
 			keep(player, stones.without(out.ordinal()));
-			ItemStack stone = new ItemStack(out.bare());
+			ItemStack stone = out.bare(stones.universe(out.ordinal()));
 			if (!player.getInventory().add(stone)) player.spawnAtLocation(level, stone);
 			level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.4f, 0.7f);
 			player.sendOverlayMessage(out == InfinityStone.MIND ? Component.translatable("message.mcu.vision_stone_out") : Component.translatable("message.mcu.infinite_out", out.title()));

@@ -96,7 +96,7 @@ public class DarkRift extends Entity {
 		one.left = lasts;
 		one.snapTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360, 0);
 		level.addFreshEntity(one);
-		if (kind == Kind.DARK) DarkDimension.prepare(level.getServer());
+		if (kind == Kind.DARK) DarkDimension.prepare(level);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 2f, 0.4f);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 0.35f, 1.4f);
 		return one;

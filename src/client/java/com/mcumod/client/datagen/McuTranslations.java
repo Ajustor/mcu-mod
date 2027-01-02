@@ -91,6 +91,7 @@ final class McuTranslations {
 		ChaosTexts.write();
 		CosmicTexts.write();
 		SynthTexts.write();
+		MultiverseTexts.write();
 		SymbioteTexts.write();
 		RenounceTexts.write();
 		SkullPathTexts.write();

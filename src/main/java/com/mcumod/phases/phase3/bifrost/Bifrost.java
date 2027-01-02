@@ -16,6 +16,7 @@ import com.mcumod.core.portal.PortalMark;
 import com.mcumod.core.portal.Realm;
 import com.mcumod.core.portal.Realms;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
 import com.mcumod.phases.phase2.world.MirrorDimension;
@@ -160,7 +161,7 @@ public final class Bifrost {
 	/** Heimdall takes somebody to Asgard himself, whatever they are and wherever they stand. @return whether he can */
 	public static boolean fetch(ServerPlayer player) {
 		MinecraftServer server = player.level().getServer();
-		Way way = Asgard.isAsgard(player.level()) ? null : toAsgard(server).orElse(null);
+		Way way = Asgard.isAsgard(player.level()) ? null : toAsgard(player.level()).orElse(null);
 		if (way == null || TRAVELS.stream().anyMatch(travel -> travel.travellers().contains(player))) return false;
 		PortalPlaces.prepare(way.level(), way.pos());
 		REQUESTS.removeIf(request -> request.player().equals(player.getUUID()));
@@ -182,26 +183,27 @@ public final class Bifrost {
 	}
 
 	private static Optional<Way> way(ServerPlayer player) {
-		MinecraftServer server = player.level().getServer();
+		ServerLevel here = player.level();
 		Destinations places = PortalPlaces.of(player);
 		PortalMark mark;
 		if (places.realm().isPresent()) {
 			Realm realm = Realms.get(places.realm().get()).orElse(null);
-			ServerLevel level = realm == null ? null : server.getLevel(realm.level());
+			ServerLevel level = realm == null ? null : Universes.get(here, realm.level());
 			mark = level == null ? null : realm.arrival().apply(level);
 		} else {
 			mark = places.target().orElse(null);
 		}
-		return way(server, mark);
+		return way(here, mark);
 	}
 
-	private static Optional<Way> toAsgard(MinecraftServer server) {
-		ServerLevel level = server.getLevel(Asgard.KEY);
-		return level == null ? Optional.empty() : way(server, Realms.get(ASGARD).orElseThrow().arrival().apply(level));
+	private static Optional<Way> toAsgard(ServerLevel here) {
+		ServerLevel level = Universes.get(here, Asgard.KEY);
+		return level == null ? Optional.empty() : way(here, Realms.get(ASGARD).orElseThrow().arrival().apply(level));
 	}
 
-	private static Optional<Way> way(MinecraftServer server, PortalMark mark) {
-		ServerLevel there = mark == null ? null : server.getLevel(mark.place().dimension());
+	private static Optional<Way> way(ServerLevel here, PortalMark mark) {
+		// Heimdall sees one universe only: his own.
+		ServerLevel there = mark == null ? null : Universes.get(here, mark.place().dimension());
 		return there == null || MirrorDimension.isMirror(there) ? Optional.empty() : Optional.of(new Way(there, mark.place().pos(), mark.yaw()));
 	}
 
@@ -247,7 +249,7 @@ public final class Bifrost {
 				player.sendOverlayMessage(Component.translatable("message.mcu.bifrost_mirror"));
 				return false;
 			}
-			Way way = (call ? toAsgard(level.getServer()) : way(player)).orElse(null);
+			Way way = (call ? toAsgard(level) : way(player)).orElse(null);
 			if (way == null) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.bifrost_nowhere"));
 				return false;

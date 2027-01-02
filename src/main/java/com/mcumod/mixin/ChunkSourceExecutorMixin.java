@@ -1,5 +1,6 @@
 package com.mcumod.mixin;
 
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.world.MirrorDimension;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +25,7 @@ public class ChunkSourceExecutorMixin {
 	@Inject(method = "pollTask", at = @At("RETURN"), cancellable = true)
 	private void mcu$realWorldToo(CallbackInfoReturnable<Boolean> cir) {
 		if (!cir.getReturnValueZ() && this$0.getLevel() instanceof ServerLevel level && MirrorDimension.isMirror(level)) {
-			cir.setReturnValue(level.getServer().overworld().getChunkSource().pollTask());
+			cir.setReturnValue(Universes.get(level, net.minecraft.world.level.Level.OVERWORLD).getChunkSource().pollTask());
 		}
 	}
 }

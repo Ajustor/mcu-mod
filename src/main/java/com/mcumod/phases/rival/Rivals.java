@@ -6,6 +6,7 @@ import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.phases.contract.Sites;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Mission;
@@ -123,7 +124,7 @@ public final class Rivals {
 	/** Never at somebody's home, nor in the middle of something else; and only under the sky. */
 	private static boolean mayCome(ServerPlayer player) {
 		ServerLevel level = player.level();
-		return level.dimension() == Level.OVERWORLD && level.getDifficulty() != Difficulty.PEACEFUL && Stories.takesPart(player) && level.canSeeSky(player.blockPosition().above())
+		return Universes.is(level, Level.OVERWORLD) && level.getDifficulty() != Difficulty.PEACEFUL && Stories.takesPart(player) && level.canSeeSky(player.blockPosition().above())
 				&& level.getEntitiesOfClass(StoryBoss.class, player.getBoundingBox().inflate(CROWD), boss -> boss instanceof Rival || boss.hasFightBar() && boss.getTarget() != null).isEmpty()
 				&& Sites.isClear(level, player.getX(), player.getZ());
 	}

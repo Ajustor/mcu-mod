@@ -2,6 +2,7 @@ package com.mcumod.phases.contract;
 
 import com.mcumod.McuMod;
 import com.mcumod.core.combat.Combat;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.SideRules;
 import com.mcumod.phases.side.Sides;
@@ -94,7 +95,7 @@ public final class Contracts {
 			if (no != null) player.sendOverlayMessage(Component.translatable(no));
 		});
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
-			if (level.dimension() == Level.OVERWORLD) {
+			if (Universes.is(level, Level.OVERWORLD)) {
 				List<Job> all = jobs(level);
 				for (Job job : all) job.tick();
 				if (all.isEmpty()) save(level); // what could not be read again is not kept
@@ -105,7 +106,7 @@ public final class Contracts {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) if ((server.getTickCount() + player.getId()) % 20 == 0) refresh(player);
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((victim, source) -> fell(victim));
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> save(server.overworld()));
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> Universes.overworlds(server).forEach(Contracts::save));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			NOW.clear();
 			ASKED.clear();
@@ -175,7 +176,7 @@ public final class Contracts {
 		all(player.registryAccess()).forEach((id, contract) -> {
 			if (contract.side() == side && isPlayed(contract)) ranks.put(id, contract.rank());
 		});
-		ServerLevel level = player.level().getServer().overworld();
+		ServerLevel level = Universes.get(player.level(), Level.OVERWORLD);
 		long today = ContractRules.day(level.getGameTime());
 		ContractLog log = player.getAttachedOrElse(LOG, ContractLog.NEW);
 		int trust = Sides.of(player).trust();
@@ -214,7 +215,7 @@ public final class Contracts {
 		if (contract == null || !isPlayed(contract)) return "message.mcu.contract.no_offer";
 		if (!Stories.takesPart(player)) return "message.mcu.contract.not_now";
 		if (of(player) != null) return "message.mcu.contract.busy";
-		if (player.level().dimension() != Level.OVERWORLD) return "message.mcu.contract.elsewhere";
+		if (!Universes.is(player.level(), Level.OVERWORLD)) return "message.mcu.contract.elsewhere";
 		ServerLevel level = player.level();
 		Errand.Type type = Errand.type(contract.kind());
 		if (type.fights() && level.getDifficulty() == Difficulty.PEACEFUL) return "message.mcu.contract.peaceful";
@@ -336,12 +337,12 @@ public final class Contracts {
 	}
 
 	static Job job(MinecraftServer server, UUID id) {
-		return jobs(server.overworld()).stream().filter(job -> job.id().equals(id)).findFirst().orElse(null);
+		return Universes.overworlds(server).stream().flatMap(level -> jobs(level).stream()).filter(job -> job.id().equals(id)).findFirst().orElse(null);
 	}
 
 	/** The one that player is on, be it to stop it, or null. */
 	public static Job of(ServerPlayer player) {
-		return jobs(player.level().getServer().overworld()).stream().filter(job -> job.isOn(player.getUUID())).findFirst().orElse(null);
+		return Universes.overworlds(player.level().getServer()).stream().flatMap(level -> jobs(level).stream()).filter(job -> job.isOn(player.getUUID())).findFirst().orElse(null);
 	}
 
 	static void save(ServerLevel level) {

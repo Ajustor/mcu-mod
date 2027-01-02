@@ -264,6 +264,8 @@ loki:path                   480   36  finished  heroes   -
 chaos                       600   50  finished  heroes   -
 cosmic                      480   24  finished  heroes   -
 cosmic:space                300   10  finished  heroes   -
+multiverse                  480   24  finished  space    -
+multiverse:weigh            300   10  finished  space    -
 symbiote                    420   44  finished  heroes   -
 symbiote:powers             420   41  finished  heroes   -
 symbiote:look               420   24  finished  heroes   -

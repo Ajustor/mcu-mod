@@ -412,6 +412,10 @@ public class McuRecipeProvider extends FabricRecipeProvider {
 						.pattern("UCU").pattern("CEC").pattern("U#U").define('U', Phase3Items.URU_INGOT).define('C', com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL)
 						.define('#', StarkItems.STARK_CIRCUIT).define('E', com.mcumod.phases.phase3.knowhere.KnowhereItems.SHIP_ENGINE)
 						.unlockedBy("has_ship_engine", has(com.mcumod.phases.phase3.knowhere.KnowhereItems.SHIP_ENGINE)), "light_engine");
+				save(shaped(RecipeCategory.DECORATIONS, com.mcumod.phases.multiverse.MultiverseModule.BREACHER)
+						.pattern("CEC").pattern("TNT").pattern("P#P").define('C', Items.COPPER_INGOT).define('E', Items.ENDER_EYE).define('N', Items.NETHER_STAR)
+						.define('T', com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL).define('P', Phase1Items.VIBRANIUM_INGOT).define('#', StarkItems.STARK_CIRCUIT)
+						.unlockedBy("has_cell", has(com.mcumod.phases.story.item.StoryItems.TESSERACT_CELL)), "universe_breacher");
 				save(shaped(RecipeCategory.DECORATIONS, SpaceBlocks.COMPRESSOR)
 						.pattern("IPI").pattern("CBC").pattern("I#I").define('I', Items.IRON_INGOT).define('P', Items.PISTON).define('C', Items.COPPER_INGOT)
 						.define('B', Phase3Items.OXYGEN_TANK).define('#', StarkItems.CIRCUIT)

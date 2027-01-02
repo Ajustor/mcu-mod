@@ -1,8 +1,11 @@
 package com.mcumod.phases.phase2.synth;
 
 import com.mcumod.core.progression.SyntheticBody;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.StoneOrigin;
 import com.mcumod.phases.phase2.world.Reflections;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.core.BlockPos;
@@ -142,6 +145,10 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 				: content == BODY && stack.is(Phase2Items.MIND_STONE) ? STONE : -1;
 		if (next < 0 && !reactor) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+		if (next == STONE && StoneOrigin.of(stack) != Universes.of(level)) {
+			((ServerPlayer) player).sendOverlayMessage(Component.translatable("message.mcu.stone_foreign"));
+			return InteractionResult.FAIL;
+		}
 		stack.consume(1, player);
 		if (reactor) {
 			BlockPos foot = state.getValue(PART) == BedPart.FOOT ? pos : pos.relative(towardsOther(state));
@@ -160,7 +167,7 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 		int content = state.getValue(CONTENT);
 		if (player.isShiftKeyDown() && content != EMPTY) {
 			// The last thing put in comes out first.
-			popResource(level, pos.above(), new ItemStack(content == STONE ? Phase2Items.MIND_STONE : content == ULTRON ? Phase2Items.ULTRON_BODY : Phase2Items.VIBRANIUM_BODY));
+			popResource(level, pos.above(), content == STONE ? InfinityStone.MIND.bare(Universes.of(level)) : new ItemStack(content == ULTRON ? Phase2Items.ULTRON_BODY : Phase2Items.VIBRANIUM_BODY));
 			fill(level, pos, state, content == STONE ? BODY : EMPTY);
 		} else {
 			tell(server, content);
@@ -223,6 +230,6 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 		int content = state.getValue(CONTENT);
 		Item body = content == ULTRON ? Phase2Items.ULTRON_BODY : Phase2Items.VIBRANIUM_BODY;
 		if (content != EMPTY) popResource(level, pos, new ItemStack(body));
-		if (content == STONE) popResource(level, pos, new ItemStack(Phase2Items.MIND_STONE));
+		if (content == STONE) popResource(level, pos, InfinityStone.MIND.bare(Universes.of(level)));
 	}
 }

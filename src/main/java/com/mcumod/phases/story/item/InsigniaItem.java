@@ -1,6 +1,7 @@
 package com.mcumod.phases.story.item;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.stone.MindControl;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
@@ -67,7 +68,7 @@ public class InsigniaItem extends Item {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % 20 != 0 || STRUCK.isEmpty()) return;
 			STRUCK.entrySet().removeIf(one -> server.getPlayerList().getPlayer(one.getKey()) instanceof ServerPlayer player
-					&& (player.level() != server.overworld() || !player.blockPosition().closerThan(one.getValue(), AWAY)));
+					&& (!Universes.is(player.level(), Level.OVERWORLD) || !player.blockPosition().closerThan(one.getValue(), AWAY)));
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> STRUCK.clear());
 	}
@@ -104,7 +105,7 @@ public class InsigniaItem extends Item {
 		}
 		StoryProgress.Place at = Stories.locate(one, McuMod.id("hydra_base").toString());
 		boolean here = at != null && level.dimension().identifier().toString().equals(at.world());
-		one.sendOverlayMessage(here ? way(one, at) : Component.translatable(at == null && level.dimension() == Level.OVERWORLD ? "message.mcu.insignia.nowhere" : "message.mcu.insignia.elsewhere"));
+		one.sendOverlayMessage(here ? way(one, at) : Component.translatable(at == null && Universes.is(level, Level.OVERWORLD) ? "message.mcu.insignia.nowhere" : "message.mcu.insignia.elsewhere"));
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 0.8f, here ? 1.2f : 0.7f);
 		player.getCooldowns().addCooldown(player.getItemInHand(hand), 40);
 		return InteractionResult.SUCCESS_SERVER;

@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.world;
 
+import com.mcumod.phases.multiverse.Universes;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.EnumSet;
@@ -52,7 +53,7 @@ public final class MirrorGenerator extends FlatLevelSource {
 	@Override
 	public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structures,
 			BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> possible) {
-		return reflect(region.getLevel().getServer().overworld(), chunk);
+		return reflect(Universes.get(region.getLevel(), Level.OVERWORLD), chunk);
 	}
 
 	/** Nobody, whatever the biome: see {@link MirrorLife}. */

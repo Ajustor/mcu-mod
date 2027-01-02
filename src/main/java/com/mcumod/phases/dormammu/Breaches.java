@@ -6,6 +6,7 @@ import com.mcumod.phases.dormammu.BreachRules.Cause;
 import com.mcumod.phases.dormammu.entity.DarkAnchor;
 import com.mcumod.phases.dormammu.entity.DarkRift;
 import com.mcumod.phases.invasion.Invasions;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.story.Goal;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.Story;
@@ -49,7 +50,7 @@ public final class Breaches {
 		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (NOW.get(level) == null && level.hasAttached(DormammuModule.BREACH)) NOW.put(level, new Breach(level, level.getAttached(DormammuModule.BREACH)));
 			if (NOW.get(level) != null && !DarkBreach.INSTANCE.tick(level)) NOW.remove(level);
-			if (level.dimension() != Level.OVERWORLD) return;
+			if (!Universes.is(level, Level.OVERWORLD)) return;
 			if (level.getGameTime() % 40 == 7) for (ServerPlayer player : List.copyOf(level.players())) if (Stories.takesPart(player)) sanctum(level, player);
 			if (!isActive(level) && level.getGameTime() % MINUTE == MINUTE / 4) unbidden(level);
 		});
@@ -68,7 +69,7 @@ public final class Breaches {
 	/** Why there cannot be one now, as a text; null when there can. */
 	public static String refusal(ServerLevel level) {
 		if (isActive(level)) return "message.mcu.breach_already";
-		if (level.dimension() != Level.OVERWORLD) return "message.mcu.breach_elsewhere";
+		if (!Universes.is(level, Level.OVERWORLD)) return "message.mcu.breach_elsewhere";
 		if (level.getDifficulty() == Difficulty.PEACEFUL) return "message.mcu.breach_peaceful";
 		if (com.mcumod.phases.outriders.Assaults.isActive(level)) return "message.mcu.outriders_other";
 		return Invasions.isActive(level) || Uprisings.isActive(level) ? "message.mcu.breach_other" : null;
@@ -162,7 +163,7 @@ public final class Breaches {
 		Structure sanctum = structures.getValue(McuMod.id("sanctum"));
 		if (found[0] == null && sanctum != null) found[0] = LaidStructure.around(level, player.chunkPosition(), sanctum).stream().findFirst().orElse(null);
 		StoryProgress.Place place = progress.places().get(SANCTUM);
-		if (found[0] == null && place != null && place.world().equals(Goal.OVERWORLD)) found[0] = new BlockPos(place.x(), player.getBlockY(), place.z());
+		if (found[0] == null && place != null && place.world().equals(level.dimension().identifier().toString())) found[0] = new BlockPos(place.x(), player.getBlockY(), place.z());
 		if (found[0] == null || Math.hypot(found[0].getX() - player.getX(), found[0].getZ() - player.getZ()) > COMES || Math.abs(found[0].getY() - player.getY()) > 16) return null;
 		// Its floor, not the middle of its walls.
 		return new BlockPos(found[0].getX(), player.getBlockY(), found[0].getZ());

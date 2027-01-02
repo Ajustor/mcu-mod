@@ -311,7 +311,7 @@ final class MoragScenes extends HeroScenes {
 	}
 
 	private boolean found() {
-		return sp.getServer().computeOnServer(s -> UniqueStones.isFound(s, InfinityStone.POWER));
+		return sp.getServer().computeOnServer(s -> UniqueStones.isFound(s.overworld(), InfinityStone.POWER));
 	}
 
 	/** What time does to the stand. */

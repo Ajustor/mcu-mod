@@ -1,6 +1,7 @@
 package com.mcumod.phases.invasion;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase3.space.Space;
 import com.mcumod.phases.story.Stories;
 import com.mcumod.phases.story.Story;
@@ -46,7 +47,7 @@ public final class Invasions {
 			if (NOW.get(level) == null && level.hasAttached(InvasionModule.INVASION)) NOW.put(level, new Invasion(level, level.getAttached(InvasionModule.INVASION)));
 			if (NOW.get(level) != null) {
 				if (!ChitauriInvasion.INSTANCE.tick(level)) NOW.remove(level);
-			} else if (level.dimension() == Level.OVERWORLD && level.getGameTime() % MINUTE == 0) unbidden(level);
+			} else if (Universes.is(level, Level.OVERWORLD) && level.getGameTime() % MINUTE == 0) unbidden(level);
 		});
 	}
 
@@ -82,7 +83,7 @@ public final class Invasions {
 		if (com.mcumod.phases.ultron.Uprisings.isActive(level)) return "message.mcu.portal_uprising";
 		if (com.mcumod.phases.outriders.Assaults.isActive(level)) return "message.mcu.outriders_other";
 		if (level.getDifficulty() == Difficulty.PEACEFUL) return "message.mcu.portal_peaceful";
-		if (level.dimension() != Level.OVERWORLD || !Space.hasAir(level)) return "message.mcu.portal_elsewhere";
+		if (!Universes.is(level, Level.OVERWORLD) || !Space.hasAir(level)) return "message.mcu.portal_elsewhere";
 		if (!level.getBlockState(device).is(InvasionBlocks.PORTAL_DEVICE) || level.getHeight(Heightmap.Types.MOTION_BLOCKING, device.getX(), device.getZ()) > device.getY() + 1) return "message.mcu.portal_covered";
 		return null;
 	}

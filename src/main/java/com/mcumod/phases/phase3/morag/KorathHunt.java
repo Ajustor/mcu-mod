@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.McuSounds;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.morag.LightBlock;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.UniqueStones;
@@ -123,7 +124,7 @@ public final class KorathHunt {
 	}
 
 	private static int say(CommandContext<CommandSourceStack> context, String what, Consumer<KorathHunt> does) {
-		ServerLevel morag = context.getSource().getServer().getLevel(Morag.KEY);
+		ServerLevel morag = Universes.get(context.getSource().getLevel(), Morag.KEY);
 		if (morag == null) return 0;
 		does.accept(of(morag));
 		context.getSource().sendSuccess(() -> Component.translatable("message.mcu.korath_" + what), true);

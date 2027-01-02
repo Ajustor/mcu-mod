@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "mcu:stark_circuit",
+    "C": "minecraft:copper_ingot",
+    "E": "minecraft:ender_eye",
+    "N": "minecraft:nether_star",
+    "P": "mcu:vibranium_ingot",
+    "T": "mcu:tesseract_cell"
+  },
+  "pattern": [
+    "CEC",
+    "TNT",
+    "P#P"
+  ],
+  "result": {
+    "id": "mcu:universe_breacher"
+  }
+}

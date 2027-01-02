@@ -1,6 +1,8 @@
 package com.mcumod.phases.story;
 
 import com.mcumod.core.world.LaidStructure;
+import com.mcumod.phases.multiverse.Universes;
+import com.mcumod.phases.phase2.stone.StoneOrigin;
 import com.mcumod.phases.stark.ward.Lent;
 import java.util.Set;
 import com.mcumod.phases.outriders.Assaults;
@@ -464,7 +466,7 @@ public final class Stories {
 		if (progress.deed(Goal.deed(Goal.Kind.DEFEAT, "mcu:loki")) == 0 || !needs(player, Goal.deed(Goal.Kind.USE, "mcu:portal_device"))) return;
 		if (progress.deed(given) >= today || player.getInventory().contains(stack -> stack.is(Phase2Items.LOKI_SCEPTER) || stack.is(Phase2Items.SCEPTER_EMPTY))) return;
 		update(player, p -> p.atLeast(given, today));
-		player.getInventory().placeItemBackInInventory(new ItemStack(UniqueStones.isFound(player.level().getServer(), InfinityStone.MIND) ? Phase2Items.SCEPTER_EMPTY : Phase2Items.LOKI_SCEPTER), Prediction.SERVER_ONLY);
+		player.getInventory().placeItemBackInInventory(UniqueStones.isFound(player.level(), InfinityStone.MIND) ? new ItemStack(Phase2Items.SCEPTER_EMPTY) : StoneOrigin.mark(new ItemStack(Phase2Items.LOKI_SCEPTER), Universes.of(player.level())), Prediction.SERVER_ONLY);
 		Speech.say(player, name, "story.mcu.nick_fury.scepter");
 	}
 

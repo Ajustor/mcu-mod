@@ -3,6 +3,7 @@ package com.mcumod.phases.phase3.space;
 import com.mcumod.McuMod;
 import com.mcumod.core.portal.PortalSight;
 import com.mcumod.core.portal.PortalWorlds;
+import com.mcumod.phases.multiverse.Universes;
 import java.util.ArrayList;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Registry;
@@ -44,7 +45,7 @@ public final class Space {
 	}
 
 	public static boolean isSpace(Level level) {
-		return level.dimension().equals(KEY);
+		return Universes.is(level, KEY);
 	}
 
 	public static ResourceKey<Level> world(Planet planet) {
@@ -58,7 +59,7 @@ public final class Space {
 
 	/** Whose ground that world is, or null. */
 	public static Planet planet(Level level) {
-		return Planet.of(level.dimension().identifier().toString());
+		return Planet.of(Universes.base(level).identifier().toString());
 	}
 
 	/** One comes down to it through the air, and it is hidden by its own picture from high up. */
@@ -151,12 +152,12 @@ public final class Space {
 		if (isSpace(level)) {
 			Planet near = near(at);
 			double reach = near.hasAir() ? Orbit.RADIUS + Orbit.HEIGHT : Planet.ENTERED;
-			return from(near, at).length() < reach + APPROACH ? level.getServer().getLevel(world(near)) : null;
+			return from(near, at).length() < reach + APPROACH ? Universes.get(level, world(near)) : null;
 		}
 		Planet here = planet(level);
 		if (here == null) return null;
 		boolean soon = here.hasAir() ? at.y > (before == null ? AHEAD : AHEAD - 30) : fromMiddle(at) > (before == null ? 200 : 180);
-		return soon ? level.getServer().getLevel(KEY) : null;
+		return soon ? Universes.get(level, KEY) : null;
 	}
 
 	/** In a world without air: all of them have their middle as high. */

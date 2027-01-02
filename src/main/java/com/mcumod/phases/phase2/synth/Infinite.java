@@ -16,6 +16,7 @@ import com.mcumod.phases.phase2.stone.GauntletAbilities;
 import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.StoneOrigin;
 import com.mcumod.phases.phase3.ability.NanoGauntlet;
 import java.util.HashSet;
 import java.util.List;
@@ -171,7 +172,7 @@ public final class Infinite {
 		if (!stones.isEmpty()) {
 			InfinityStone out = InfinityStone.values()[stones.selected()];
 			keep(player, stones.without(stones.selected()));
-			player.getInventory().placeItemBackInInventory(new ItemStack(out.bare()), Prediction.SERVER_ONLY);
+			player.getInventory().placeItemBackInInventory(out.bare(stones.universe(stones.selected())), Prediction.SERVER_ONLY);
 			level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.4f, 0.7f);
 			player.sendOverlayMessage(Component.translatable("message.mcu.infinite_out", out.title()));
 			return true;
@@ -179,8 +180,9 @@ public final class Infinite {
 		for (InfinityStone stone : InfinityStone.values()) {
 			ItemStack carried = NanoGauntlet.carried(player, stone);
 			if (carried.isEmpty()) continue;
+			int universe = StoneOrigin.of(carried);
 			carried.shrink(1);
-			keep(player, stones.with(stone.ordinal()));
+			keep(player, stones.with(stone.ordinal(), universe));
 			level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.4f, 0.7f);
 			player.sendOverlayMessage(stone.title());
 			return true;

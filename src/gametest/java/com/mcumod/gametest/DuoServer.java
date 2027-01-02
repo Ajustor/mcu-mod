@@ -720,7 +720,7 @@ public final class DuoServer implements DedicatedServerModInitializer {
 				for (ServerPlayer p : server.getPlayerList().getPlayers()) taken += p.getInventory().countItem(Phase2Items.AETHER_VESSEL) + p.getInventory().countItem(Phase2Items.REALITY_STONE);
 				boolean there = he != null && he.isAlive();
 				DuoScenes.signal(w[0], com.mcumod.phases.phase3.svartalfheim.AetherWatch.isActive(dark) + " " + (there ? he.action() + " " + Math.round(he.getHealth()) + " " + Math.round(he.getMaxHealth()) + " " + he.hasAether() : "-1 0 0 false")
-						+ " " + altar.getValue(com.mcumod.phases.phase3.svartalfheim.AetherAltarBlock.FULL) + " " + com.mcumod.phases.phase2.stone.UniqueStones.isFound(server, com.mcumod.phases.phase2.stone.InfinityStone.REALITY)
+						+ " " + altar.getValue(com.mcumod.phases.phase3.svartalfheim.AetherAltarBlock.FULL) + " " + com.mcumod.phases.phase2.stone.UniqueStones.isFound(server.overworld(), com.mcumod.phases.phase2.stone.InfinityStone.REALITY)
 						+ " " + dark.getEntities(com.mcumod.phases.phase3.svartalfheim.SvartalfEntities.DARK_ELF, net.minecraft.world.entity.Entity::isAlive).size() + " " + who.getAdvancements().getOrStartProgress(challenge).isDone() + " " + orbs + " " + taken);
 			}
 			case "dome" -> {

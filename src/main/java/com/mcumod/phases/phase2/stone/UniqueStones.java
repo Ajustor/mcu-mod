@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.stone;
 
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.synth.Infinite;
 import com.mcumod.McuMod;
 import com.mcumod.core.alert.Alert;
@@ -11,6 +12,7 @@ import com.mcumod.phases.story.item.StoryItems;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -38,6 +40,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /**
@@ -54,6 +57,7 @@ public final class UniqueStones {
 	}
 
 	public static void register() {
+		StoneOrigin.bootstrap();
 		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
 			// Not what blocks drop: those were put there by somebody.
 			boolean found = table.unwrapKey().map(key -> key.identifier().getPath()).filter(path -> path.startsWith("chests/") || path.startsWith("entities/")).isPresent();
@@ -64,11 +68,11 @@ public final class UniqueStones {
 			for (ItemStack stack : drops) {
 				Set<InfinityStone> stones = in(stack);
 				if (stones.isEmpty()) given.add(stack);
-				else if (stones.stream().anyMatch(stone -> isFound(level.getServer(), stone))) {
+				else if (stones.stream().anyMatch(stone -> isFound(level, stone))) {
 					given.addAll(instead(stack));
 					if (context.getOptional(LootContextParams.THIS_ENTITY) instanceof ServerPlayer player) tellElsewhere(player, stones.iterator().next());
 				} else {
-					given.add(stack);
+					given.add(StoneOrigin.mark(stack, Universes.of(level)));
 					stones.forEach(stone -> saw(level, stone, "", at == null ? BlockPos.ZERO : BlockPos.containing(at)));
 				}
 			}
@@ -79,7 +83,7 @@ public final class UniqueStones {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % PERIOD != 0) return;
 			for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
-				for (InfinityStone stone : carried(player)) saw(player.level(), stone, player.getScoreboardName(), player.blockPosition());
+				for (Held held : carried(player)) write(server, held.universe(), ledger(server, held.universe()).with(held.stone().ordinal(), at(player.level(), player.getScoreboardName(), player.blockPosition())));
 			}
 		});
 		// On the ground neither time, nor fire, nor an explosion gets the better of them.
@@ -92,7 +96,7 @@ public final class UniqueStones {
 			if (!(entity instanceof ItemEntity item) || item.getRemovalReason() == null || !item.getRemovalReason().shouldDestroy()) return;
 			// Picked up, it is empty by now; and other mods take things away in ways of their own.
 			if (item.getRemovalReason() != Entity.RemovalReason.KILLED && item.getY() > level.getMinY() - 32) return;
-			for (InfinityStone stone : in(item.getItem())) lost(level.getServer(), stone);
+			for (Held held : held(item.getItem())) lost(level.getServer(), held);
 		});
 		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(Commands.literal("mcu")
 				.then(Commands.literal("stones").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(c -> list(c.getSource()))
@@ -103,76 +107,111 @@ public final class UniqueStones {
 
 	// ------------------------------------------------------------------------------------------------ what is where
 
-	public static boolean isFound(MinecraftServer server, InfinityStone stone) {
-		return ledger(server).isFound(stone.ordinal());
+	/** A stone, and the universe it comes from: each has six of its own. */
+	public record Held(InfinityStone stone, int universe) {
 	}
 
-	private static StonesLedger ledger(MinecraftServer server) {
-		return server.overworld().getAttachedOrElse(LEDGER, StonesLedger.EMPTY);
+	/** Whether the one that belongs to the universe of that world was. */
+	public static boolean isFound(ServerLevel level, InfinityStone stone) {
+		return ledger(level).isFound(stone.ordinal());
 	}
 
-	private static void write(MinecraftServer server, StonesLedger next) {
-		if (next != ledger(server)) server.overworld().setAttached(LEDGER, next);
+	private static StonesLedger ledger(ServerLevel level) {
+		return ledger(level.getServer(), Universes.of(level));
+	}
+
+	private static StonesLedger ledger(MinecraftServer server, int universe) {
+		ServerLevel first = server.getLevel(Universes.in(Level.OVERWORLD, universe));
+		return first == null ? StonesLedger.EMPTY : first.getAttachedOrElse(LEDGER, StonesLedger.EMPTY);
+	}
+
+	private static void write(MinecraftServer server, int universe, StonesLedger next) {
+		ServerLevel first = server.getLevel(Universes.in(Level.OVERWORLD, universe));
+		if (first != null && next != ledger(server, universe)) first.setAttached(LEDGER, next);
+	}
+
+	private static void write(ServerLevel level, StonesLedger next) {
+		write(level.getServer(), Universes.of(level), next);
 	}
 
 	private static StonesLedger.Seen at(ServerLevel level, String who, BlockPos pos) {
 		return new StonesLedger.Seen(who, level.dimension().identifier().toString(), pos.getX(), pos.getY(), pos.getZ());
 	}
 
+	/** The one that belongs there. */
 	public static void saw(ServerLevel level, InfinityStone stone, String who, BlockPos pos) {
-		write(level.getServer(), ledger(level.getServer()).with(stone.ordinal(), at(level, who, pos)));
+		write(level, ledger(level).with(stone.ordinal(), at(level, who, pos)));
 	}
 
 	/** Set down there: it is that very block. */
 	public static void placed(ServerLevel level, InfinityStone stone, String who, BlockPos pos) {
-		write(level.getServer(), ledger(level.getServer()).moved(stone.ordinal(), at(level, who, pos)));
+		write(level, ledger(level).moved(stone.ordinal(), at(level, who, pos)));
 	}
 
 	/** Whether that is where it was last seen, to the block. */
 	public static boolean isAt(ServerLevel level, InfinityStone stone, BlockPos pos) {
-		StonesLedger.Seen seen = ledger(level.getServer()).seen().get(stone.ordinal());
+		StonesLedger.Seen seen = ledger(level).seen().get(stone.ordinal());
 		return seen != null && seen.isAt(at(level, "", pos));
 	}
 
 	/** Out of the world: it is somewhere else in it, for whoever looks. */
-	private static void lost(MinecraftServer server, InfinityStone stone) {
-		if (!isFound(server, stone)) return;
-		write(server, ledger(server).without(stone.ordinal()));
+	private static void lost(MinecraftServer server, Held held) {
+		InfinityStone stone = held.stone();
+		StonesLedger ledger = ledger(server, held.universe());
+		if (!ledger.isFound(stone.ordinal())) return;
+		write(server, held.universe(), ledger.without(stone.ordinal()));
 		Alert alert = new Alert(Component.translatable("alert.mcu.stone_lost", name(stone)), Component.translatable("alert.mcu.stone_lost.text"), stone.color, SoundEvents.BEACON_DEACTIVATE, 100);
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) Alerts.send(player, alert);
 	}
 
 	/** Every stone in there, whatever it is kept in. */
 	public static Set<InfinityStone> in(ItemStack stack) {
+		return stones(held(stack));
+	}
+
+	private static Set<InfinityStone> stones(Set<Held> held) {
 		Set<InfinityStone> all = EnumSet.noneOf(InfinityStone.class);
+		for (Held one : held) all.add(one.stone());
+		return all;
+	}
+
+	/** The same, with where each comes from. */
+	public static Set<Held> held(ItemStack stack) {
+		Set<Held> all = new HashSet<>();
 		collect(stack, all, 0);
 		return all;
 	}
 
-	private static void collect(ItemStack stack, Set<InfinityStone> all, int deep) {
+	private static void collect(ItemStack stack, Set<Held> all, int deep) {
 		if (stack.isEmpty() || deep > 4) return;
-		for (InfinityStone stone : InfinityStone.values()) if (stone.isIn(stack)) all.add(stone);
+		for (InfinityStone stone : InfinityStone.values()) if (stone.isIn(stack)) all.add(new Held(stone, StoneOrigin.of(stack)));
 		GauntletStones set = stack.get(Phase2Items.GAUNTLET_STONES); // the gauntlet, or a breastplate of the Mark 85
-		if (set != null) {
-			for (InfinityStone stone : InfinityStone.values()) if (set.has(stone.ordinal())) all.add(stone);
-		}
+		if (set != null) collect(set, all);
 		ItemContainerContents box = stack.get(DataComponents.CONTAINER);
 		if (box != null) box.nonEmptyItemCopyStream().forEach(inner -> collect(inner, all, deep + 1));
 		BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
 		if (bundle != null) bundle.itemCopies().forEach(inner -> collect(inner, all, deep + 1));
 	}
 
-	private static Set<InfinityStone> carried(ServerPlayer player) {
-		Set<InfinityStone> all = onThem(player);
+	private static void collect(GauntletStones set, Set<Held> all) {
+		for (InfinityStone stone : InfinityStone.values()) if (set.has(stone.ordinal())) all.add(new Held(stone, set.universe(stone.ordinal())));
+	}
+
+	private static Set<Held> carried(ServerPlayer player) {
+		Set<Held> all = heldBy(player);
 		for (int i = 0; i < player.getEnderChestInventory().getContainerSize(); i++) collect(player.getEnderChestInventory().getItem(i), all, 0);
 		return all;
 	}
 
 	/** In their bag, their hands or their hero equipment, whatever it is kept in. Only looked at. */
 	public static Set<InfinityStone> onThem(ServerPlayer player) {
-		Set<InfinityStone> all = EnumSet.noneOf(InfinityStone.class);
+		return stones(heldBy(player));
+	}
+
+	private static Set<Held> heldBy(ServerPlayer player) {
+		Set<Held> all = new HashSet<>();
 		for (int i = 0; i < player.getInventory().getContainerSize(); i++) collect(player.getInventory().getItem(i), all, 0);
-		for (InfinityStone stone : InfinityStone.values()) if (Infinite.stones(player).has(stone.ordinal())) all.add(stone);
+		collect(Infinite.stones(player), all);
 		Gear.find(player, stack -> {
 			collect(stack, all, 0);
 			return false;
@@ -204,7 +243,7 @@ public final class UniqueStones {
 	}
 
 	private static int list(CommandSourceStack source) {
-		StonesLedger ledger = ledger(source.getServer());
+		StonesLedger ledger = ledger(source.getLevel());
 		for (InfinityStone stone : InfinityStone.values()) {
 			StonesLedger.Seen seen = ledger.seen().get(stone.ordinal());
 			source.sendSuccess(() -> seen == null ? Component.translatable("message.mcu.stones_free", name(stone))
@@ -216,7 +255,7 @@ public final class UniqueStones {
 	private static int release(CommandSourceStack source, String word) {
 		for (InfinityStone stone : InfinityStone.values()) {
 			if (!word(stone).equals(word)) continue;
-			write(source.getServer(), ledger(source.getServer()).without(stone.ordinal()));
+			write(source.getLevel(), ledger(source.getLevel()).without(stone.ordinal()));
 			source.sendSuccess(() -> Component.translatable("message.mcu.stones_free", name(stone)), true);
 			return 1;
 		}

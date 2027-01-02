@@ -70,7 +70,7 @@ final class UniqueStoneScenes {
 	}
 
 	private boolean found(InfinityStone stone) {
-		return on(p -> UniqueStones.isFound(p.level().getServer(), stone));
+		return on(p -> UniqueStones.isFound(p.level(), stone));
 	}
 
 	private void clear() {

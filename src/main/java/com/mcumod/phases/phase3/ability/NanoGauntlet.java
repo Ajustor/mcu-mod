@@ -16,6 +16,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.phases.phase2.stone.InfinityGauntletItem;
 import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.StoneOrigin;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -92,14 +93,14 @@ public final class NanoGauntlet {
 		GauntletStones stones = InfinityGauntletItem.stones(chest);
 		if (stones.has(index)) {
 			InfinityGauntletItem.put(chest, stones.without(index));
-			player.getInventory().placeItemBackInInventory(new ItemStack(stone.bare()), Prediction.SERVER_ONLY);
+			player.getInventory().placeItemBackInInventory(stone.bare(stones.universe(index)), Prediction.SERVER_ONLY);
 			sound(player, false);
 			return;
 		}
 		ItemStack carried = carried(player, stone);
 		if (carried.isEmpty()) return;
+		InfinityGauntletItem.put(chest, stones.with(index, StoneOrigin.of(carried)));
 		carried.shrink(1);
-		InfinityGauntletItem.put(chest, stones.with(index));
 		sound(player, true);
 	}
 
@@ -119,7 +120,7 @@ public final class NanoGauntlet {
 		forget(chest);
 		for (InfinityStone stone : InfinityStone.values()) {
 			if (!stones.has(stone.ordinal())) continue;
-			ItemStack bare = new ItemStack(stone.bare());
+			ItemStack bare = stone.bare(stones.universe(stone.ordinal()));
 			if (wearer instanceof ServerPlayer player && player.isAlive()) player.getInventory().placeItemBackInInventory(bare, Prediction.SERVER_ONLY);
 			else wearer.spawnAtLocation(level, bare);
 		}

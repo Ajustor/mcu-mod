@@ -2,6 +2,7 @@ package com.mcumod.client.render;
 
 import com.mcumod.McuMod;
 import com.mcumod.phases.dormammu.dark.DarkDimension;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase3.asgard.Asgard;
 import com.mcumod.phases.phase3.morag.Morag;
 import com.mcumod.phases.phase3.nidavellir.Nidavellir;
@@ -63,7 +64,7 @@ public final class PlanetSky {
 	}
 
 	public static Identifier of(ResourceKey<Level> level) {
-		return SKIES.get(level);
+		return SKIES.get(Universes.base(level));
 	}
 
 	/** Loads what is needed: nothing can be sent to the graphics card once the pass has begun. */

@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase3.realm;
 
 import com.mcumod.core.combat.FallGuard;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase3.bifrost.BifrostColumn;
 import com.mcumod.phases.phase3.entity.Asgardian;
 import com.mcumod.phases.phase3.entity.Phase3Entities;
@@ -70,8 +71,12 @@ public final class RealmKeeper {
 	private final String caught;
 	private final List<? extends Seat> needed, replaced;
 	private final BiConsumer<ServerLevel, Vec3> light;
+	/** In which universe. */
+	private record Missing(ResourceKey<Level> world, Seat post) {
+	}
+
 	/** Posts found empty, and since when. */
-	private final Map<Seat, Long> empty = new HashMap<>();
+	private final Map<Missing, Long> empty = new HashMap<>();
 
 	/**
 	 * @param floor    what the ground is mended with where one is set down
@@ -98,16 +103,18 @@ public final class RealmKeeper {
 
 	public void register() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			ServerLevel level = server.getLevel(world);
-			if (level == null || level.players().isEmpty()) return;
-			for (ServerPlayer player : List.copyOf(level.players())) {
-				if (!player.isSpectator() && player.isAlive() && player.getY() < level.getMinY() - 12) bringBack(player, level);
-			}
-			if (server.getTickCount() % ROUND != 0) return;
-			needed.forEach(post -> keep(level, post));
-			replaced.forEach(post -> replace(level, post));
+			for (ServerLevel level : Universes.all(server, world)) if (!level.players().isEmpty()) look(level);
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> empty.clear());
+	}
+
+	private void look(ServerLevel level) {
+		for (ServerPlayer player : List.copyOf(level.players())) {
+			if (!player.isSpectator() && player.isAlive() && player.getY() < level.getMinY() - 12) bringBack(player, level);
+		}
+		if (level.getServer().getTickCount() % ROUND != 0) return;
+		needed.forEach(post -> keep(level, post));
+		replaced.forEach(post -> replace(level, post));
 	}
 
 	private void bringBack(ServerPlayer player, ServerLevel level) {
@@ -140,14 +147,15 @@ public final class RealmKeeper {
 	/** Known by the home they were given, which is saved with them. */
 	private void replace(ServerLevel level, Seat post) {
 		if (!awake(level, post, 2)) return;
+		Missing missing = new Missing(level.dimension(), post);
 		AABB around = AABB.ofSize(Vec3.atBottomCenterOf(post.pos()), 96, 96, 96);
 		if (!level.getEntitiesOfClass(Mob.class, around, a -> a.isAlive() && post.isOf(a, true)).isEmpty()) {
-			empty.remove(post);
+			empty.remove(missing);
 			return;
 		}
 		long now = level.getGameTime();
-		if (now - empty.computeIfAbsent(post, p -> now) < MOURNING) return;
-		empty.remove(post);
+		if (now - empty.computeIfAbsent(missing, p -> now) < MOURNING) return;
+		empty.remove(missing);
 		level.addFreshEntity(post.settle(level));
 	}
 

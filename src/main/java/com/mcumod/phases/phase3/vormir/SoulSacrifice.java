@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase3.vormir;
 
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.UniqueStones;
@@ -47,7 +48,11 @@ public final class SoulSacrifice {
 	private static final Map<UUID, Offer> OFFERS = new HashMap<>();
 	private static final Map<UUID, Rite> RITES = new HashMap<>();
 	/** Those the stone was given to, and when they wake up. */
-	private static final Map<UUID, Integer> ASLEEP = new HashMap<>();
+	private static final Map<UUID, Sleeper> ASLEEP = new HashMap<>();
+
+	/** @param vormir where it was given */
+	private record Sleeper(int until, ServerLevel vormir) {
+	}
 
 	private SoulSacrifice() {
 	}
@@ -60,7 +65,7 @@ public final class SoulSacrifice {
 					if (step(server, entry.getKey(), entry.getValue())) it.remove();
 				}
 			}
-			if (!ASLEEP.isEmpty()) ASLEEP.entrySet().removeIf(entry -> server.getTickCount() >= entry.getValue() && wake(server, entry.getKey()));
+			if (!ASLEEP.isEmpty()) ASLEEP.entrySet().removeIf(entry -> server.getTickCount() >= entry.getValue().until() && wake(server, entry.getKey(), entry.getValue().vormir()));
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			OFFERS.clear();
@@ -72,7 +77,7 @@ public final class SoulSacrifice {
 	static void ask(ServerPlayer player, ServerLevel level, BlockPos altar) {
 		if (RITES.containsKey(player.getUUID()) || ASLEEP.containsKey(player.getUUID())) return;
 		// Before anybody dies for it.
-		if (!player.isCreative() && (UniqueStones.isFound(level.getServer(), InfinityStone.SOUL) || !RITES.isEmpty() || !ASLEEP.isEmpty())) {
+		if (!player.isCreative() && (UniqueStones.isFound(level, InfinityStone.SOUL) || !RITES.isEmpty() || !ASLEEP.isEmpty())) {
 			player.sendOverlayMessage(Component.translatable("message.mcu.altar_empty"));
 			return;
 		}
@@ -145,25 +150,24 @@ public final class SoulSacrifice {
 		rite.level().playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 1.5f, 0.6f);
 		player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, SLEEPS + 40, 0, false, false));
 		player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SLEEPS, 6, false, false));
-		ASLEEP.put(master, server.getTickCount() + SLEEPS);
+		ASLEEP.put(master, new Sleeper(server.getTickCount() + SLEEPS, rite.level()));
 	}
 
 	/** Gone meanwhile: the price is paid, the stone waits on the altar. */
 	private static void leave(ServerLevel level) {
-		ItemEntity waiting = new ItemEntity(level, Vormir.ALTAR.getX() + 0.5, Vormir.ALTAR.getY() + 1, Vormir.ALTAR.getZ() + 0.5, new ItemStack(Phase2Items.SOUL_STONE), 0, 0, 0);
+		ItemEntity waiting = new ItemEntity(level, Vormir.ALTAR.getX() + 0.5, Vormir.ALTAR.getY() + 1, Vormir.ALTAR.getZ() + 0.5, InfinityStone.SOUL.bare(Universes.of(level)), 0, 0, 0);
 		waiting.setUnlimitedLifetime();
 		UniqueStones.saw(level, InfinityStone.SOUL, "", Vormir.ALTAR);
 		level.addFreshEntity(waiting);
 	}
 
-	private static boolean wake(MinecraftServer server, UUID master) {
+	private static boolean wake(MinecraftServer server, UUID master, ServerLevel vormir) {
 		ServerPlayer player = server.getPlayerList().getPlayer(master);
 		if (player == null || !player.isAlive()) {
-			ServerLevel vormir = server.getLevel(Vormir.KEY);
-			if (vormir != null) leave(vormir);
+			leave(vormir);
 			return true;
 		}
-		ItemStack stone = new ItemStack(Phase2Items.SOUL_STONE);
+		ItemStack stone = InfinityStone.SOUL.bare(Universes.of(vormir));
 		if (Vormir.isVormir(player.level())) {
 			player.stopRiding();
 			player.teleport(new TeleportTransition(player.level(), new Vec3(VormirPlan.POOL_X + 0.5, VormirPlan.WATER - 1, VormirPlan.POOL_Z + 0.5), Vec3.ZERO, 180f, -10f, TeleportTransition.DO_NOTHING));

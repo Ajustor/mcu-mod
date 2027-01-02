@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase3.morag;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.multiverse.Universes;
 import java.util.function.Function;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -32,7 +33,7 @@ public final class Morag {
 	}
 
 	public static boolean isMorag(Level level) {
-		return level.dimension().equals(KEY);
+		return Universes.is(level, KEY);
 	}
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {

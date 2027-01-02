@@ -168,7 +168,7 @@ final class SvartalfScenes extends HeroScenes {
 	}
 
 	private boolean found() {
-		return test(p -> UniqueStones.isFound(p.level().getServer(), InfinityStone.REALITY));
+		return test(p -> UniqueStones.isFound(p.level(), InfinityStone.REALITY));
 	}
 
 	private void monolith() {

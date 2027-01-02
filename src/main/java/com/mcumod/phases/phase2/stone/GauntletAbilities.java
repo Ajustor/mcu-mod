@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.stone;
 
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.synth.SynthAbilities;
 import com.mcumod.phases.phase2.synth.Infinite;
 import com.mcumod.core.abilities.AbilityContext;
@@ -295,13 +296,19 @@ public final class GauntletAbilities {
 		if (McuCore.INPUT_ROUTER.isTaken(caster)) return CastResult.PREREQUISITE_FAILED;
 		if (vision && wish != StonePickPayload.SNAP) return VisionStone.pick(player, wish) ? CastResult.SUCCESS : CastResult.PREREQUISITE_FAILED;
 		if (vision && Infinite.stones(player).isComplete()) VisionStone.pick(player, Infinite.stones(player).selected()); // from his body too
+		GauntletStones set = InfinityGauntletItem.stones(worn);
+		if (wish == StonePickPayload.SNAP && set.isComplete() && !set.isCompleteFrom(Universes.of(player.level()))) {
+			player.sendSystemMessage(Component.translatable("message.mcu.snap_universe"));
+			return CastResult.PREREQUISITE_FAILED;
+		}
 		if (wish == StonePickPayload.SNAP) return McuCore.PIPELINE.cast(SNAP, new AbilityContext(caster, ActionSlot.SLOT_8, AbilitySource.RELIC, 1));
 		GauntletStones stones = InfinityGauntletItem.stones(worn);
 		if (wish >= 0 && wish < GauntletStones.STONES && !stones.has(wish)) {
 			ItemStack carried = NanoGauntlet.carried(player, InfinityStone.values()[wish]);
 			if (carried.isEmpty()) return CastResult.PREREQUISITE_FAILED;
+			int universe = StoneOrigin.of(carried);
 			carried.shrink(1);
-			use(player, worn, stones.with(wish));
+			use(player, worn, stones.with(wish, universe));
 			player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5f, 0.7f);
 			return CastResult.SUCCESS;
 		}
@@ -351,7 +358,7 @@ public final class GauntletAbilities {
 		@Override
 		protected boolean canUse(Player player) {
 			ItemStack worn = InfinityGauntletItem.worn(player);
-			return !worn.isEmpty() && InfinityGauntletItem.stones(worn).isComplete();
+			return !worn.isEmpty() && InfinityGauntletItem.stones(worn).isCompleteFrom(Universes.of(player.level()));
 		}
 
 		@Override

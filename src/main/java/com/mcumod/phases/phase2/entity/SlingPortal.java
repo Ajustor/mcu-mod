@@ -89,6 +89,8 @@ public class SlingPortal extends Entity {
 
 	private UUID owner;
 	private SlingPortal partner;
+	/** A machine keeps it open: no time takes it away. */
+	private boolean held;
 	private Map<Integer, Vec3> lastSeen = new HashMap<>();
 	/** Came out of the ground here and still stand there: they must not fall back in. */
 	private final Set<Integer> resting = new HashSet<>();
@@ -134,6 +136,17 @@ public class SlingPortal extends Entity {
 		a.level().addFreshEntity(first);
 		b.level().addFreshEntity(second);
 		OPEN.put(owner, first);
+	}
+
+	/** Open until somebody closes it. */
+	public static void hold(UUID owner) {
+		SlingPortal open = OPEN.get(owner);
+		if (open != null) open.held = open.partner.held = true;
+	}
+
+	public static boolean isOpen(UUID owner) {
+		SlingPortal open = OPEN.get(owner);
+		return open != null && !open.isRemoved();
 	}
 
 	public static boolean close(UUID owner) {
@@ -283,7 +296,7 @@ public class SlingPortal extends Entity {
 			if (isSmoke()) smoulder();
 			return;
 		}
-		if (tickCount > LIFETIME || partner == null || partner.isRemoved()) {
+		if (tickCount > LIFETIME && !held || partner == null || partner.isRemoved()) {
 			closeBoth();
 			return;
 		}

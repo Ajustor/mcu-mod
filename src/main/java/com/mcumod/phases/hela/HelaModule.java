@@ -2,6 +2,7 @@ package com.mcumod.phases.hela;
 
 import com.mcumod.McuMod;
 import com.mcumod.phases.hela.entity.HelaEntities;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.gear.Gear;
 import com.mcumod.phases.phase2.gear.GearSlot;
 import com.mcumod.phases.phase3.asgard.Asgard;
@@ -61,7 +62,7 @@ public final class HelaModule {
 						.then(Commands.literal("fenris").executes(c -> start(c, RagnarokRules.Stage.NOTICE, RagnarokRules.LAST)))
 						.then(Commands.literal("hela").executes(c -> start(c, RagnarokRules.Stage.THRONE, RagnarokRules.LAST)))
 						.then(Commands.literal("stop").executes(c -> {
-							ServerLevel asgard = c.getSource().getServer().getLevel(Asgard.KEY);
+							ServerLevel asgard = Universes.get(c.getSource().getLevel(), Asgard.KEY);
 							if (asgard == null || !Ragnaroks.isActive(asgard)) return refuse(c.getSource(), "message.mcu.ragnarok_none");
 							Ragnaroks.stop(asgard);
 							c.getSource().sendSuccess(() -> Component.translatable("message.mcu.ragnarok_stopped"), true);
@@ -70,7 +71,7 @@ public final class HelaModule {
 	}
 
 	private static int start(CommandContext<CommandSourceStack> context, RagnarokRules.Stage stage, int wave) throws CommandSyntaxException {
-		ServerLevel asgard = context.getSource().getServer().getLevel(Asgard.KEY);
+		ServerLevel asgard = Universes.get(context.getSource().getLevel(), Asgard.KEY);
 		String no = asgard == null ? "message.mcu.ragnarok_elsewhere" : Ragnaroks.refusal(asgard);
 		if (no != null) return refuse(context.getSource(), no);
 		Ragnaroks.start(asgard, stage, wave);

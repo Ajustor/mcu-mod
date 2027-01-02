@@ -8,6 +8,7 @@ import com.mcumod.core.portal.Realm;
 import com.mcumod.core.portal.Realms;
 import com.mcumod.core.progression.HeroPath;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase1.ability.ThorAbilities;
 import com.mcumod.phases.phase2.ability.MysticAbilities;
 import com.mcumod.phases.phase2.ability.PortalPlaces;
@@ -108,7 +109,8 @@ public class DestinationScreen extends Screen {
 		}));
 		if (!PortalPlaces.knowsCoordinates(player)) return;
 
-		dimensions = player.connection.levels().stream().filter(key -> key.equals(MirrorDimension.KEY) == MirrorDimension.isMirror(player.level())).map(key -> key.identifier())
+		dimensions = player.connection.levels().stream().filter(key -> Universes.base(key).equals(key) && key.equals(MirrorDimension.KEY) == MirrorDimension.isMirror(player.level()))
+				.map(key -> Universes.in(key, Universes.of(player.level())).identifier())
 				.sorted(Comparator.comparing(id -> !id.equals(player.level().dimension().identifier()))).toList();
 		BlockPos start = destinations().coordinates().map(PortalMark::place).map(GlobalPos::pos).orElse(player.blockPosition());
 		int[] values = {start.getX(), start.getY(), start.getZ()};

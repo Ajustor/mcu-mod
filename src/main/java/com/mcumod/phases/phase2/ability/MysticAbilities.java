@@ -20,6 +20,7 @@ import com.mcumod.core.portal.Tilt;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.zone.FrozenZones;
 import com.mcumod.phases.Renunciation;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.entity.MirrorImage;
 import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.phase2.gear.Gear;
@@ -374,7 +375,7 @@ public final class MysticAbilities {
 
 		@Override
 		protected boolean run(ServerPlayer player, ServerLevel level, AbilityContext ctx) {
-			if (!level.dimension().equals(Level.OVERWORLD)) {
+			if (!Universes.is(level, Level.OVERWORLD)) {
 				player.sendOverlayMessage(Component.translatable("message.mcu.not_here"));
 				return false;
 			}

@@ -68,6 +68,7 @@ public final class McuMod implements ModInitializer {
 		com.mcumod.phases.loki.LokiModule.register();
 		com.mcumod.phases.chaos.ChaosModule.register();
 		com.mcumod.phases.cosmic.CosmicModule.register();
+		com.mcumod.phases.multiverse.MultiverseModule.register();
 		com.mcumod.phases.symbiote.SymbioteModule.register();
 		com.mcumod.phases.skull.SkullModule.register();
 		com.mcumod.phases.winter.WinterModule.register();

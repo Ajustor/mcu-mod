@@ -116,6 +116,10 @@ public final class McuModClient implements ClientModInitializer {
 		com.mcumod.client.render.loki.LokiPathClient.register();
 		com.mcumod.client.render.chaos.ChaosClient.register();
 		com.mcumod.client.render.cosmic.CosmicClient.register();
+		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+			var from = com.mcumod.phases.phase2.stone.StoneOrigin.words(stack);
+			if (from != null) lines.add(Math.min(1, lines.size()), from);
+		});
 		com.mcumod.client.render.symbiote.SymbioteLayer.register();
 		com.mcumod.client.render.symbiote.SymbioteRenderers.register();
 		com.mcumod.client.render.skull.SkullClient.register();

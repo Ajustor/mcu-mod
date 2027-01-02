@@ -34,6 +34,11 @@ public enum InfinityStone {
 		return bare.get();
 	}
 
+	/** Bare, from that universe. */
+	public ItemStack bare(int universe) {
+		return StoneOrigin.mark(new ItemStack(bare()), universe);
+	}
+
 	/** Its name, in its colour. */
 	public Component title() {
 		return new ItemStack(bare()).getHoverName().copy().withStyle(style -> style.withColor(color));

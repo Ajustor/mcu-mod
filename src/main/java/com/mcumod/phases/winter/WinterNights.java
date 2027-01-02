@@ -4,6 +4,7 @@ import com.mcumod.McuMod;
 import com.mcumod.core.alert.Alert;
 import com.mcumod.core.alert.Alerts;
 import com.mcumod.phases.contract.Sites;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.rival.Ambush;
 import com.mcumod.phases.side.Side;
 import com.mcumod.phases.side.Sides;
@@ -83,7 +84,7 @@ public final class WinterNights {
 	/** Under the sky of the overworld, at night, with nobody of his kind around yet. */
 	private static boolean isOut(ServerPlayer player) {
 		ServerLevel level = player.level();
-		return level.dimension() == Level.OVERWORLD && level.isDarkOutside() && level.getDifficulty() != Difficulty.PEACEFUL && level.canSeeSky(player.blockPosition().above())
+		return Universes.is(level, Level.OVERWORLD) && level.isDarkOutside() && level.getDifficulty() != Difficulty.PEACEFUL && level.canSeeSky(player.blockPosition().above())
 				&& level.getEntitiesOfClass(WinterSoldier.class, player.getBoundingBox().inflate(CROWD)).isEmpty();
 	}
 

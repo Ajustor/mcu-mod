@@ -6,13 +6,17 @@ import com.mcumod.McuMod;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.world.LaidStructure;
 import com.mcumod.core.progression.HeroPowers;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase1.ability.IronManAbilities;
+import com.mcumod.phases.phase2.stone.StoneOrigin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -72,6 +76,14 @@ public class TesseractBlock extends Block {
 		if (!level.getBlockTicks().hasScheduledTick(pos, this)) level.scheduleTick(pos, this, PERIOD);
 	}
 
+	/** In another universe it stays in the hand: once set down, nothing could tell it from the one that belongs there. */
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context) {
+		if (StoneOrigin.of(context.getItemInHand()) == Universes.of(context.getLevel())) return super.getStateForPlacement(context);
+		if (context.getPlayer() instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable("message.mcu.stone_foreign"));
+		return null;
+	}
+
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity by, ItemStack stack) {
 		super.setPlacedBy(level, pos, state, by, stack);
@@ -80,7 +92,7 @@ public class TesseractBlock extends Block {
 
 	/** In a shrine nobody robbed, while the real one was found elsewhere: only its light was there. */
 	private static boolean isEcho(ServerLevel level, BlockPos pos) {
-		if (!UniqueStones.isFound(level.getServer(), InfinityStone.SPACE) || UniqueStones.isAt(level, InfinityStone.SPACE, pos)) return false;
+		if (!UniqueStones.isFound(level, InfinityStone.SPACE) || UniqueStones.isAt(level, InfinityStone.SPACE, pos)) return false;
 		// The game only knows the middle of a ruin, which may have moved a few blocks away from it.
 		Structure shrine = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(McuMod.id("tesseract_shrine"));
 		if (shrine == null) return false;
@@ -104,14 +116,15 @@ public class TesseractBlock extends Block {
 			return;
 		}
 		if (!player.isShiftKeyDown()) {
-			super.playerDestroy(level, player, pos, state, entity, tool);
+			if (Universes.of(level) == 0) super.playerDestroy(level, player, pos, state, entity, tool);
+			else popResource(level, pos, StoneOrigin.mark(new ItemStack(this), Universes.of(level)));
 			return;
 		}
 		Vec3 at = Vec3.atCenterOf(pos);
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 120, 0.2, 0.2, 0.2, 0.6);
 		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 60, 0.3, 0.3, 0.3, 0.4);
 		level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.2f, 0.6f);
-		popResource(level, pos, new ItemStack(Phase2Items.SPACE_STONE));
+		popResource(level, pos, InfinityStone.SPACE.bare(Universes.of(level)));
 	}
 
 	@Override

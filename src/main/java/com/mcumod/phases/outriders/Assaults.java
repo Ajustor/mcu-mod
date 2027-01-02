@@ -9,6 +9,7 @@ import com.mcumod.phases.dormammu.Breaches;
 import com.mcumod.phases.hela.Ragnaroks;
 import com.mcumod.phases.invasion.InvasionRules;
 import com.mcumod.phases.invasion.Invasions;
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.outriders.OutriderRules.Stage;
 import com.mcumod.phases.outriders.entity.Lieutenant;
 import com.mcumod.phases.outriders.entity.NeedleShip;
@@ -111,7 +112,7 @@ public final class Assaults {
 			if (NOW.get(level) != null && !EVENT.tick(level)) NOW.remove(level);
 			if (RAIDS.get(level) == null && level.hasAttached(OutriderModule.RAID)) RAIDS.put(level, new Raid(level, level.getAttached(OutriderModule.RAID)));
 			if (RAIDS.get(level) != null && !RAIDS.get(level).tick()) RAIDS.remove(level);
-			if (level.dimension() == Level.OVERWORLD && level.getGameTime() % MINUTE == MINUTE * 3 / 4) unbidden(level);
+			if (Universes.is(level, Level.OVERWORLD) && level.getGameTime() % MINUTE == MINUTE * 3 / 4) unbidden(level);
 		});
 	}
 

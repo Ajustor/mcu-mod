@@ -1,7 +1,9 @@
 package com.mcumod.phases.phase3.morag;
 
+import com.mcumod.phases.multiverse.Universes;
 import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase2.stone.InfinityStone;
+import com.mcumod.phases.phase2.stone.StoneOrigin;
 import com.mcumod.phases.phase2.stone.UniqueStones;
 import java.util.List;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -59,8 +61,8 @@ public class OrbStandBlock extends Block {
 	}
 
 	private void take(BlockState state, ServerLevel level, BlockPos pos, ServerPlayer player) {
-		boolean elsewhere = !player.isCreative() && UniqueStones.isFound(level.getServer(), InfinityStone.POWER);
-		ItemStack orb = new ItemStack(Phase2Items.POWER_ORB);
+		boolean elsewhere = !player.isCreative() && UniqueStones.isFound(level, InfinityStone.POWER);
+		ItemStack orb = StoneOrigin.mark(new ItemStack(Phase2Items.POWER_ORB), Universes.of(level));
 		level.setBlockAndUpdate(pos, state.setValue(HOLDS, false));
 		for (ItemStack stack : elsewhere ? UniqueStones.instead(orb) : List.of(orb)) player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
 		level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1f, 0.7f);
@@ -89,7 +91,7 @@ public class OrbStandBlock extends Block {
 	}
 
 	private static void comeBack(BlockState state, ServerLevel level, BlockPos pos) {
-		if (state.getValue(HOLDS) || UniqueStones.isFound(level.getServer(), InfinityStone.POWER)) return;
+		if (state.getValue(HOLDS) || UniqueStones.isFound(level, InfinityStone.POWER)) return;
 		if (level.players().stream().anyMatch(player -> player.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) < SEEN * SEEN)) return;
 		level.setBlockAndUpdate(pos, state.setValue(HOLDS, true));
 	}
