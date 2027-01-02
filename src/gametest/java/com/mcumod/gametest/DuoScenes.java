@@ -2529,8 +2529,8 @@ final class DuoScenes {
 			if (host) {
 				server("summon minecraft:cow 64 -60 -8");
 				pause(5);
-				keep(Keys.ULTIMATE, 75);
-				release(Keys.ULTIMATE);
+				ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.core.network.StonePickPayload(com.mcumod.core.network.StonePickPayload.SNAP))); // what a click on the wheel says
+				pause(75);
 				check("the bearer lives, barely (" + health() + ")", until(20, () -> health() > 0 && health() <= 4));
 			}
 			meet("snapped" + i);
