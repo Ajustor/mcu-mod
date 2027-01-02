@@ -1677,6 +1677,15 @@ final class DuoScenes {
 		return read(report).trim().split(" ");
 	}
 
+	/** Asked now and then: a server throws out whoever sends too many commands. */
+	private boolean breached(String what, int at, String answer) {
+		for (int i = 0; i < 45; i++) {
+			if (breach(what)[at].equals(answer)) return true;
+			pause(20);
+		}
+		return false;
+	}
+
 	/** Steve goes to the second universe and Tony stays in ours: each in his own world, on the same server. */
 	private void universes() {
 		meet("joined");
@@ -1687,7 +1696,7 @@ final class DuoScenes {
 			pause(40);
 			breach("build");
 			breach("touch Tony");
-			check("it opens", until(800, () -> breach("tell")[0].equals("true")));
+			check("it opens", breached("tell", 0, "true"));
 		}
 		meet("open");
 		check("both see the way", until(200, () -> ctx.computeOnClient(mc -> {
@@ -1711,7 +1720,7 @@ final class DuoScenes {
 		check("the server agrees", until(60, () -> agrees(host ? TONY : STEVE)));
 		if (!host) {
 			server("execute in " + SECOND.identifier() + " run setblock 70 -60 -30 minecraft:gold_block");
-			check("what is built there is there", until(60, () -> breach("gold")[1].equals("true")));
+			check("what is built there is there", breached("gold", 1, "true"));
 			check("and not in ours", breach("gold")[0].equals("false"));
 		}
 		meet("built");
@@ -1735,7 +1744,7 @@ final class DuoScenes {
 		check("both see each other again", until(200, () -> players(here()) == 2));
 		if (host) {
 			breach("dry");
-			check("without current it closes", until(200, () -> breach("tell")[0].equals("false")));
+			check("without current it closes", breached("tell", 0, "false"));
 		}
 		meet("end");
 		if (!host) leave();
