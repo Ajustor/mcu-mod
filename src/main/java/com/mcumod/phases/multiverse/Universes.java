@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
@@ -30,6 +31,23 @@ public final class Universes {
 	/** One bit for each that was ever opened, kept in ours. */
 	private static final AttachmentType<Integer> OPENED = AttachmentRegistry.create(McuMod.id("universes"), b -> b.persistent(Codec.INT));
 	private static int asked;
+	/** Asked many times a tick, and by the threads that make the land: what a name says is worked out once for each world. */
+	private static final Map<ResourceKey<Level>, Home> HOMES = new ConcurrentHashMap<>();
+
+	/** @param same that world in each universe, ours first */
+	private record Home(int universe, List<ResourceKey<Level>> same) {
+
+		static Home of(ResourceKey<Level> world) {
+			List<ResourceKey<Level>> same = new ArrayList<>(UniverseRules.COUNT);
+			for (int i = 0; i < UniverseRules.COUNT; i++) same.add(ResourceKey.create(Registries.DIMENSION, UniverseRules.in(world.identifier(), i)));
+			return new Home(UniverseRules.of(world.identifier()), List.copyOf(same));
+		}
+	}
+
+	private static Home home(ResourceKey<Level> world) {
+		Home known = HOMES.get(world);
+		return known != null ? known : HOMES.computeIfAbsent(world, Home::of);
+	}
 
 	private Universes() {
 	}
@@ -57,11 +75,11 @@ public final class Universes {
 	}
 
 	public static int of(Level level) {
-		return UniverseRules.of(level.dimension().identifier());
+		return home(level.dimension()).universe;
 	}
 
 	public static ResourceKey<Level> in(ResourceKey<Level> world, int universe) {
-		return ResourceKey.create(Registries.DIMENSION, UniverseRules.in(world.identifier(), universe));
+		return home(world).same.get(universe);
 	}
 
 	/** What that world is called in ours. */
@@ -75,7 +93,7 @@ public final class Universes {
 
 	/** Whether it is that world, in whichever universe. Read on both sides. */
 	public static boolean is(Level level, ResourceKey<Level> world) {
-		return level.dimension() == world || UniverseRules.of(level.dimension().identifier()) != 0 && base(level).equals(world);
+		return level.dimension() == world || base(level) == world;
 	}
 
 	/** That world in every universe that is open. */

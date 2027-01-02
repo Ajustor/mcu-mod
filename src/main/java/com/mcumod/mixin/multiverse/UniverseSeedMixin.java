@@ -1,6 +1,7 @@
 package com.mcumod.mixin.multiverse;
 
 import com.mcumod.phases.multiverse.UniverseRules;
+import com.mcumod.phases.multiverse.Universes;
 import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,7 +14,7 @@ public abstract class UniverseSeedMixin {
 
 	@Inject(method = "getSeed", at = @At("RETURN"), cancellable = true)
 	private void mcu$seedOfTheUniverse(CallbackInfoReturnable<Long> cir) {
-		int universe = UniverseRules.of(((ServerLevel) (Object) this).dimension().identifier());
+		int universe = Universes.of((ServerLevel) (Object) this);
 		if (universe != 0) cir.setReturnValue(UniverseRules.seed(cir.getReturnValueJ(), universe));
 	}
 }
