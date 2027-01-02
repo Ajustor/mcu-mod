@@ -105,8 +105,8 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.15.3 : l'équipage, quatre personnages originaux rencontrés à la taverne, chacun rejoint après sa mission ; ils cèdent leur place aux joueurs, suivent ou gardent à terre, et se retrouvent au port s'ils tombent | `feat/1.15.3` | Publiée |
 | 1.15.4 : la voie de Captain Marvel, gagnée en survivant à un moteur à vitesse lumière ; voler dans l'espace sans vaisseau, absorber l'énergie | `feat/1.15.4` | Publiée |
 | 1.15.5 : la tenue de Captain Marvel en bleu, rouge et or, sans diadème | `feat/1.15.5` | Publiée |
-| 1.15.6 : l'Hexarque a son propre corps, argent et or, yeux rouges, Pierres sur le torse, masque qui se lève (U) | `feat/1.15.6` | En chantier |
-| 1.16.x : le multivers ([plan](plans/2027-01-02-multivers.md)), la plus grosse mise à jour du mod | | À préparer |
+| 1.15.6 : l'Hexarque a son propre corps, argent et or, yeux rouges, Pierres sur le torse, masque qui se lève (U) | `feat/1.15.6` | Publiée |
+| 1.16.x : le multivers ([plan](plans/2027-01-02-multivers.md)), la plus grosse mise à jour du mod | | En chantier |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |
 
 `feat/combos` (combos d'équipe) puis `feat/pouvoirs` (Docteur Octopus, Loki, sérum de Crâne Rouge) sont réunies dans `feat/1.11.0` avant la publication : rien n'est publié séparément. Toutes touchent les textes, `list.txt`, `paths.txt` et `DuoScenes` : à chaque réunion, régénérer (`./gradlew runDatagen`) et rejouer `sides`, `contracts:rival` et `duo:rivals`.
