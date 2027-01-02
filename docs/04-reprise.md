@@ -267,6 +267,7 @@ Dormammu avec Iris, le Livre prêté entre joueurs, le micro et les voix, les vo
 Portails vers un autre monde, lu dans le code et jamais vu en jeu : avec un mur juste derrière l'anneau, on peut ressortir sans son élan (le jeu copie la vitesse d'après l'attente) ; et sur une monture, on peut se voir à pied le temps d'une image, comme autrefois dans le vaisseau (`ShipCrossing`).
 
 ### Pièges connus
+- **À corriger : l'arrivée en vaisseau sur une planète** (`planets:titan`, `planets:morag`). Sur un ordinateur chargé (trois jeux à la fois), quand un tick tombe entre les deux mondes, la première image peut reculer d'un demi-bloc, ou le vaisseau ralentir avant d'entrer. Mesuré le 2 janvier 2027 : la 1.15.6 le fait aussi (1 atterrissage sur 6), la 1.16.0 1 sur 6 après la mise en mémoire des noms de monde (`Universes.home`). Piste : `ShipCrossing.beforeCamera` et `SpaceView.from`, l'ancre prise un tick trop tôt.
 - Dans une scène à deux, espacer les commandes d'une seconde : le serveur renvoie sinon le joueur pour « spam ».
 - Un monde rouvert avec une distance d'affichage de 7 ou plus : `waitForChunksRender` n'aboutit jamais, prendre 5.
 - Aucun envoi de texture ou de tampon pendant une passe de rendu : le faire avant (`PlanetSky.prepare`).
