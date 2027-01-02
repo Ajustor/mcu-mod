@@ -1,6 +1,6 @@
 #!/bin/bash
 # Two players on a real dedicated server (DuoScenes): one server, Tony connected directly, Steve through a delay.
-# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight|heroes|combos|arsenal|motion|suitup|mark7|health|phase3|nano|nanites|suits|mark85|bifrost|asgard|snap|ship|crew|space|void|story|invasion|loki|lokipath|astral|ultron|wakanda|basedome|jarvisbase|basevoice|hela|dormammu|outriders|thanos|malekith|station|platform|line|guard|gift|stones|cosmic|legion|branches|reactor|places|rocks|hydrabase|octopus|symbiote|skull|winter|rivals|sides|contracts|restart]
+# usage, from Git Bash:  tools/duo/run.sh [seconds of delay each way, 0.075 by default] [portals|fight|heroes|combos|arsenal|motion|suitup|mark7|health|phase3|nano|nanites|suits|mark85|bifrost|asgard|snap|ship|crew|universes|space|void|story|invasion|loki|lokipath|astral|ultron|wakanda|basedome|jarvisbase|basevoice|hela|dormammu|outriders|thanos|malekith|station|platform|line|guard|gift|stones|cosmic|legion|branches|reactor|places|rocks|hydrabase|octopus|symbiote|skull|winter|rivals|sides|contracts|restart]
 # DUO_LIMIT: seconds each player gets, 200 by default (legion, loki, ultron, hela, dormammu, outriders, thanos, malekith, reactor and rivals need 500; sides, contracts and restart 700).
 # Needs JAVA_HOME (Java 25 or later) and python. Everything lands in build/run/duo: logs, screenshots, server.
 cd "$(dirname "$0")/../.." || exit 1

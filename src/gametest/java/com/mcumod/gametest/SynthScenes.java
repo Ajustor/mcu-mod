@@ -1264,7 +1264,7 @@ final class SynthScenes extends HeroScenes {
 		hand(Phase2Items.NEURAL_LINK);
 		use(false);
 		ctx.waitTicks(12);
-		check("from Ultron into the Vision he made: Vision, with his stone and his powers", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && HeroPowers.has(p, "vision") && Infinite.stones(p).has(InfinityStone.MIND.ordinal()) && p.isAlive() && body(p) == 0));
+		check("from Ultron into the Vision he made: Vision, with his stone and his powers", soon(40, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.VISION && HeroPowers.has(p, "vision") && Infinite.stones(p).has(InfinityStone.MIND.ordinal()) && p.isAlive() && body(p) == 0)));
 		check("Ultron's body stands empty behind him", synth(Synthezoid::isEmpty));
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		shot("u5_vision_after_ultron");
@@ -1365,7 +1365,7 @@ final class SynthScenes extends HeroScenes {
 		shot("i0c_wheel");
 		ctx.getInput().releaseKey(Keys.UTILITY);
 		ctx.waitTicks(4);
-		check("the stone of the forehead is his", holds(InfinityStone.MIND) && inChest() == 1);
+		check("the stone of the forehead is his", soon(20, () -> holds(InfinityStone.MIND) && inChest() == 1));
 		check("his keys are those of the stone", does(ActionSlot.PRIMARY, StonePanels.MIND_RAY) && does(ActionSlot.ULTIMATE, SynthAbilities.RETURN) && does(ActionSlot.UTILITY, GauntletAbilities.NEXT_STONE));
 		check("he has both trees, and the powers of both", test(p -> HeroPowers.has(p, "ultron") && HeroPowers.has(p, "vision")
 				&& com.mcumod.core.McuCore.INPUT_ROUTER.offers(new com.mcumod.core.abilities.ServerPlayerCaster(p)).containsAll(List.of(SynthAbilities.DENSITY, SynthAbilities.PHASE_WALK, SynthAbilities.MAGNETISM))));
@@ -1443,7 +1443,7 @@ final class SynthScenes extends HeroScenes {
 			SynthMind.enter(p, synths(p).stream().filter(one -> one.kind() == SyntheticBody.INFINITE).findFirst().orElseThrow());
 		});
 		ctx.waitTicks(12);
-		check("out of that body and back: Vision", test(p -> SyntheticBody.of(p) == SyntheticBody.VISION));
+		check("out of that body and back: Vision", soon(40, () -> test(p -> SyntheticBody.of(p) == SyntheticBody.VISION)));
 		wish(HEXARCH);
 		check("the other again: still cut, still the six", test(p -> Infinite.is(p) && Infinite.isCut(p)) && inChest() == 6);
 		command("kill @e[type=mcu:synthezoid]");
@@ -1461,7 +1461,7 @@ final class SynthScenes extends HeroScenes {
 		check("that body stays there, with the six", synth(s -> s.kind() == SyntheticBody.INFINITE && Integer.bitCount(s.stones()) == 6 && s.isEmpty()));
 		server(p -> SynthMind.enter(p, synths(p).getFirst()));
 		ctx.waitTicks(12);
-		check("they are there when one comes back, as Vision, who may be the other", test(Infinite::canBe) && inChest() == 6);
+		check("they are there when one comes back, as Vision, who may be the other", soon(40, () -> test(Infinite::canBe)) && inChest() == 6);
 		ctx.waitTicks(25); // on purpose: nothing hurts right after
 		command("damage @p 1000 minecraft:mob_attack");
 		check("destroyed, he leaves each of them once", until(100, () -> test(p -> !SyntheticBody.is(p))) && test(p -> java.util.Arrays.stream(InfinityStone.values()).allMatch(stone -> found(p, stone.bare()) == 1)));

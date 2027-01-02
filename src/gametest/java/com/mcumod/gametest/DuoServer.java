@@ -685,6 +685,22 @@ public final class DuoServer implements DedicatedServerModInitializer {
 						+ home.getEntities(com.mcumod.phases.outriders.entity.OutriderEntities.OUTRIDER, net.minecraft.world.entity.Entity::isAlive).size() + " " + people.size() + " " + com.mcumod.phases.wakanda.WakandaCities.posts(home, city)
 						+ " " + (dome == null ? -1 : Math.round(dome.reserve().left(dome.rules(), home.getGameTime()) * 100)));
 			}
+			case "breach" -> {
+				// breach <signal> build|touch <who>|dry|gold|tell: the machine that leads to another universe
+				String[] w = words[1].split(" ");
+				BlockPos at = new BlockPos(60, -60, -10);
+				if (w[1].equals("build")) {
+					home.setBlockAndUpdate(at, com.mcumod.phases.multiverse.MultiverseModule.BREACHER.defaultBlockState());
+					((com.mcumod.phases.multiverse.BreacherBlockEntity) home.getBlockEntity(at)).power().amount = com.mcumod.phases.multiverse.BreacherRules.CAPACITY;
+				}
+				if (w[1].equals("touch")) home.getBlockState(at).useWithoutItem(home, server.getPlayerList().getPlayerByName(w[2]), new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false));
+				var machine = (com.mcumod.phases.multiverse.BreacherBlockEntity) home.getBlockEntity(at);
+				if (w[1].equals("dry")) machine.power().amount = 0;
+				if (w[1].equals("tell") && machine.isOpen()) machine.power().amount = com.mcumod.phases.multiverse.BreacherRules.CAPACITY; // however long the story takes
+				BlockPos gold = new BlockPos(70, -60, -30);
+				ServerLevel second = server.getLevel(com.mcumod.phases.multiverse.Universes.in(net.minecraft.world.level.Level.OVERWORLD, 1));
+				DuoScenes.signal(w[0], w[1].equals("gold") ? home.getBlockState(gold).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK) + " " + (second != null && second.getBlockState(gold).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)) : "" + machine.isOpen());
+			}
 			case "square" -> {
 				// square <signal> touch <who>|blow <who> <amount>|to <part>|tell: Thanos, on the round square of Titan
 				String[] w = words[1].split(" ");

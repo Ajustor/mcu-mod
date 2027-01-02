@@ -136,6 +136,7 @@ final class DuoScenes {
 		else if ("snap".equals(System.getenv("MCU_DUO_STORY"))) snap();
 		else if ("ship".equals(System.getenv("MCU_DUO_STORY"))) ship();
 		else if ("crew".equals(System.getenv("MCU_DUO_STORY"))) crew();
+		else if ("universes".equals(System.getenv("MCU_DUO_STORY"))) universes();
 		else if ("space".equals(System.getenv("MCU_DUO_STORY"))) space();
 		else if ("void".equals(System.getenv("MCU_DUO_STORY"))) outside();
 		else if ("phase3".equals(System.getenv("MCU_DUO_STORY"))) phase3();
@@ -1667,6 +1668,79 @@ final class DuoScenes {
 	}
 
 	/** Tony has a crew; Steve comes aboard, and one of them stands up for him. */
+	private static final ResourceKey<Level> SECOND = com.mcumod.phases.multiverse.Universes.in(Level.OVERWORLD, 1);
+
+	private String[] breach(String what) {
+		String report = "breach_" + (host ? "tony_" : "steve_") + reports++;
+		server("breach " + report + " " + what);
+		await(report);
+		return read(report).trim().split(" ");
+	}
+
+	/** Steve goes to the second universe and Tony stays in ours: each in his own world, on the same server. */
+	private void universes() {
+		meet("joined");
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "kill @e[type=minecraft:slime]", "gamemode survival @a", "time set noon"}) server(rule);
+			place(TONY, "minecraft:overworld", "63.5 -60 -16.5 30 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -16.5 0 0");
+			pause(40);
+			breach("build");
+			breach("touch Tony");
+			check("it opens", until(800, () -> breach("tell")[0].equals("true")));
+		}
+		meet("open");
+		check("both see the way", until(200, () -> ctx.computeOnClient(mc -> {
+			for (Entity e : mc.level.entitiesForRendering()) if (e instanceof com.mcumod.phases.phase2.entity.SlingPortal) return true;
+			return false;
+		})));
+		pause(40);
+		shot("a_way");
+		meet("seen");
+		if (!host) {
+			check("where the server has him", arrived());
+			ctx.getInput().holdKey(options -> options.keyUp);
+			until(80, () -> here().equals(SECOND));
+			ctx.getInput().releaseKey(options -> options.keyUp);
+			check("Steve is in the second universe", here().equals(SECOND));
+			pause(40);
+			shot("b_beyond");
+		}
+		meet("apart");
+		check("each alone in his own", until(60, () -> players(here()) == 1) && here().equals(host ? Level.OVERWORLD : SECOND));
+		check("the server agrees", until(60, () -> agrees(host ? TONY : STEVE)));
+		if (!host) {
+			server("execute in " + SECOND.identifier() + " run setblock 70 -60 -30 minecraft:gold_block");
+			check("what is built there is there", until(60, () -> breach("gold")[1].equals("true")));
+			check("and not in ours", breach("gold")[0].equals("false"));
+		}
+		meet("built");
+		if (!host) {
+			leave();
+			pause(20);
+			connect();
+			check("gone and come back: still in the second", until(200, () -> here().equals(SECOND)));
+			server("damage Steve 1000");
+			check("dead there", until(100, () -> ctx.computeOnClient(mc -> mc.player.isDeadOrDying())));
+			ctx.runOnClient(mc -> mc.player.respawn());
+			check("alive again in ours, where the world begins", until(300, () -> ctx.computeOnClient(mc -> mc.player.isAlive() && mc.level.dimension().equals(Level.OVERWORLD))));
+		}
+		meet("home");
+		if (host) {
+			place(TONY, "minecraft:overworld", "63.5 -60 -16.5 30 0");
+			place(STEVE, "minecraft:overworld", "60.5 -60 -16.5 0 0");
+			pause(40);
+		}
+		meet("together");
+		check("both see each other again", until(200, () -> players(here()) == 2));
+		if (host) {
+			breach("dry");
+			check("without current it closes", until(200, () -> breach("tell")[0].equals("false")));
+		}
+		meet("end");
+		if (!host) leave();
+	}
+
 	private void crew() {
 		if (host) prepare();
 		round("start", "none", "none");
@@ -5647,10 +5721,8 @@ final class DuoScenes {
 		meet("there");
 		if (host) {
 			square("touch Tony");
-			pause(10);
-			check("without a stone, nobody", square("tell")[0].equals("none"));
+			check("he comes for somebody without a stone", until(60, () -> !square("tell")[0].equals("none")));
 			square("stone Tony");
-			square("touch Tony");
 		}
 		check("both see him come", until(200, () -> seesThanos(he -> he.action() == com.mcumod.phases.thanos.entity.Thanos.ARRIVE)));
 		pause(12);

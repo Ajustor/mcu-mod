@@ -71,7 +71,7 @@ final class MultiverseScenes extends HeroScenes {
 		ctx.waitTicks(60);
 		shot("machine");
 		touch(false);
-		ctx.waitTicks(5);
+		ctx.waitTicks(5); // on purpose: long enough for it to begin
 		check("without current it stays shut", !test(p -> breacher(p).isOpen()) && !on(s -> Universes.isOpen(s, 1)));
 		check("current goes in", test(p -> {
 			try (var t = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {

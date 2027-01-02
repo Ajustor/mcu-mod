@@ -299,7 +299,7 @@ final class ThanosScenes extends HydraFights {
 		check("setting foot there is what was asked", within(60, p -> Stories.progress(p).deed("use:" + ThanosModule.LANDED) == 1));
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD)));
 		touch();
-		ctx.waitTicks(10);
+		ctx.waitTicks(10); // on purpose: long enough for him to come
 		check("nobody comes with a weapon in the hand", action() < 0);
 		server(p -> p.getInventory().setItem(p.getInventory().getSelectedSlot(), ItemStack.EMPTY));
 		command("difficulty peaceful");
