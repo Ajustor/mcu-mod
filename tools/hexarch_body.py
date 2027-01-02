@@ -1,4 +1,4 @@
-"""The Hexarch, sculpted like the suits: porcelain plates over an indigo frame, inlaid with brass, six settings for the stones. And the two outfits of
+"""The Hexarch, sculpted like the suits: silver and gold plates over a midnight frame, two red eyes, five stones on the chest and one on the brow. And the two outfits of
 our own for a synthezoid, Ivory and Dusk: the same frame, other plates, a face with two eyes, one setting.
 
 Outputs: suit_models/{hexarch,ivory,dusk}.json, textures/entity/synth/<name>{,_light,_gem_0..5,_edge_0..5}.png. What the stones bring (petals on the shoulders,
@@ -26,7 +26,7 @@ FACETS = [tuple(min(255, int(v + (255 - v) * 0.55)) for v in c[:3]) + (255,) for
 OUT = g.ASSETS / "textures" / "entity" / "synth"
 #         plates     lower      frame      cells      inlay      light
 LOOKS = {
-    "hexarch": ("#CFD0E0", "#514D78", "#1B1730", "#443C6E", "#B08D4E", "#8CF5DC"),
+    "hexarch": ("#C4C9D4", "#A47C2C", "#151829", "#2B3157", "#DDAE45", "#FF4030"),
     "ivory": ("#EFE9DA", "#B9AE97", "#2A2723", "#5B5347", "#C9CED8", "#BFEFFF"),
     "dusk": ("#4A4F78", "#2F3354", "#141420", "#3A2F55", "#E08A5A", "#FFC46B"),
 }
@@ -71,16 +71,16 @@ def setting(i, size=2.0):
 
 
 def mask():
-    """28 x 30: an oval with no mouth and no nose, a keel of brass, one slit from temple to temple."""
+    """28 x 30: an oval with no mouth and no nose, a keel of brass, two eyes that lean towards it."""
     @fine
     def paint(face, x, y, w, h):
         if face != "front":
             return shade(PEARL, 0.82)
         k = abs(x - (w - 1) / 2)
-        slit = 12.5 + k * 0.16
-        if k < 12 and slit <= y < slit + 2.2:
+        slit = 16.4 - k * 0.3
+        if 2.5 < k < 10.5 and slit <= y < slit + 2.4:
             return LIGHT
-        if k < 13 and slit - 1.3 <= y < slit + 3.5:
+        if 1.4 < k < 12 and slit - 1.3 <= y < slit + 3.7:
             return FRAME
         if k < 0.9 and y > 17:
             return BRASS
@@ -178,7 +178,7 @@ def body(sixfold):
         Box("body", -2.5, 6.5, -1.5, 5, 4, 3, frame(0.5)),
         # The cell in the middle, and what comes out of it.
         Box("body", -2, 1.8, -3.5, 4, 4, 1.5, panel(BRASS, front=[hexagon(FRAME, 2, 2, 1.9), hexagon(PEARL, 2, 2, 1.55), hexagon(FRAME, 2, 2, 1.25)])),
-        *([Box("body", -1, 2.8, -4.1, 2, 2, 1, setting(3))] if sixfold else []),
+        *([Box("body", x, y, z, 2, 2, 1, setting(i)) for i, x, y, z in ((3, -1, 2.8, -4.1), (0, -3.9, 0.9, -3.9), (2, 1.9, 0.9, -3.9), (4, -3.2, 4.3, -3.7), (5, 1.2, 4.3, -3.7))] if sixfold else []),
         Box("body", -1, 6, -2.6, 2, 3.5, 1, panel(LOW, front=[s for y in (0.8, 1.7, 2.6) for s in line(DL, (0, y), (2, y))] + line(BRASS, (1, 0), (1, 3.5), w=0.16))),
         Box("body", -0.5, 0, 2, 1, 10, 1, panel(BRASS, back=[s for y in range(1, 10) for s in line(shade(BRASS, 0.5), (0, y), (1, y))])),
         Box("body", -3.5, 9.4, -2.2, 7, 1.5, 4.5, panel(PEARL, around=inlaid((0, 0.75), (7, 0.75)))),
@@ -206,8 +206,6 @@ def body(sixfold):
         Box("arm", -3, 4.5, -2, 4, 1, 4, panel(BRASS, around=line(shade(BRASS, 0.5), (0, 0.5), (4, 0.5)))),
         Box("arm", -2.9, 5.4, -1.9, 4, 3.5, 4, panel(PEARL, around=inlaid((0, 3), (4, 3)), right=[("poly", LOW, [(1, 0.4), (3, 0.4), (2.6, 2.4), (1.4, 2.4)])], back=line(D, (2, 0), (2, 3)))),
         Box("arm", -2.5, 8.7, -1.5, 3, 1.5, 3, panel(LOW, bottom=[hexagon(FRAME, 1.5, 1.5, 1.2), hexagon(LIGHT, 1.5, 1.5, 0.6)], around=line(DL, (0, 0.6), (3, 0.6)))),
-        *([] if not sixfold else [Box("right_arm", -2.6, -2, -3.2, 2, 2, 1, setting(0)), Box("left_arm", -2.6, -2, -3.2, 2, 2, 1, setting(2)),
-        Box("right_arm", -1.9, 5.9, -2.6, 2, 2, 1, setting(4)), Box("left_arm", -1.9, 5.9, -2.6, 2, 2, 1, setting(5))]),
     ]
     finger = panel(PEARL, around=line(D, (0, 0.9), (1, 0.9)))
     arms += [Box("arm", -2.4, 9.8, -1.6 + i * 0.9, 0.5, 2, 0.5, finger, rot=((1 - i) * 3, 0, -8)) for i in range(4)] + [Box("arm", 0, 9.2, -1.5, 0.5, 1.5, 0.5, finger, rot=(-10, 0, 14))]
@@ -289,7 +287,7 @@ def publish(name):
 
 
 def main():
-    m.sheet(Path("build") / "hexarch.png", *[publish(name) for name in LOOKS if name != "hexarch"])        # not in the game for now: that form keeps the body it is in
+    m.sheet(Path("build") / "hexarch.png", *[publish(name) for name in LOOKS if name != "hexarch" or "hexarch" in sys.argv])        # the Hexarch: not in the game for now, that form keeps the body it is in
 
 
 if __name__ == "__main__":
