@@ -7,11 +7,15 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -28,6 +32,14 @@ public final class MultiverseModule {
 	public static final BlockEntityType<BreacherBlockEntity> BREACHER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, McuMod.id("universe_breacher"),
 			FabricBlockEntityTypeBuilder.create(BreacherBlockEntity::new, BREACHER).build());
 
+	/** Never saved: none outlives the game. */
+	public static final EntityType<SkyRift> SKY_RIFT = sky();
+
+	private static EntityType<SkyRift> sky() {
+		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, McuMod.id("sky_rift"));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<SkyRift>of(SkyRift::new, MobCategory.MISC).sized(4f, 4f).clientTrackingRange(14).fireImmune().noSave().noSummon().build(key));
+	}
+
 	private MultiverseModule() {
 	}
 
@@ -43,6 +55,11 @@ public final class MultiverseModule {
 	public static void register() {
 		MachineBuffer.register(BREACHER_ENTITY);
 		Universes.register();
+		Rifts.register();
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> BreacherBlockEntity.forget());
+		PayloadTypeRegistry.clientboundPlay().register(BreacherPayload.TYPE, BreacherPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(BreacherPayload.Wish.TYPE, BreacherPayload.Wish.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(BreacherPayload.Wish.TYPE, (payload, context) -> BreacherBlockEntity.wished(context.player(), payload));
 		// Before anybody joins: they may have left the game from one of them.
 		ServerLifecycleEvents.SERVER_STARTED.register(Universes::reopen);
 		ServerTickEvents.END_SERVER_TICK.register(Universes::openAsked);

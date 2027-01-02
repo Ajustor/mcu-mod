@@ -203,7 +203,7 @@ src/main/java/com/mcumod/phases/winter/*                    winter winter:powers
 src/main/java/com/mcumod/phases/skull/*                     soldier:skull branches:soldier duo:skull combos:powers contracts:target hydra:givers
 src/main/java/com/mcumod/phases/chaos/*                     chaos duo:chaos conflicts renounce start
 src/main/java/com/mcumod/phases/cosmic/*                    cosmic cosmic:space duo:cosmic conflicts renounce start
-src/main/java/com/mcumod/phases/multiverse/*                multiverse multiverse:weigh duo:universes mirror bifrost space portal stones
+src/main/java/com/mcumod/phases/multiverse/*                multiverse multiverse:weigh multiverse:rift duo:universes mirror bifrost space portal stones
 src/main/java/com/mcumod/phases/symbiote/*                  symbiote symbiote:* duo:symbiote
 src/main/java/com/mcumod/phases/loki/*                      loki:path loki:gear branches:loki duo:lokipath combos:powers contracts:target contracts:extraction mirror
 src/main/java/com/mcumod/phases/phase1/world/*              ruins worldgen heroes: stones firstplaces:* rocks:rules duo:places

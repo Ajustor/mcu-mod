@@ -315,7 +315,7 @@ public final class MysticAbilities {
 					: PortalPlaces.flatEntry(player, level, tilt);
 			PortalPlaces.used(player);
 			PortalPlaces.opened(player);
-			SlingPortal.open(player.getUUID(), entry, exit, smoke());
+			SlingPortal.open(player.getUUID(), entry, exit, smoke() ? SlingPortal.Look.SMOKE : SlingPortal.Look.SPARKS);
 			level.playSound(null, player.blockPosition(), smoke() ? SoundEvents.PORTAL_TRAVEL : McuSounds.PORTAL, SoundSource.PLAYERS, smoke() ? 0.35f : 1f, smoke() ? 1.6f : 1f);
 			return false;
 		}

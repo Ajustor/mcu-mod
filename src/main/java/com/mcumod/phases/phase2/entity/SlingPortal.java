@@ -80,9 +80,18 @@ public class SlingPortal extends Entity {
 	private static final EntityDataAccessor<Boolean> FORMED =
 			SynchedEntityData.defineId(SlingPortal.class, EntityDataSerializers.BOOLEAN);
 	private static final int FORMING = 12;
-	/** Opened by the Space Stone: blue smoke instead of sparks. */
-	private static final EntityDataAccessor<Boolean> SMOKE =
-			SynchedEntityData.defineId(SlingPortal.class, EntityDataSerializers.BOOLEAN);
+	/** What its edge is made of. */
+	public enum Look {
+		/** Of the sling ring. */
+		SPARKS,
+		/** Opened by the Space Stone: blue smoke. */
+		SMOKE,
+		/** To another universe: cold lights. */
+		RIFT
+	}
+
+	private static final EntityDataAccessor<Integer> LOOK =
+			SynchedEntityData.defineId(SlingPortal.class, EntityDataSerializers.INT);
 
 	/** Open pair of each sorcerer: opening another one closes it. */
 	private static final Map<UUID, SlingPortal> OPEN = new ConcurrentHashMap<>();
@@ -118,17 +127,21 @@ public class SlingPortal extends Entity {
 		open(owner, new End(levelA, Vec3.atBottomCenterOf(a), yawA, Tilt.UPRIGHT), new End(levelB, Vec3.atBottomCenterOf(b), yawB, Tilt.UPRIGHT));
 	}
 
-	public static void open(UUID owner, End a, End b) {
-		open(owner, a, b, false);
+	public static void open(UUID owner, Look look, ServerLevel levelA, BlockPos a, float yawA, ServerLevel levelB, BlockPos b, float yawB) {
+		open(owner, new End(levelA, Vec3.atBottomCenterOf(a), yawA, Tilt.UPRIGHT), new End(levelB, Vec3.atBottomCenterOf(b), yawB, Tilt.UPRIGHT), look);
 	}
 
-	public static void open(UUID owner, End a, End b, boolean smoke) {
+	public static void open(UUID owner, End a, End b) {
+		open(owner, a, b, Look.SPARKS);
+	}
+
+	public static void open(UUID owner, End a, End b, Look look) {
 		if (b.tilt() != a.tilt().opposite()) throw new IllegalArgumentException(a.tilt() + " does not go with " + b.tilt());
 		close(owner);
 		SlingPortal first = create(owner, a);
 		SlingPortal second = create(owner, b);
-		first.entityData.set(SMOKE, smoke);
-		second.entityData.set(SMOKE, smoke);
+		first.entityData.set(LOOK, look.ordinal());
+		second.entityData.set(LOOK, look.ordinal());
 		first.link(second);
 		second.link(first);
 		first.keepLoaded();
@@ -266,7 +279,11 @@ public class SlingPortal extends Entity {
 	}
 
 	public boolean isSmoke() {
-		return entityData.get(SMOKE);
+		return look() == Look.SMOKE;
+	}
+
+	public Look look() {
+		return Look.values()[Math.clamp(entityData.get(LOOK), 0, Look.values().length - 1)];
 	}
 
 	public boolean isFormed() {
@@ -286,7 +303,7 @@ public class SlingPortal extends Entity {
 		builder.define(EXIT_PITCH, 0f);
 		builder.define(EXIT_LIFT, 0f);
 		builder.define(FORMED, false);
-		builder.define(SMOKE, false);
+		builder.define(LOOK, 0);
 	}
 
 	@Override

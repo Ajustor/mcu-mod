@@ -44,7 +44,7 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 		float ring;
 		float iris;
 		int portalId;
-		boolean smoke;
+		boolean smoke, rift;
 	}
 
 	@Override
@@ -59,6 +59,7 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 		state.center = state.frame.center().subtract(portal.position());
 		state.portalId = portal.getId();
 		state.smoke = portal.isSmoke();
+		state.rift = portal.look() == SlingPortal.Look.RIFT;
 		state.view = PortalView.of(portal).orElse(null);
 		PortalOpening opening = PortalOpening.of(portal);
 		state.ring = opening.ring();
@@ -85,6 +86,7 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 			disc(collector, pose, RenderTypes.eyes(texture), center.add(normal.scale(0.01)), right, up, radius, state.iris, spin);
 		}
 		float age = state.ageInTicks;
+		int amber = state.rift ? 0x3FE0C8 : AMBER, pale = state.rift ? 0xF08CFF : PALE;
 		if (state.smoke) {
 			smoke(state, pose, collector, center, normal, age);
 			super.submit(state, pose, collector, camera);
@@ -96,17 +98,17 @@ public class SlingPortalRenderer extends EntityRenderer<SlingPortal, SlingPortal
 			Vec3 at = center.add(normal.scale(0.02 * side));
 			Vec3 before = at.add(normal.scale(0.02 * side));
 			if (state.ring < 1) {
-				arc(collector.order(1), pose, at, right, up, size, state.ring, age * 0.35, RuneDisc.argb(AMBER, 1f));
-				arc(collector.order(2), pose, before, right, up, size * 1.02, state.ring, -age * 0.22, RuneDisc.argb(PALE, 0.8f));
+				arc(collector.order(1), pose, at, right, up, size, state.ring, age * 0.35, RuneDisc.argb(amber, 1f));
+				arc(collector.order(2), pose, before, right, up, size * 1.02, state.ring, -age * 0.22, RuneDisc.argb(pale, 0.8f));
 				RuneDisc.submit(collector.order(3), pose, RING, before.add(PortalOpening.head(right, up, state.ring).scale(SlingPortal.RADIUS)), normal,
-						0.16 + 0.03 * Math.sin(age * 2.3), age * 1.3, RuneDisc.argb(PALE, 1f));
+						0.16 + 0.03 * Math.sin(age * 2.3), age * 1.3, RuneDisc.argb(pale, 1f));
 				continue;
 			}
-			RuneDisc.submit(collector.order(1), pose, RING, at, normal, size, age * 0.35, RuneDisc.argb(AMBER, 1f));
-			RuneDisc.submit(collector.order(2), pose, RING, before, normal, size * (1.02 + 0.02 * Math.sin(age * 0.9)), -age * 0.22, RuneDisc.argb(PALE, 0.8f));
+			RuneDisc.submit(collector.order(1), pose, RING, at, normal, size, age * 0.35, RuneDisc.argb(amber, 1f));
+			RuneDisc.submit(collector.order(2), pose, RING, before, normal, size * (1.02 + 0.02 * Math.sin(age * 0.9)), -age * 0.22, RuneDisc.argb(pale, 0.8f));
 			// Sparks along the edge of what is opening.
 			if (state.iris > 0 && state.iris < 1) {
-				RuneDisc.submit(collector.order(3), pose, RING, before, normal, size * state.iris, age * 0.5, RuneDisc.argb(PALE, 1f - state.iris));
+				RuneDisc.submit(collector.order(3), pose, RING, before, normal, size * state.iris, age * 0.5, RuneDisc.argb(pale, 1f - state.iris));
 			}
 		}
 		super.submit(state, pose, collector, camera);

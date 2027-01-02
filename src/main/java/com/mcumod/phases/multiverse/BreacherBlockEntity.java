@@ -5,8 +5,11 @@ import com.mcumod.phases.phase2.entity.SlingPortal;
 import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.power.MachineBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -54,33 +57,51 @@ public class BreacherBlockEntity extends BlockEntity implements MachineBuffer.Ow
 		return UUID.nameUUIDFromBytes(("breacher " + level.dimension().identifier() + worldPosition.asLong()).getBytes(StandardCharsets.UTF_8));
 	}
 
-	void touched(ServerPlayer player) {
-		if (!Universes.is(level, Level.OVERWORLD)) {
-			player.sendOverlayMessage(Component.translatable("message.mcu.breacher_elsewhere"));
-			return;
+	/** The machine whose screen each one opened with their own hand: a click is refused where they may not build, a message is not. */
+	private static final Map<ServerPlayer, BreacherBlockEntity> TOUCHED = new WeakHashMap<>();
+
+	private BreacherPayload.State state() {
+		if (open) return BreacherPayload.State.OPEN;
+		if (spins >= 0) return BreacherPayload.State.SPINS;
+		if (!Universes.is(level, Level.OVERWORLD)) return BreacherPayload.State.ELSEWHERE;
+		if (!BreacherRules.canOpen(power.amount)) return BreacherPayload.State.WEAK;
+		return isClear() ? BreacherPayload.State.READY : BreacherPayload.State.ROOM;
+	}
+
+	/** @param shows to open the screen, else only to bring it up to date */
+	void tell(ServerPlayer player, boolean shows) {
+		if (shows) TOUCHED.put(player, this);
+		int known = 0;
+		for (int i = 0; i < UniverseRules.COUNT; i++) if (Universes.isOpen(player.level().getServer(), i)) known |= 1 << i;
+		ServerPlayNetworking.send(player, new BreacherPayload(worldPosition, shows, Universes.of(level), aim(), known, power.amount, state().ordinal()));
+	}
+
+	static void forget() {
+		TOUCHED.clear();
+	}
+
+	/** From the screen: nothing of it is believed. */
+	static void wished(ServerPlayer player, BreacherPayload.Wish asked) {
+		if (!player.isAlive() || player.isSpectator() || !player.isWithinBlockInteractionRange(asked.pos(), 4) || !player.level().isLoaded(asked.pos())
+				|| !player.level().mayInteract(player, asked.pos())
+				|| !(player.level().getBlockEntity(asked.pos()) instanceof BreacherBlockEntity machine) || TOUCHED.get(player) != machine) return;
+		if (asked.wish() == BreacherPayload.Wish.SWITCH) machine.toggle();
+		else if (!machine.state().runs() && BreacherRules.canAim(Universes.of(machine.level), asked.wish())) {
+			machine.aim = asked.wish();
+			machine.setChanged();
+			machine.level.playSound(null, asked.pos(), SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 0.7f, 1.1f);
 		}
-		if (player.isShiftKeyDown() && !open && spins < 0) {
-			aim = BreacherRules.next(Universes.of(level), aim());
-			setChanged();
-			player.sendOverlayMessage(Component.translatable("message.mcu.breacher_aim", aim() + 1, charge()));
-			level.playSound(null, worldPosition, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 0.7f, 1.1f);
-		} else if (open || spins >= 0) {
-			close();
-		} else if (!BreacherRules.canOpen(power.amount)) {
-			player.sendOverlayMessage(Component.translatable("message.mcu.breacher_charges", charge(), StarkPower.percent(BreacherRules.OPENING, BreacherRules.CAPACITY)));
-		} else if (!isClear()) {
-			player.sendOverlayMessage(Component.translatable("message.mcu.breacher_room"));
-		} else {
+		machine.tell(player, false);
+	}
+
+	private void toggle() {
+		if (state().runs()) close();
+		else if (state() == BreacherPayload.State.READY) {
 			spins = 0;
 			Universes.ask(level.getServer(), aim());
-			player.sendOverlayMessage(Component.translatable("message.mcu.breacher_spins", aim() + 1));
 			level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.5f, 0.5f);
 			show(true);
 		}
-	}
-
-	private int charge() {
-		return StarkPower.percent(power.amount, BreacherRules.CAPACITY);
 	}
 
 	private Direction facing() {
@@ -121,7 +142,7 @@ public class BreacherBlockEntity extends BlockEntity implements MachineBuffer.Ow
 			power.use(BreacherRules.OPENING);
 			spins = -1;
 			open = true;
-			SlingPortal.open(owner(), here, front(), facing().toYRot(), there, landing.get(), facing().toYRot());
+			SlingPortal.open(owner(), SlingPortal.Look.RIFT, here, front(), facing().toYRot(), there, landing.get(), facing().toYRot());
 			SlingPortal.hold(owner());
 			here.playSound(null, front(), SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 0.7f, 1.4f);
 			setChanged();

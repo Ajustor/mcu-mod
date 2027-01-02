@@ -31,6 +31,8 @@ Un univers jamais ouvert n'existe pas sur le disque, et ses dimensions vides ne 
 2. Les Pierres d'un autre univers **marchent aussi chez nous, mais pas pour le claquement de doigts** : il demande six Pierres du même univers, dans cet univers.
 3. On garde son inventaire, son niveau et ses pouvoirs en passant.
 4. La machine prend beaucoup d'énergie à l'ouverture, puis peu pour rester ouverte ; sans énergie, le portail se ferme.
+5. Une faille ne peut s'ouvrir **que s'il y a déjà eu un claquement de doigts**.
+6. Le Perceur d'univers a **un écran pour choisir où l'on va**.
 
 ## Avant, à part (1.15.6)
 Ultron Infini (`tools/hexarch_body.py`) redessiné dans l'esprit de la tenue de Captain Marvel : des couleurs et une coupe proches, des détails à nous.

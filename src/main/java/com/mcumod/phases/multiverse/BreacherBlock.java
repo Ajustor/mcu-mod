@@ -22,7 +22,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Opens a way to another universe in front of it. A hand opens or closes it, crouching one chooses where it leads. */
+/** Opens a way to another universe in front of it. A hand opens its screen, where all is chosen. */
 public class BreacherBlock extends BaseEntityBlock {
 
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
@@ -63,7 +63,7 @@ public class BreacherBlock extends BaseEntityBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!(level.getBlockEntity(pos) instanceof BreacherBlockEntity machine)) return InteractionResult.PASS;
-		if (player instanceof ServerPlayer server) machine.touched(server);
+		if (player instanceof ServerPlayer server) machine.tell(server, true);
 		return InteractionResult.SUCCESS;
 	}
 }

@@ -421,6 +421,7 @@ public class Thanos extends StoryBoss {
 		if (clock % 5 == 0) circle(level, position(), 2 + 18 * (1 - clock / (double) ThanosRules.SNAP_LASTS), light());
 		if (clock < ThanosRules.SNAP_LASTS) return;
 		heal((float) (getMaxHealth() * ThanosRules.HEALS));
+		com.mcumod.phases.multiverse.Rifts.snapped(level.getServer());
 		playSound(SoundEvents.WARDEN_SONIC_BOOM, 2f, 0.5f);
 		for (ServerPlayer player : here) {
 			// Down, never out.

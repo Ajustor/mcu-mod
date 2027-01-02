@@ -61,6 +61,7 @@ final class Phase2Client {
 
 	static void register() {
 		EntityRendererRegistry.register(Phase2Entities.SLING_PORTAL, SlingPortalRenderer::new);
+		EntityRendererRegistry.register(com.mcumod.phases.multiverse.MultiverseModule.SKY_RIFT, com.mcumod.client.render.multiverse.SkyRiftRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.RETURN_PORTAL, com.mcumod.client.render.portal.ReturnPortalRenderer::new);
 		EntityRendererRegistry.register(Phase2Entities.FLYING_SUIT_PIECE, FlyingSuitPieceRenderer::new);
 		SuitAloft.trail = ThrusterFx::trail;
@@ -111,6 +112,7 @@ final class Phase2Client {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(OpenDestinationsPayload.TYPE, (payload, context) ->
 				context.client().setScreenAndShow(new DestinationScreen()));
+		ClientPlayNetworking.registerGlobalReceiver(com.mcumod.phases.multiverse.BreacherPayload.TYPE, (payload, context) -> com.mcumod.client.gui.BreacherScreen.receive(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(Disguise.Open.TYPE, (payload, context) -> context.client().setScreenAndShow(new DisguiseScreen()));
 		ClientPlayNetworking.registerGlobalReceiver(SynthBodies.Open.TYPE, (payload, context) -> context.client().setScreenAndShow(new BodiesScreen(payload.rows())));
 		ClientPlayNetworking.registerGlobalReceiver(Disguise.Faces.TYPE, (payload, context) -> DisguisedFaces.set(payload.worn()));

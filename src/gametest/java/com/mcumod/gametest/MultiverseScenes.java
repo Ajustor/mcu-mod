@@ -27,11 +27,12 @@ final class MultiverseScenes extends HeroScenes {
 		try (TestSingleplayerContext sp = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> w.setSeed("20270102")).create()) {
 			MultiverseScenes scenes = new MultiverseScenes(ctx, sp);
 			if ("weigh".equals(part)) scenes.universes();
+			else if ("rift".equals(part)) scenes.rift();
 			else scenes.breacher();
 			save = sp.getWorldSave();
 			failed = scenes.failures;
 		}
-		if (!"weigh".equals(part)) try (TestSingleplayerContext sp = save.open()) {
+		if (part.isEmpty()) try (TestSingleplayerContext sp = save.open()) {
 			MultiverseScenes scenes = new MultiverseScenes(ctx, sp);
 			scenes.reopened();
 			failed += scenes.failures;
@@ -46,12 +47,32 @@ final class MultiverseScenes extends HeroScenes {
 		return (com.mcumod.phases.multiverse.BreacherBlockEntity) p.level().getServer().overworld().getBlockEntity(machine);
 	}
 
-	private void touch(boolean crouching) {
-		server(p -> {
-			p.setShiftKeyDown(crouching);
-			p.level().getBlockState(machine).useWithoutItem(p.level(), p, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(machine), net.minecraft.core.Direction.NORTH, machine, false));
-			p.setShiftKeyDown(false);
+	private void touch() {
+		server(p -> p.level().getBlockState(machine).useWithoutItem(p.level(), p, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(machine), net.minecraft.core.Direction.NORTH, machine, false)));
+		check("its screen opens", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.BreacherScreen)));
+	}
+
+	/** Where that is on the screen of the machine: the line of a universe, or the key for -1. */
+	private void press(int line) {
+		ctx.runOnClient(mc -> {
+			var screen = mc.gui.screen();
+			double left = (screen.width - 240) / 2.0, top = Math.max(4, (screen.height - 176) / 2);
+			double x = line < 0 ? left + 200 : left + 100, y = line < 0 ? top + 176 - 20 : top + 32 + line * 24 + 10;
+			var click = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(1, 0));
+			screen.mouseClicked(click, false);
+			screen.mouseReleased(click);
 		});
+		ctx.waitTicks(15);
+	}
+
+	private void wish(int what) {
+		ctx.runOnClient(mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.mcumod.phases.multiverse.BreacherPayload.Wish(machine, what)));
+		ctx.waitTicks(10);
+	}
+
+	private void leave() {
+		ctx.runOnClient(mc -> mc.gui.screen().onClose());
+		ctx.waitTicks(2);
 	}
 
 	private boolean in(int universe) {
@@ -70,8 +91,13 @@ final class MultiverseScenes extends HeroScenes {
 		});
 		ctx.waitTicks(60);
 		shot("machine");
-		touch(false);
-		ctx.waitTicks(5); // on purpose: long enough for it to begin
+		server(p -> p.teleport(new TeleportTransition(p.level(), new Vec3(0.5, 160, -4.5), Vec3.ZERO, 0, 12, TeleportTransition.DO_NOTHING))); // within reach
+		ctx.waitTicks(20);
+		wish(2);
+		check("a message from whoever never touched it is not heard", test(p -> breacher(p).aim() == 1));
+		touch();
+		press(-1);
+		shot("screen_empty");
 		check("without current it stays shut", !test(p -> breacher(p).isOpen()) && !on(s -> Universes.isOpen(s, 1)));
 		check("current goes in", test(p -> {
 			try (var t = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
@@ -81,13 +107,22 @@ final class MultiverseScenes extends HeroScenes {
 			}
 		}));
 		check("it leads to the second universe", test(p -> breacher(p).aim() == 1));
-		touch(true);
-		check("crouching, to the third", test(p -> breacher(p).aim() == 2));
-		touch(true);
-		touch(false);
+		ctx.waitTicks(15);
+		press(0);
+		check("never to where one is", test(p -> breacher(p).aim() == 1));
+		press(2);
+		check("one line, and it leads to the third", test(p -> breacher(p).aim() == 2));
+		press(1);
+		shot("screen_ready");
+		press(-1);
 		check("it opens", until(700, () -> test(p -> breacher(p).isOpen())));
 		check("for a lot of current", test(p -> breacher(p).power().amount <= com.mcumod.phases.multiverse.BreacherRules.CAPACITY - com.mcumod.phases.multiverse.BreacherRules.OPENING));
-		ctx.waitTicks(60);
+		ctx.waitTicks(20);
+		press(2);
+		check("open, it leads nowhere else", test(p -> breacher(p).aim() == 1));
+		shot("screen_open");
+		leave();
+		ctx.waitTicks(40);
 		shot("open");
 		check("a little more every tick", test(p -> breacher(p).isOpen() && breacher(p).power().amount < 100_000));
 		stones(0);
@@ -107,6 +142,83 @@ final class MultiverseScenes extends HeroScenes {
 		check("the Asgard of the second", until(300, () -> in(1)) && test(p -> com.mcumod.phases.phase3.asgard.Asgard.isAsgard(p.level())));
 		ctx.waitTicks(80);
 		shot("asgard");
+	}
+
+	private com.mcumod.phases.phase2.entity.SlingPortal way(int universe) {
+		return on(s -> StreamSupport.stream(s.getLevel(Universes.in(Level.OVERWORLD, universe)).getAllEntities().spliterator(), false)
+				.filter(com.mcumod.phases.phase2.entity.SlingPortal.class::isInstance).map(com.mcumod.phases.phase2.entity.SlingPortal.class::cast).findFirst().orElse(null));
+	}
+
+	private boolean torn(int universe) {
+		return on(s -> StreamSupport.stream(s.getLevel(Universes.in(Level.OVERWORLD, universe)).getAllEntities().spliterator(), false).anyMatch(com.mcumod.phases.multiverse.SkyRift.class::isInstance));
+	}
+
+	/** A floor wide enough for a rift to find room, and the hero in the middle. */
+	private void floor(int universe) {
+		server(p -> {
+			ServerLevel level = p.level().getServer().getLevel(Universes.in(Level.OVERWORLD, universe));
+			for (var pos : net.minecraft.core.BlockPos.betweenClosed(-48, 159, -48, 48, 159, 48)) level.setBlock(pos, net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+			p.teleport(new TeleportTransition(level, new Vec3(0.5, 160, 0.5), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+		});
+		ctx.waitTicks(60);
+	}
+
+	/** In front of the way, and on through it. */
+	private void through(com.mcumod.phases.phase2.entity.SlingPortal way, double from) {
+		through(way, from, 0);
+	}
+
+	private void through(com.mcumod.phases.phase2.entity.SlingPortal way, double from, float pitch) {
+		server(p -> {
+			Vec3 out = way.frame().normal();
+			p.teleport(new TeleportTransition(p.level(), way.position().add(out.scale(from)), Vec3.ZERO, (float) Math.toDegrees(Math.atan2(out.x, -out.z)), pitch, TeleportTransition.DO_NOTHING));
+		});
+	}
+
+	private void rift() {
+		floor(0);
+		sp.getServer().runCommand("gamerule mcu:spontaneous_invasions false"); // only those called here
+		server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+		check("not before a snap", !test(com.mcumod.phases.multiverse.Rifts::open));
+		server(p -> {
+			var set = com.mcumod.phases.phase2.stone.GauntletStones.EMPTY;
+			for (int i = 0; i < 6; i++) set = set.with(i);
+			p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, com.mcumod.phases.phase2.stone.InfinityGauntletItem.put(new net.minecraft.world.item.ItemStack(com.mcumod.phases.phase2.item.Phase2Items.INFINITY_GAUNTLET), set));
+			com.mcumod.phases.phase2.stone.GauntletAbilities.pick(p, com.mcumod.core.network.StonePickPayload.SNAP);
+		});
+		boolean heard = until(200, () -> on(com.mcumod.phases.multiverse.Rifts::wasSnapped));
+		check("the fingers snap, and the world remembers", heard);
+		server(p -> {
+			p.getInventory().clearContent();
+			p.removeAllEffects();
+			p.setHealth(p.getMaxHealth());
+		});
+		check("the sky tears", test(com.mcumod.phases.multiverse.Rifts::open));
+		check("only once at a time", !test(com.mcumod.phases.multiverse.Rifts::open));
+		check("a way opens below", until(700, () -> torn(0) && way(0) != null));
+		var way = way(0);
+		if (way == null) return;
+		through(way, 34, -28);
+		ctx.waitTicks(80);
+		shot("rift_sky");
+		through(way, 5);
+		ctx.waitTicks(40);
+		shot("rift_way");
+		through(way, 2.5);
+		forward();
+		check("one walks into another universe", until(200, () -> test(p -> Universes.of(p.level()) != 0)));
+		int there = on(s -> Universes.of(s.getPlayerList().getPlayers().getFirst().level()));
+		sp.getServer().runCommand("mcu rift close");
+		check("it closes behind, on both sides", until(200, () -> !torn(0) && way(0) == null && way(there) == null));
+		check("and one is still over there", test(p -> Universes.of(p.level()) == there));
+		floor(there);
+		check("the sky tears there too", test(com.mcumod.phases.multiverse.Rifts::open) && until(700, () -> torn(there) && way(there) != null));
+		var home = way(there);
+		if (home == null) return;
+		check("and leads home", home.exit().filter(exit -> exit.dimension().equals(Level.OVERWORLD)).isPresent());
+		through(home, 2.5);
+		forward();
+		check("one is back in ours", until(200, () -> in(0)));
 	}
 
 	private static long ground(ServerLevel level) {

@@ -38,4 +38,19 @@ class BreacherRulesTest {
 	void littleToStayOpen() {
 		assertTrue(BreacherRules.UPKEEP * 20 * 60 < BreacherRules.OPENING, "a minute costs less than opening");
 	}
+
+	@Test
+	void saysHowLongItWouldStayOpen() {
+		assertEquals(0, BreacherRules.seconds(0, true));
+		assertEquals(BreacherRules.CAPACITY / BreacherRules.UPKEEP / 20, BreacherRules.seconds(BreacherRules.CAPACITY, true));
+		assertEquals((BreacherRules.CAPACITY - BreacherRules.OPENING) / BreacherRules.UPKEEP / 20, BreacherRules.seconds(BreacherRules.CAPACITY, false));
+		assertEquals(0, BreacherRules.seconds(BreacherRules.OPENING - 1, false));
+	}
+
+	@Test
+	void onlyAnotherUniverseCanBeChosen() {
+		for (int here = 0; here < UniverseRules.COUNT; here++) for (int wish = -3; wish < 6; wish++) {
+			assertEquals(wish >= 0 && wish < UniverseRules.COUNT && wish != here, BreacherRules.canAim(here, wish));
+		}
+	}
 }

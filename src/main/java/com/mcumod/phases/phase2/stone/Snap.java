@@ -85,6 +85,7 @@ public final class Snap {
 	/** @return how many are gone */
 	static int of(ServerPlayer bearer) {
 		MinecraftServer server = bearer.level().getServer();
+		com.mcumod.phases.multiverse.Rifts.snapped(server);
 		List<LivingEntity> living = new ArrayList<>();
 		for (ServerLevel level : server.getAllLevels()) {
 			for (Entity entity : level.getAllEntities()) if (counts(entity, bearer)) living.add((LivingEntity) entity);
