@@ -76,8 +76,8 @@ public class ParticleAcceleratorBlock extends BaseEntityBlock {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!(level.getBlockEntity(pos) instanceof ParticleAcceleratorBlockEntity machine)) return InteractionResult.PASS;
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
-		if (player.getMainHandItem().isEmpty()) machine.empty(server);
-		else machine.tell(server);
+		if (player.isShiftKeyDown()) machine.empty(server);
+		else machine.open(server);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 }

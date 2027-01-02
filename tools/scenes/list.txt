@@ -53,7 +53,7 @@ mark7:save                  300    8  finished  iron     -
 suitup:checks               300   22  finished  iron     -
 nano:more                   300    8  finished  iron     -
 nano:parts                  360   62  finished  iron     -
-nano:rest                   300   27  finished  iron     -
+nano:rest                   300   29  finished  iron     -
 nanites:rules               600  218  finished  iron     -
 nanites:look                600  390  finished  iron     -
 warmachine                  400    12  finished  iron     -
@@ -95,7 +95,7 @@ firstperson:late            900  224  finished  iron     -
 playernames                 300  121  finished  iron     -
 
 energy                      300   36  finished  stark    -
-accelerator                 420   41  finished  stark    -
+accelerator                 420   48  finished  stark    -
 reactors                    300   11  finished  stark    -
 basedome:use                360   85  finished  stark    -
 basedome:chests             360   14  finished  stark    -

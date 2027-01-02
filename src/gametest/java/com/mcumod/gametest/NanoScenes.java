@@ -108,7 +108,7 @@ final class NanoScenes extends HeroScenes {
 		});
 		ctx.waitTicks(100);
 		int little = worn();
-		check("it mends itself (" + (1200 - little) + ")", little < 1200 && little > 1100);
+		check("worn, it does not mend itself (" + little + ")", little == 1200);
 		refill();
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(NanoSuit.NANITES, 1000)));
 		float health = ownHealth();
@@ -139,6 +139,15 @@ final class NanoScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		shot("50_folded");
 		check("the uniform underneath is back, the suit in its housing", wears(Costumes.CAPTAIN_AMERICA) && loaded());
+		server(p -> {
+			ItemStack housing = SuitCarrierItem.find(p, s -> SuitCarrierItem.isLoaded(s));
+			var inside = SuitCarrierItem.contents(housing);
+			inside.forEach(piece -> piece.setDamageValue(100));
+			SuitCarrierItem.setContents(p, housing, inside);
+		});
+		ctx.waitTicks(230);
+		int folded = housed();
+		check("in there, it mends (" + folded + ")", folded < 400 && folded >= 320);
 		check("nothing left behind", test(p -> p.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).count() == 1));
 
 		// Fresh from the crafting table: loose pieces and an empty housing.
@@ -546,6 +555,12 @@ final class NanoScenes extends HeroScenes {
 
 	private boolean loaded() {
 		return test(p -> p.getInventory().contains(s -> s.is(Phase3Items.NANO_HOUSING) && SuitCarrierItem.isLoaded(s)));
+	}
+
+	private int housed() {
+		int[] all = {0};
+		server(p -> SuitCarrierItem.contents(SuitCarrierItem.find(p, s -> SuitCarrierItem.isLoaded(s))).forEach(piece -> all[0] += piece.getDamageValue()));
+		return all[0];
 	}
 
 	private boolean wears(SuitDefinition suit) {

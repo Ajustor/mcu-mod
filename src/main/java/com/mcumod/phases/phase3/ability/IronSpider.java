@@ -12,10 +12,7 @@ import com.mcumod.core.attachment.ChannelState;
 import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.HeroPowers;
-import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.ability.HeroStats;
-import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
-import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -30,7 +27,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -73,12 +69,6 @@ public final class IronSpider {
 	public static void update(ServerPlayer player) {
 		boolean holds = legs(player) && WallCrawl.holds(player);
 		HeroStats.set(player, Attributes.KNOCKBACK_RESISTANCE, GRIP, holds, 0.8, Operation.ADD_VALUE); // nobody shakes it off a wall
-		if (player.tickCount % 40 >= 10) return;
-		// The nanites close what was torn, slowly and on their own.
-		for (SuitPiece piece : SuitPiece.values()) {
-			ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
-			if (worn.getItem() instanceof MarkSuitPieceItem item && item.suit() == Phase3Suits.IRON_SPIDER && worn.getDamageValue() > 0) worn.setDamageValue(worn.getDamageValue() - 1);
-		}
 	}
 
 	/** The legs take that blow, for some breath. One that costs too much goes through. */

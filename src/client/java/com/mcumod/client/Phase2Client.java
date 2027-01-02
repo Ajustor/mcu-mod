@@ -91,6 +91,7 @@ final class Phase2Client {
 		ClientPlayNetworking.registerGlobalReceiver(ZonesPayload.TYPE, (payload, context) -> FrozenZones.receive(payload.zones()));
 		OldWorld.forget(() -> FrozenZones.receive(List.of()));
 		GearScreen.register();
+		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.stark.menu.AcceleratorMenu.TYPE, com.mcumod.client.gui.machine.AcceleratorScreen::new);
 		MysticFx.register();
 		Phase2Fx.register();
 		SuitFx.register();

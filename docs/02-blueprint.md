@@ -481,7 +481,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Ailes de toile** (`WebWings`, combinaison `spider_man` seulement) : sauter en tombant les ouvre. C'est le vol plané du jeu (`EntityElytraEvents.CUSTOM`), freiné chez le joueur pour ne jamais remonter, sans fusées ; un mur sur le chemin se tient au lieu de blesser.
 
 **Iron Spider** (`IronSpider`, costume `iron_spider`, 18 points de vie ; voie `spider`, pas de réacteur)
-- Nanites : chaque pièce coule sur le corps (`BodyAnim.spreads`), s'use puis se répare seule (1 toutes les 2 s). Étanche dans l'espace, casque fermé (`Vacuum`).
+- Nanites : chaque pièce coule sur le corps (`BodyAnim.spreads`), s'use, et ne se répare pas seule. Étanche dans l'espace, casque fermé (`Vacuum`).
 - **Pattes** (en réserve) : quatre coups devant (plus forts à plusieurs sur la même cible) ; maintenu, elles se croisent et arrêtent les coups de face, 2,5 d'endurance par point de dégât. Sur un mur elles tiennent d'un peu plus loin, et rien n'en décroche.
 - Pattes, voiles et ailes sont hors du modèle humanoïde : `SuitLimbs` (poses côté client) et `SuitLimbsLayer`, modèles `iron_spider_legs`, `web_wings`, `wasp_wings`.
 
@@ -644,7 +644,7 @@ Module `phases/phase3`, même découpage que la Phase 2. Scènes de test `panthe
 - **Même micro que l'assistant** : Simple Voice Chat l'ouvre par OpenAL (WASAPI partagé), l'assistant par Java (DirectSound). Windows permet les deux à la fois ; à essayer. Ce que l'on dit à JARVIS s'entend donc aussi dans le chat vocal si le micro y est ouvert.
 
 **Mark 50** (`NanoSuit`)
-- **Nanites** : une seule réserve (jauge `nanites`) pour les armes et les réparations. Au-dessus de 25, l'armure se répare seule, lentement.
+- **Nanites** : une seule réserve (jauge `nanites`) pour les armes et les réparations. Portée, l'armure ne se répare pas seule ; dans son boîtier, sa pièce la plus usée regagne 20 points toutes les 5 s (`NanoSuit.mendHoused`).
 - **Armes** (G) : lame, bouclier (maintenu : arrête tout ce qui vient de face, 1,2 nanite par point de dégât ; un coup trop cher passe et le bouclier cède), canon, marteau, pinces, canons flottants. Les propulseurs dorsaux sortent aussi seuls en vol rapide. **`Restraint`** (`phase2/entity`) est ce qui retient quelqu'un : pinces de la Mark 50 et cage de Veronica ; jamais enregistré, plus court sur un boss ou un joueur, avec un répit avant de pouvoir être repris (`tools/gen_restraints.py`). La première place de réserve (V) change d'arme, accroupi revient en arrière. `NANO_WEAPON` dit à tous laquelle.
 - **Réparation** : 45 nanites, 30 % de chaque pièce et 8 points de vie, toutes les 20 s.
 - **Pose et retrait** : `NANO_FOLDING` (un bit par partie) prévient les clients ; les pièces ne rentrent dans le boîtier qu'à la fin. Boîtier perdu en route : l'armure reste sur le joueur.

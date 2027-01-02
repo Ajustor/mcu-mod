@@ -29,6 +29,12 @@ final class StarkTexts {
 		add("message.mcu.gantry_replaced", "The suit-up platform has replaced it", "La plateforme d'enfilage l'a remplacée");
 		platform("lacks", "Not enough current: %s FE missing, plug in an Arc Generator", "Courant insuffisant : il manque %s FE, branchez un générateur Arc");
 		platform("undresses", "%s FE missing: the suit comes off", "Il manque %s FE : l'armure se retire");
+		add("screen.mcu.rate", "%s FE/t", "%s FE/tic");
+		add("screen.mcu.accelerator.empty", "Needs what the shades show", "Il manque ce que montrent les ombres");
+		add("screen.mcu.accelerator.no_current", "No current", "Pas de courant");
+		add("screen.mcu.accelerator.held", "Held by a redstone signal", "Arrêté par un signal de redstone");
+		add("screen.mcu.accelerator.works", "The beam is turning", "Le faisceau tourne");
+		add("screen.mcu.accelerator.done", "The element is ready", "L'élément est prêt");
 		add("message.mcu.accelerator.needs", "Vibranium: %s/1 · Diamonds: %s/4", "Vibranium : %s/1 · Diamants : %s/4");
 		add("message.mcu.accelerator.progress", "New element: %s%%", "Nouvel élément : %s %%");
 		add("message.mcu.accelerator.rate", "%s FE/t", "%s FE/tic");

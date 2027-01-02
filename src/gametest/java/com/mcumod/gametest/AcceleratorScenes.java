@@ -96,6 +96,7 @@ final class AcceleratorScenes extends HeroScenes {
 		check("told what is there: " + words(), said("message.mcu.accelerator.needs"));
 		use(machine, new ItemStack(Items.IRON_INGOT), false);
 		check("nothing else goes in", hand() == 1);
+		close(); // any other click is for its screen
 		// With the real keys: the game itself does not hand a crouching player's click over to a block.
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND, 6)));
 		ctx.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
@@ -113,14 +114,52 @@ final class AcceleratorScenes extends HeroScenes {
 		ctx.waitTicks(40);
 		check("no current, no beam", done() == 0 && stage() == 0);
 		use(machine, new ItemStack(Items.STICK), false);
-		check("and it says so: " + words(), said("message.mcu.no_current"));
+		check("its screen opens, and says so", shows(com.mcumod.phases.stark.menu.AcceleratorMenu.State.NO_CURRENT));
+		shot("a1_screen");
+		close();
 		closeUp();
 		picture("a1_ingredients");
 		server(p -> p.getInventory().clearContent());
 		use(machine, ItemStack.EMPTY, false);
 		check("an empty hand takes nothing back", inside(Items.DIAMOND) == 4);
+		quick(1);
+		check("shift-click takes one out", inside(Items.DIAMOND) == 3 && carried(Items.DIAMOND) == 1);
+		close();
+		server(p -> {
+			p.getInventory().clearContent();
+			p.getInventory().setItem(20, new ItemStack(Items.DIAMOND, 5));
+		});
+		use(machine, ItemStack.EMPTY, false);
+		quick(6 + 20 - 9);
+		check("and puts back only what is missing", inside(Items.DIAMOND) == 4 && carried(Items.DIAMOND) == 4);
+		close();
+		server(p -> p.getInventory().clearContent());
 		use(machine, ItemStack.EMPTY, true);
 		check("crouching, it all comes back", inside(Items.DIAMOND) + inside(Phase1Items.VIBRANIUM_INGOT) == 0 && carried(Items.DIAMOND) == 4 && carried(Phase1Items.VIBRANIUM_INGOT) == 1);
+	}
+
+	private boolean shows(com.mcumod.phases.stark.menu.AcceleratorMenu.State state) {
+		for (int i = 0; i < 40; i++) {
+			if (ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.machine.AcceleratorScreen open && open.getMenu().state() == state)) return true;
+			ctx.waitTicks(1);
+		}
+		return false;
+	}
+
+	/** Shift-click on that place of the open screen. */
+	private void quick(int slot) {
+		ctx.waitTicks(4);
+		ctx.runOnClient(mc -> {
+			if (mc.player.containerMenu instanceof com.mcumod.phases.stark.menu.AcceleratorMenu menu) mc.gameMode.handleContainerInput(menu.containerId, slot, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
+		});
+		ctx.waitTicks(5);
+	}
+
+	private void close() {
+		ctx.runOnClient(mc -> {
+			if (mc.gui.screen() != null) mc.gui.screen().onClose();
+		});
+		ctx.waitTicks(4);
 	}
 
 	private void current() {
@@ -144,10 +183,18 @@ final class AcceleratorScenes extends HeroScenes {
 		ctx.waitTicks(30);
 		check("a signal holds it", held > 0 && done() == held && stage() == 0);
 		use(machine, ItemStack.EMPTY, false);
-		check("and it says so: " + words(), said("message.mcu.accelerator.held"));
+		check("and its screen says so", shows(com.mcumod.phases.stark.menu.AcceleratorMenu.State.HELD));
+		close();
 		set(machine.east(), "air");
 		ctx.waitTicks(20);
 		check("without it, it goes on", done() > held && stage() > 0);
+		use(machine, ItemStack.EMPTY, false);
+		check("on its screen too", shows(com.mcumod.phases.stark.menu.AcceleratorMenu.State.WORKS));
+		quick(0);
+		check("where nothing comes out while it works", inside(Phase1Items.VIBRANIUM_INGOT) == 1);
+		ctx.waitTicks(25);
+		shot("a2_screen_works");
+		close();
 
 		set(cable, "air");
 		ctx.waitTicks(20);
@@ -247,7 +294,11 @@ final class AcceleratorScenes extends HeroScenes {
 		use(machine, new ItemStack(Items.DIAMOND, 3), false);
 		check("nothing goes in before it is out: " + words(), hand() == 3 && inside(Items.DIAMOND) == 0 && said("message.mcu.accelerator.ready"));
 		use(machine, ItemStack.EMPTY, false);
-		check("an empty hand takes it", carried(StarkItems.NEW_ELEMENT) == 1 && inside(StarkItems.NEW_ELEMENT) == 0);
+		check("the screen says it is ready", shows(com.mcumod.phases.stark.menu.AcceleratorMenu.State.DONE));
+		shot("b8_screen_done");
+		quick(5);
+		close();
+		check("shift-click takes it", carried(StarkItems.NEW_ELEMENT) == 1 && inside(StarkItems.NEW_ELEMENT) == 0);
 		ctx.waitTicks(3);
 		check("the light goes out", stage() == 0);
 		check("the advancement comes with it", test(p -> p.getAdvancements().getOrStartProgress(p.level().getServer().getAdvancements().get(McuMod.id("new_element"))).isDone()));

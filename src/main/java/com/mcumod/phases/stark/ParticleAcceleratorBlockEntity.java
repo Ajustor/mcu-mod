@@ -1,6 +1,7 @@
 package com.mcumod.phases.stark;
 
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.stark.menu.AcceleratorMenu;
 import com.mcumod.phases.stark.power.MachineBuffer;
 import java.util.stream.IntStream;
 import net.minecraft.ChatFormatting;
@@ -24,7 +25,9 @@ import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -154,6 +157,38 @@ public class ParticleAcceleratorBlockEntity extends BlockEntity implements World
 		if (getItem(slot).isEmpty()) return false;
 		player.getInventory().placeItemBackInInventory(removeItemNoUpdate(slot), Prediction.SERVER_ONLY);
 		return true;
+	}
+
+	/** For its screen. */
+	private final ContainerData shownData = new ContainerData() {
+		@Override
+		public int get(int index) {
+			return switch (index) {
+				case AcceleratorMenu.PERCENT -> beam.percent();
+				case AcceleratorMenu.RATE -> working ? (int) rate : 0;
+				default -> state().ordinal();
+			};
+		}
+
+		@Override
+		public void set(int index, int value) {
+		}
+
+		@Override
+		public int getCount() {
+			return AcceleratorMenu.DATA;
+		}
+	};
+
+	private AcceleratorMenu.State state() {
+		if (!getItem(ELEMENT).isEmpty()) return AcceleratorMenu.State.DONE;
+		if (!isLoaded()) return AcceleratorMenu.State.EMPTY;
+		if (held) return AcceleratorMenu.State.HELD;
+		return idle >= GRACE && power.amount == 0 ? AcceleratorMenu.State.NO_CURRENT : AcceleratorMenu.State.WORKS;
+	}
+
+	void open(ServerPlayer player) {
+		player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new AcceleratorMenu(id, inventory, this, shownData), getBlockState().getBlock().getName()));
 	}
 
 	/** In a few words, over the hotbar. */

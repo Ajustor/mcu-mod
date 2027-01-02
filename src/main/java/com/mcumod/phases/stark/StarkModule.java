@@ -29,6 +29,7 @@ public final class StarkModule {
 		ArcGeneratorBlockEntity.register();
 
 		StarkItems.bootstrap();
+		com.mcumod.phases.stark.menu.AcceleratorMenu.bootstrap();
 		CrouchClick.register(StarkBlocks.ACCELERATOR, ParticleAcceleratorBlock::isIngredient);
 		CrouchClick.register(StarkBlocks.GENERATOR, ArcGeneratorBlock::takes);
 		CrouchClick.register(StarkBlocks.PLATFORM, SuitPlatformBlockEntity::takes);

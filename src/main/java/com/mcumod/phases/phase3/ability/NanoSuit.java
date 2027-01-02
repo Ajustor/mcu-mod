@@ -97,8 +97,6 @@ public final class NanoSuit {
 	private static final int CLAMPED = 100, BOOSTED = 12;
 	/** When each volley began, and until when each one rams what is in their way. Server only. */
 	private static final Map<ServerPlayer, Integer> VOLLEYS = new WeakHashMap<>(), RAMS = new WeakHashMap<>();
-	/** Below this the suit no longer mends itself: enough is left for a weapon. */
-	private static final float SPARE = 25f;
 	private static final float PER_DAMAGE = 1.2f, GUARD_COS = 0.35f;
 
 	/** Ticks one part takes on its own, both ways. */
@@ -414,6 +412,9 @@ public final class NanoSuit {
 		player.setAttached(McuAttachments.NANO_FOLDING, 0);
 	}
 
+	/** Ticks between two mends in the housing, and the wear each takes away. */
+	private static final int HOUSED = 100, MENDS = 20;
+
 	/** Batched every period. */
 	public static void update(ServerPlayer player) {
 		int parts = worn(player).size();
@@ -422,11 +423,18 @@ public final class NanoSuit {
 		if (pool.isEnabled(NANITES) != on) player.setAttached(McuAttachments.RESOURCES, pool = pool.setEnabled(NANITES, on));
 		// What does not cover the body is there for the rest: up to twice as fast.
 		if (on && parts < SuitPart.values().length) player.setAttached(McuAttachments.RESOURCES, pool = pool.add(NANITES, (SuitPart.values().length - parts) * 0.1f));
-		if (!on || player.tickCount % 20 >= Phase1SuitRules.PERIOD || pool.get(NANITES) < SPARE) return;
-		ItemStack worst = worst(player);
-		if (worst.isEmpty()) return;
-		worst.setDamageValue(worst.getDamageValue() - 4);
-		player.setAttached(McuAttachments.RESOURCES, pool.add(NANITES, -0.8f));
+		if (player.tickCount % HOUSED < Phase1SuitRules.PERIOD) mendHoused(player);
+	}
+
+	/** Out on the body they have better to do: what was torn only closes once they are back in the housing, the most worn piece first. */
+	private static void mendHoused(ServerPlayer player) {
+		ItemStack housing = SuitCarrierItem.find(player, s -> ((SuitCarrierItem) s.getItem()).suit().equipMode() == SuitEquipMode.NANOTECH
+				&& SuitCarrierItem.contents(s).stream().anyMatch(ItemStack::isDamaged));
+		if (housing.isEmpty()) return;
+		List<ItemStack> inside = SuitCarrierItem.contents(housing);
+		ItemStack worst = inside.stream().max(java.util.Comparator.comparingInt(ItemStack::getDamageValue)).orElseThrow();
+		worst.setDamageValue(Math.max(0, worst.getDamageValue() - MENDS));
+		SuitCarrierItem.setContents(player, housing, inside);
 	}
 
 	/** The most worn piece of the suit; empty when it is as new. */
