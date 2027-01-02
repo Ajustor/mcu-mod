@@ -24,10 +24,14 @@ Les corps en attente et leur liste, les trois tenues de Vision dont celle de *Vi
 9. **Une salle privée** où l'on peut choisir de mourir, pour se réincarner en humain.
 10. **Le serveur en panne** : sans courant, les corps marchent toujours, mais on ne peut plus en changer. Serveur détruit et dernier corps perdu : la vraie mort, et l'on réapparaît humain.
 
+11. **Un corps féminin au choix** : celui de Jocasta, fait à partir du corps d'Ultron du mod (`UltronBody`), affiné et allégé. Ce n'est pas qu'une alliée : tout joueur synthézoïde peut le fabriquer et l'habiter, avec les mêmes capacités que les autres corps.
+12. **Les dessins suivent ses consignes** : couleurs et coupe reconnaissables, proches du personnage, détails propres au mod ; rendu montré avant de publier. Repère : la tenue cosmique de la 1.15.5.
+
 ## Comment (proposé)
 ### 1.17.0 : le serveur, les corps, les nanorobots
 - **L'apparence** : le corps vide garde déjà sa tenue et son nom. Il doit garder aussi le visage humain emprunté (`Disguise`, abandonné aujourd'hui dans `SynthMind.possess` et `human`) et les Pierres cachées (`STONES_HIDDEN`), et les rendre à qui y revient.
 - **Le serveur** : le serveur JARVIS de la base reçoit l'esprit. De là, on choisit un corps dans la liste (`SynthBodies`), on en change ou on y revient. Un corps détruit ramène au serveur au lieu de tuer. Le corps humain dort, comme aujourd'hui.
+- **Le corps de Jocasta** : modèle à part, parti de celui d'Ultron (taille et épaules plus fines, plaques moins nombreuses, tête à elle), au choix quand on prépare un corps. Le choix ne change que l'apparence.
 - **Les nanorobots** : une cuve en produit avec du vibranium et de l'énergie ; un corps en porte une réserve.
 - **Le corps de nanorobots** : n'importe quel corps synthétique se défait en nuage (un trou d'un bloc, un coup évité) et se reforme. Il forme une lame, un bouclier, des bras en plus, se répare sur sa réserve et en reprend sur le métal. La foudre disperse le nuage.
 - **La taille** : de tout petit à géant, au choix. Petit, on rend des nanorobots à la réserve ; grand, on en immobilise, et il en faut pour tenir. Pas assez de place : on ne grandit pas.
