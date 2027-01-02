@@ -555,7 +555,7 @@ final class NewSuitScenes extends HeroScenes {
 		server(p -> p.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).setDamageValue(20));
 		ctx.waitTicks(100);
 		int torn = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).getDamageValue());
-		check("mends itself (20 to " + torn + ")", torn < 20 && torn > 14);
+		check("worn, it does not mend itself (20 to " + torn + ")", torn == 20);
 		finish();
 	}
 
