@@ -552,6 +552,7 @@ final class NewSuitScenes extends HeroScenes {
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		shot("e_helmet_open");
 		tap(Keys.HELMET, 12);
+		server(p -> p.setAttached(com.mcumod.phases.ultron.UltronModule.SELF_REPAIR, true)); // not even with the core
 		server(p -> p.getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).setDamageValue(20));
 		ctx.waitTicks(100);
 		int torn = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getItemBySlot(ArmorGantryBlockEntity.slotOf(SuitPiece.CHEST)).getDamageValue());

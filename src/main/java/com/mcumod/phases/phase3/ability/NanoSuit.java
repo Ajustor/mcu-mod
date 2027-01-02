@@ -18,6 +18,7 @@ import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.core.progression.HeroPowers;
 import com.mcumod.core.suit.SuitDefinition;
 import com.mcumod.core.suit.SuitEquipMode;
+import com.mcumod.phases.ultron.SelfRepair;
 import com.mcumod.core.suit.SuitPart;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.Phase1SuitRules;
@@ -412,8 +413,13 @@ public final class NanoSuit {
 		player.setAttached(McuAttachments.NANO_FOLDING, 0);
 	}
 
-	/** Ticks between two mends in the housing, and the wear each takes away. */
-	private static final int HOUSED = 100, MENDS = 20;
+	/** Ticks between two mends in the housing, the wear each takes away, and how much more with what the core of Ultron taught. */
+	private static final int HOUSED = 100, MENDS = 20, TAUGHT = 3;
+
+	/** Made of nanites: never mends itself while it is worn. */
+	public static boolean isNanites(SuitDefinition suit) {
+		return suit.equipMode() == SuitEquipMode.NANOTECH || suit == Phase3Suits.IRON_SPIDER;
+	}
 
 	/** Batched every period. */
 	public static void update(ServerPlayer player) {
@@ -433,7 +439,7 @@ public final class NanoSuit {
 		if (housing.isEmpty()) return;
 		List<ItemStack> inside = SuitCarrierItem.contents(housing);
 		ItemStack worst = inside.stream().max(java.util.Comparator.comparingInt(ItemStack::getDamageValue)).orElseThrow();
-		worst.setDamageValue(Math.max(0, worst.getDamageValue() - MENDS));
+		worst.setDamageValue(Math.max(0, worst.getDamageValue() - (SelfRepair.has(player) ? MENDS * TAUGHT : MENDS)));
 		SuitCarrierItem.setContents(player, housing, inside);
 	}
 

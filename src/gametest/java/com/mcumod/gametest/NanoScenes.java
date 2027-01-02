@@ -109,6 +109,11 @@ final class NanoScenes extends HeroScenes {
 		ctx.waitTicks(100);
 		int little = worn();
 		check("worn, it does not mend itself (" + little + ")", little == 1200);
+		core(true);
+		ctx.waitTicks(100);
+		little = worn();
+		check("not even with what the core of Ultron taught (" + little + ")", little == 1200);
+		core(false);
 		refill();
 		server(p -> p.setAttached(McuAttachments.RESOURCES, p.getAttachedOrCreate(McuAttachments.RESOURCES).add(NanoSuit.NANITES, 1000)));
 		float health = ownHealth();
@@ -148,6 +153,11 @@ final class NanoScenes extends HeroScenes {
 		ctx.waitTicks(230);
 		int folded = housed();
 		check("in there, it mends (" + folded + ")", folded < 400 && folded >= 320);
+		core(true);
+		ctx.waitTicks(230);
+		int faster = folded - housed();
+		check("and the core makes it faster (" + faster + ")", faster >= 120 && faster <= 180);
+		core(false);
 		check("nothing left behind", test(p -> p.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).count() == 1));
 
 		// Fresh from the crafting table: loose pieces and an empty housing.
@@ -555,6 +565,11 @@ final class NanoScenes extends HeroScenes {
 
 	private boolean loaded() {
 		return test(p -> p.getInventory().contains(s -> s.is(Phase3Items.NANO_HOUSING) && SuitCarrierItem.isLoaded(s)));
+	}
+
+	/** What the core of Ultron taught them, or not. */
+	private void core(boolean known) {
+		server(p -> p.setAttached(com.mcumod.phases.ultron.UltronModule.SELF_REPAIR, known));
 	}
 
 	private int housed() {

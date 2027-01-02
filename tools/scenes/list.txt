@@ -53,7 +53,7 @@ mark7:save                  300    8  finished  iron     -
 suitup:checks               300   22  finished  iron     -
 nano:more                   300    8  finished  iron     -
 nano:parts                  360   62  finished  iron     -
-nano:rest                   300   29  finished  iron     -
+nano:rest                   300   32  finished  iron     -
 nanites:rules               600  218  finished  iron     -
 nanites:look                600  390  finished  iron     -
 warmachine                  400    12  finished  iron     -
@@ -187,7 +187,7 @@ creativetabs                300   60  finished  heroes   -
 creativetabs:create         360   60  finished  stark    create-fly
 sounds                      300   21  finished  heroes   -
 spider:gadgets              300   21  finished  heroes   -
-spider:iron                 300   13  finished  heroes   -
+spider:iron                 300   15  finished  heroes   -
 spider                      360   43  finished  heroes   -
 ant:wasp                    300   12  finished  heroes   -
 ant                         420   21  -         heroes   -

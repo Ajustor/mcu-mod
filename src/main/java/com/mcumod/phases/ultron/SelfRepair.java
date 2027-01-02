@@ -3,12 +3,14 @@ package com.mcumod.phases.ultron;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.block.ArmorGantryBlockEntity;
 import com.mcumod.phases.phase1.item.MarkSuitPieceItem;
+import com.mcumod.phases.phase3.ability.NanoSuit;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** What the core of Ultron teaches: the suit that is worn mends itself, slowly, once nobody has struck it for a while. */
+/** What the core of Ultron teaches: the suit that is worn mends itself, slowly, once nobody has struck it for a while.
+ * One of nanites does not while it is worn, but mends faster in its housing, see {@link NanoSuit}. */
 public final class SelfRepair {
 
 	/** Ticks between two mends, and what part of a piece each brings back. */
@@ -33,7 +35,7 @@ public final class SelfRepair {
 		if (player.getLastDamageSource() != null) return;
 		for (SuitPiece piece : SuitPiece.values()) {
 			ItemStack worn = player.getItemBySlot(ArmorGantryBlockEntity.slotOf(piece));
-			if (worn.getItem() instanceof MarkSuitPieceItem && worn.isDamaged()) worn.setDamageValue(mended(worn.getDamageValue(), worn.getMaxDamage()));
+			if (worn.getItem() instanceof MarkSuitPieceItem item && !NanoSuit.isNanites(item.suit()) && worn.isDamaged()) worn.setDamageValue(mended(worn.getDamageValue(), worn.getMaxDamage()));
 		}
 	}
 

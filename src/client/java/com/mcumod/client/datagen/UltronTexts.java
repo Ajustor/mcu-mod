@@ -27,7 +27,7 @@ final class UltronTexts {
 		add("block.mcu.drone_assembler", "Drone Assembler", "Assembleur de drones");
 		add("block.mcu.drone_shell", "Drone Shell", "Carcasse de drone");
 		add("item.mcu.ultron_core", "Ultron's Core", "Noyau d'Ultron");
-		add("tooltip.mcu.ultron_core", "Use once: from then on, the suit you wear mends itself", "Clic droit, une fois : votre armure portée se répare ensuite toute seule");
+		add("tooltip.mcu.ultron_core", "Use once: from then on, the suit you wear mends itself. One of nanites mends faster in its housing instead", "Clic droit, une fois : votre armure portée se répare ensuite toute seule. En nanites, elle se répare plutôt plus vite dans son boîtier");
 		add("message.mcu.ultron_core_used", "Your suits have learned to mend themselves", "Vos armures savent désormais se réparer seules");
 		add("message.mcu.ultron_core_known", "Your suits already mend themselves", "Vos armures se réparent déjà seules");
 		McuTranslations.advancement("ultron", "No Strings", "Sans fils", "Obtain Ultron's core", "Obtenez le noyau d'Ultron");
