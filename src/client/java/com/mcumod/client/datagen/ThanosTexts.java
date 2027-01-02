@@ -37,7 +37,7 @@ final class ThanosTexts {
 		add("alert.mcu.thanos_2.text", "Read the colour of his hand: jump over violet, leave the blue circle", "Lisez la couleur de sa main : sautez par-dessus le violet, quittez le cercle bleu");
 		add("alert.mcu.thanos_3", "The moon is falling", "La lune tombe");
 		add("alert.mcu.thanos_3.text", "Leave the circles. If he raises his fingers, strike him: three blows stop him", "Quittez les cercles. S'il lève les doigts, frappez-le : trois coups l'arrêtent");
-		add("message.mcu.thanos_silent", "Nothing answers. Whoever is awaited here would only come for an Infinity Stone", "Rien ne répond. Celui qu'on attend ici ne viendrait que pour une pierre d'infinité");
+		add("message.mcu.thanos_silent", "Nothing answers: he only comes for somebody in survival mode", "Rien ne répond : il ne vient que pour quelqu'un en mode survie");
 		add("message.mcu.thanos_peaceful", "In a peaceful world, he stays away", "Dans un monde paisible, il ne vient pas");
 		add("message.mcu.thanos_already", "He is already here", "Il est déjà là");
 		add("message.mcu.thanos_elsewhere", "Only on Titan", "Seulement sur Titan");
@@ -90,15 +90,15 @@ final class ThanosTexts {
 		fury("titan", "We read the heading of those ships backwards. It ends on a dead world called Titan. I have no plane that goes there. You have something better.",
 				"Nous avons lu la route de ces vaisseaux à l'envers. Elle finit sur un monde mort nommé Titan. Je n'ai pas d'avion qui y aille. Vous avez mieux.",
 				"Take oxygen for the trip. Down there one can breathe, I am told.", "Prenez de l'oxygène pour le trajet. Sur place on respire, paraît-il.",
-				"Empty, then. He will come if you bring him something he wants.", "Vide, donc. Il viendra si vous lui apportez quelque chose qu'il veut.");
+				"Empty, then. Touch the ground of the square: he will come.", "Vide, donc. Touchez le sol de la place : il viendra.");
 
 		mission("thanos", "Thanos", "Thanos",
-				"In the middle of the dead city lies a round square. Crouch and touch its ground, empty-handed, with an Infinity Stone on you, even inside the Tesseract or the gauntlet: he will know. He will not take it from you.",
-				"Au milieu de la cité morte s'étend une place ronde. Accroupissez-vous et touchez-en le sol, mains vides, avec une pierre d'infinité sur vous, même rangée dans le Tesseract ou le gant : il le saura. Il ne vous la prendra pas.",
+				"In the middle of the dead city lies a round square. Crouch and touch its ground, empty-handed: he will know. You need no Infinity Stone, and he takes none from you.",
+				"Au milieu de la cité morte s'étend une place ronde. Accroupissez-vous et touchez-en le sol, mains vides : il le saura. Inutile d'avoir une pierre d'infinité, et si vous en portez une, il ne vous la prendra pas.",
 				"Call Thanos, and beat him", "Faire venir Thanos, et le vaincre");
 		fury("thanos", "He thinks he saves worlds by halving them. Explain to him that we counted, and that nobody is spare. Do not go alone if you can help it.",
 				"Il croit sauver les mondes en les coupant en deux. Expliquez-lui que nous avons compté, et que personne n'est en trop. N'y allez pas seul si vous pouvez l'éviter.",
-				"Carry a stone and touch the ground of the square, crouching. Never let him finish that gesture with his fingers.", "Ayez une pierre sur vous et touchez le sol de la place, accroupi. Ne le laissez jamais finir son geste des doigts.",
+				"Touch the ground of the square, crouching, with empty hands. Never let him finish that gesture with his fingers.", "Touchez le sol de la place, accroupi, mains vides. Ne le laissez jamais finir son geste des doigts.",
 				"Say that again. Slowly. I want to enjoy it.", "Répétez. Lentement. Je veux en profiter.");
 
 		mission("rest", "A Quiet Morning", "Un matin tranquille",

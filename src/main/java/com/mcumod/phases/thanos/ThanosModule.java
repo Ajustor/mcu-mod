@@ -59,7 +59,7 @@ public final class ThanosModule {
 						.then(Commands.literal("stop").executes(c -> command(c.getSource(), false))))));
 	}
 
-	/** With or without a stone, but on Titan. */
+	/** Only on Titan. */
 	private static int command(CommandSourceStack source, boolean start) {
 		ServerLevel level = source.getLevel();
 		List<? extends Thanos> there = level.getEntities(ThanosEntities.THANOS, Entity::isAlive);
@@ -86,7 +86,7 @@ public final class ThanosModule {
 		if (!Stories.takesPart(player)) return "message.mcu.thanos_silent";
 		if (level.getDifficulty() == Difficulty.PEACEFUL) return "message.mcu.thanos_peaceful";
 		if (!level.getEntities(ThanosEntities.THANOS, Entity::isAlive).isEmpty()) return "message.mcu.thanos_already";
-		return UniqueStones.onThem(player).isEmpty() ? "message.mcu.thanos_silent" : null;
+		return null;
 	}
 
 	/** @return whether he comes */

@@ -297,15 +297,10 @@ final class ThanosScenes extends HydraFights {
 		check("no deed yet", test(p -> Stories.progress(p).deed("use:" + ThanosModule.LANDED) == 0));
 		land();
 		check("setting foot there is what was asked", within(60, p -> Stories.progress(p).deed("use:" + ThanosModule.LANDED) == 1));
-		touch();
-		ctx.waitTicks(10);
-		check("without a stone, nobody comes", action() < 0);
-		shot("a_nothing");
 		server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD)));
-		server(p -> p.getInventory().setItem(5, new ItemStack(Phase2Items.SPACE_STONE)));
 		touch();
 		ctx.waitTicks(10);
-		check("nor with a weapon in the hand", action() < 0);
+		check("nobody comes with a weapon in the hand", action() < 0);
 		server(p -> p.getInventory().setItem(p.getInventory().getSelectedSlot(), ItemStack.EMPTY));
 		command("difficulty peaceful");
 		touch();
@@ -314,7 +309,9 @@ final class ThanosScenes extends HydraFights {
 		command("difficulty normal");
 		ctx.waitTicks(5);
 		touch();
-		check("with a stone on them, he comes", until(20, () -> action() == Thanos.ARRIVE));
+		check("they carry no stone", test(p -> com.mcumod.phases.phase2.stone.UniqueStones.onThem(p).isEmpty()));
+		check("and he comes", until(20, () -> action() == Thanos.ARRIVE));
+		server(p -> p.getInventory().setItem(5, new ItemStack(Phase2Items.SPACE_STONE)));
 		there(3.5, 0, -12.5, 160, -4);
 		ctx.waitTicks(8);
 		shot("b_hole");

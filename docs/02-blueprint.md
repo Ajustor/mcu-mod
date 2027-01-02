@@ -934,7 +934,7 @@ Paquet `phases/outriders`, rendu `render/outriders`, textes `OutriderTexts`, des
 
 Paquet `phases/thanos`, rendu `render/thanos`, textes `ThanosTexts` (missions de tout l'acte comprises, `data/mcu/mcu/act/infinity.json`), dessins `tools/thanos_bodies.py` (lui et la lune, aperçu `build/thanos.png`) et `tools/gen_thanos.py` (armure à porter, lame, trou bleu, butin ; aperçu `build/thanos_items.png`). Scène `thanos` (`MCU_PART=look|poses|call|act|fight|snap|rewards`, ou rien : le monde fermé en plein combat), à deux : `tools/duo/run.sh 0.075 thanos`. Commande, sur Titan : `/mcu thanos start|stop`.
 
-- `ThanosModule` : le sol de la place touché accroupi, avec une pierre sur soi (`UniqueStones.onThem`, sans le coffre de l'Ender). Poser le pied sur Titan est noté pour l'histoire.
+- `ThanosModule` : le sol de la place touché accroupi, en survie ; aucune pierre n'est demandée depuis la 1.16.0. Poser le pied sur Titan est noté pour l'histoire.
 - `Thanos` est un `StoryBoss` à trois phases : `turns()`, `stage()` et `forgets()` y ont été ajoutés, les autres boss gardent leurs deux phases. `ThanosRules` (pur et testé) a tous les nombres, dont la couleur de la main avant chaque pouvoir. Hors de la place, il y est ramené.
 - Ses pierres ne sont qu'un dessin : elles ne comptent pas dans `UniqueStones`, il n'en prend ni n'en laisse jamais.
 - `HurledBlade`, `FallingMoon` et `SoulDouble` ne sont pas enregistrés ; `ThrownBlade` (la lame d'un joueur) l'est, comme toute `ReturningWeapon`.
