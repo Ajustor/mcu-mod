@@ -154,7 +154,7 @@ final class MultiverseScenes extends HeroScenes {
 		server(p -> p.getInventory().add(com.mcumod.phases.phase2.stone.InfinityStone.POWER.bare(universe)));
 		check("the stone of universe " + (universe + 1) + " is known there", until(60, () -> on(s -> com.mcumod.phases.phase2.stone.UniqueStones.isFound(s.getLevel(Universes.in(Level.OVERWORLD, universe)), com.mcumod.phases.phase2.stone.InfinityStone.POWER))));
 		if (universe == 0) check("and not in the other", !on(s -> com.mcumod.phases.phase2.stone.UniqueStones.isFound(s.getLevel(Universes.in(Level.OVERWORLD, 1)), com.mcumod.phases.phase2.stone.InfinityStone.POWER)));
-		server(p -> p.getInventory().clearOrCountMatchingItems(stack -> stack.is(com.mcumod.phases.phase2.stone.InfinityStone.POWER.bare()), -1, p.inventoryMenu.getCraftSlots())); // bare, it would kill
+		server(p -> p.getInventory().clearOrCountMatchingItems(stack -> stack.is(com.mcumod.phases.phase2.stone.InfinityStone.POWER.bare()), false, -1, p.inventoryMenu.getCraftSlots())); // bare, it would kill
 		if (universe == 0) return;
 		for (int mixed = 0; mixed < 2; mixed++) {
 			int one = mixed;
