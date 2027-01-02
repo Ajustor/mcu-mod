@@ -62,7 +62,6 @@ final class WakandaTexts {
 		add("message.mcu.base_dome_unknown", "Nobody called %s is online", "Personne du nom de %s n'est en ligne");
 		add("message.mcu.base_dome_known", "%s may already use it", "%s peut déjà l'utiliser");
 		add("message.mcu.base_dome_full", "The list is full", "La liste est pleine");
-		add("message.mcu.bench_dome", "With an arc reactor in hand, a Stark circuit and %s vibranium ingots on you, the bench makes a dome generator", "Avec un réacteur arc en main, un circuit Stark et %s lingots de vibranium sur vous, l'établi fabrique un générateur de dôme");
 		add("message.mcu.bench_dome_missing", "That takes %s vibranium ingots and a Stark circuit", "Il faut %s lingots de vibranium et un circuit Stark");
 		add("message.mcu.bench_dome_done", "A dome generator. It takes another reactor to feed it", "Un générateur de dôme. Il faut un autre réacteur pour l'alimenter");
 		add("screen.mcu.dome_up", "The dome is up", "Le dôme est actif");
@@ -86,7 +85,6 @@ final class WakandaTexts {
 		add("message.mcu.grudge_attack", "You struck one of theirs: the guards are after you for three minutes", "Vous avez frappé l'un des leurs : les gardes vous poursuivent pendant trois minutes");
 		add("message.mcu.grudge_theft", "Someone saw you steal: the guards are after you for three minutes", "On vous a vu voler : les gardes vous poursuivent pendant trois minutes");
 		add("message.mcu.grudge_over", "The guards lower their spears", "Les gardes baissent leurs lances");
-		add("message.mcu.bench", "Hold a piece of the Black Panther suit, with %s vibranium ingots on you, and use the bench", "Tenez une pièce de la combinaison de la Panthère noire, avec %s lingots de vibranium sur vous, et utilisez l'établi");
 		add("message.mcu.bench_missing", "That takes %s vibranium ingots", "Il faut %s lingots de vibranium");
 		add("message.mcu.bench_full", "Nothing more can be woven into this piece", "Cette pièce ne peut plus rien recevoir");
 		add("message.mcu.bench_done", "Vibranium woven in: %s/%s", "Vibranium tissé : %s/%s");

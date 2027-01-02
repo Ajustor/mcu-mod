@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Where the light of the star falls. Click with a material to put it in; crouch with an empty hand to take everything back. */
+/** Where the light of the star falls. Click with a material to put it in, or for its screen; crouch with an empty hand to take everything back. */
 public class StarCrucibleBlock extends BaseEntityBlock {
 
 	public static final int EMPTY = 0, FILLED = 1, MOLTEN = 2;
@@ -57,7 +57,7 @@ public class StarCrucibleBlock extends BaseEntityBlock {
 		if (!(level.getBlockEntity(pos) instanceof StarCrucibleBlockEntity crucible)) return InteractionResult.PASS;
 		if (!(player instanceof ServerPlayer smith)) return InteractionResult.SUCCESS;
 		if (player.isShiftKeyDown()) crucible.empty(smith);
-		else crucible.tell(smith);
+		else crucible.open(smith);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 }

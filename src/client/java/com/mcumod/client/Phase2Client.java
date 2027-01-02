@@ -92,6 +92,8 @@ final class Phase2Client {
 		OldWorld.forget(() -> FrozenZones.receive(List.of()));
 		GearScreen.register();
 		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.stark.menu.AcceleratorMenu.TYPE, com.mcumod.client.gui.machine.AcceleratorScreen::new);
+		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.phase3.nidavellir.CrucibleMenu.TYPE, com.mcumod.client.gui.machine.CrucibleScreen::new);
+		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.wakanda.block.BenchMenu.TYPE, com.mcumod.client.gui.machine.BenchScreen::new);
 		MysticFx.register();
 		Phase2Fx.register();
 		SuitFx.register();

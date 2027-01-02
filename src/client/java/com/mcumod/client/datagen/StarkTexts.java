@@ -29,6 +29,12 @@ final class StarkTexts {
 		add("message.mcu.gantry_replaced", "The suit-up platform has replaced it", "La plateforme d'enfilage l'a remplacée");
 		platform("lacks", "Not enough current: %s FE missing, plug in an Arc Generator", "Courant insuffisant : il manque %s FE, branchez un générateur Arc");
 		platform("undresses", "%s FE missing: the suit comes off", "Il manque %s FE : l'armure se retire");
+		add("screen.mcu.crucible.missing", "Metal is missing", "Il manque du métal");
+		add("screen.mcu.crucible.ready", "Ready: hold the handle of the iris", "Prêt : maintenez la commande de l'iris");
+		add("screen.mcu.crucible.melts", "It melts: %s %%", "Le métal fond : %s %%");
+		add("screen.mcu.bench.none", "A piece of the Black Panther suit, to weave vibranium into it, or an arc reactor, for a dome generator", "Une pièce de la Panthère noire, pour y tisser du vibranium, ou un réacteur arc, pour un générateur de dôme");
+		add("screen.mcu.bench.weave", "Weave %s of %s: the suit keeps %s%% more of each blow", "Tissage %s sur %s : la combinaison garde %s %% de plus de chaque coup");
+		add("screen.mcu.bench.dome", "The reactor stays in the generator: it takes another one to feed it", "Le réacteur reste dans le générateur : il en faut un autre pour l'alimenter");
 		add("screen.mcu.rate", "%s FE/t", "%s FE/tic");
 		add("screen.mcu.accelerator.empty", "Needs what the shades show", "Il manque ce que montrent les ombres");
 		add("screen.mcu.accelerator.no_current", "No current", "Pas de courant");

@@ -14,6 +14,7 @@ public final class WakandaModule {
 
 	public static void register() {
 		WakandaBlocks.bootstrap();
+		com.mcumod.phases.wakanda.block.BenchMenu.bootstrap();
 		WakandaItems.bootstrap();
 		WakandaEntities.bootstrap();
 		WakandaStructure.bootstrap();

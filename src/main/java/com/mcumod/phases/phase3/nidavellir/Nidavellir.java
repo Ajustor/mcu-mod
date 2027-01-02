@@ -34,6 +34,7 @@ public final class Nidavellir {
 
 	public static void register() {
 		NidavellirBlocks.bootstrap();
+		CrucibleMenu.bootstrap();
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, McuMod.id("nidavellir"), NidavellirGenerator.CODEC);
 		Realms.register(new Realm(McuMod.id("nidavellir"), KEY, level -> new PortalMark(GlobalPos.of(KEY, ARRIVAL), NORTH)));
 		KEEPER.register();

@@ -32,6 +32,17 @@ public abstract class MachineMenu extends AbstractContainerMenu {
 		public boolean mayPickup(Player player) {
 			return releases(getContainerSlot());
 		}
+
+		@Override
+		public int getMaxStackSize(ItemStack stack) {
+			return Math.min(stack.getMaxStackSize(), most(getContainerSlot(), stack));
+		}
+
+		@Override
+		public void onTake(Player player, ItemStack stack) {
+			super.onTake(player, stack);
+			taken(getContainerSlot());
+		}
 	}
 
 	/** @param at where each place is, two numbers each, in the order of the machine */
@@ -49,6 +60,15 @@ public abstract class MachineMenu extends AbstractContainerMenu {
 	protected abstract boolean accepts(int place, ItemStack stack);
 
 	protected abstract boolean releases(int place);
+
+	/** How many of that it holds. */
+	protected int most(int place, ItemStack stack) {
+		return machine.getMaxStackSize(stack);
+	}
+
+	/** Somebody took something out of there. */
+	protected void taken(int place) {
+	}
 
 	@Override
 	public boolean stillValid(Player player) {

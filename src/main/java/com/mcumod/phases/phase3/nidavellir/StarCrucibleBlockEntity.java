@@ -7,6 +7,7 @@ import com.mcumod.phases.phase2.item.Phase2Items;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.nidavellir.StarForge.Work;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -18,7 +19,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -93,18 +98,97 @@ public class StarCrucibleBlockEntity extends BlockEntity {
 	}
 
 	private boolean store(ItemStack one) {
-		for (int i = 0; i < items.size(); i++) {
-			ItemStack there = items.get(i);
-			if (there.isEmpty()) {
-				items.set(i, one);
-				return true;
-			}
-			if (ItemStack.isSameItemSameComponents(there, one) && there.getCount() < there.getMaxStackSize()) {
-				there.grow(1);
-				return true;
-			}
+		int place = CrucibleMenu.place(one.getItem());
+		ItemStack there = items.get(place);
+		if (there.isEmpty()) {
+			items.set(place, one);
+			return true;
 		}
-		return false;
+		if (!ItemStack.isSameItemSameComponents(there, one) || there.getCount() >= there.getMaxStackSize()) return false;
+		there.grow(1);
+		return true;
+	}
+
+	/** Filled before each thing had its place. */
+	private void sort() {
+		List<ItemStack> all = items.stream().filter(stack -> !stack.isEmpty()).toList();
+		items.replaceAll(stack -> ItemStack.EMPTY);
+		int spare = CrucibleMenu.PLACES;
+		for (ItemStack stack : all) {
+			int place = CrucibleMenu.place(stack.getItem());
+			items.set(items.get(place).isEmpty() ? place : spare++, stack);
+		}
+	}
+
+	/** Its two places, for its screen: no hopper reaches them. */
+	private final class Basin implements Container {
+		@Override
+		public int getContainerSize() {
+			return CrucibleMenu.PLACES;
+		}
+
+		@Override
+		public boolean isEmpty() {
+			return contents().isEmpty();
+		}
+
+		@Override
+		public ItemStack getItem(int place) {
+			return items.get(place);
+		}
+
+		@Override
+		public ItemStack removeItem(int place, int count) {
+			ItemStack out = ContainerHelper.removeItem(items, place, count);
+			if (!out.isEmpty()) changed();
+			return out;
+		}
+
+		@Override
+		public ItemStack removeItemNoUpdate(int place) {
+			return ContainerHelper.takeItem(items, place);
+		}
+
+		@Override
+		public void setItem(int place, ItemStack stack) {
+			items.set(place, stack);
+			changed();
+		}
+
+		@Override
+		public void setChanged() {
+			changed();
+		}
+
+		@Override
+		public boolean stillValid(Player player) {
+			return Container.stillValidBlockEntity(StarCrucibleBlockEntity.this, player);
+		}
+
+		@Override
+		public void clearContent() {
+			items.replaceAll(stack -> ItemStack.EMPTY);
+			changed();
+		}
+	}
+
+	void open(ServerPlayer player) {
+		ContainerData shown = new ContainerData() {
+			@Override
+			public int get(int index) {
+				return melted == 0 ? 0 : Math.max(1, 100 * melted / MELT);
+			}
+
+			@Override
+			public void set(int index, int value) {
+			}
+
+			@Override
+			public int getCount() {
+				return CrucibleMenu.DATA;
+			}
+		};
+		player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CrucibleMenu(id, inventory, new Basin(), shown), getBlockState().getBlock().getName()));
 	}
 
 	void empty(ServerPlayer player) {
@@ -221,6 +305,7 @@ public class StarCrucibleBlockEntity extends BlockEntity {
 		super.loadAdditional(input);
 		items.replaceAll(stack -> ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(input, items);
+		sort();
 		melted = input.getIntOr("melted", 0);
 		open = input.getBooleanOr("open", false);
 	}

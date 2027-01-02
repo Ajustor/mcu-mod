@@ -34,7 +34,7 @@ Les corps en attente et leur liste, les trois tenues de Vision dont celle de *Vi
 - **Le serveur** : le serveur JARVIS de la base reçoit l'esprit. De là, on choisit un corps dans la liste (`SynthBodies`), on en change ou on y revient. Un corps détruit ramène au serveur au lieu de tuer. Le corps humain dort, comme aujourd'hui.
 - **Le corps de Jocasta** : modèle à part, parti de celui d'Ultron (taille et épaules plus fines, plaques moins nombreuses, tête à elle), au choix quand on prépare un corps. Le choix ne change que l'apparence.
 - **Les nanorobots** : une cuve en produit avec du vibranium et de l'énergie ; un corps en porte une réserve.
-- **Le corps de nanorobots** : n'importe quel corps synthétique se défait en nuage (un trou d'un bloc, un coup évité) et se reforme. Il forme une lame, un bouclier, des bras en plus, se répare sur sa réserve et en reprend sur le métal. La foudre disperse le nuage.
+- **Le corps de nanorobots** : n'importe quel corps synthétique se défait en nuage (un trou d'un bloc, un coup évité) et se reforme. Il forme une lame, un bouclier, des bras en plus, se répare sur sa réserve et en reprend sur le métal. La foudre disperse le nuage. **En nuage, aucun effet sur la voix** (demande de l'auteur, 2 janvier 2027) : dans le chat vocal, on entend la voix naturelle du joueur, même depuis le corps d'Ultron (`Helmet.ULTRON`) ou avec un casque fermé ; l'effet revient quand le corps se reforme. À vérifier dans `HelmetScenes`.
 - **La taille** : de tout petit à géant, au choix. Petit, on rend des nanorobots à la réserve ; grand, on en immobilise, et il en faut pour tenir. Pas assez de place : on ne grandit pas.
 - **L'essaim** retourne un monstre contre les autres, jamais un joueur.
 

@@ -560,6 +560,10 @@ public class McuShowcaseClientGameTest implements FabricClientGameTest {
 				new EnergyScenes(ctx, sp, ground).play();
 				return;
 			}
+			if ("machines".equals(Played.scene())) {
+				new MachineScenes(ctx, sp, ground).play();
+				return;
+			}
 			if ("accelerator".equals(Played.scene())) {
 				new AcceleratorScenes(ctx, sp, ground).play();
 				return;

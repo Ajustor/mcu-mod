@@ -15,6 +15,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +31,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A piece of the panther's suit in hand, vibranium in the bag: the piece keeps more of each blow. An arc reactor in hand, a Stark circuit and a
- * good deal of vibranium: a generator for a dome of one's own. No screen, one gesture.
+ * good deal of vibranium: a generator for a dome of one's own. One gesture, or its screen for whoever comes with anything else.
  */
 public class ShuriBenchBlock extends Block {
 
@@ -46,8 +48,7 @@ public class ShuriBenchBlock extends Block {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (player instanceof ServerPlayer visitor) visitor.sendOverlayMessage(player.isSecondaryUseActive() || level.getGameTime() / 60 % 2 == 0 ? Component.translatable("message.mcu.bench", VibraniumWeave.price(0))
-				: Component.translatable("message.mcu.bench_dome", BaseDomes.INGOTS));
+		if (!level.isClientSide()) player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new BenchMenu(id, inventory, ContainerLevelAccess.create(level, pos)), getName()));
 		return InteractionResult.SUCCESS;
 	}
 
@@ -99,7 +100,7 @@ public class ShuriBenchBlock extends Block {
 		works(here, pos);
 	}
 
-	private static void works(ServerLevel here, BlockPos pos) {
+	static void works(ServerLevel here, BlockPos pos) {
 		here.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 30, 0.3, 0.1, 0.3, 0.05);
 		here.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1, 1.3f);
 		here.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1, 1);
