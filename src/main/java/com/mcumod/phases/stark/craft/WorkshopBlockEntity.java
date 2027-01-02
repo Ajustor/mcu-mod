@@ -150,18 +150,19 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 	// ------------------------------------------------------------------------------------------------ whose it is
 
 	private void settle(ServerLevel here) {
+		// Only the absence of its server frees it: a cable may just be out of reach, and nobody takes it over by plugging it into their own.
+		if (home != null && CableNetworks.isThere(here, home) && !(here.getBlockEntity(home) instanceof JarvisServerBlockEntity)) {
+			home = null;
+			saved();
+		}
 		for (JarvisServerBlockEntity server : JarvisBases.servers(here)) {
-			if (server.device(worldPosition) == null) continue;
+			if (server.device(worldPosition) == null || home != null && !server.owner().equals(keeper)) continue;
 			if (server.getBlockPos().equals(home) && server.owner().equals(keeper)) return;
 			home = server.getBlockPos();
 			keeper = server.owner();
 			saved();
 			return;
 		}
-		// Only its absence frees it: a cable may just be out of reach.
-		if (home == null || !CableNetworks.isThere(here, home) || here.getBlockEntity(home) instanceof JarvisServerBlockEntity) return;
-		home = null;
-		saved();
 	}
 
 	/** As by voice: in a base, those it obeys; while its server is far away, only whose it is. */

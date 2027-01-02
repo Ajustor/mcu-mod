@@ -5,6 +5,7 @@ import com.mcumod.core.dimension.OwnBlocks;
 import com.mcumod.phases.invasion.PortalDeviceBlock;
 import com.mcumod.phases.phase1.block.Phase1Blocks;
 import com.mcumod.phases.phase2.synth.CradleBlock;
+import com.mcumod.phases.stark.ReactorBay;
 import com.mcumod.phases.story.world.TransmitterBlock;
 import com.mcumod.phases.ultron.block.AssemblerBlock;
 import com.mcumod.phases.ultron.block.CoreBlock;
@@ -71,11 +72,16 @@ public final class Reflections {
 				? unique(player, level, pos) : InteractionResult.PASS);
 	}
 
+	/** Whether what a machine held is only a reflection too: asked while it goes away, before or after its block. */
+	public static boolean holdsNothing(Level level, BlockPos pos) {
+		return tick == level.getGameTime() && MirrorDimension.isMirror(level) && JUST_GONE.contains(pos) || isReflection(level, pos);
+	}
+
 	/** Things one takes, or that move, without breaking them; and machines that call or make somebody, or begin something. */
 	private static InteractionResult unique(Player player, Level level, BlockPos pos) {
 		if (!(player instanceof ServerPlayer serverPlayer) || !MirrorDimension.isMirror(level)) return InteractionResult.PASS;
 		BlockState state = level.getBlockState(pos);
-		if (!state.is(Phase1Blocks.MJOLNIR_ROCK) && !state.is(Blocks.DRAGON_EGG) && !calls(state.getBlock()) || !isReflection(level, pos)) return InteractionResult.PASS;
+		if (!state.is(Phase1Blocks.MJOLNIR_ROCK) && !state.is(Blocks.DRAGON_EGG) && !calls(state.getBlock()) && !state.hasProperty(ReactorBay.REACTOR) || !isReflection(level, pos)) return InteractionResult.PASS;
 		return refuse(serverPlayer);
 	}
 

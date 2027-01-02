@@ -141,7 +141,7 @@ jarvisbase                  600   92  finished  stark    -
 basevoice                   600  153  finished  stark    -
 storage:orders              480   41  finished  stark    -
 storage:trouble             480   31  finished  stark    -
-storage:screen              300   24  finished  stark    -
+storage:screen              300   26  finished  stark    -
 storage:save                420   14  finished  stark    -
 serverscreen                600  146  finished  stark    -
 basecreate                  480   51  finished  stark    create-fly
@@ -204,7 +204,7 @@ storm                       300   12  -         heroes   -
 villagers                   300   10  -         heroes   -
 
 mystic                      300   41  finished  mystic   -
-mirror                      480   38  finished  mystic   -
+mirror                      480   43  finished  mystic   -
 mirror:living               300   27  finished  mystic   -
 astral                      300   18  finished  mystic   -
 stones                      300   27  finished  mystic   -
@@ -416,6 +416,7 @@ duo:boost                   480    6  -         duo      -
 duo:podstation              480   28  -         duo      -
 duo:places                  480   30  -         duo      -
 duo:line                    480   30  -         duo      -
+duo:machines                300   13  -         duo      -
 duo:rocks                   420   14  -         duo      -
 duo:hydrabase               420   10  -         duo      -
 duo:guard                   540   37  -         duo      -

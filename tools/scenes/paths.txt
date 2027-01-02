@@ -80,11 +80,13 @@ src/client/java/com/mcumod/client/fx/Line*                  line:look duo:line
 src/client/java/com/mcumod/client/gui/jarvis/Line*          line:screen duo:line
 src/client/java/com/mcumod/client/fx/Combo*                 combos duo:combos
 src/client/java/com/mcumod/client/fx/*                      suits heroes mystic duo:phase3 duo:bifrost
+src/client/java/com/mcumod/client/gui/jarvis/Workshop*      storage:screen duo:machines
 src/client/java/com/mcumod/client/gui/jarvis/*              serverscreen basevoice duo:jarvisbase
 src/client/java/com/mcumod/client/gui/Contract*             journal:contracts
 src/client/java/com/mcumod/client/gui/Journal*              journal:contracts story: story:rest
 src/client/java/com/mcumod/client/gui/Renounce*             renounce
 src/client/java/com/mcumod/client/gui/MindScreen.java       mind
+src/client/java/com/mcumod/client/gui/machine/*             machines machines:power accelerator motor duo:machines
 src/client/java/com/mcumod/client/gui/*                     start renounce skills skills:map skills:keys controls:keys rebound assign gear gear2 parts basedome:use branches:hulk branches:iron jarvis story: journal:contracts
 src/client/java/com/mcumod/client/hud/SuitWheel*            suitwheel
 src/client/java/com/mcumod/client/hud/*                     helmet helmet:fr jarvis conflicts assign rebound heroes: story: story:rest space: voyage astral duo:heroes journal:contracts
@@ -188,7 +190,8 @@ src/main/java/com/mcumod/phases/side/*                      sides sides:betrayal
 src/main/java/com/mcumod/phases/story/*                     story hydra:* hydrabase:rules hydrabase:sides sides loki loki:* start duo:story duo:hydrabase duo:loki contracts:bunker mirror
 src/main/java/com/mcumod/phases/combo/*                     combos combos:powers duo:combos
 src/main/java/com/mcumod/phases/stark/jarvis/*              jarvisbase basevoice serverscreen basecreate basecreate:* duo:jarvisbase duo:basevoice motor repair podstation:jarvis
-src/main/java/com/mcumod/phases/stark/craft/*               storage:* jarvisbase basevoice line:chests
+src/main/java/com/mcumod/phases/stark/menu/*                machines machines:power accelerator motor duo:machines
+src/main/java/com/mcumod/phases/stark/craft/*               storage:* jarvisbase basevoice line:chests duo:machines
 src/main/java/com/mcumod/phases/stark/platform/SuitRing*    ring:* duo:ring
 src/main/java/com/mcumod/phases/stark/platform/*            platform:* ring:* jarvisbase duo:platform duo:ring
 src/main/java/com/mcumod/phases/stark/line/*                line:* jarvisbase duo:line

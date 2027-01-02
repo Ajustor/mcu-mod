@@ -2,6 +2,7 @@ package com.mcumod.phases.stark;
 
 import com.mcumod.core.progression.ArcReactor;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.world.Reflections;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -53,7 +54,7 @@ public final class ReactorBay {
 	/** The machine is broken. Its palladium falls out by itself, as from any container. */
 	public static void drop(Level level, BlockPos pos, BlockState state) {
 		int which = state.getValue(REACTOR);
-		if (which > 0) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), new ItemStack(Phase1Items.reactors().get(which - 1)));
+		if (which > 0 && !Reflections.holdsNothing(level, pos)) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), new ItemStack(Phase1Items.reactors().get(which - 1)));
 	}
 
 	/** One ingot, or all that fit for a crouching player; false when it is full. */

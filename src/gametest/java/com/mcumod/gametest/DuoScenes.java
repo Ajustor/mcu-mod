@@ -162,6 +162,7 @@ final class DuoScenes {
 		else if ("dormammu".equals(System.getenv("MCU_DUO_STORY"))) dormammu();
 		else if ("basedome".equals(System.getenv("MCU_DUO_STORY"))) baseDome();
 		else if ("jarvisbase".equals(System.getenv("MCU_DUO_STORY"))) jarvisBase();
+		else if ("machines".equals(System.getenv("MCU_DUO_STORY"))) machines();
 		else if ("basevoice".equals(System.getenv("MCU_DUO_STORY"))) baseVoice();
 		else if ("station".equals(System.getenv("MCU_DUO_STORY"))) station();
 		else if ("podstation".equals(System.getenv("MCU_DUO_STORY"))) podStation();
@@ -4916,6 +4917,59 @@ final class DuoScenes {
 		meet("dismissed");
 		check(host ? "it still listens to Tony" : "it does not listen to Steve any more", until(60, () -> heard(host)));
 		leave();
+	}
+
+	/** Two hands in the same machine, and a workshop whose server nobody is near. */
+	private void machines() {
+		net.minecraft.core.BlockPos generator = new net.minecraft.core.BlockPos(0, -60, 0), shop = new net.minecraft.core.BlockPos(0, -60, 5);
+		meet("in");
+		if (host) {
+			for (String rule : new String[]{"gamerule spawn_mobs false", "time set noon", "kill @e[type=!minecraft:player]", "gamemode survival @a", "clear @a"}) server(rule);
+			place(TONY, "minecraft:overworld", "-0.5 -60 2.5 180 20");
+			place(STEVE, "minecraft:overworld", "1.5 -60 2.5 160 20");
+			pause(40);
+			server("setblock 0 -60 0 mcu:arc_generator[facing=south,reactor=1]");
+			int[] tony = net.minecraft.core.UUIDUtil.uuidToIntArray(ctx.computeOnClient(mc -> mc.player.getUUID()));
+			server("setblock 0 -60 5 mcu:jarvis_workshop{home:[I;100000,-60,100000],keeper:[I;" + tony[0] + "," + tony[1] + "," + tony[2] + "," + tony[3] + "]}");
+			pause(10);
+		}
+		meet("ready");
+		press(generator);
+		check("both have it open", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.machine.ReactorScreen)));
+		for (int i = 0; i < 5; i++) {
+			check("both see the reactor in it", until(60, () -> ctx.computeOnClient(mc -> mc.player.containerMenu.getSlot(0).hasItem())));
+			meet("grab" + i);
+			fast(0);
+			pause(20); // on purpose: what the server has to say about it
+			int mine = reactors();
+			signal((host ? "tony_has" : "steve_has") + i, "" + mine);
+			String other = (host ? "steve_has" : "tony_has") + i;
+			await(other);
+			check("one of them has it, and only one (" + mine + ")", mine + Integer.parseInt(read(other).trim()) == 1 && ctx.computeOnClient(mc -> !mc.player.containerMenu.getSlot(0).hasItem()));
+			meet("counted" + i);
+			if (mine == 1) fast(ctx.computeOnClient(mc -> mc.player.containerMenu.slots.stream().filter(s -> s.index > 1 && s.hasItem()).mapToInt(s -> s.index).findFirst().orElse(0)));
+			pause(10);
+		}
+		shot(host ? "machines_tony" : "machines_steve");
+		ctx.runOnClient(mc -> mc.player.closeContainer());
+		meet("closed");
+		press(shop);
+		boolean open = until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.jarvis.WorkshopScreen));
+		check(host ? "his workshop opens for Tony, far from its server" : "it does not for Steve", open == host);
+		meet("done");
+		leave();
+	}
+
+	private void press(net.minecraft.core.BlockPos at) {
+		ctx.runOnClient(mc -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false)));
+	}
+
+	private void fast(int slot) {
+		ctx.runOnClient(mc -> mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player));
+	}
+
+	private int reactors() {
+		return ctx.computeOnClient(mc -> mc.player.getInventory().countItem(com.mcumod.phases.phase1.item.Phase1Items.ARC_REACTOR));
 	}
 
 	/** That of Tony, with current, a relay with a lamp and a speaker far away; both players next to it. */

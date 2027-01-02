@@ -137,6 +137,7 @@ final class MirrorScenes extends HydraFights {
 		command("setblock " + at(egg) + " minecraft:sniffer_egg[hatch=2]");
 		command("setblock " + at(spawn.below()) + " minecraft:water");
 		command("setblock " + at(spawn) + " minecraft:frogspawn");
+		for (int i : new int[]{10, 12}) command("setblock " + at(spawner.east(i)) + " mcu:arc_generator[facing=south,reactor=4]");
 		command("time set midnight");
 		command("gamerule spawn_mobs true");
 		// That rule alone is not looked at for monsters until this one changes.
@@ -163,6 +164,7 @@ final class MirrorScenes extends HydraFights {
 		there(TOWER + 0.5, high, 22.5);
 		seen = watch(300);
 		check("nor at its foot, beside a spawner " + seen, seen.isEmpty());
+		reactors();
 		machines();
 		kaecilius();
 		command("execute as @a run mcu return");
@@ -188,6 +190,31 @@ final class MirrorScenes extends HydraFights {
 			level.destroyBlock(stone, true);
 			for (BlockPos one : List.of(egg, spawn)) level.getBlockState(one).tick(level, one, level.getRandom());
 		});
+	}
+
+	/** A reactor is a part of its block, and the mirror copies blocks. */
+	private void reactors() {
+		BlockPos used = spawner.east(10), broken = spawner.east(12), real = spawner.east(14);
+		there(used.getX() + 1.5, high, used.getZ() + 2.5);
+		server(p -> {
+			p.getInventory().clearContent();
+			p.setShiftKeyDown(true);
+			p.gameMode.useItemOn(p, p.level(), ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(used), net.minecraft.core.Direction.SOUTH, used, false));
+			p.setShiftKeyDown(false);
+			p.level().destroyBlock(broken, true);
+		});
+		check("a reflected reactor cannot be taken", test(p -> com.mcumod.phases.stark.ReactorBay.reactor(p.level().getBlockState(used)) != null && p.getInventory().isEmpty()));
+		check("nor does it fall out of its machine", reactorsThere() == 0);
+		server(p -> {
+			p.level().setBlockAndUpdate(real, com.mcumod.phases.stark.StarkBlocks.GENERATOR.defaultBlockState().setValue(com.mcumod.phases.stark.ArcGeneratorBlock.REACTOR, 4));
+			p.level().destroyBlock(real, true);
+		});
+		check("one that was brought there does", reactorsThere() == 1);
+		command("execute in " + MirrorDimension.KEY.identifier() + " run kill @e[type=item]");
+	}
+
+	private int reactorsThere() {
+		return sp.getServer().computeOnServer(s -> s.getLevel(MirrorDimension.KEY).getEntities(EntityTypes.ITEM, e -> e.getItem().is(com.mcumod.phases.phase1.item.Phase1Items.ARC_REACTOR_NANOTECH)).size());
 	}
 
 	private void machines() {

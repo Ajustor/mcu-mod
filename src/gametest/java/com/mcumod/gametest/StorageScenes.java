@@ -282,6 +282,14 @@ final class StorageScenes extends HeroScenes {
 		check("nor from so far", idle());
 		server(p -> p.connection.teleport(64.5, y, 4.5, 180, 25));
 		ctx.waitTicks(10); // on purpose: the game follows
+		// Somebody else's, whose server is far away: plugged into this one, it does not change hands.
+		command("data merge block " + shop.getX() + " " + shop.getY() + " " + shop.getZ() + " {home:[I;100000,64,100000],keeper:[I;1,2,3,4]}");
+		ctx.waitTicks(90); // on purpose: it looks around every two seconds, and nothing is to happen
+		check("nobody takes a workshop over by plugging it in", sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(shop).saveWithoutMetadata(s.registryAccess()).getIntArray("keeper").map(k -> k.length == 4 && k[0] == 1 && k[3] == 4).orElse(false)));
+		click();
+		ctx.waitTicks(20); // on purpose: nothing is to happen
+		check("nor does it open for anybody else", !shown(one -> true));
+		command("data remove block " + shop.getX() + " " + shop.getY() + " " + shop.getZ() + " home");
 		// Without a base.
 		set(server, "air");
 		click();
