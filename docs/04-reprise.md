@@ -108,7 +108,8 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.15.6 : l'Hexarque a son propre corps, argent et or, yeux rouges, Pierres sur le torse, masque qui se lève (U) | `feat/1.15.6` | Publiée |
 | 1.16.0 : trois univers, chacun sa seed, ses dimensions et ses six Pierres (`phases/multiverse`, `StoneOrigin`) ; le Perceur d'univers. Joué (`multiverse`, `duo:universes`). L'Hexarque se choisit sur la roue de Vision ; Thanos vient sans Pierre | `feat/1.16.0` | Publiée |
 | 1.16.1 : les failles (après un premier claquement de doigts), l'écran du Perceur d'univers | `feat/1.16.1` | En chantier |
-| 1.16.2 et 1.16.3 : des univers différents, le final ([plan](plans/2027-01-02-multivers.md)) | | À faire |
+| 1.16.2 : un écran pour chaque machine ([plan](plans/2027-01-02-ecrans-des-machines.md)) | | À faire |
+| 1.16.3 et 1.16.4 : des univers différents, le final ([plan](plans/2027-01-02-multivers.md)) | | À faire |
 | 1.17.x : *VisionQuest*, les nanorobots et le corps qui en est fait ([plan](plans/2027-01-02-visionquest.md)) | | Validé, après la 1.16 |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |
 

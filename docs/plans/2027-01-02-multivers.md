@@ -23,8 +23,8 @@ Un univers jamais ouvert n'existe pas sur le disque, et ses dimensions vides ne 
 ## Découpage proposé
 1. **1.16.0, les univers** : les dimensions de chaque univers, leurs seeds, leurs Pierres ; la machine et son portail ; le retour.
 2. **1.16.1, les failles** : elles s'ouvrent seules dans le ciel, pour un temps, et mènent à un univers sans la machine.
-3. **1.16.2, des univers différents** : ce que chacun a vécu (les drones d'Ultron ont gagné, Thanos a gagné, Asgard en fête).
-4. **1.16.3, le final** : l'Ultron Infini d'un autre univers, à plusieurs, à travers ces décors.
+3. **1.16.3, des univers différents** : ce que chacun a vécu (les drones d'Ultron ont gagné, Thanos a gagné, Asgard en fête).
+4. **1.16.4, le final** : l'Ultron Infini d'un autre univers, à plusieurs, à travers ces décors.
 
 ## Décidé par l'auteur (2 janvier 2027)
 1. **Trois univers en tout**, le nôtre compris.
