@@ -94,7 +94,7 @@ public class ArcMotorBlock extends DirectionalKineticBlock implements IBE<ArcMot
 		if (!(level.getBlockEntity(pos) instanceof ArcMotorBlockEntity motor)) return InteractionResult.PASS;
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
 		if (player.isShiftKeyDown()) motor.swap(server, InteractionHand.MAIN_HAND, 0);
-		else motor.tell(server);
+		else motor.open(server);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 

@@ -17,7 +17,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -63,6 +65,7 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 	}
 
 	public static void register() {
+		CradleMenu.bootstrap();
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (!(entity instanceof LightningBolt bolt)) return;
 			// Not from inside the loading of an entity: the body is another one.
@@ -170,9 +173,70 @@ public class CradleBlock extends HorizontalDirectionalBlock {
 			popResource(level, pos.above(), content == STONE ? InfinityStone.MIND.bare(Universes.of(level)) : new ItemStack(content == ULTRON ? Phase2Items.ULTRON_BODY : Phase2Items.VIBRANIUM_BODY));
 			fill(level, pos, state, content == STONE ? BODY : EMPTY);
 		} else {
-			tell(server, content);
+			BlockPos foot = state.getValue(PART) == BedPart.FOOT ? pos : pos.relative(towardsOther(state));
+			player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CradleMenu(id, inventory, new Bed(level, foot)), getName()));
 		}
 		return InteractionResult.SUCCESS_SERVER;
+	}
+
+	/** What lies in it, for its screen; the block alone knows. */
+	private record Bed(Level level, BlockPos foot) implements Container {
+		private int content() {
+			return level.getBlockState(foot).getValueOrElse(CONTENT, EMPTY);
+		}
+
+		@Override
+		public int getContainerSize() {
+			return CradleMenu.PLACES;
+		}
+
+		@Override
+		public boolean isEmpty() {
+			return content() == EMPTY;
+		}
+
+		@Override
+		public ItemStack getItem(int place) {
+			int content = content();
+			if (place == CradleMenu.STONE) return content == STONE ? InfinityStone.MIND.bare(Universes.of(level)) : ItemStack.EMPTY;
+			return content == EMPTY ? ItemStack.EMPTY : new ItemStack(content == ULTRON ? Phase2Items.ULTRON_BODY : Phase2Items.VIBRANIUM_BODY);
+		}
+
+		@Override
+		public ItemStack removeItem(int place, int count) {
+			return count > 0 ? removeItemNoUpdate(place) : ItemStack.EMPTY;
+		}
+
+		@Override
+		public ItemStack removeItemNoUpdate(int place) {
+			ItemStack out = getItem(place);
+			if (!out.isEmpty()) setItem(place, ItemStack.EMPTY);
+			return out;
+		}
+
+		@Override
+		public void setItem(int place, ItemStack stack) {
+			BlockState state = level.getBlockState(foot);
+			if (!(state.getBlock() instanceof CradleBlock)) return;
+			int next = place == CradleMenu.STONE ? stack.isEmpty() ? BODY : STONE : stack.isEmpty() ? EMPTY : stack.is(Phase2Items.ULTRON_BODY) ? ULTRON : BODY;
+			if (next == content()) return;
+			fill(level, foot, state, next);
+			level.playSound(null, foot, next == STONE ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.BLOCKS, 1f, 0.8f);
+		}
+
+		@Override
+		public void setChanged() {
+		}
+
+		@Override
+		public boolean stillValid(Player player) {
+			return level.getBlockState(foot).getBlock() instanceof CradleBlock && player.distanceToSqr(Vec3.atCenterOf(foot)) <= 64;
+		}
+
+		@Override
+		public void clearContent() {
+			setItem(CradleMenu.BODY, ItemStack.EMPTY);
+		}
 	}
 
 	/** What is missing. */

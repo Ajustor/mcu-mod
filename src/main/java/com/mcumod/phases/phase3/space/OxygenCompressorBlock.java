@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Fills bottles with oxygen: from the air, or from ice where there is none. A bottle in the hand is put in, an empty hand takes one out. */
+/** Fills bottles with oxygen: from the air, or from ice where there is none. A bottle in the hand is put in, an empty hand opens its screen, and takes one out while crouching. */
 public class OxygenCompressorBlock extends BaseEntityBlock {
 
 	public static final IntegerProperty BOTTLES = IntegerProperty.create("bottles", 0, OxygenCompressorBlockEntity.PLACES);
@@ -64,7 +64,8 @@ public class OxygenCompressorBlock extends BaseEntityBlock {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!(level.getBlockEntity(pos) instanceof OxygenCompressorBlockEntity machine)) return InteractionResult.PASS;
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
-		machine.take(server);
+		if (player.isShiftKeyDown()) machine.take(server);
+		else machine.open(server);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 }

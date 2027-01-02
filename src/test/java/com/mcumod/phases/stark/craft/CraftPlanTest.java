@@ -134,4 +134,22 @@ class CraftPlanTest {
 		for (int i = 0; i < 40; i++) for (int j = 0; j < 4; j++) way("x", "t" + i, 1, "t" + (i + 1 + j) + "|t" + (i + 2 + j), 2, "t" + (i + 3 + j), 1);
 		assertTimeoutPreemptively(Duration.ofSeconds(2), () -> assertFalse(plan("t0", 64, Map.of("t5", 3L)).isPossible()));
 	}
+
+	/** However many counts it tries, they share what one search may cost. */
+	@Test
+	void howManyCostsNoMoreThanOneSearch() {
+		for (int i = 0; i < 40; i++) for (int j = 0; j < 4; j++) way("x", "t" + i, 1, "t" + (i + 1 + j) + "|t" + (i + 2 + j), 2, "t" + (i + 3 + j), 1);
+		int[] looked = {0};
+		assertEquals(0, CraftPlan.most("t0", 9999, Map.of("t5", 3L), one -> {
+			looked[0]++;
+			return ways.getOrDefault(one, List.of());
+		}, CraftPlanTest::leaves));
+		assertTrue(looked[0] <= CraftPlan.PATIENCE, looked[0] + " looks");
+	}
+
+	@Test
+	void howManyIsStillRight() {
+		game();
+		assertEquals(5, CraftPlan.most("piston", 9999, Map.of("oak log", 4L, "cobble", 64L, "raw iron", 9L, "redstone", 64L), one -> ways.getOrDefault(one, List.of()), CraftPlanTest::leaves));
+	}
 }

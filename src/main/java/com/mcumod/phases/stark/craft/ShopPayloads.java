@@ -104,14 +104,12 @@ public final class ShopPayloads {
 		return null;
 	}
 
-	/** As by voice: in a base, those it obeys. */
-	private static boolean mayUse(ServerPlayer player, BlockPos shop) {
-		JarvisServerBlockEntity base = base(player.level(), shop);
-		return player.level().mayInteract(player, shop) && (base == null || base.right(player).mayCommand());
+	private static boolean mayUse(ServerPlayer player, WorkshopBlockEntity shop) {
+		return player.level().mayInteract(player, shop.getBlockPos()) && shop.obeys(player);
 	}
 
 	static void open(ServerPlayer player, WorkshopBlockEntity shop) {
-		if (!mayUse(player, shop.getBlockPos())) {
+		if (!mayUse(player, shop)) {
 			player.sendOverlayMessage(Component.translatable("message.mcu.workshop.theirs"));
 			return;
 		}
@@ -123,7 +121,7 @@ public final class ShopPayloads {
 	public static void heard(ServerPlayer player, Wish wish) {
 		ServerLevel here = player.level();
 		if (wish.act < 0 || wish.act >= Act.ALL.length || !player.isAlive() || player.isSpectator() || player.distanceToSqr(Vec3.atCenterOf(wish.shop)) > REACH * REACH) return;
-		if (!here.isLoaded(wish.shop) || !(here.getBlockEntity(wish.shop) instanceof WorkshopBlockEntity shop) || !mayUse(player, wish.shop)) return;
+		if (!here.isLoaded(wish.shop) || !(here.getBlockEntity(wish.shop) instanceof WorkshopBlockEntity shop) || !mayUse(player, shop)) return;
 		Act act = Act.ALL[wish.act];
 		int now = here.getServer().getTickCount();
 		Map<ServerPlayer, Integer> before = act == Act.LOOK ? LOOKED : ASKED;

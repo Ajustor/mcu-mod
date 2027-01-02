@@ -1,6 +1,7 @@
 package com.mcumod.phases.stark;
 
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.stark.menu.ReactorMenu;
 import com.mcumod.phases.stark.power.PowerFlow;
 import com.mcumod.phases.stark.power.PowerReceiver;
 import java.util.List;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -26,7 +28,7 @@ import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.base.SimpleSidedEnergyContainer;
 
 /** The single place is for palladium: hoppers fill it, nothing takes it out. */
-public class ArcGeneratorBlockEntity extends BlockEntity implements ContainerSingleItem {
+public class ArcGeneratorBlockEntity extends BlockEntity implements ContainerSingleItem, ReactorMenu.Host {
 
 	/** Ticks over which what is taken is measured, for the player. */
 	private static final int MEASURE = 20;
@@ -90,6 +92,7 @@ public class ArcGeneratorBlockEntity extends BlockEntity implements ContainerSin
 		return getBlockState().getValue(ArcGeneratorBlock.LIT);
 	}
 
+	@Override
 	public ReactorBay bay() {
 		return bay;
 	}
@@ -139,11 +142,39 @@ public class ArcGeneratorBlockEntity extends BlockEntity implements ContainerSin
 			return;
 		}
 		ReactorBay.exchange(player, hand, before, which);
+		plug(which);
+		if (which > 0) tell(player);
+	}
+
+	@Override
+	public int plugged() {
+		return getBlockState().getValue(ArcGeneratorBlock.REACTOR);
+	}
+
+	@Override
+	public void plug(int which) {
 		level.setBlock(worldPosition, getBlockState().setValue(ArcGeneratorBlock.REACTOR, which).setValue(ArcGeneratorBlock.LIT, false), Block.UPDATE_ALL);
 		stored.amount = made = Math.min(stored.amount, stored.getCapacity());
 		setChanged();
 		ReactorBay.exchangeSound(level, worldPosition, which);
-		if (which > 0) tell(player);
+	}
+
+	@Override
+	public int shown(int data) {
+		StarkPower.Output output = output();
+		if (output == null) return 0;
+		return (int) switch (data) {
+			case ReactorMenu.NOW -> rate;
+			case ReactorMenu.MOST -> output.rate();
+			case ReactorMenu.MINUTES -> output.ingot() > 0 ? bay.minutes(output.ingot()) : 0;
+			case ReactorMenu.BURNS -> output.ingot() > 0 ? 1 : 0;
+			case ReactorMenu.HELD -> held ? 1 : 0;
+			default -> 0;
+		};
+	}
+
+	void open(ServerPlayer player) {
+		player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ReactorMenu(id, inventory, this), getBlockState().getBlock().getName()));
 	}
 
 	void feed(ServerPlayer player, ItemStack stack) {

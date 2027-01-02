@@ -94,6 +94,9 @@ final class Phase2Client {
 		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.stark.menu.AcceleratorMenu.TYPE, com.mcumod.client.gui.machine.AcceleratorScreen::new);
 		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.phase3.nidavellir.CrucibleMenu.TYPE, com.mcumod.client.gui.machine.CrucibleScreen::new);
 		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.wakanda.block.BenchMenu.TYPE, com.mcumod.client.gui.machine.BenchScreen::new);
+		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.stark.menu.ReactorMenu.TYPE, com.mcumod.client.gui.machine.ReactorScreen::new);
+		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.phase3.space.CompressorMenu.TYPE, com.mcumod.client.gui.machine.CompressorScreen::new);
+		net.minecraft.client.gui.screens.MenuScreens.register(com.mcumod.phases.phase2.synth.CradleMenu.TYPE, com.mcumod.client.gui.machine.CradleScreen::new);
 		MysticFx.register();
 		Phase2Fx.register();
 		SuitFx.register();

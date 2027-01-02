@@ -5,6 +5,7 @@ import com.mcumod.phases.stark.ReactorBay;
 import com.mcumod.phases.stark.jarvis.Measure;
 import com.mcumod.phases.stark.jarvis.Probes;
 import com.mcumod.phases.stark.jarvis.Reading;
+import com.mcumod.phases.stark.menu.ReactorMenu;
 import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
 import com.zurrtum.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerKineticScrollValueBehaviour;
@@ -18,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -27,7 +29,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.ticks.ContainerSingleItem;
 
 /** The single place is for palladium: hoppers and funnels fill it, nothing takes it out. */
-public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements ContainerSingleItem {
+public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements ContainerSingleItem, ReactorMenu.Host {
 
 	private final ReactorBay bay = new ReactorBay();
 	private ServerScrollValueBehaviour wanted;
@@ -119,11 +121,45 @@ public class ArcMotorBlockEntity extends GeneratingKineticBlockEntity implements
 			return;
 		}
 		ReactorBay.exchange(player, hand, before, which);
+		plug(which);
+		if (which > 0) tell(player);
+	}
+
+	@Override
+	public ReactorBay bay() {
+		return bay;
+	}
+
+	@Override
+	public int plugged() {
+		return getBlockState().getValue(ArcMotorBlock.REACTOR);
+	}
+
+	@Override
+	public void plug(int which) {
 		// It starts again by itself, at the speed and with the force of the new one.
 		level.setBlock(worldPosition, getBlockState().setValue(ArcMotorBlock.REACTOR, which).setValue(ArcMotorBlock.LIT, false), Block.UPDATE_ALL);
 		updateGeneratedRotation();
 		ReactorBay.exchangeSound(level, worldPosition, which);
-		if (which > 0) tell(player);
+	}
+
+	@Override
+	public int shown(int data) {
+		ArcMotor.Output output = ArcMotor.of(ArcMotorBlock.reactor(getBlockState()));
+		if (data == ReactorMenu.TURNS) return 1;
+		if (output == null) return 0;
+		return switch (data) {
+			case ReactorMenu.NOW -> isRunning() ? Math.min(Math.abs(wanted.getValue()), output.speed()) : 0;
+			case ReactorMenu.MOST -> output.speed();
+			case ReactorMenu.MINUTES -> output.ingot() > 0 ? bay.minutes(output.ingot()) : 0;
+			case ReactorMenu.BURNS -> output.ingot() > 0 ? 1 : 0;
+			case ReactorMenu.HELD -> held ? 1 : 0;
+			default -> 0;
+		};
+	}
+
+	void open(ServerPlayer player) {
+		player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ReactorMenu(id, inventory, this), getBlockState().getBlock().getName()));
 	}
 
 	void feed(ServerPlayer player, ItemStack stack) {

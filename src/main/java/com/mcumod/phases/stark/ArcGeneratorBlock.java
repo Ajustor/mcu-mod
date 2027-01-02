@@ -89,7 +89,7 @@ public class ArcGeneratorBlock extends BaseEntityBlock {
 		if (!(level.getBlockEntity(pos) instanceof ArcGeneratorBlockEntity machine)) return InteractionResult.PASS;
 		if (!(player instanceof ServerPlayer server)) return InteractionResult.SUCCESS;
 		if (player.isShiftKeyDown()) machine.swap(server, InteractionHand.MAIN_HAND, 0);
-		else machine.tell(server);
+		else machine.open(server);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 }

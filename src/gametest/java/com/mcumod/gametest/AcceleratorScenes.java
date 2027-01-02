@@ -418,7 +418,7 @@ final class AcceleratorScenes extends HeroScenes {
 		check("with current it fills", fills(at));
 		ctx.waitTicks(200);
 		check("until there is none left (" + stored(at) + ")", !fills(at) && stored(at) < StarkPower.COMPRESSOR_RATE);
-		use(at, ItemStack.EMPTY, false);
+		use(at, ItemStack.EMPTY, true);
 		int air = sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().getNonEquipmentItems().stream()
 				.filter(stack -> stack.is(Phase3Items.OXYGEN_TANK)).mapToInt(stack -> stack.getOrDefault(Oxygen.LEFT, 0)).max().orElse(-1));
 		check("a third of a bottle for a full buffer: " + air + ", " + words(), air == Oxygen.FULL / 3 && said("message.mcu.oxygen_taken") && said("message.mcu.no_current"));

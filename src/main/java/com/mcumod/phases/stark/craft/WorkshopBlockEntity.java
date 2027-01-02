@@ -7,10 +7,12 @@ import com.mcumod.phases.stark.craft.CraftPlan.Step;
 import com.mcumod.phases.stark.craft.CraftPlan.Way;
 import com.mcumod.phases.stark.jarvis.Device;
 import com.mcumod.phases.stark.jarvis.DeviceKind;
+import com.mcumod.phases.stark.jarvis.JarvisBases;
 import com.mcumod.phases.stark.jarvis.JarvisSensorBlockEntity;
 import com.mcumod.phases.stark.jarvis.JarvisServerBlockEntity;
 import com.mcumod.phases.stark.power.CableNetworks;
 import com.mcumod.phases.stark.power.MachineBuffer;
+import com.mcumod.phases.wakanda.dome.BaseDomes;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -100,6 +102,9 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 	private int total, left;
 	private UUID asker = UUIDUtil.uuidFromIntArray(new int[4]);
 	private BlockPos base = BlockPos.ZERO;
+	/** The server it was last seen plugged into, and whose that was: still theirs while nobody is near that server. Null for none. */
+	private BlockPos home;
+	private UUID keeper = asker;
 	private final List<MachineLoad> loads = new ArrayList<>();
 
 	/** Not saved: worked out again. */
@@ -140,6 +145,32 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 
 	public Item shown() {
 		return shown;
+	}
+
+	// ------------------------------------------------------------------------------------------------ whose it is
+
+	private void settle(ServerLevel here) {
+		for (JarvisServerBlockEntity server : JarvisBases.servers(here)) {
+			if (server.device(worldPosition) == null) continue;
+			if (server.getBlockPos().equals(home) && server.owner().equals(keeper)) return;
+			home = server.getBlockPos();
+			keeper = server.owner();
+			saved();
+			return;
+		}
+		// Only its absence frees it: a cable may just be out of reach.
+		if (home == null || !CableNetworks.isThere(here, home) || here.getBlockEntity(home) instanceof JarvisServerBlockEntity) return;
+		home = null;
+		saved();
+	}
+
+	/** As by voice: in a base, those it obeys; while its server is far away, only whose it is. */
+	boolean obeys(ServerPlayer player) {
+		ServerLevel here = player.level();
+		settle(here);
+		if (home == null) return true;
+		if (CableNetworks.isThere(here, home) && here.getBlockEntity(home) instanceof JarvisServerBlockEntity server) return server.right(player).mayCommand();
+		return keeper.equals(player.getUUID()) || BaseDomes.isOperator(player);
 	}
 
 	// ------------------------------------------------------------------------------------------------ what is around it
@@ -257,6 +288,7 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 
 	void tick(ServerLevel here) {
 		boolean turn = here.getGameTime() % PACE == 0;
+		if (here.getGameTime() % 40 == 0) settle(here);
 		if (turn && !loads.isEmpty()) fetch(here);
 		if (wanted != null) {
 			if (!StarkPower.workshopRuns(held != Held.CURRENT, power.amount)) held = Held.CURRENT;
@@ -423,6 +455,10 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 		super.saveAdditional(out);
 		power.write(out);
 		out.store("loads", MachineLoad.CODEC.listOf(), List.copyOf(loads));
+		if (home != null) {
+			out.store("home", BlockPos.CODEC, home);
+			out.store("keeper", UUIDUtil.CODEC, keeper);
+		}
 		if (wanted == null) return;
 		out.store("wanted", BuiltInRegistries.ITEM.byNameCodec(), wanted);
 		out.putInt("total", total);
@@ -439,6 +475,8 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 		power.read(in);
 		loads.clear();
 		loads.addAll(in.read("loads", MachineLoad.CODEC.listOf()).orElse(List.of()));
+		home = in.read("home", BlockPos.CODEC).orElse(null);
+		keeper = in.read("keeper", UUIDUtil.CODEC).orElse(keeper);
 		wanted = in.read("wanted", BuiltInRegistries.ITEM.byNameCodec()).orElse(null);
 		total = in.getIntOr("total", 0);
 		left = in.getIntOr("left", 0);

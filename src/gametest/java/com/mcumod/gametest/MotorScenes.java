@@ -8,6 +8,7 @@ import com.mcumod.phases.phase1.item.Phase1Items;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
 import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerScrollValueBehaviour;
+import com.mcumod.phases.stark.menu.ReactorMenu;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
@@ -77,7 +78,10 @@ final class MotorScenes extends HeroScenes {
 		ctx.waitTicks(20);
 		check("a signal stops it", speed() == 0);
 		use(ItemStack.EMPTY, false);
+		check("its screen says so, and in turns", until(40, () -> ctx.computeOnClient(mc -> mc.gui.screen() instanceof com.mcumod.client.gui.machine.ReactorScreen open
+				&& open.getMenu().shown(ReactorMenu.TURNS) == 1 && open.getMenu().shown(ReactorMenu.HELD) == 1 && open.getMenu().shown(ReactorMenu.NOW) == 0 && open.getMenu().shown(ReactorMenu.MOST) == 64)));
 		shot("a3_held");
+		ctx.runOnClient(mc -> mc.gui.screen().onClose());
 		command("setblock " + motor.getX() + " " + (motor.getY() + 1) + " " + motor.getZ() + " air");
 		ctx.waitTicks(20);
 		check("and it starts again", Math.abs(speed()) == 64);

@@ -97,11 +97,12 @@ playernames                 300  121  finished  iron     -
 energy                      300   36  finished  stark    -
 accelerator                 420   48  finished  stark    -
 machines                    300   26  finished  stark    -
+machines:power              300   32  finished  stark    -
 reactors                    300   11  finished  stark    -
 basedome:use                360   85  finished  stark    -
 basedome:chests             360   14  finished  stark    -
 basedome:home               360    7  finished  stark    -
-motor                       300   36  finished  stark    create-fly
+motor                       300   37  finished  stark    create-fly
 circuits                    300   31  finished  stark    -
 repair                      480   36  finished  stark    -
 platform:rules              900  136  finished  stark    -

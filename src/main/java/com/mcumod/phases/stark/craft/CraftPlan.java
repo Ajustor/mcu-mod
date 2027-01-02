@@ -47,7 +47,12 @@ public record CraftPlan<T, W>(List<Step<T, W>> steps, Map<T, Long> taken, Map<T,
 	 * @param leaves what stays of one once it is used, a bucket of milk; null for nothing
 	 */
 	public static <T, W> CraftPlan<T, W> of(T wanted, int count, Map<T, Long> stock, Function<T, List<Way<T, W>>> ways, UnaryOperator<T> leaves) {
-		Search<T, W> search = new Search<>(stock, ways, leaves);
+		return of(wanted, count, stock, ways, leaves, new int[]{PATIENCE});
+	}
+
+	/** @param patience what is left of it, for several searches in a row */
+	private static <T, W> CraftPlan<T, W> of(T wanted, int count, Map<T, Long> stock, Function<T, List<Way<T, W>>> ways, UnaryOperator<T> leaves, int[] patience) {
+		Search<T, W> search = new Search<>(stock, ways, leaves, patience);
 		Lack<T> lack = search.make(wanted, count);
 		if (lack != null) return new CraftPlan<>(List.of(), Map.of(), lack.what);
 		Map<T, Long> taken = new LinkedHashMap<>();
@@ -58,12 +63,13 @@ public record CraftPlan<T, W>(List<Step<T, W>> steps, Map<T, Long> taken, Map<T,
 		return new CraftPlan<>(List.copyOf(search.steps), taken, Map.of());
 	}
 
-	/** How many of them could be made, up to that many. */
+	/** How many of them could be made, up to that many; what it knows of when its patience runs out, which is one for all the counts it tries. */
 	public static <T, W> int most(T wanted, int count, Map<T, Long> stock, Function<T, List<Way<T, W>>> ways, UnaryOperator<T> leaves) {
 		int can = 0, cannot = count + 1;
-		while (cannot - can > 1) {
+		int[] patience = {PATIENCE};
+		while (cannot - can > 1 && patience[0] > 0) {
 			int middle = can + (cannot - can) / 2;
-			if (of(wanted, middle, stock, ways, leaves).isPossible()) can = middle;
+			if (of(wanted, middle, stock, ways, leaves, patience).isPossible()) can = middle;
 			else cannot = middle;
 		}
 		return can;
@@ -86,9 +92,10 @@ public record CraftPlan<T, W>(List<Step<T, W>> steps, Map<T, Long> taken, Map<T,
 		private final Set<T> making = new HashSet<>();
 		/** What the stock was before each change, to go back. */
 		private final List<Map.Entry<T, Long>> before = new ArrayList<>();
-		private int patience = PATIENCE;
+		private final int[] patience;
 
-		Search(Map<T, Long> stock, Function<T, List<Way<T, W>>> ways, UnaryOperator<T> leaves) {
+		Search(Map<T, Long> stock, Function<T, List<Way<T, W>>> ways, UnaryOperator<T> leaves, int[] patience) {
+			this.patience = patience;
 			this.stock = new HashMap<>(stock);
 			this.ways = ways;
 			this.leaves = leaves;
@@ -119,7 +126,7 @@ public record CraftPlan<T, W>(List<Step<T, W>> steps, Map<T, Long> taken, Map<T,
 		/** Puts so many more of it into the stock; otherwise nothing has changed, and it says what is missing. */
 		Lack<T> make(T thing, long count) {
 			Lack<T> itself = new Lack<>(Map.of(thing, count), false), best = null;
-			if (making.size() >= DEPTH || --patience < 0 || !making.add(thing)) return itself;
+			if (making.size() >= DEPTH || --patience[0] < 0 || !making.add(thing)) return itself;
 			boolean first = making.size() == 1;
 			try {
 				for (Way<T, W> way : ways.apply(thing)) {

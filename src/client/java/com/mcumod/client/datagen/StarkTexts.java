@@ -35,6 +35,15 @@ final class StarkTexts {
 		add("screen.mcu.bench.none", "A piece of the Black Panther suit, to weave vibranium into it, or an arc reactor, for a dome generator", "Une pièce de la Panthère noire, pour y tisser du vibranium, ou un réacteur arc, pour un générateur de dôme");
 		add("screen.mcu.bench.weave", "Weave %s of %s: the suit keeps %s%% more of each blow", "Tissage %s sur %s : la combinaison garde %s %% de plus de chaque coup");
 		add("screen.mcu.bench.dome", "The reactor stays in the generator: it takes another one to feed it", "Le réacteur reste dans le générateur : il en faut un autre pour l'alimenter");
+		add("screen.mcu.reactor.empty", "Put an arc reactor in", "Placez-y un réacteur arc");
+		add("screen.mcu.reactor.current", "%s / %s FE/t", "%s / %s FE/tic");
+		add("screen.mcu.reactor.turns", "%s / %s RPM", "%s / %s tr/min");
+		add("screen.mcu.reactor.hungry", "This reactor burns palladium: none left", "Ce réacteur brûle du palladium : il n'y en a plus");
+		add("screen.mcu.reactor.minutes", "Palladium for %s min of work", "Du palladium pour %s min de travail");
+		add("screen.mcu.reactor.clean", "This reactor burns nothing", "Ce réacteur ne brûle rien");
+		add("screen.mcu.compressor.full", "Full", "C'est plein");
+		add("screen.mcu.compressor.air", "It draws from the air", "Il prend l'air autour de lui");
+		add("screen.mcu.compressor.ice", "No air here: it draws from the ice", "Pas d'air ici : il tire l'oxygène de la glace");
 		add("screen.mcu.rate", "%s FE/t", "%s FE/tic");
 		add("screen.mcu.accelerator.empty", "Needs what the shades show", "Il manque ce que montrent les ombres");
 		add("screen.mcu.accelerator.no_current", "No current", "Pas de courant");

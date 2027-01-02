@@ -2,15 +2,27 @@ package com.mcumod.gametest;
 
 import com.mcumod.McuMod;
 import com.mcumod.client.gui.machine.BenchScreen;
+import com.mcumod.client.gui.machine.CompressorScreen;
+import com.mcumod.client.gui.machine.CradleScreen;
 import com.mcumod.client.gui.machine.CrucibleScreen;
 import com.mcumod.client.gui.machine.MachineScreen;
+import com.mcumod.client.gui.machine.ReactorScreen;
 import com.mcumod.core.suit.SuitPiece;
 import com.mcumod.phases.phase1.item.Phase1Items;
+import com.mcumod.phases.phase2.item.Phase2Items;
+import com.mcumod.phases.phase2.synth.CradleBlock;
+import com.mcumod.phases.phase2.synth.CradleMenu;
 import com.mcumod.phases.phase3.item.Phase3Items;
 import com.mcumod.phases.phase3.item.Phase3Suits;
 import com.mcumod.phases.phase3.nidavellir.CrucibleMenu;
+import com.mcumod.phases.phase3.space.CompressorMenu;
+import com.mcumod.phases.phase3.space.Oxygen;
+import com.mcumod.phases.stark.ArcGeneratorBlock;
 import com.mcumod.phases.stark.StarkItems;
+import com.mcumod.phases.stark.StarkPower;
 import com.mcumod.phases.stark.menu.MachineMenu;
+import com.mcumod.phases.stark.menu.ReactorMenu;
+import com.mcumod.phases.stark.power.MachineBuffer;
 import com.mcumod.phases.wakanda.block.BenchMenu;
 import com.mcumod.phases.wakanda.dome.BaseDomes;
 import com.mcumod.phases.wakanda.item.VibraniumWeave;
@@ -19,6 +31,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -44,8 +57,14 @@ final class MachineScenes extends HeroScenes {
 		server(this::reset);
 		command("tp @a 60.5 " + y + " 0.8 180 35");
 		ctx.waitTicks(10);
-		bench();
-		crucible();
+		if ("power".equals(Played.part(""))) {
+			generator();
+			compressor();
+			cradle();
+		} else {
+			bench();
+			crucible();
+		}
 		McuMod.LOGGER.info("[check] finished, {} failure(s)", failures);
 	}
 
@@ -134,7 +153,156 @@ final class MachineScenes extends HeroScenes {
 		check("gone while open: it closes", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
 	}
 
+	// ------------------------------------------------------------------------------------------------ the generator
+
+	private void generator() {
+		set("mcu:arc_generator[facing=south]");
+		pack(new ItemStack(Phase1Items.ARC_REACTOR), new ItemStack(Phase1Items.PALLADIUM_INGOT, 20), new ItemStack(Phase1Items.ARC_REACTOR_NANOTECH), new ItemStack(Items.DIAMOND));
+		click();
+		check("the generator has a screen", opened(ReactorScreen.class));
+		look("o0_generator_empty");
+		bag(Items.DIAMOND);
+		check("a diamond has no place in it", empty());
+		bag(Phase1Items.ARC_REACTOR);
+		check("the reactor is in the block", in(ReactorMenu.REACTOR) == 1 && plugged() == 1 && carried(Phase1Items.ARC_REACTOR) == 0);
+		look("o1_generator_hungry");
+		bag(Phase1Items.PALLADIUM_INGOT);
+		check("sixteen ingots and no more, the first of them burning", until(20, () -> in(ReactorMenu.FUEL) == 15) && carried(Phase1Items.PALLADIUM_INGOT) == 4);
+		check("it runs, and its minutes are known", until(60, () -> lit() && ctx.computeOnClient(mc -> mc.player.containerMenu instanceof ReactorMenu menu && menu.shown(ReactorMenu.MINUTES) > 100)));
+		look("o2_generator_runs");
+		bag(Phase1Items.ARC_REACTOR_NANOTECH);
+		check("the place is taken: nothing is lost", plugged() == 1 && carried(Phase1Items.ARC_REACTOR_NANOTECH) == 1);
+		pick(ctx.computeOnClient(mc -> mc.player.containerMenu.slots.stream().filter(s -> !(s instanceof MachineMenu.Place) && s.getItem().is(Phase1Items.ARC_REACTOR_NANOTECH)).mapToInt(s -> s.index).findFirst().orElseThrow()));
+		pick(ReactorMenu.REACTOR);
+		check("one for the other, by hand", plugged() == 4 && test(p -> p.containerMenu.getCarried().is(Phase1Items.ARC_REACTOR)));
+		look("o3_generator_clean");
+		quick(ReactorMenu.FUEL);
+		check("the palladium comes back", in(ReactorMenu.FUEL) == 0);
+		smash();
+		check("broken while open: it closes", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
+		check("and all of it is there, once", until(60, () -> owned(Phase1Items.ARC_REACTOR) == 1 && owned(Phase1Items.ARC_REACTOR_NANOTECH) == 1 && owned(Phase1Items.PALLADIUM_INGOT) == 19));
+		sweep();
+	}
+
+	private int plugged() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getBlockState(at).getValueOrElse(ArcGeneratorBlock.REACTOR, -1));
+	}
+
+	private boolean lit() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getBlockState(at).getValueOrElse(ArcGeneratorBlock.LIT, false));
+	}
+
+	// ------------------------------------------------------------------------------------------------ the compressor
+
+	private void compressor() {
+		set("mcu:oxygen_compressor");
+		pack(Oxygen.bottle(0), Oxygen.bottle(Oxygen.FULL / 2), Oxygen.bottle(7), new ItemStack(Items.PACKED_ICE, 3), new ItemStack(Items.DIAMOND));
+		click();
+		check("the compressor has a screen", opened(CompressorScreen.class));
+		look("p0_compressor_empty");
+		bag(Items.DIAMOND);
+		check("a diamond has no place in it", empty());
+		bag(Phase3Items.OXYGEN_TANK);
+		bag(Phase3Items.OXYGEN_TANK);
+		bag(Phase3Items.OXYGEN_TANK);
+		check("two bottles, the third stays", in(0) == 1 && in(1) == 1 && carried(Phase3Items.OXYGEN_TANK) == 1 && left(0) == 0 && left(1) == Oxygen.FULL / 2);
+		bag(Items.PACKED_ICE);
+		check("the ice waits in its place", in(CompressorMenu.ICE) == 3);
+		look("p1_compressor_no_current");
+		power();
+		check("with current, both fill", until(60, () -> left(0) > 0 && left(1) > Oxygen.FULL / 2));
+		look("p2_compressor_fills");
+		check("where there is air, no ice goes", in(CompressorMenu.ICE) == 3);
+		quick(0);
+		check("the left one comes out, the right one stays where it is", in(0) == 0 && in(1) == 1 && carried(Phase3Items.OXYGEN_TANK) == 2);
+		smash();
+		check("broken while open: it closes", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
+		check("the bottle and the ice are not lost", until(60, () -> owned(Phase3Items.OXYGEN_TANK) == 3 && owned(Items.PACKED_ICE) == 3));
+		sweep();
+		// As it was written down before each bottle had its place.
+		set("mcu:oxygen_compressor{bottles:1,bottle_0:40,ice:12}");
+		click();
+		check("one filled before this version is read", in(0) == 1 && left(0) == 40 && in(1) == 0 && in(CompressorMenu.ICE) == 0);
+		set("air");
+		sweep();
+	}
+
+	private int left(int place) {
+		return sp.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().containerMenu.getSlot(place).getItem().getOrDefault(Oxygen.LEFT, -1));
+	}
+
+	private void power() {
+		server(p -> {
+			if (p.level().getBlockEntity(at) instanceof MachineBuffer.Owner machine) machine.power().amount = StarkPower.COMPRESSOR_CAPACITY;
+		});
+	}
+
+	// ------------------------------------------------------------------------------------------------ the cradle
+
+	private void cradle() {
+		bed();
+		pack(new ItemStack(Phase2Items.VIBRANIUM_BODY), new ItemStack(Phase2Items.MIND_STONE), new ItemStack(Phase2Items.ULTRON_BODY), new ItemStack(Items.DIAMOND));
+		click();
+		check("the cradle has a screen", opened(CradleScreen.class));
+		look("q0_cradle_empty");
+		bag(Items.DIAMOND);
+		bag(Phase2Items.MIND_STONE);
+		check("no diamond, and no stone without a body", empty() && content() == CradleBlock.EMPTY);
+		bag(Phase2Items.VIBRANIUM_BODY);
+		check("the body lies in it", content() == CradleBlock.BODY && carried(Phase2Items.VIBRANIUM_BODY) == 0);
+		look("q1_cradle_body");
+		bag(Phase2Items.ULTRON_BODY);
+		check("no second one", content() == CradleBlock.BODY && carried(Phase2Items.ULTRON_BODY) == 1);
+		bag(Phase2Items.MIND_STONE);
+		check("then the stone", content() == CradleBlock.STONE && carried(Phase2Items.MIND_STONE) == 0);
+		look("q2_cradle_stone");
+		quick(CradleMenu.BODY);
+		check("the body does not leave without its stone", content() == CradleBlock.STONE);
+		quick(CradleMenu.STONE);
+		quick(CradleMenu.BODY);
+		check("the stone first, then the body, once each", content() == CradleBlock.EMPTY && carried(Phase2Items.MIND_STONE) == 1 && carried(Phase2Items.VIBRANIUM_BODY) == 1);
+		bag(Phase2Items.ULTRON_BODY);
+		check("another body instead", content() == CradleBlock.ULTRON);
+		look("q3_cradle_other");
+		smash();
+		check("broken while open: it closes", until(60, () -> ctx.computeOnClient(mc -> mc.gui.screen() == null)));
+		check("and the body is there, once", until(60, () -> owned(Phase2Items.ULTRON_BODY) == 1));
+		sweep();
+	}
+
+	private void bed() {
+		String head = "setblock " + at.getX() + " " + at.getY() + " " + (at.getZ() - 1) + " mcu:regeneration_cradle[facing=north,part=head]";
+		command(head);
+		set("mcu:regeneration_cradle[facing=north,part=foot]");
+		command(head);
+		ctx.waitTicks(3);
+	}
+
+	private int content() {
+		return sp.getServer().computeOnServer(s -> s.overworld().getBlockState(at).getValueOrElse(CradleBlock.CONTENT, -1));
+	}
+
 	// ------------------------------------------------------------------------------------------------ hands
+
+	/** In the bag, in the hand, or on the ground. */
+	private int owned(Item item) {
+		return sp.getServer().computeOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			return p.getInventory().countItem(item) + (p.containerMenu.getCarried().is(item) ? p.containerMenu.getCarried().getCount() : 0)
+					+ p.level().getEntities(EntityTypes.ITEM, e -> e.getItem().is(item)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+		});
+	}
+
+	/** As a pickaxe does it: the command that sets a block leaves out what it held. */
+	private void smash() {
+		server(p -> p.level().destroyBlock(at, true));
+		ctx.waitTicks(3);
+	}
+
+	private void sweep() {
+		command("kill @e[type=item]");
+		server(p -> p.getInventory().clearContent());
+	}
 
 	private void set(String block) {
 		command("setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " " + block);
