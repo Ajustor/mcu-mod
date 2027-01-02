@@ -104,7 +104,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.15.2 : Knowhere (étals en unités, pièces du vaisseau, taverne, primes), et l'arrivée sur une planète de n'importe quel côté | `feat/1.15.2` | Publiée |
 | 1.15.3 : l'équipage, quatre personnages originaux rencontrés à la taverne, chacun rejoint après sa mission ; ils cèdent leur place aux joueurs, suivent ou gardent à terre, et se retrouvent au port s'ils tombent | `feat/1.15.3` | Publiée |
 | 1.15.4 : la voie de Captain Marvel, gagnée en survivant à un moteur à vitesse lumière ; voler dans l'espace sans vaisseau, absorber l'énergie | `feat/1.15.4` | Publiée |
-| 1.15.5 : la tenue de Captain Marvel en bleu, rouge et or, sans diadème | `feat/1.15.5` | En chantier |
+| 1.15.5 : la tenue de Captain Marvel en bleu, rouge et or, sans diadème | `feat/1.15.5` | Publiée |
 | 1.16.x : le multivers ([plan](plans/2027-01-02-multivers.md)), la plus grosse mise à jour du mod | | À préparer |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |
 
