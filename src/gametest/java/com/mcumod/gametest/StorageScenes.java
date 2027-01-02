@@ -289,6 +289,8 @@ final class StorageScenes extends HeroScenes {
 		click();
 		ctx.waitTicks(20); // on purpose: nothing is to happen
 		check("nor does it open for anybody else", !shown(one -> true));
+		expect("make two sticks", "This base has no workshop");
+		check("nor by voice", idle());
 		command("data remove block " + shop.getX() + " " + shop.getY() + " " + shop.getZ() + " home");
 		// Without a base.
 		set(server, "air");

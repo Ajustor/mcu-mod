@@ -108,7 +108,7 @@ L’ordre décidé et les règles de chaque étape : [`plans/2026-12-26-feuille-
 | 1.15.6 : l'Hexarque a son propre corps, argent et or, yeux rouges, Pierres sur le torse, masque qui se lève (U) | `feat/1.15.6` | Publiée |
 | 1.16.0 : trois univers, chacun sa seed, ses dimensions et ses six Pierres (`phases/multiverse`, `StoneOrigin`) ; le Perceur d'univers. Joué (`multiverse`, `duo:universes`). L'Hexarque se choisit sur la roue de Vision ; Thanos vient sans Pierre | `feat/1.16.0` | Publiée |
 | 1.16.1 : les failles (après un premier claquement de doigts), l'écran du Perceur d'univers | `feat/1.16.1` | Publiée |
-| 1.16.2 : un écran pour chaque machine ([plan](plans/2027-01-02-ecrans-des-machines.md)) ; les nanites ne se réparent que rangés ; les pouvoirs des Pierres sans repos. Joué (`machines`, `machines:power`, `storage:screen`, `motor`, `duo:machines`) | `feat/1.16.2` | À publier |
+| 1.16.2 : un écran pour chaque machine ([plan](plans/2027-01-02-ecrans-des-machines.md)) ; les nanites ne se réparent que rangés ; les pouvoirs des Pierres sans repos. Joué (`machines`, `machines:power`, `storage:screen`, `motor`, `duo:machines`) | `feat/1.16.2` | Publiée |
 | Refonte des missions (grosse version, numéro à fixer) : avec elle, les univers différents et le final du multivers, prévus d'abord en 1.16.3 et 1.16.4 ([plan](plans/2027-01-02-multivers.md)) | | Reporté, à concevoir avec l'auteur |
 | 1.17.x : *VisionQuest*, les nanorobots et le corps qui en est fait ([plan](plans/2027-01-02-visionquest.md)) | | Validé, après la 1.16 |
 | Ensuite (demandé par l'auteur le 31 décembre 2026) : les briefs qui existent, jusqu'au bout | | |

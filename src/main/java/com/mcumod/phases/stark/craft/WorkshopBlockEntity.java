@@ -165,6 +165,12 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 		}
 	}
 
+	/** Plugged into that base, and not somebody else's whose own server is away. */
+	public boolean belongsTo(JarvisServerBlockEntity server) {
+		settle((ServerLevel) level);
+		return server.getBlockPos().equals(home);
+	}
+
 	/** As by voice: in a base, those it obeys; while its server is far away, only whose it is. */
 	boolean obeys(ServerPlayer player) {
 		ServerLevel here = player.level();
@@ -195,8 +201,9 @@ public class WorkshopBlockEntity extends BlockEntity implements MachineBuffer.Ow
 		for (Device device : base.devices()) {
 			if (!device.here() || !CableNetworks.isThere(here, device.pos())) continue;
 			BlockEntity there = here.getBlockEntity(device.pos());
-			if (there instanceof WorkshopBlockEntity shop) all.addAll(shop.stores(here, seen));
-			else if (there instanceof JarvisSensorBlockEntity sensor && CraftStock.at(here, sensor.source(), sensor.front(), seen) instanceof Storage<ItemVariant> one) all.add(one);
+			if (there instanceof WorkshopBlockEntity shop) {
+				if (shop.belongsTo(base)) all.addAll(shop.stores(here, seen));
+			} else if (there instanceof JarvisSensorBlockEntity sensor && CraftStock.at(here, sensor.source(), sensor.front(), seen) instanceof Storage<ItemVariant> one) all.add(one);
 		}
 		return CraftStock.of(all);
 	}

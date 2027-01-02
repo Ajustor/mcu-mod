@@ -80,7 +80,7 @@ final class BaseCrafts {
 
 	private static List<WorkshopBlockEntity> shops(JarvisServerBlockEntity base) {
 		return base.devices().stream().filter(device -> device.kind() == DeviceKind.WORKSHOP && device.here())
-				.map(device -> base.getLevel().getBlockEntity(device.pos()) instanceof WorkshopBlockEntity shop ? shop : null).filter(Objects::nonNull).toList();
+				.map(device -> base.getLevel().getBlockEntity(device.pos()) instanceof WorkshopBlockEntity shop && shop.belongsTo(base) ? shop : null).filter(Objects::nonNull).toList();
 	}
 
 	private static List<Item> items(List<String> ids) {
