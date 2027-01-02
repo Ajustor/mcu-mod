@@ -1,6 +1,7 @@
 package com.mcumod.phases.phase2.stone;
 
 import com.mcumod.McuMod;
+import com.mcumod.phases.multiverse.UniverseRules;
 import com.mojang.serialization.Codec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
@@ -24,7 +25,7 @@ public final class StoneOrigin {
 	}
 
 	public static int of(ItemStack stack) {
-		return stack.getOrDefault(UNIVERSE, 0);
+		return UniverseRules.orOurs(stack.getOrDefault(UNIVERSE, 0)); // whatever an item says
 	}
 
 	/** @return the same stack */

@@ -1,5 +1,6 @@
 package com.mcumod.phases.phase2.stone;
 
+import com.mcumod.phases.multiverse.UniverseRules;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -49,9 +50,9 @@ public record GauntletStones(int set, int selected, int previous, int origins) {
 		return set | origins << STONES;
 	}
 
-	/** The universe that stone comes from. */
+	/** The universe that stone comes from. The bits may have been written by hand: there is no fourth one. */
 	public int universe(int stone) {
-		return origins >> 2 * stone & 3;
+		return UniverseRules.orOurs(origins >> 2 * stone & 3);
 	}
 
 	/** All six, and every one of them from that universe: only those obey together, and only there. */

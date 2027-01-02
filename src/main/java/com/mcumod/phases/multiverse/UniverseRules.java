@@ -23,6 +23,11 @@ public final class UniverseRules {
 		return n > 0 && n < COUNT ? n : 0;
 	}
 
+	/** That universe if there is one, or else ours. */
+	public static int orOurs(int universe) {
+		return universe > 0 && universe < COUNT ? universe : 0;
+	}
+
 	/** What the same world is called in ours. */
 	public static Identifier base(Identifier world) {
 		if (of(world) == 0) return world;

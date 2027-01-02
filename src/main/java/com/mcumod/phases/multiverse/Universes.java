@@ -79,7 +79,8 @@ public final class Universes {
 	}
 
 	public static ResourceKey<Level> in(ResourceKey<Level> world, int universe) {
-		return home(world).same.get(universe);
+		List<ResourceKey<Level>> same = home(world).same;
+		return universe >= 0 && universe < same.size() ? same.get(universe) : ResourceKey.create(Registries.DIMENSION, UniverseRules.in(world.identifier(), universe)); // no such world
 	}
 
 	/** What that world is called in ours. */

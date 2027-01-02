@@ -109,4 +109,11 @@ class GauntletStonesTest {
 		assertEquals(GauntletStones.ALL, GauntletStones.of(GauntletStones.ALL).set(), "a body from before the universes");
 		assertEquals(GauntletStones.EMPTY, GauntletStones.of(0));
 	}
+
+	@Test
+	void aStoneFromNowhereIsOneOfOurs() {
+		GauntletStones forged = new GauntletStones(GauntletStones.ALL, 0, 0, (1 << 2 * GauntletStones.STONES) - 1);
+		for (int i = 0; i < GauntletStones.STONES; i++) assertEquals(0, forged.universe(i));
+		assertEquals(0, GauntletStones.of(forged.pack()).universe(5));
+	}
 }
