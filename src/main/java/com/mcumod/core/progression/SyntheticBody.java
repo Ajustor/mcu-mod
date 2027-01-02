@@ -31,6 +31,11 @@ public final class SyntheticBody {
 		return of(player) == ULTRON || of(player) == INFINITE;
 	}
 
+	/** The body made for Vision, whoever is awake in it: it can do there what it always could. */
+	public static boolean isVisions(LivingEntity player) {
+		return of(player) == VISION || of(player) == INFINITE;
+	}
+
 	public static boolean is(LivingEntity player) {
 		return of(player) != HUMAN;
 	}

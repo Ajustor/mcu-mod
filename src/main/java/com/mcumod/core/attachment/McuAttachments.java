@@ -264,6 +264,10 @@ public final class McuAttachments {
 	public static final AttachmentType<Integer> SYNTHETIC = AttachmentRegistry.create(McuMod.id("synthetic"),
 			b -> b.persistent(Codec.INT).initializer(() -> 0).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
+	/** In the body of Vision, a mind that was in Ultron: it may be the Hexarch when it wants. Synced to them alone: it is on their wheel. Gone with that body. */
+	public static final AttachmentType<Boolean> ULTRON_WITHIN = AttachmentRegistry.create(McuMod.id("ultron_within"),
+			b -> b.persistent(Codec.BOOL).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
+
 	/** That the body they are in has no stone on its forehead: unsaid, it has. Synced to everyone. Gone with that body. */
 	public static final AttachmentType<Boolean> STONELESS = AttachmentRegistry.create(McuMod.id("stoneless"),
 			b -> b.persistent(Codec.BOOL).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));

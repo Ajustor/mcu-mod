@@ -556,6 +556,8 @@ final class McuTranslations {
 		add("message.mcu.vision_stones_shown", "Your stones are seen again", "Vos Pierres sont de nouveau visibles");
 		add("message.mcu.vision_stone_out", "You live on without the stone", "Vous vivez toujours, sans la Pierre");
 		add("message.mcu.vision_stone_in", "The stone is back on your forehead", "La Pierre est de nouveau à votre front");
+		add("screen.mcu.vision_wheel.hexarch", "Become the Hexarch: infinite Ultron", "Devenir l'Hexarque : Ultron Infini");
+		add("screen.mcu.stone_wheel.vision", "Vision again", "Redevenir Vision");
 		add("screen.mcu.stone_wheel.pick", "Let go over a stone: it is the one in use", "Relâcher sur une Pierre : elle devient active");
 		add("screen.mcu.stone_wheel.set", "%s: let go to set it", "%s : relâcher pour la sertir");
 		add("screen.mcu.stone_wheel.missing", "%s: not set", "%s : pas sertie");

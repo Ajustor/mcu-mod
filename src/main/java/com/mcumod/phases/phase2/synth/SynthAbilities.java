@@ -85,6 +85,9 @@ public final class SynthAbilities {
 			case UTILITY -> LEGION;
 			case SLOT_5 -> SynthPaths.learnt(player, SynthPaths.DETONATE);
 			case SLOT_6 -> SynthPaths.learnt(player, SynthPaths.DEBRIS);
+			// Of the body he is in, offered besides: it goes where a key is free, or where he puts it.
+			case SLOT_7 -> Infinite.is(player) ? DENSITY : null;
+			case SLOT_8 -> Infinite.is(player) ? PHASE_WALK : null;
 			case ULTIMATE -> RETURN;
 			default -> null;
 		};
@@ -131,7 +134,7 @@ public final class SynthAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return SyntheticBody.of(player) == SyntheticBody.VISION;
+			return SyntheticBody.isVisions(player);
 		}
 
 		@Override
@@ -149,7 +152,7 @@ public final class SynthAbilities {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return SyntheticBody.of(player) == SyntheticBody.VISION;
+			return SyntheticBody.isVisions(player);
 		}
 
 		@Override

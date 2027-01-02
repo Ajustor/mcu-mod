@@ -87,6 +87,10 @@ public final class Phase2Abilities {
 		// Whatever else they hold: whoever a suit closed on can always leave it.
 		provide(HELD_PRIORITY + 20, AbilitySource.SUIT, (player, slot) -> slot == ActionSlot.SLOT_5 && Lent.wears(player) ? SuitCall.ID : null);
 		provide(SYNTHETIC_PRIORITY, AbilitySource.INNATE, SynthAbilities::of);
+		for (int i = 0; i < 3; i++) {
+			int at = i;
+			provide(SYNTHETIC_PRIORITY - 1 - i, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_8 && at < SynthPaths.besides(player).size() ? SynthPaths.besides(player).get(at) : null);
+		}
 		// Before what a stone in his hand does there: it is that one he wants to take in.
 		crouched(HELD_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.UTILITY && VisionStone.turns(player) ? VisionStone.SOCKET : null);
 		crouched(SYNTHETIC_PRIORITY + 1, AbilitySource.INNATE, (player, slot) -> slot == ActionSlot.SLOT_6 && (NeuralLink.isWorn(player) || SyntheticBody.is(player)) && !Hulkbuster.wearsAll(player, Phase2Suits.HULKBUSTER) && player.getAttachedOrElse(McuAttachments.UNDER_SUIT, GearContents.EMPTY).equals(GearContents.EMPTY) ? NeuralLink.TRANSFER : null);

@@ -141,10 +141,48 @@ public final class Infinite {
 		TAPS.add(player);
 	}
 
-	/** They are in that body from now on, with what is in it. */
-	static void enter(ServerPlayer player, GauntletStones stones) {
+	/** In the body of Vision, a mind that was in Ultron: the other one is on his wheel. Known by both sides. */
+	public static boolean canBe(Player player) {
+		return VisionStone.isVision(player) && player.getAttachedOrElse(McuAttachments.ULTRON_WITHIN, false);
+	}
+
+	/** Because he wants to, never by himself: the same body, with the same stones. @return false when he cannot */
+	public static boolean become(ServerPlayer player) {
+		if (!canBe(player)) return false;
+		GauntletStones stones = VisionStone.stones(player);
+		if (stones.isEmpty()) {
+			player.sendOverlayMessage(Component.translatable("message.mcu.infinite_empty"));
+			return false;
+		}
+		McuCore.PIPELINE.channels().end(new ServerPlayerCaster(player));
+		Disguise.drop(player);
+		VisionStone.leave(player);
+		player.setAttached(McuAttachments.SYNTHETIC, SyntheticBody.INFINITE);
 		player.setAttached(McuAttachments.INFINITE_STONES, stones);
+		turned(player, 0.6f);
 		player.sendSystemMessage(Component.translatable("message.mcu.infinite_born"));
+		if (stones.isComplete()) awake(player);
+		return true;
+	}
+
+	/** Vision again, with the same stones, and still able to come back. */
+	public static boolean calm(ServerPlayer player) {
+		if (!is(player)) return false;
+		McuCore.PIPELINE.channels().end(new ServerPlayerCaster(player));
+		GauntletStones stones = stones(player);
+		leave(player);
+		player.setAttached(McuAttachments.SYNTHETIC, SyntheticBody.VISION);
+		player.setAttached(McuAttachments.ULTRON_WITHIN, true); // also who was him before this could be chosen
+		VisionStone.enter(player, stones);
+		turned(player, 1.4f);
+		player.sendOverlayMessage(Component.translatable("screen.mcu.vision_wheel.body"));
+		return true;
+	}
+
+	private static void turned(ServerPlayer player, float pitch) {
+		SynthPaths.keep(player);
+		player.level().sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.8, 0.4, 0.2);
+		player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1f, pitch);
 	}
 
 	/** An arrow goes on working: the mind was hit, not that body. */
@@ -159,6 +197,7 @@ public final class Infinite {
 		if (!is(player)) return;
 		boolean awakes = stones.isComplete() && !stones(player).isComplete();
 		player.setAttached(McuAttachments.INFINITE_STONES, stones);
+		if (stones.isEmpty()) calm(player); // without any, there is no Hexarch
 		if (awakes) awake(player);
 	}
 

@@ -294,6 +294,7 @@ public final class GauntletAbilities {
 			return CastResult.SUCCESS;
 		}
 		if (McuCore.INPUT_ROUTER.isTaken(caster)) return CastResult.PREREQUISITE_FAILED;
+		if (wish == StonePickPayload.BODY && Infinite.uses(player) && Infinite.calm(player)) return CastResult.SUCCESS;
 		if (vision && wish != StonePickPayload.SNAP) return VisionStone.pick(player, wish) ? CastResult.SUCCESS : CastResult.PREREQUISITE_FAILED;
 		if (vision && Infinite.stones(player).isComplete()) VisionStone.pick(player, Infinite.stones(player).selected()); // from his body too
 		GauntletStones set = InfinityGauntletItem.stones(worn);

@@ -1,6 +1,5 @@
 package com.mcumod.phases.phase2.synth;
 
-import com.mcumod.phases.phase2.stone.GauntletStones;
 import com.mcumod.core.attachment.GearContents;
 import com.mcumod.core.attachment.HeroProfile;
 import com.mcumod.core.attachment.McuAttachments;
@@ -143,7 +142,7 @@ public final class SynthMind {
 
 	/** In that body from now on, near or far. @param destroyed nothing but scrap is left of the one they were in */
 	static void arrive(ServerPlayer player, Synthezoid synth, boolean destroyed) {
-		boolean ultron = SyntheticBody.isUltron(player);
+		boolean ultron = SyntheticBody.isUltron(player) || Infinite.canBe(player);
 		flash(player.level(), player.position());
 		if (destroyed) Synthezoid.wreck(player.level(), SyntheticBody.of(player), stones(player), player.position());
 		else leave(player);
@@ -152,15 +151,21 @@ public final class SynthMind {
 		player.sendSystemMessage(Component.translatable(own == null || own.state() == OwnBody.LOST ? "message.mcu.synth_moved_lost" : "message.mcu.synth_moved"));
 	}
 
-	/** The player becomes that body, where it stands. @param ultron whose mind comes: in the body made for Vision, he stays who he is */
+	/** The player becomes that body, where it stands. @param ultron whose mind comes: in the body made for Vision he may be the Hexarch, when he wants to */
 	private static void possess(ServerPlayer player, Synthezoid synth, boolean ultron) {
-		int kind = ultron && synth.kind() == SyntheticBody.VISION ? SyntheticBody.INFINITE : synth.kind();
+		boolean was = synth.kind() == SyntheticBody.INFINITE;
+		int kind = was ? SyntheticBody.VISION : synth.kind();
 		player.setAttached(McuAttachments.SYNTHETIC, kind);
 		Infinite.leave(player);
-		if (kind == SyntheticBody.INFINITE) Infinite.enter(player, GauntletStones.of(synth.stones()));
 		player.removeAttached(McuAttachments.BODY_DESTROYED);
 		if (kind == SyntheticBody.VISION) VisionStone.enter(player, synth.stones());
 		else VisionStone.leave(player);
+		if (kind == SyntheticBody.VISION && (ultron || was)) {
+			player.setAttached(McuAttachments.ULTRON_WITHIN, true);
+			player.sendSystemMessage(Component.translatable("message.mcu.infinite_within"));
+		} else {
+			player.removeAttached(McuAttachments.ULTRON_WITHIN);
+		}
 		SynthPaths.keep(player);
 		SynthLife.begin(player);
 		Disguise.drop(player);
@@ -292,6 +297,7 @@ public final class SynthMind {
 		paths.removeAll(Set.of(SynthPaths.VISION, SynthPaths.ULTRON));
 		player.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(paths, false, now.valor()));
 		player.removeAttached(McuAttachments.SYNTHETIC);
+		player.removeAttached(McuAttachments.ULTRON_WITHIN);
 		Infinite.leave(player);
 		SynthLife.end(player);
 		VisionStone.leave(player);

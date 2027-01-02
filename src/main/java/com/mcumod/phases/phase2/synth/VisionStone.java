@@ -98,6 +98,7 @@ public final class VisionStone {
 
 	/** Chosen on the wheel: his body, or a stone, which goes into him first if he only carries it. @return false when he can do neither */
 	public static boolean pick(ServerPlayer player, int wish) {
+		if (wish == StonePickPayload.HEXARCH) return Infinite.become(player);
 		if (wish == StonePickPayload.BODY) {
 			player.removeAttached(McuAttachments.MIND_IN_USE);
 			player.sendOverlayMessage(Component.translatable("screen.mcu.vision_wheel.body"));
@@ -128,8 +129,12 @@ public final class VisionStone {
 
 	/** They are in that body from now on, with the stones that are in it. */
 	static void enter(ServerPlayer player, int stones) {
+		enter(player, GauntletStones.of(stones));
+	}
+
+	static void enter(ServerPlayer player, GauntletStones stones) {
 		player.removeAttached(McuAttachments.MIND_IN_USE);
-		keep(player, GauntletStones.of(stones));
+		keep(player, stones);
 	}
 
 	/** Nothing of that body is left on them. */

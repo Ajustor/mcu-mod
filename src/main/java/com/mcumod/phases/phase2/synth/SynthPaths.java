@@ -17,6 +17,7 @@ import com.mcumod.core.progression.SkillTree;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase2.entity.Phase2Entities;
 import java.util.HashSet;
+import com.mcumod.phases.phase2.stone.InfinityStone;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiPredicate;
@@ -112,14 +113,18 @@ public final class SynthPaths {
 		return body == SyntheticBody.VISION ? VISION : body == SyntheticBody.ULTRON || body == SyntheticBody.INFINITE ? ULTRON : null;
 	}
 
+	/** In the body of Vision, Ultron has both: what it can do, and what he knows. */
+	private static Set<String> trees(int body) {
+		return body == SyntheticBody.INFINITE ? Set.of(VISION, ULTRON) : of(body) == null ? Set.of() : Set.of(of(body));
+	}
+
 	/** The tree of the body they are in, and of no other. What was learnt in each is kept. */
 	static void keep(ServerPlayer player) {
-		String own = of(SyntheticBody.of(player));
 		HeroProfile now = HeroPowers.profile(player);
 		Set<String> paths = new HashSet<>(now.paths());
 		paths.remove(VISION);
 		paths.remove(ULTRON);
-		if (own != null) paths.add(own);
+		paths.addAll(trees(SyntheticBody.of(player)));
 		if (!paths.equals(now.paths())) player.setAttached(McuAttachments.HERO_PROFILE, new HeroProfile(paths, now.transformed(), now.valor()));
 	}
 
@@ -133,6 +138,11 @@ public final class SynthPaths {
 			default -> null;
 		};
 		return id != null && knows(player, id) ? id : null;
+	}
+
+	/** What the Hexarch learnt as Vision, for the keys he gives it: his own are those of Ultron and of the stones. */
+	public static List<AbilityId> besides(Player player) {
+		return Infinite.is(player) ? List.of(HAND, FALL, SOOTHE).stream().filter(id -> knows(player, id)).toList() : List.of();
 	}
 
 	static AbilityId learnt(Player player, AbilityId id) {
@@ -154,7 +164,7 @@ public final class SynthPaths {
 
 		@Override
 		protected boolean canUse(Player player) {
-			return path().equals(of(SyntheticBody.of(player))) && knows(player, id()) && (!id().equals(SOOTHE) || VisionStone.has(player));
+			return trees(SyntheticBody.of(player)).contains(path()) && knows(player, id()) && (!id().equals(SOOTHE) || Infinite.stones(player).has(InfinityStone.MIND.ordinal()));
 		}
 
 		@Override

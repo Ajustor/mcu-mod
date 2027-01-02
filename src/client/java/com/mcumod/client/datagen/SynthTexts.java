@@ -18,8 +18,10 @@ final class SynthTexts {
 		add("message.mcu.synth_no_drone", "No drone of yours around: call the Legion first", "Aucun de vos drones alentour : appelez d'abord la Légion");
 		add("message.mcu.ultron_leaps", "Your body is destroyed: you go on in a drone", "Votre corps est détruit : vous continuez dans un drone");
 
-		add("message.mcu.infinite_born", "The Hexarch: Ultron, in the body made for Vision. Hold V: set the Infinity Stones you carry, and choose the one in use. Crouch: your own powers, and V takes a stone out. U: your mask",
-				"L'Hexarque : Ultron, dans le corps fait pour Vision. V tenu : sertissez les Pierres d'Infinité que vous portez, et choisissez l'active. Accroupi : vos propres pouvoirs, et V retire une Pierre. U : votre masque");
+		add("message.mcu.infinite_within", "You are in the body of Vision, with his powers. Ultron is still in you: hold V to become the Hexarch, infinite Ultron, when you want to",
+				"Vous êtes dans le corps de Vision, avec ses pouvoirs. Ultron est toujours en vous : V tenu pour devenir l'Hexarque, Ultron Infini, quand vous le voudrez");
+		add("message.mcu.infinite_born", "The Hexarch: Ultron, in the body made for Vision. Hold V: set the Infinity Stones you carry, and choose the one in use. Crouch: your own powers, and V takes a stone out. U: your mask. On the wheel too: Vision again",
+				"L'Hexarque : Ultron, dans le corps fait pour Vision. V tenu : sertissez les Pierres d'Infinité que vous portez, et choisissez l'active. Accroupi : vos propres pouvoirs, et V retire une Pierre. U : votre masque. Sur la roue aussi : redevenir Vision");
 		add("message.mcu.infinite_out", "%s is out of you", "%s n'est plus en vous");
 		add("message.mcu.infinite_empty", "No Infinity Stone on you", "Aucune Pierre d'Infinité sur vous");
 		add("message.mcu.infinite_cut", "Something else is in your head: your stones no longer hear you for a minute", "Quelqu'un d'autre est dans votre tête : vos Pierres ne vous entendent plus pendant une minute");

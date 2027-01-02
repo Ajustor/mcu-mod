@@ -18,12 +18,12 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-/** The {@link Wheel} of Vision: what he does by himself at the top, then the six stones. Letting go over one he only carries takes it in. */
+/** The {@link Wheel} of Vision: what he does by himself at the top, then the six stones, then the Hexarch for who was Ultron before. Letting go over one he only carries takes it in. */
 public final class VisionWheel implements Wheel.Content {
 
 	private static final VisionWheel HERE = new VisionWheel();
 	/** Where his body is; the stones follow in their order. */
-	private static final int BODY = 0, COUNT = GauntletStones.STONES + 1;
+	private static final int BODY = 0, HEXARCH = GauntletStones.STONES + 1;
 
 	private VisionWheel() {
 	}
@@ -34,12 +34,12 @@ public final class VisionWheel implements Wheel.Content {
 
 	@Override
 	public int count() {
-		return COUNT;
+		return Infinite.canBe(Minecraft.getInstance().player) ? HEXARCH + 1 : HEXARCH;
 	}
 
 	@Override
 	public void pick(int at) {
-		ClientPlayNetworking.send(new StonePickPayload(at == BODY ? StonePickPayload.BODY : at - 1));
+		ClientPlayNetworking.send(new StonePickPayload(at == BODY ? StonePickPayload.BODY : at == HEXARCH ? StonePickPayload.HEXARCH : at - 1));
 	}
 
 	@Override
@@ -55,12 +55,18 @@ public final class VisionWheel implements Wheel.Content {
 		boolean using = VisionStone.isInUse(player);
 		Component said = Component.translatable("screen.mcu.vision_wheel.pick");
 		int colour = Sheet.INK;
-		for (int i = 0; i < COUNT; i++) {
-			int ix = cx + Wheel.across(i, COUNT), iy = cy + Wheel.down(i, COUNT);
+		int count = count();
+		for (int i = 0; i < count; i++) {
+			int ix = cx + Wheel.across(i, count), iy = cy + Wheel.down(i, count);
 			if (i == BODY) {
 				g.item(new ItemStack(Phase2Items.VIBRANIUM_BODY), ix - 8, iy - 8);
 				if (!using) g.fill(ix - 8, iy + 10, ix + 8, iy + 12, Sheet.INK);
 				if (at == i) said = Component.translatable("screen.mcu.vision_wheel.body");
+				continue;
+			}
+			if (i == HEXARCH) {
+				g.item(new ItemStack(Phase2Items.ULTRON_BODY), ix - 8, iy - 8);
+				if (at == i) said = Component.translatable("screen.mcu.vision_wheel.hexarch");
 				continue;
 			}
 			InfinityStone stone = InfinityStone.values()[i - 1];
