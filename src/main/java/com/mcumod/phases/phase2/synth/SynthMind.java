@@ -158,6 +158,8 @@ public final class SynthMind {
 		player.setAttached(McuAttachments.SYNTHETIC, kind);
 		Infinite.leave(player);
 		player.removeAttached(McuAttachments.BODY_DESTROYED);
+		ResolvableProfile face = synth.getAttached(McuAttachments.DISGUISE);
+		boolean hides = synth.getAttachedOrElse(McuAttachments.STONES_HIDDEN, false);
 		if (kind == SyntheticBody.VISION) VisionStone.enter(player, synth.stones());
 		else VisionStone.leave(player);
 		if (kind == SyntheticBody.VISION && (ultron || was)) {
@@ -168,7 +170,10 @@ public final class SynthMind {
 		}
 		SynthPaths.keep(player);
 		SynthLife.begin(player);
-		Disguise.drop(player);
+		if (kind == SyntheticBody.VISION && face != null) Disguise.resume(player, face);
+		else Disguise.drop(player);
+		if (kind == SyntheticBody.VISION && hides) player.setAttached(McuAttachments.STONES_HIDDEN, true);
+		else player.removeAttached(McuAttachments.STONES_HIDDEN);
 		player.removeAllEffects();
 		player.setHealth(Math.max(1f, player.getMaxHealth() * synth.getHealth() / synth.getMaxHealth())); // the bar keeps its proportion when it grows
 		ItemStack hammer = synth.getMainHandItem().copy();
@@ -197,6 +202,9 @@ public final class SynthMind {
 	private static void leave(ServerPlayer player) {
 		Synthezoid left = Synthezoid.create(player.level(), SyntheticBody.of(player), player.position(), player.getYRot(), player);
 		left.stoneless(isStoneless(player)).look(SynthBodies.look(player)).stones(stones(player));
+		// The face it wore, and what it kept out of sight: a body stays as it was made to look.
+		if (Disguise.of(player) instanceof ResolvableProfile face) left.setAttached(McuAttachments.DISGUISE, face);
+		if (VisionStone.areHidden(player)) left.setAttached(McuAttachments.STONES_HIDDEN, true);
 		if (player.getAttached(McuAttachments.BODY_NAME) instanceof String name) left.setCustomName(Component.literal(name));
 		left.setHealth(left.getMaxHealth() * player.getHealth() / player.getMaxHealth());
 		left.guard();
@@ -305,6 +313,7 @@ public final class SynthMind {
 		player.removeAttached(McuAttachments.BODY_DESTROYED);
 		player.removeAttached(McuAttachments.BODY_NAME);
 		Disguise.drop(player);
+		player.removeAttached(McuAttachments.STONES_HIDDEN);
 		player.removeAttached(McuAttachments.OWN_BODY);
 		WAITING.remove(player.getUUID());
 	}

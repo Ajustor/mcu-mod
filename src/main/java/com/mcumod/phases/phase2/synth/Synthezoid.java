@@ -2,6 +2,7 @@ package com.mcumod.phases.phase2.synth;
 
 import com.mcumod.phases.phase2.stone.InfinityStone;
 import com.mcumod.phases.phase2.stone.GauntletStones;
+import com.mcumod.core.attachment.McuAttachments;
 import com.mcumod.core.combat.Combat;
 import com.mcumod.core.progression.SyntheticBody;
 import com.mcumod.phases.phase1.item.Phase1Items;
@@ -38,6 +39,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -184,7 +186,7 @@ public class Synthezoid extends PathfinderMob implements OwnableEntity {
 
 	@Override
 	protected Component getTypeName() {
-		return Component.translatable("entity.mcu.synthezoid." + kind());
+		return getAttached(McuAttachments.DISGUISE) instanceof ResolvableProfile face ? Component.literal(face.partialProfile().name()) : Component.translatable("entity.mcu.synthezoid." + kind());
 	}
 
 	// ------------------------------------------------------------------------------------------------ what he does

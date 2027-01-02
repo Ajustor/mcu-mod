@@ -442,13 +442,24 @@ final class SynthScenes extends HeroScenes {
 			shot("b4_look_" + look + "_back");
 		}
 		java.util.UUID spare = sp.getServer().computeOnServer(s -> synths(s.getPlayerList().getPlayers().getFirst()).getFirst().getUUID());
-		server(p -> p.setHealth(p.getMaxHealth() / 2));
+		server(p -> {
+			p.setHealth(p.getMaxHealth() / 2);
+			Disguise.wear(p, new com.mojang.authlib.GameProfile(new java.util.UUID(7, 7), "Somebody"));
+			if (!com.mcumod.phases.phase2.synth.VisionStone.areHidden(p)) com.mcumod.phases.phase2.synth.VisionStone.toggleShown(p);
+		});
 		go(spare);
 		check("gone into the spare one", until(60, () -> test(p -> p.distanceToSqr(70.5, y, 0.5) < 2 && p.getAttachedOrElse(McuAttachments.STONELESS, false) && p.getHealth() > p.getMaxHealth() * 0.9)));
 		check("the other stays behind, dressed, worn, with its stone", synth(s -> s.look() == 2 && !s.isStoneless() && Math.abs(s.getHealth() / s.getMaxHealth() - 0.5) < 0.1 && s.distanceToSqr(60.5, y, 0.5) < 4));
+		check("it keeps the face it had, and hides its stones", synth(s -> s.look() == 2 && s.getAttached(McuAttachments.DISGUISE) instanceof net.minecraft.world.item.component.ResolvableProfile face
+				&& face.partialProfile().name().equals("Somebody") && s.getAttachedOrElse(McuAttachments.STONES_HIDDEN, false) && s.getDisplayName().getString().equals("Somebody")));
+		check("whoever left it has neither", test(p -> !p.hasAttached(McuAttachments.DISGUISE) && !p.hasAttached(McuAttachments.STONES_HIDDEN)));
 		view(CameraType.THIRD_PERSON_FRONT, 180, 5);
 		ctx.waitTicks(10);
 		shot("b5_in_the_spare");
+		command("tp @a 60.5 " + y + " 7 180 5");
+		view(CameraType.FIRST_PERSON, 180, 5);
+		ctx.waitTicks(10);
+		shot("b6_left_with_its_face");
 		command("tp @a 75.5 " + y + " 0.5 180 0");
 		go(java.util.UUID.randomUUID());
 		ctx.waitTicks(20);
@@ -463,6 +474,7 @@ final class SynthScenes extends HeroScenes {
 		check("its land is asleep", until(900, () -> test(p -> p.level().getEntity(home) == null)));
 		go(home);
 		check("gone home, from " + FAR + " blocks away", until(300, () -> test(p -> p.distanceToSqr(60.5, y, 0.5) < 9 && !p.getAttachedOrElse(McuAttachments.STONELESS, false))));
+		check("back in it: the same face, the stones still hidden", until(40, () -> worn().equals("Somebody")) && test(p -> com.mcumod.phases.phase2.synth.VisionStone.areHidden(p)));
 		check("the spare keeps its name", test(p -> com.mcumod.phases.phase2.synth.SynthBodies.known(p).stream().anyMatch(one -> one.name().equals("Spare one"))) || until(60, () -> test(p -> com.mcumod.phases.phase2.synth.SynthBodies.known(p).stream().anyMatch(one -> one.name().equals("Spare one")))));
 
 		// Nothing to go home to, and the body destroyed.

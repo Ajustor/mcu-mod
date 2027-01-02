@@ -206,6 +206,12 @@ public final class Disguise extends PlayerAbility {
 		return player.getAttachedOrElse(McuAttachments.DISGUISE_NAMES, List.of());
 	}
 
+	/** Back in a body that was left with that face. */
+	static void resume(ServerPlayer player, ResolvableProfile face) {
+		player.setAttached(McuAttachments.DISGUISE, face);
+		announce(player);
+	}
+
 	/** Their own looks again, whatever body they are in. */
 	static void drop(ServerPlayer player) {
 		if (player.removeAttached(McuAttachments.DISGUISE) != null) announce(player);

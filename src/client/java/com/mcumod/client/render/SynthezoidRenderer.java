@@ -16,6 +16,8 @@ import java.util.function.ToIntFunction;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -29,11 +31,16 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.item.component.ResolvableProfile;
 
 /** Vision, Ultron and his drones; also their looks on a player whose mind is in one of them (tools/gen_synth.py). */
 public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, SynthezoidRenderer.State, HumanoidModel<SynthezoidRenderer.State>> {
@@ -49,8 +56,10 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 	private static final ModelLayerLocation CAPE = new ModelLayerLocation(McuMod.id("synthezoid"), "cape");
 	public static final int MIND = 0xFFD23F, RED = 0xFF3030;
 
-	public static final class State extends HumanoidRenderState {
+	public static final class State extends AvatarRenderState {
 		private int kind = SyntheticBody.VISION;
+		/** Whose face it was left with, or null. */
+		private PlayerSkin face;
 	}
 
 	/** Of a player: see {@link #VISIONS}. */
@@ -108,13 +117,25 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 		}
 	}
 
+	private final HumanoidModel<State> plain, wide, slim;
+
+	/** A player's body poses whatever state says what a player shows, and ours does. */
+	@SuppressWarnings("unchecked")
+	private static HumanoidModel<State> person(EntityRendererProvider.Context context, boolean slim) {
+		return (HumanoidModel<State>) (HumanoidModel<?>) new PlayerModel(context.bakeLayer(slim ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER), slim);
+	}
+
 	public SynthezoidRenderer(EntityRendererProvider.Context context) {
 		super(context, new HumanoidModel<>(context.bakeLayer(BODY)), 0.5f);
-		addLayer(new Cape<>(this, context, state -> state.kind));
-		addLayer(new OutfitBody<>(this, context, state -> state.kind));
-		addLayer(new InfiniteBody<>(this, context, state -> state.kind));
+		plain = model;
+		wide = person(context, false);
+		slim = person(context, true);
+		ToIntFunction<State> shown = state -> state.face == null ? state.kind : SyntheticBody.HUMAN;
+		addLayer(new Cape<>(this, context, shown));
+		addLayer(new OutfitBody<>(this, context, shown));
+		addLayer(new InfiniteBody<>(this, context, shown));
 		addLayer(new StonesLayer<>(this));
-		addLayer(new UltronBody<>(this, context, state -> state.kind));
+		addLayer(new UltronBody<>(this, context, shown));
 	}
 
 	/** What the plain body wears, which may be nothing: see {@link UltronBody}. */
@@ -148,14 +169,23 @@ public class SynthezoidRenderer extends HumanoidMobRenderer<Synthezoid, Synthezo
 	public void extractRenderState(Synthezoid synth, State state, float partialTick) {
 		super.extractRenderState(synth, state, partialTick);
 		state.kind = synth.kind();
-		state.setData(McuRenderData.SYNTH_LOOK, Mth.clamp(synth.look(), 0, CAPES.length - 1) + ((synth.stones() & 1 << InfinityStone.MIND.ordinal()) == 0 ? CAPES.length : 0));
-		state.setData(McuRenderData.SYNTH_STONES, state.kind == SyntheticBody.VISION ? synth.stones() : 0);
+		state.face = synth.getAttached(McuAttachments.DISGUISE) instanceof ResolvableProfile face ? DisguisedFaces.skin(face) : null;
+		state.showHat = state.showJacket = state.showLeftPants = state.showRightPants = state.showLeftSleeve = state.showRightSleeve = true;
+		boolean hides = state.face != null || synth.getAttachedOrElse(McuAttachments.STONES_HIDDEN, false);
+		state.setData(McuRenderData.SYNTH_LOOK, Mth.clamp(synth.look(), 0, CAPES.length - 1) + (hides || (synth.stones() & 1 << InfinityStone.MIND.ordinal()) == 0 ? CAPES.length : 0));
+		state.setData(McuRenderData.SYNTH_STONES, state.kind == SyntheticBody.VISION && !hides ? synth.stones() : 0);
 		state.setData(McuRenderData.INFINITE, state.kind == SyntheticBody.INFINITE ? InfiniteBody.of(synth.stones()) : 0);
 		state.setData(McuRenderData.GHOST, synth.isPhasing());
 	}
 
 	@Override
 	public Identifier getTextureLocation(State state) {
-		return skin(state.kind, state);
+		return state.face != null ? state.face.body().texturePath() : skin(state.kind, state);
+	}
+
+	@Override
+	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+		model = state.face == null ? plain : state.face.model() == PlayerModelType.SLIM ? slim : wide;
+		super.submit(state, pose, collector, camera);
 	}
 }
