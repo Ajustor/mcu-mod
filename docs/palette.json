@@ -59,7 +59,7 @@
   "mark39": {"white": "#E4E7EB", "black": "#23262C", "silver": "#AEB5BE"},
   "space_suit": {"orange": "#C9552B", "dark": "#262B36", "metal": "#A9B0B8", "glass": "#1B3550", "bottle": "#D8DDE3"},
   "smart_glasses": {"frame": "#1B1D22", "metal": "#8D949C", "lens": "#5A3A22", "light": "#E8A24A"},
-  "cosmic": {"indigo": "#34338C", "night": "#191A3A", "ivory": "#E8E2D2", "metal": "#C9A15A", "amber": "#E8902E"},
+  "cosmic": {"navy": "#24386F", "night": "#16203F", "red": "#B0272C", "metal": "#D2A850", "amber": "#E8902E"},
   "scarlet_witch": {"coat": "#8C1528", "lining": "#3E0912", "suit": "#231A20", "leather": "#4A1620", "edge": "#C23347"},
   "loki": {"gold": "#D9A93A", "dark": "#7A5716", "lining": "#1E2A22"},
   "hela": {"crown": "#1B1F23", "edge": "#59646C", "line": "#2A8F64"},

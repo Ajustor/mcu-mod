@@ -1958,68 +1958,67 @@ def scarlet_witch():
 
 
 def cosmic():
-    """The star in the body: indigo cloth, darker flanks, and a burst of amber light that starts on the left shoulder and runs over the whole chest
-    and back; a light cuff at each wrist; and a diadem open on the hair, with a fin swept back on each side."""
-    indigo, night, ivory, metal_, amber = colours("cosmic", "indigo", "night", "ivory", "metal", "amber")
+    """The star in the body: navy cloth under a red yoke that comes down to a point on the chest, piped with gold; a sun of light at that point;
+    red gloves and boots, a red sash knotted on the hip, and a thin circlet on the hair. The drawing is ours."""
+    navy, night, red, metal_, amber = colours("cosmic", "navy", "night", "red", "metal", "amber")
     glow = EYE_STAR
-    c, n, v = cloth(indigo, 141, 0.05), cloth(night, 142, 0.05), cloth(ivory, 143, 0.04)
-    dc, dn = shade(indigo, 0.6), shade(night, 1.9)
+    c, n, r = cloth(navy, 141, 0.05), cloth(night, 142, 0.05), cloth(red, 143, 0.05)
+    dc, dr, lr = shade(navy, 0.62), shade(red, 0.62), shade(red, 1.18)
 
     @fine
     def band(face, x, y, w, h):
-        a, b = x / (PX * SCALE), y / (PX * SCALE)
-        wide = w / (PX * SCALE)
-        if face == "front":
-            m = abs(a - wide / 2)
-            low, high = 2.3 + 0.2 * m - (0.5 if m < 0.5 else 0), 1.1 - 0.35 * max(0, 1.4 - m)
-            if b < high or b > low + 0.5:
-                return CLEAR
-            return metal_ if b < high + 0.25 or b > low + 0.25 else glow if m < 0.55 else indigo
-        if face in ("right", "left"):
-            front = wide - a if face == "right" else a
-            top, low = 1.1 - 0.06 * front, 3.3 + 0.1 * front
-            if front > 5.4 or b < top or b > low:
-                return CLEAR
-            return metal_ if b < top + 0.25 or b > low - 0.25 or front > 5.1 else indigo
-        return CLEAR
+        b, a, wide = y / (PX * SCALE), x / (PX * SCALE), w / (PX * SCALE)
+        dip = 0.45 * max(0, 1 - abs(a - wide / 2) / 1.4) if face == "front" else 0
+        if face in ("top", "bottom") or b < 1.5 + dip or b > 2.05 + dip * 1.6:
+            return CLEAR
+        return metal_
     band.metal = True
-    fin = panel(metal_, sides=[("line", glow, 0.4, 0.5, 3.6, 0.5, 0.14)])
-    tip = panel(metal_, sides=[("line", glow, 0, 0.5, 2.5, 0.5, 0.12)])
-    head = [Box("head", -4, -8, -4, 8, 8, 8, band, grow=0.5), Box("head", -0.5, -7.3, -4.95, 1, 1.5, 0.5, panel(metal_, front=[("disc", glow, 0.5, 0.75, 0.34)])),
-            *pair("head", -4.95, -6.6, -2.6, 0.5, 1, 4, fin, rot=(14, 0, 0)), *pair("head", -5.05, -7.5, 0.9, 0.5, 1, 2.5, tip, rot=(24, 0, 0))]
+    head = [Box("head", -4, -8, -4, 8, 8, 8, band, grow=0.45), Box("head", -0.5, -6.6, -4.9, 1, 1, 0.5, panel(metal_, front=[("disc", glow, 0.5, 0.5, 0.32)]))]
 
-    # Rays from the left shoulder of the wearer, on the right of the picture in front and on the left behind.
-    def rays(x, side):
-        out = []
-        for i, (turn, far) in enumerate(((8, 9.5), (24, 6.2), (40, 10.4), (57, 6.6), (74, 11.5), (90, 7.0))):
-            a = math.radians(turn)
-            out.append(("line", glow if i % 2 == 0 else amber, x + side * 1.5 * math.cos(a), 1.3 + 1.5 * math.sin(a), x + side * far * math.cos(a), 1.3 + far * math.sin(a), 0.17 if i % 2 == 0 else 0.11))
-        return out
-    flanks = [("poly", night, [(0, 2.5), (1.6, 4.5), (1.2, 8.5), (1.9, 12), (0, 12)])]
-    seams = [("line", metal_, 1.6, 4.5, 1.2, 8.5, 0.09), ("line", metal_, 1.2, 8.5, 1.9, 12, 0.09)]
-    drawn = sewn(c, front_m=flanks + seams, back_m=flanks + seams, sides=[rect(night, 0, 3, 4, 12)], front=rays(6.4, -1), back=rays(1.6, 1))
+    def yoke(low, point):
+        """The red of the shoulders, down to a point in the middle, and the two lines of gold under it."""
+        return [("poly", red, [(0, 0), (8, 0), (8, low), (4, point), (0, low)]),
+                ("line", metal_, 0, low, 4, point, 0.16), ("line", metal_, 8, low, 4, point, 0.16),
+                ("line", dr, 1.3, 0, 1.3, low + 0.5, 0.07), ("line", dr, 6.7, 0, 6.7, low + 0.5, 0.07)]
+    flanks = [("poly", night, [(0, 4.2), (1.5, 5.4), (1.1, 9.5), (0, 9.5)]), ("line", dc, 1.5, 5.4, 1.1, 9.5, 0.08)]
+    belly = [("line", dc, 4, 6.5, 4, 9.5, 0.07), ("line", dc, 2.3, 7.6, 5.7, 7.6, 0.06)]
+    drawn = sewn(c, front_m=flanks, back_m=flanks, sides=[rect(red, 0, 0, 4, 2.6), ("line", metal_, 0, 2.6, 4, 2.6, 0.14), rect(night, 0, 4, 4, 9.5)],
+                 front=yoke(2.6, 5) + belly, back=yoke(2.6, 4.2) + belly[:1])
 
     @fine
     def torso(face, x, y, w, h):
         if face == "front" and y < 4 and abs(x + 0.5 - w / 2) < 6 - y:
             return None                                                     # the neck
         return run(drawn, face, x, y, w, h)
-    star = panel(metal_, front=[("disc", glow, 1, 1, 0.62)], back=[("disc", glow, 1, 1, 0.62)])
-    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.3), Box("body", 1.9, 0.3, -2.95, 2, 2, 0.5, star, rot=(0, 0, 45)), Box("body", 1.9, 0.3, 2.45, 2, 2, 0.5, star, rot=(0, 0, 45)),
-             *pair("body", -3.6, -0.75, -2.35, 1.5, 1, 4.5, sewn(c, around=[("line", metal_, 0, 0.2, 5, 0.2, 0.12)]), rot=(0, 0, -6)), Box("body", -2.5, -0.9, 1.8, 5, 1, 0.5, sewn(c, back=[("line", metal_, 0, 0.2, 5, 0.2, 0.12)])),
-             Box("body", -4.5, 9.3, -2.5, 9, 1, 5, panel(night, around=[("line", metal_, 0, 0.12, 9, 0.12, 0.1), ("line", metal_, 0, 0.88, 9, 0.88, 0.1)]), grow=0.04),
-             Box("body", -0.75, 9.05, -3.15, 1.5, 1.5, 0.5, panel(metal_, front=[("poly", glow, [(0.75, 0.2), (1.3, 0.75), (0.75, 1.3), (0.2, 0.75)])]))]
-    sleeve = sewn(c, around=[rect(night, 0, 0, 4, 1.4), ("line", metal_, 0, 1.5, 4, 1.5, 0.1), ("line", dc, 2, 1.7, 2, 7.4, 0.08), rect(night, 0, 8.4, 4, 12)], sides=[("poly", amber, [(1.1, 4), (2, 2.2), (2.9, 4), (2, 7)])])
-    cuff = panel(metal_, around=[("line", glow, 0, 0.75, 5, 0.75, 0.2)])
-    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sleeve, grow=0.3), Box("arm", -3.5, 6, -2.5, 5, 1.5, 5, cuff, grow=0.02),
-            Box("arm", -3.9, -2.6, -2.5, 3.5, 1.5, 5, panel(metal_, around=[("line", amber, 0, 1.1, 5, 1.1, 0.1)], top=[("line", amber, 0.4, 2.5, 3.5, 2.5, 0.12)]), rot=(0, 0, -9))]
-    thigh = sewn(c, sides=[("poly", night, [(1, 0), (3, 0), (2.6, 7), (1.4, 7)]), ("line", metal_, 1, 0, 1.4, 7, 0.08), ("line", metal_, 3, 0, 2.6, 7, 0.08)], front=[("line", dc, 2, 0, 2, 6, 0.08)])
-    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(c, 9), grow=0.27), Box("leg", -2, 0, -2, 4, 12, 4, thigh, grow=0.25),
-            Box("leg", -1.5, 4.2, -2.7, 3, 2, 0.5, sewn(n, front=[("line", dn, 0.2, 0.3, 2.8, 0.3, 0.1), ("line", dn, 0.2, 1.7, 2.8, 1.7, 0.1)]))]
-    shaft = sewn(n, front=[("poly", amber, [(2, 6.1), (2.9, 7.6), (2, 11), (1.1, 7.6)])], around=[("line", dn, 0, 9.6, 4, 9.6, 0.08)])
-    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(shaft, 5.6, shade(night, 0.5)), grow=(0.4, 0.02, 0.4)),
-             Box("leg", -2.5, 5, -2.5, 5, 1, 5, panel(metal_, around=[("line", glow, 0, 0.5, 5, 0.5, 0.14)]), grow=0.05),
-             Box("leg", -2, 10.5, -3, 4, 1.5, 1.5, n, grow=(0.28, 0, 0))]
+    # A sun, with twelve thin rays, long and short in turn.
+    beams = []
+    for i in range(12):
+        a = math.radians(30 * i)
+        far = 1.9 if i % 2 == 0 else 1.35
+        beams.append(("line", metal_ if i % 2 == 0 else amber, 2 + 0.7 * math.cos(a), 2 + 0.7 * math.sin(a), 2 + far * math.cos(a), 2 + far * math.sin(a), 0.13))
+    emblem = [*beams, ("disc", metal_, 2, 2, 0.95), ("disc", glow, 2, 2, 0.62)]
+
+    @fine
+    def sun(face, x, y, w, h):
+        return (run(panel(CLEAR, front=emblem), face, x, y, w, h) if face == "front" else CLEAR)
+    knot = panel(red, front=[("line", dr, 0.2, 0.3, 1.2, 1.2, 0.1)])
+    end = sewn(r, front=[("line", dr, 0.9, 0, 0.9, 4, 0.08), ("line", metal_, 0, 3.75, 2, 3.75, 0.14)])
+    chest = [Box("body", -4, 0, -2, 8, 12, 4, torso, grow=0.3), Box("body", -2, 2.3, -2.6, 4, 4, 0.5, sun),
+             *pair("body", -3.6, -0.7, -2.35, 1.5, 1, 4.5, panel(red, around=[("line", metal_, 0, 0.15, 5, 0.15, 0.12)]), rot=(0, 0, -6)),
+             Box("body", -2.5, -0.85, 1.8, 5, 1, 0.5, panel(red, back=[("line", metal_, 0, 0.2, 5, 0.2, 0.12)])),
+             Box("body", -4.5, 9, -2.5, 9, 1.5, 5, sewn(r, around=[("line", dr, 0, 0.55, 9, 0.75, 0.09), ("line", lr, 0, 1.0, 9, 0.9, 0.08), ("line", metal_, 0, 0.06, 9, 0.06, 0.1)]), grow=0.04),
+             Box("body", 2.2, 8.9, -3.05, 1.5, 1.5, 0.5, knot, rot=(0, 0, 12)), Box("body", 2.1, 10.1, -2.95, 2, 4, 0.5, end, rot=(0, 0, -7))]
+    sleeve = sewn(c, around=[rect(red, 0, 0, 4, 3), ("line", metal_, 0, 3.05, 4, 3.05, 0.14), rect(red, 0, 7.4, 4, 12), ("line", dr, 0, 9.9, 4, 9.9, 0.07)],
+                  sides=[("line", dc, 2, 3.3, 2, 7.2, 0.08), ("line", dr, 2, 0, 2, 2.9, 0.07)])
+    cuff = panel(red, around=[("line", metal_, 0, 0.14, 5, 0.14, 0.14), ("line", dr, 0, 1.35, 5, 1.35, 0.1)], sides=[("disc", metal_, 2.5, 0.8, 0.4)])
+    arms = [Box("arm", -3, -2, -2, 4, 12, 4, sleeve, grow=0.3), Box("arm", -3.5, 5.3, -2.5, 5, 1.5, 5, cuff, grow=0.02)]
+    thigh = sewn(c, sides=[("poly", night, [(1, 0), (3, 0), (2.5, 7), (1.5, 7)]), ("line", dc, 1, 0, 1.5, 7, 0.08), ("line", dc, 3, 0, 2.5, 7, 0.08)],
+                 front=[("line", dc, 0.4, 4.3, 3.6, 4.3, 0.07), ("line", dc, 0.4, 6.1, 3.6, 6.1, 0.07)])
+    legs = [Box("body", -4, 0, -2, 8, 12, 4, below(c, 9), grow=0.27), Box("leg", -2, 0, -2, 4, 12, 4, thigh, grow=0.25)]
+    shaft = sewn(r, front=[("line", dr, 1, 6, 1, 10.3, 0.08), ("line", dr, 3, 6, 3, 10.3, 0.08), ("line", metal_, 2, 6, 2, 8.6, 0.12)], around=[("line", dr, 0, 10.3, 4, 10.3, 0.09)])
+    boots = [Box("leg", -2, 0, -2, 4, 12, 4, below(shaft, 5.6, shade(night, 0.7)), grow=(0.4, 0.02, 0.4)),
+             Box("leg", -2.5, 5, -2.5, 5, 1, 5, panel(red, around=[("line", metal_, 0, 0.14, 5, 0.14, 0.14)], front=[("poly", metal_, [(1.7, 0), (3.3, 0), (2.5, 1)])]), grow=0.05),
+             Box("leg", -2, 10.5, -3, 4, 1.5, 1.5, r, grow=(0.28, 0, 0))]
     return {"head": head, "chest": chest + arms, "legs": legs, "feet": boots}
 
 
